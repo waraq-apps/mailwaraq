@@ -836,7 +836,7 @@ fn a_range_in_the_quoted_original_is_deleted_copied_and_replaced() {
     assert!(compose(&s).body.plain().contains("Please fix the typo"));
 }
 
-/// A new message is not a reply MailCraft wrote, so a pasted opening line does not cut Find or spelling.
+/// A new message is not a reply MailWaraq wrote, so a pasted opening line does not cut Find or spelling.
 #[test]
 fn a_new_message_is_searched_and_spellchecked_past_a_pasted_original_line() {
     let mut s = session();

@@ -263,7 +263,7 @@ impl Dictionary {
         }
         // An edit that exists only in the owner's list is stored under its own spelling.
         // The generated candidate is lowercase (`mailcraft`); offering that and then the
-        // stored `MailCraft` drops the second as a duplicate.
+        // stored `MailWaraq` drops the second as a duplicate.
         let word = if phrase || self.suggestable(&word) {
             word
         } else {

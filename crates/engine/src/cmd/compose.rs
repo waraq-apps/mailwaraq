@@ -91,7 +91,7 @@ pub fn specs() -> Vec<CommandSpec> {
             .when_writing(needs_compose),
         CommandSpec::new("compose.readReceipt", "Request a Read Receipt", "Options › Tracking", read_receipt)
             .pure()
-            .params(r#"{"value"?: bool} (default: the other way round) — whether the message being written asks for a read receipt: `Disposition-Notification-To` naming its sender, or Exchange's flag for one. Kept with its draft. MailCraft only ever asks for receipts: it never answers a request in mail that comes in"#)
+            .params(r#"{"value"?: bool} (default: the other way round) — whether the message being written asks for a read receipt: `Disposition-Notification-To` naming its sender, or Exchange's flag for one. Kept with its draft. MailWaraq only ever asks for receipts: it never answers a request in mail that comes in"#)
             .when_writing(needs_compose),
         CommandSpec::new("compose.followUp", "Follow Up", "Message › Tags", super::followup::compose_follow_up)
             .pure()
@@ -465,7 +465,7 @@ fn quote_text(marker: &str, quoted_html: &str) -> String {
     format!("\n\n{marker}\n{text}\n")
 }
 
-/// Where the quoted original starts in the HTML MailCraft writes; what is above it is the
+/// Where the quoted original starts in the HTML MailWaraq writes; what is above it is the
 /// owner's (a draft reopens on it).
 pub(crate) const QUOTE_MARK: &str = "<div id=\"mailcraft-quote\">";
 
@@ -1178,7 +1178,7 @@ fn resend(s: &mut Session, v: &Value) -> CmdResult {
     // An Encrypted message that was sent is kept as the Encrypted message: its text can't be had
     // here until decrypting is built (part 6), and a new message made of it would be empty.
     if super::encrypting::was_encrypted(&m) {
-        return Err(fail("this message was Encrypted when it was sent, and can't be sent again from here until MailCraft can decrypt"));
+        return Err(fail("this message was Encrypted when it was sent, and can't be sent again from here until MailWaraq can decrypt"));
     }
     if m.unfetched || m.incomplete || not_downloaded(&m) {
         return Err(fail("this message isn't downloaded: open it once you're online, then send it again"));
@@ -1242,7 +1242,7 @@ fn asked_receipt(m: &Message) -> bool {
 fn reopened(s: &Session, m: &Message) -> Compose {
     // A draft written here with an original quoted below opens as it was: the owner's text in
     // rich text, the original as it was carried. A draft is a file anybody could have written (or
-    // an older MailCraft, which carried the original as it came), so what is below the mark is
+    // an older MailWaraq, which carried the original as it came), so what is below the mark is
     // made fit to quote again: for what this program wrote, that changes nothing.
     let mut quoted_files = None;
     let (own_html, quote) = match m.body.html.as_deref().and_then(|h| h.find(QUOTE_MARK).map(|at| (h, at))) {
@@ -2243,7 +2243,7 @@ pub(super) fn send_now(s: &mut Session) -> CmdResult {
     // the server has taken it, at once for a local account, which files it as sent.
     m.answers = answers_of(s, &c).or_else(|| c.draft.and_then(|d| s.mailbox.message(d)).and_then(|d| d.answers.clone()));
     let id = s.mailbox.add_message(m.clone())?;
-    // A draft begun elsewhere and sent here is queued here: it carries MailCraft's marker, as one
+    // A draft begun elsewhere and sent here is queued here: it carries MailWaraq's marker, as one
     // saved here does, so that it is the owner's to send and never taken for mail the server
     // itself put in the Outbox (`graph_send::from_server`).
     if let Some(marker) = retired {

@@ -15,10 +15,10 @@ pub use accent::{
 };
 pub use blue::DarkStyle;
 
-/// MailCraft's own colour, the teal of its icon (and its darker ink for text on light
+/// MailWaraq's own colour, the teal of its icon (and its darker ink for text on light
 /// backgrounds). The interface itself is neutral greys with a blue accent: see [`Tokens`].
-pub const APP_COLOR: Color32 = Color32::from_rgb(0x0B, 0x7F, 0xAB);
-pub const APP_INK: Color32 = Color32::from_rgb(0x08, 0x62, 0x88);
+pub const APP_COLOR: Color32 = Color32::from_rgb(0x24, 0x3A, 0x8F);
+pub const APP_INK: Color32 = Color32::from_rgb(0x1B, 0x2C, 0x6E);
 
 /// The interface theme setting (File › Options › General): `System`, which follows the OS (or
 /// browser) light/dark appearance live and is what a new installation starts with, or a fixed
@@ -307,7 +307,7 @@ impl Tokens {
         let border = c(0xDD, 0xE2, 0xEA);
         let text = c(0x1D, 0x23, 0x30);
         let hover = c(0xE8, 0xEC, 0xF2);
-        let accent = c(0x0F, 0x68, 0xF0);
+        let accent = c(0x24, 0x3A, 0x8F);
         let on_accent = Color32::WHITE;
         let soft = c(0xE3, 0xED, 0xFF);
         let selection = c(0xEE, 0xF4, 0xFF);
@@ -333,7 +333,7 @@ impl Tokens {
             pressed: c(0xD6, 0xDC, 0xE6),
             checked: soft,
             accent,
-            accent_text: c(0x06, 0x34, 0xC4),
+            accent_text: c(0x1B, 0x2C, 0x6E),
             on_accent,
             input: Color32::WHITE,
             input_border,
@@ -634,7 +634,7 @@ pub struct Palette {
 }
 
 impl Palette {
-    /// MailCraft's own look.
+    /// MailWaraq's own look.
     pub fn builtin() -> Palette {
         Palette { light: Tokens::light(), dark: Tokens::dark() }
     }
@@ -1088,7 +1088,7 @@ pub fn install_fonts_preferring(ctx: &egui::Context, japanese: bool) {
 }
 
 /// [`install_fonts`] with a system font of the caller's choosing ([`SystemFont::none`] draws the
-/// interface in MailCraft's own fonts).
+/// interface in MailWaraq's own fonts).
 pub fn install_fonts_with(ctx: &egui::Context, system: &SystemFont) {
     ctx.set_fonts(font_definitions_with(system));
 }

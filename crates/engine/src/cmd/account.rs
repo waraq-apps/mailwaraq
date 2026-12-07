@@ -421,7 +421,7 @@ fn apply_fields(a: &mut Account, v: &Value) -> Result<(), CmdError> {
             || a.oauth.is_some()
             || a.outgoing_without_sign_in
         {
-            return Err(bad("GOA requires a valid account reference and supported mail settings, without a MailCraft sign-in"));
+            return Err(bad("GOA requires a valid account reference and supported mail settings, without a MailWaraq sign-in"));
         }
         a.goa = Some(linked);
     }
@@ -740,11 +740,11 @@ fn add(s: &mut Session, v: &Value) -> CmdResult {
     Ok(json!({"id": id}))
 }
 
-/// The answer to something only the newer MailCraft that added `a` does with it: an account of a
+/// The answer to something only the newer MailWaraq that added `a` does with it: an account of a
 /// kind this version doesn't know ([`AccountKind::Unknown`]), kept as its file has it. `then` says
 /// what happens instead, or what to do.
 pub(crate) fn added_by_newer(a: &Account, then: &'static str) -> CmdError {
-    failed!("{who} was added by a newer version of MailCraft, {then}", who = super::remote::who(a), then = mailcraft_i18n::Arg::words(then))
+    failed!("{who} was added by a newer version of MailWaraq, {then}", who = super::remote::who(a), then = mailcraft_i18n::Arg::words(then))
 }
 
 fn edit(s: &mut Session, v: &Value) -> CmdResult {

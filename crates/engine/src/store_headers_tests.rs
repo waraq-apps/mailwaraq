@@ -90,7 +90,7 @@ pub(super) fn block_bytes(mb: &Mailbox) -> u64 {
     total
 }
 
-/// A mailbox file of format 3, as MailCraft 0.12.0 wrote it: every header line of a message in
+/// A mailbox file of format 3, as MailWaraq 0.12.0 wrote it: every header line of a message in
 /// its record. The mailbox is given back as it was, its header lines unsplit.
 fn format_3(path: &Path, messages: usize) -> Mailbox {
     let mut mb = mailbox(messages);
@@ -371,7 +371,7 @@ fn what_writes_a_message_whole_writes_every_header_line_kept_beside_the_mailbox_
     let mbox = s.run("file.exportFolder", &json!({"id": was.folder})).unwrap();
     let all = mailcraft_mime_model::parse_mbox(&crate::cmd::base64_decode(mbox["data"].as_str().unwrap()).unwrap());
     assert!(all.iter().any(|m| m.message_id == was.message_id && lines(m) == lines(&mailcraft_mime_model::parse(&expected))));
-    // Save As (one file): every line, in the shape every MailCraft reads.
+    // Save As (one file): every line, in the shape every MailWaraq reads.
     let whole = s.loaded_mailbox().unwrap();
     assert_eq!(whole.message(id).unwrap().all_headers(), was.all_headers());
     let single = crate::io::write_mailbox(&whole).unwrap();

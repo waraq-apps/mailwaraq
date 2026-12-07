@@ -612,7 +612,7 @@ fn a_long_category_exception_is_refused_not_cut() {
 }
 
 /// A rule deletes Ann's mail, except if its header holds "multipart/signed" (her signed
-/// mail) or "Highest" (`X-Priority: 1 (Highest)`): both words are in lines MailCraft reads into the
+/// mail) or "Highest" (`X-Priority: 1 (Highest)`): both words are in lines MailWaraq reads into the
 /// message (the Content-Type, X-Priority), and neither message is deleted (#566).
 #[test]
 fn an_exception_for_a_word_in_a_header_line_read_into_the_message_leaves_it_alone() {

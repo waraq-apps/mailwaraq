@@ -861,7 +861,7 @@ fn an_agents_move_to_the_outbox_in_a_search_is_asked_about_what_it_sends() {
 
 /// Run Rules Now with "body contains" and "delete it" while a message's text kept on
 /// disk can't be read just now (a file another program holds, a damaged file): the rule doesn't
-/// read MailCraft's own note in its place ("This message's text is unavailable…") as the
+/// read MailWaraq's own note in its place ("This message's text is unavailable…") as the
 /// message's text, as it doesn't the note of a message too large to download, and deletes nothing
 /// on it (#566).
 #[test]
@@ -892,6 +892,6 @@ fn run_rules_now_doesnt_delete_on_the_note_of_a_text_that_couldnt_be_read() {
     let left = s.mailbox.messages_in(inbox).count();
     assert!(
         s.mailbox.message(victim).is_some_and(|m| m.folder == inbox),
-        "deleted on MailCraft's note in place of its text: matched {matched:?} of {kept_outside} kept on disk, {left} of 24 left in the Inbox"
+        "deleted on MailWaraq's note in place of its text: matched {matched:?} of {kept_outside} kept on disk, {left} of 24 left in the Inbox"
     );
 }

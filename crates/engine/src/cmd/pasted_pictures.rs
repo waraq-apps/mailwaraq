@@ -6,7 +6,7 @@
 //! Nothing is fetched: a picture is the bytes the address carries, checked to be a picture by its
 //! own bytes and kept within the caps of the place it is pasted into (a signature's, a message's).
 //! One that does not fit, or is not one, is left out as before, and the text is pasted without it.
-//! Pictures from any pasted HTML are kept this way, not only those of a copy MailCraft made.
+//! Pictures from any pasted HTML are kept this way, not only those of a copy MailWaraq made.
 
 use std::collections::HashSet;
 

@@ -72,11 +72,11 @@ pub const MAX_FONT_NAME: usize = 32;
 /// these limits never comes near [`MAX_FONT_NAMES`] of [`MAX_FONT_NAME`] characters.
 const MAX_FONT_TEXT: usize = 1024;
 
-/// One of the families MailCraft writes a list of fallbacks of its own for: the metric-compatible
+/// One of the families MailWaraq writes a list of fallbacks of its own for: the metric-compatible
 /// open face a recipient is likely to have where the named one is missing (Calibri where there is
 /// Carlito, Arial where there is Liberation Sans), and the six whose faces are read when the
 /// window starts, so the menu's first entries are drawn at once (#582). No font is shipped with
-/// MailCraft, and nothing is ever fetched: a list is a wish, and the reader draws it in the first
+/// MailWaraq, and nothing is ever fetched: a list is a wish, and the reader draws it in the first
 /// of its names that is installed on *their* computer.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Built {
@@ -218,7 +218,7 @@ const FONT_KEYWORDS: [&str; 15] = [
 /// It is a wish, not a promise: the composer draws it in the first name installed on this
 /// computer (the window's font index) and the recipient's program does the same on theirs. The
 /// names come from the fonts installed here, from a message being quoted or pasted, or from a
-/// command; none is ever fetched, and no font is shipped with MailCraft.
+/// command; none is ever fetched, and no font is shipped with MailWaraq.
 ///
 /// Two fonts are the same when their whole list is: a run asking for `"fira code,monospace"` and
 /// one asking for `"fira code"` alone ask for different things, and joining them would drop what
@@ -238,7 +238,7 @@ impl<'de> Deserialize<'de> for Font {
 }
 
 impl Font {
-    /// The six families MailCraft has fallbacks for, as fonts: what a menu offers before it lists
+    /// The six families MailWaraq has fallbacks for, as fonts: what a menu offers before it lists
     /// what is installed on this computer.
     pub fn built_fonts() -> Vec<Font> {
         Built::ALL.iter().copied().map(Built::font).collect()

@@ -7,7 +7,7 @@
 //! ([`Contact::folder`] 0). A change made here to a contact of a folder that a server keeps is
 //! made in the mailbox at once and noted in [`crate::Mailbox::contact_changes`]
 //! ([`ContactChange`]): the server's copy as it was (`base`) and which fields the owner changed.
-//! Only those fields are sent ([`ContactOp::fields`]), so what a server keeps and MailCraft
+//! Only those fields are sent ([`ContactOp::fields`]), so what a server keeps and MailWaraq
 //! doesn't show is never written over.
 //!
 //! Plain data, like [`crate::remote`]: the engine says what is to go ([`ContactsUpload`],
@@ -787,7 +787,7 @@ pub fn keep_ews_overflow(fresh: &mut Contact, old: &Contact) -> Contact {
 }
 
 /// The entries of a contact that its server has no place for, by their position in the
-/// contact's own lists (#1917): they are kept, and shown, on this computer only. MailCraft never
+/// contact's own lists (#1917): they are kept, and shown, on this computer only. MailWaraq never
 /// limits how many a contact has; this only says which of them the server can't hold.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
 pub struct LocalOnly {
@@ -812,7 +812,7 @@ pub fn local_only(mailbox: &crate::Mailbox, c: &Contact) -> LocalOnly {
         // An Exchange server account that keeps contacts (not a shared mailbox nor an archive,
         // #2418): its fixed keys are its places (#962).
         Some(a) if a.contacts_in_ews() => of_places(c, &ews_places(&c.emails, &c.phones, &c.addresses, &c.websites).positions()),
-        // Other servers keep every entry, as far as MailCraft knows; one that doesn't adds its
+        // Other servers keep every entry, as far as MailWaraq knows; one that doesn't adds its
         // places here.
         _ => LocalOnly::default(),
     }

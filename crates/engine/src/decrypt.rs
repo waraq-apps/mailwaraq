@@ -46,7 +46,7 @@ pub(crate) const MAX_KINDS: usize = 8_192;
 pub enum Failure {
     /// None of the message's recipients is one of the owner's keys.
     NoKey,
-    /// The message is encrypted in a way MailCraft doesn't read (a password, key agreement on an
+    /// The message is encrypted in a way MailWaraq doesn't read (a password, key agreement on an
     /// S/MIME certificate, an algorithm it doesn't know).
     Unsupported,
     /// The place the owner's keys are (GnuPG, the system's certificate store, a smartcard)
@@ -61,7 +61,7 @@ pub enum Failure {
     WrongPassphrase,
     /// What it opens to is more than a message is kept at (it is not opened).
     TooLarge,
-    /// It opened, but what is inside is compressed with bzip2, which MailCraft doesn't read.
+    /// It opened, but what is inside is compressed with bzip2, which MailWaraq doesn't read.
     Bzip2,
     /// Anything else, all alike: a key that doesn't open it, a message changed or damaged.
     Failed,

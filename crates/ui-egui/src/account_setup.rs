@@ -15,7 +15,7 @@
 //! functions that say which command a page runs need no window.
 //!
 //! A sign-in on Microsoft's page may end on a page of Microsoft's that says the organisation
-//! has to approve MailCraft first, and nothing may come back from it. The owner is never left
+//! has to approve MailWaraq first, and nothing may come back from it. The owner is never left
 //! with a page that only waits: what to do next is said while the browser has the sign-in, on
 //! a page of its own, and whenever a sign-in ends without having signed anybody in (`help`).
 
@@ -69,7 +69,7 @@ pub enum Page {
     ApplicationId,
     /// The owner is on the provider's page in the browser, or that came to nothing.
     SignIn,
-    /// The organisation has to approve MailCraft before its people can sign in: why, and what
+    /// The organisation has to approve MailWaraq before its people can sign in: why, and what
     /// to do next. Also the whole dialog for an account that exists and was refused for it.
     Approval,
     /// The owner signed in on the provider's page as somebody other than the address typed:
@@ -203,7 +203,7 @@ pub enum Action {
     GoogleReconnect,
     /// Start over for one more account.
     Another,
-    /// Show what to do when the organisation has to approve MailCraft first.
+    /// Show what to do when the organisation has to approve MailWaraq first.
     Approval,
     /// "I'm an administrator": open Microsoft's approval page in the browser.
     Administrator,
@@ -521,9 +521,9 @@ pub struct AccountSetup {
     mail_only: bool,
     /// How the last sign-in ended, when it ended without signing anybody in.
     ended: Option<SignInEnd>,
-    /// The page that says what to do when the organisation has to approve MailCraft first.
+    /// The page that says what to do when the organisation has to approve MailWaraq first.
     approval: help::Approval,
-    /// An administrator approved MailCraft from this wizard: the sign-in that follows says so.
+    /// An administrator approved MailWaraq from this wizard: the sign-in that follows says so.
     approved: bool,
     /// What a sign-in as somebody other than the address typed brought back, while the owner
     /// says what to do about it. Kept in memory only, and gone with the dialog.
@@ -563,7 +563,7 @@ pub struct AccountSetup {
     /// The settings are of a shared mailbox (#70): only its name in the folder pane and its
     /// colour are its own, kept on this computer (#1385); its owner's sign-in reads it.
     shared: Option<String>,
-    /// The settings are of an account a newer MailCraft added: nothing of it can be changed
+    /// The settings are of an account a newer MailWaraq added: nothing of it can be changed
     /// here, and the page says why.
     newer: bool,
     /// The window's context, once a frame has run: what the password field left in its memory
@@ -713,7 +713,7 @@ impl AccountSetup {
     /// #1385).
     pub fn open(app: &MailApp, p: &Value) -> Option<AccountSetup> {
         match p.get("id").and_then(Value::as_u64).filter(|id| *id != 0) {
-            // What to do when its organisation has to approve MailCraft first, for an account
+            // What to do when its organisation has to approve MailWaraq first, for an account
             // that exists and signs in with Microsoft (`ui.approvalHelp`).
             Some(id) if p.get("page").and_then(Value::as_str) == Some("approval") => AccountSetup::approval_for(app, id),
             // The certificate of an Exchange server account's server, asked about again (#252).
@@ -978,7 +978,7 @@ impl AccountSetup {
         }
         if !incoming.host.trim().is_empty() && mailcraft_model::pop::looks_like_pop(&incoming.host, incoming.port().unwrap_or(0)) {
             return Some(
-                tl!("MailCraft doesn't support POP yet. Use your provider's IMAP server instead (usually imap.<your domain>, port 993).").to_string(),
+                tl!("MailWaraq doesn't support POP yet. Use your provider's IMAP server instead (usually imap.<your domain>, port 993).").to_string(),
             );
         }
         if self.edit.is_some() {
@@ -2113,7 +2113,7 @@ impl AccountSetup {
         let t = pass.t;
         page(ui, &t, |ui| {
             heading(ui, tl!("Add an account"), &t);
-            note(ui, tl!("Type your address. MailCraft finds your mail servers and how you sign in."), t.text_dim);
+            note(ui, tl!("Type your address. MailWaraq finds your mail servers and how you sign in."), t.text_dim);
             if field(ui, pass, "email", tl!("Email address"), &mut self.email, tl!("you@example.org"), LINE).changed() {
                 self.error.clear();
             }
@@ -2172,7 +2172,7 @@ impl AccountSetup {
             note(
                 ui,
                 tl!(
-                    "Microsoft only lets a registered application show its sign-in page, and this build of MailCraft has no registration of its own yet."
+                    "Microsoft only lets a registered application show its sign-in page, and this build of MailWaraq has no registration of its own yet."
                 ),
                 t.text,
             );
@@ -2187,7 +2187,7 @@ impl AccountSetup {
             {
                 self.error.clear();
             }
-            note(ui, tl!("It is an identifier, not a secret. MailCraft keeps it in its settings (File › Options)."), t.text_dim);
+            note(ui, tl!("It is an identifier, not a secret. MailWaraq keeps it in its settings (File › Options)."), t.text_dim);
             error(ui, &self.error);
         });
         let ready = !self.client_id.trim().is_empty();
@@ -2269,7 +2269,7 @@ impl AccountSetup {
                 note(
                     ui,
                     tl!(
-                        "MailCraft doesn't know the settings for this address. The servers below are only a guess made from its domain: check them with your provider or administrator before you connect."
+                        "MailWaraq doesn't know the settings for this address. The servers below are only a guess made from its domain: check them with your provider or administrator before you connect."
                     ),
                     t.orange,
                 );
@@ -2289,7 +2289,7 @@ impl AccountSetup {
                 note(ui, tl!(&self.note), t.text);
             }
             if oauth_first {
-                note(ui, tl!("Sign in securely with Google in your browser. Your Google password is never entered in MailCraft."), t.text);
+                note(ui, tl!("Sign in securely with Google in your browser. Your Google password is never entered in MailWaraq."), t.text);
                 if self.google_testers_only {
                     note(ui, google_testers_note(), t.orange);
                 } else {
@@ -2493,7 +2493,7 @@ impl AccountSetup {
         let unchanged = self.unchanged();
         let configured = app.google_registration_ready();
         let how = match &self.oauth {
-            _ if managed => tl!("This account is managed by GNOME Online Accounts. Change its connection or repair its sign-in there. Removing it from MailCraft leaves it in GNOME.").to_string(),
+            _ if managed => tl!("This account is managed by GNOME Online Accounts. Change its connection or repair its sign-in there. Removing it from MailWaraq leaves it in GNOME.").to_string(),
             None if exchange => tl!("Signs in to an Exchange server with a user name and password").to_string(),
             Some(oauth) => fmt(tl!("Signs in on the {provider} page in your browser"), &[("provider", oauth.provider.label())]),
             None if self.incoming.host.trim().is_empty() && self.outgoing.host.trim().is_empty() => {
@@ -2553,7 +2553,7 @@ impl AccountSetup {
                 } else if !unchanged {
                     note(ui, tl!("Save or discard changes here before switching sign-in methods."), t.orange);
                 } else if !configured {
-                    note(ui, tl!("MailCraft's Google Desktop registration is not yet configured for this build."), t.orange);
+                    note(ui, tl!("MailWaraq's Google Desktop registration is not yet configured for this build."), t.orange);
                 }
             }
             let address = shown(self.email.trim(), 120);
@@ -2710,7 +2710,7 @@ impl AccountSetup {
         if cancel { Some(Action::Back) } else { (save || pass.submit).then_some(Action::Go) }
     }
 
-    /// The settings of an account a newer MailCraft added: what it is, and nothing to change (its
+    /// The settings of an account a newer MailWaraq added: what it is, and nothing to change (its
     /// settings go back into the mailbox file as that version wrote them).
     fn newer_page(&mut self, ui: &mut Ui, pass: &Pass) -> Option<Action> {
         let t = pass.t;
@@ -2719,7 +2719,7 @@ impl AccountSetup {
             note(
                 ui,
                 tl!(
-                    "This account was added by a newer version of MailCraft. This version keeps it as it is and doesn't send or receive with it: use the newer version for that, and to change its settings."
+                    "This account was added by a newer version of MailWaraq. This version keeps it as it is and doesn't send or receive with it: use the newer version for that, and to change its settings."
                 ),
                 t.text_dim,
             );
@@ -2774,7 +2774,7 @@ fn kept_where(app: &MailApp) -> &'static str {
     if app.ui.remember_sign_in && app.services.secrets.is_some() && app.secrets_trouble.is_none() {
         tl!("Once it has worked, your system's credential store keeps it for next time. It is never written to the mailbox.")
     } else {
-        tl!("MailCraft keeps it in memory until you close the app. It is never written to disk.")
+        tl!("MailWaraq keeps it in memory until you close the app. It is never written to disk.")
     }
 }
 
@@ -2808,7 +2808,7 @@ fn page(ui: &mut Ui, t: &Tokens, add: impl FnOnce(&mut Ui)) {
             let center = pos2(r.min.x + 18.0, r.center().y);
             ui.painter().circle_filled(center, 18.0, t.accent);
             icons::paint(ui.painter(), Rect::from_center_size(center, vec2(20.0, 20.0)), "mail", t.on_accent, t.on_accent);
-            ui.painter().text(pos2(r.min.x + 46.0, r.center().y), Align2::LEFT_CENTER, "MailCraft", semibold(17.0), t.text);
+            ui.painter().text(pos2(r.min.x + 46.0, r.center().y), Align2::LEFT_CENTER, "MailWaraq", semibold(17.0), t.text);
             ui.add_space(10.0);
             add(ui);
         });
@@ -2925,7 +2925,7 @@ fn google_app_password_steps(ui: &mut Ui, t: &Tokens) {
     note(ui, tl!("1. Turn on 2-Step Verification for your Google account, if it isn't on yet: Google offers app passwords only then."), t.text_dim);
     note(
         ui,
-        tl!("2. Open Google's App passwords page, sign in to the account you are adding, type a name such as MailCraft and press Create."),
+        tl!("2. Open Google's App passwords page, sign in to the account you are adding, type a name such as MailWaraq and press Create."),
         t.text_dim,
     );
     ui.hyperlink_to(tl!("Open Google's App passwords page"), GOOGLE_APP_PASSWORDS);
@@ -2940,7 +2940,7 @@ fn google_app_password_steps(ui: &mut Ui, t: &Tokens) {
 }
 
 fn google_testers_note() -> &'static str {
-    tl!("Google sign-in is open only to invited testers while Google reviews MailCraft.")
+    tl!("Google sign-in is open only to invited testers while Google reviews MailWaraq.")
 }
 
 /// Whether `host` is Google's mail server (Gmail, Google Workspace).
@@ -4329,7 +4329,7 @@ mod tests {
         assert_eq!((account.incoming.as_ref(), account.outgoing.as_ref()), (None, None));
     }
 
-    /// The settings of an account a newer MailCraft added say what it is and offer nothing to
+    /// The settings of an account a newer MailWaraq added say what it is and offer nothing to
     /// change: Close, or Enter, shuts them, and nothing is run.
     #[test]
     fn the_settings_of_an_account_a_newer_version_added_say_so_and_change_nothing() {
@@ -4340,7 +4340,7 @@ mod tests {
         let before = a.session.mailbox.accounts.clone();
         let mut h = open(a, json!({"id": id}));
         assert_eq!((page(&h), wizard(&h).map(|w| w.title())), (Some(Page::Settings), Some("Account Settings".to_string())));
-        assert!(says(&h, "This account was added by a newer version of MailCraft") && says(&h, "this version tells no mail server"));
+        assert!(says(&h, "This account was added by a newer version of MailWaraq") && says(&h, "this version tells no mail server"));
         assert!(!says(&h, "User name") && !says(&h, "Incoming mail (IMAP)") && h.query_by_role(Role::PasswordInput).is_none());
         assert!(wizard(&h).and_then(AccountSetup::edit_command).is_none());
         click(&mut h, "Close");

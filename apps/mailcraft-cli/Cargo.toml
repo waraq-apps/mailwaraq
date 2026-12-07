@@ -7,7 +7,7 @@ publish = false
 description = "MailCraft command line: inspect, import, export, convert, run commands, Send/Receive, MCP server"
 
 [[bin]]
-name = "mailcraft-cli"
+name = "mailwaraq-cli"
 path = "src/main.rs"
 
 [lints]

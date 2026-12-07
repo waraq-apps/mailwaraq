@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Drafts and sending (#252, E6): `CreateItem` with `SaveOnly` into the server's Drafts, `FindItem`
-//! by MailCraft's marker (a draft whose make was not answered is found, not made twice),
+//! by MailWaraq's marker (a draft whose make was not answered is found, not made twice),
 //! `CreateAttachment` and `DeleteAttachment`, and `CreateItem` with `SendAndSaveCopy` for every
 //! message sent (a saved draft too: `SendItem` of a draft files no copy on some servers) ([MS-OXWSCORE], [MS-OXWSMSG], [MS-OXWSATT]).
 //!
@@ -98,7 +98,7 @@ pub struct DraftContent {
     pub read_receipt: bool,
     /// The files.
     pub attachments: Vec<AttachmentUp>,
-    /// MailCraft's marker, a value used once.
+    /// MailWaraq's marker, a value used once.
     pub marker: String,
 }
 

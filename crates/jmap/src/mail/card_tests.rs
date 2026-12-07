@@ -13,7 +13,7 @@ use serde_json::{Value, json};
 use super::card::{made, patch, read};
 use crate::connection::tests::any_json;
 
-/// A card as another program wrote it, with what MailCraft doesn't show beside what it does.
+/// A card as another program wrote it, with what MailWaraq doesn't show beside what it does.
 fn ada() -> Value {
     json!({
         "@type": "Card", "version": "1.0", "id": "CC1", "uid": "urn:uuid:ada", "kind": "individual",
@@ -89,7 +89,7 @@ fn a_change_patches_only_the_properties_of_the_fields_changed_and_keeps_what_isn
     let p = patch(&server, &values, &fields);
     let keys: BTreeSet<&str> = p.keys().map(String::as_str).collect();
     assert_eq!(keys, ["emails", "name", "notes", "phones"].into());
-    // The name keeps its title part and its full name; only the parts MailCraft keeps change.
+    // The name keeps its title part and its full name; only the parts MailWaraq keeps change.
     assert_eq!(p["name"]["full"], "Ada Lovelace");
     let parts = p["name"]["components"].as_array().unwrap();
     assert!(parts.contains(&json!({"kind": "title", "value": "Countess"})));

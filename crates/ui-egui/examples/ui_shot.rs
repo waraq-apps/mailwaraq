@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! Headless UI screenshots: renders the whole MailCraft window offscreen (wgpu), so it works
+//! Headless UI screenshots: renders the whole MailWaraq window offscreen (wgpu), so it works
 //! with a locked screen or a hidden window.
 //!
 //! `cargo run -p mailcraft-ui-egui --example ui_shot -- script.jsonl`
@@ -248,7 +248,7 @@ impl mailcraft_ui_egui::SecretStore for StandInSecrets {
     fn delete(&self, _: &str) {}
 }
 
-/// Removing MailCraft's data: nothing is kept by this window, so nothing is removed.
+/// Removing MailWaraq's data: nothing is kept by this window, so nothing is removed.
 struct StandInWipe;
 
 /// Two keys of the owner's that can sign (#30), and a smartcard that wants its PIN when the
@@ -747,12 +747,12 @@ fn main() {
     let mut services = if stood_in { stand_in(&host) } else { Services::default() };
     // The system's notifications, always (File › Options shows its switches where there are some).
     services.alert = Some(Box::new(StandInAlerts(host.clone())));
-    // Remove MailCraft's data (#177): offered, and removes nothing here.
+    // Remove MailWaraq's data (#177): offered, and removes nothing here.
     services.data_wipe = Some(Box::new(StandInWipe));
     // The owner's keys for Digital signatures (#30), none of them real.
     let pin = lines.iter().any(|l| l.pointer("/host/signing").and_then(|v| v.as_str()) == Some("pin"));
     services.signing = Some(Arc::new(StandInSigning(std::sync::atomic::AtomicBool::new(pin))));
-    // Open MailCraft's data folder (#460): offered, and opens nothing here.
+    // Open MailWaraq's data folder (#460): offered, and opens nothing here.
     services.spelling = Some(Box::new(mailcraft_ui_egui::spelling::BundledChecker));
     services.data_folder = Some(mailcraft_ui_egui::data_removal::DataFolder {
         path: std::path::PathBuf::from("/home/you/.config/mailcraft"),

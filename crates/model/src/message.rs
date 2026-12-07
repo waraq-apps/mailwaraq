@@ -233,7 +233,7 @@ pub fn text_hash(text: &str) -> u64 {
 }
 
 /// The header `mailcraft-net` gives a message too large to download, with its size on the server.
-pub const NOT_DOWNLOADED: &str = "X-MailCraft-Not-Downloaded";
+pub const NOT_DOWNLOADED: &str = "X-MailWaraq-Not-Downloaded";
 /// How the note `mailcraft-net` keeps in place of such a message's text begins.
 pub const NOT_DOWNLOADED_NOTE: &str = "This message is too large to download:";
 
@@ -352,7 +352,7 @@ pub struct Message {
     /// a kind that appears later brings it back.
     #[serde(skip_serializing_if = "Vec::is_empty", deserialize_with = "crate::sync::lenient_list")]
     pub warnings_dismissed: Vec<String>,
-    /// The header lines MailCraft doesn't model that it reads by name ([`crate::headers::WORKING`],
+    /// The header lines MailWaraq doesn't model that it reads by name ([`crate::headers::WORKING`],
     /// and its own notes), in order; the others are its [`Message::header_block`].
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub headers: Vec<(String, String)>,
@@ -360,7 +360,7 @@ pub struct Message {
     /// the mailbox file and read when the message is written out ([`crate::headers`]).
     #[serde(skip_serializing_if = "HeaderBlock::none_in_memory")]
     pub header_block: HeaderBlock,
-    /// The lines of its header MailCraft reads into the message itself (From, To, Cc, Bcc,
+    /// The lines of its header MailWaraq reads into the message itself (From, To, Cc, Bcc,
     /// Reply-To, Subject, Message-ID, In-Reply-To, References, Date, MIME-Version, the Content-
     /// lines, Importance, X-Priority, Keywords, Status, X-Status) or keeps among its other lines
     /// only decoded (a line with encoded words), as they came, one `name: value` to a line (a
@@ -379,12 +379,12 @@ pub struct Message {
     /// that reads it reads.
     #[serde(skip_serializing_if = "is_false")]
     pub read_header_cut: bool,
-    /// Whether Exchange's stamps in [`Message::headers`] were read from the message by a MailCraft
+    /// Whether Exchange's stamps in [`Message::headers`] were read from the message by a MailWaraq
     /// that leaves them behind when mail goes to another account (#781). Only then are they
     /// believed: one saved before may be a sender's own, carried in from another account.
     #[serde(skip_serializing_if = "is_false")]
     pub fresh_stamps: bool,
-    /// Whether [`Message::headers`] were split by a MailCraft that keeps the topmost `Received`
+    /// Whether [`Message::headers`] were split by a MailWaraq that keeps the topmost `Received`
     /// hops on the message, down to the one at which the receiving server took it in
     /// ([`crate::headers::split`], #2059). Only then is a server of the account's own believed by
     /// where its verdict stands among them: a version before kept a hop too long for its block on
@@ -1027,8 +1027,8 @@ impl Message {
 
     /// Whether a line of its header holds one of `words` (an empty one looks for nothing),
     /// whatever the letters' case: the header a rule with words in the header looks in
-    /// ([`crate::Condition::HeaderContains`]). The header as it came, but for MailCraft's own lines
-    /// (`X-MailCraft-…`, such as where a .pst import found it), which it wasn't sent with. Those
+    /// ([`crate::Condition::HeaderContains`]). The header as it came, but for MailWaraq's own lines
+    /// (`X-MailWaraq-…`, such as where a .pst import found it), which it wasn't sent with. Those
     /// read into the message as they came ([`Message::read_header`]) and those kept beside it, of
     /// a field not read so, its block among them while it is in memory ([`Message::all_headers`]);
     /// for a message read before they were kept, or made here, those it models written as it has

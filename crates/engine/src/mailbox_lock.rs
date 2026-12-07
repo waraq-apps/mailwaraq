@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! The lock beside a mailbox file (#517, #2184): `<mailbox>.lock`, held for as long as a program
 //! works on the mailbox, let go of by the system however the program ends. The window and a
-//! headless `mailcraft-cli mcp --file` take this same lock, so two of them never hold one file
+//! headless `mailwaraq-cli mcp --file` take this same lock, so two of them never hold one file
 //! (each would save over the other's work).
 
 use std::fs::{File, OpenOptions, TryLockError};

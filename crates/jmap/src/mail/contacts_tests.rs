@@ -250,7 +250,7 @@ fn changes_go_up_as_a_new_card_a_patch_of_what_changed_and_a_destroy() {
         let card = d.contacts.get(made).unwrap();
         assert_eq!(card["addressBookIds"], json!({personal.clone(): true}));
         assert!(card["uid"].as_str().unwrap().starts_with("urn:uuid:"));
-        // Only the full name went: the e-mail addresses and what MailCraft doesn't show are as they were.
+        // Only the full name went: the e-mail addresses and what MailWaraq doesn't show are as they were.
         assert_eq!(d.contacts.patches, vec![(bo.clone(), json!({"name/full": "Bo Parker"}))]);
         assert_eq!(d.contacts.get(&bo).unwrap()["imAddresses"], json!({"i1": {"handle": "kept"}}));
         assert!(d.contacts.get(&cy).is_none());

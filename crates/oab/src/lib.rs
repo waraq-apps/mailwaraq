@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! MailCraft's reader of Exchange Offline Address Books, written from Microsoft's published
+//! MailWaraq's reader of Exchange Offline Address Books, written from Microsoft's published
 //! specifications and nothing else: [MS-OXOAB] for the files (version 4 Full Details, 2.9, and
 //! its compressed form, 2.11) and [MS-PATCH] for the LZXD compression of their blocks.
 //!

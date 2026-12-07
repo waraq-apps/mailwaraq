@@ -5,7 +5,7 @@
 //! A Microsoft account's list is kept in step with its server both ways (#661): what is made,
 //! renamed, recoloured or deleted here is the difference between the list and the server's as
 //! last synced, and goes with the next job ([`super::categories_remote`]). Its colours are the
-//! server's 25 ([`mailcraft_model::outlook_colors`]). A list whose server MailCraft may not change
+//! server's 25 ([`mailcraft_model::outlook_colors`]). A list whose server MailWaraq may not change
 //! is read-only here, and says so.
 
 use mailcraft_model::outlook_colors::{OUTLOOK_COLORS, outlook_preset};
@@ -26,7 +26,7 @@ pub fn specs() -> Vec<CommandSpec> {
             r#"{"name": string, "account": number} — a category of a Microsoft account's list that is kept on this computer only ("outlook": false in `category.list`) goes to its server with the next job, in the nearest of the server's colours"#,
         ),
         CommandSpec::new("category.list", "All Categories", "Home › Tags", list).pure().params(
-            r##"{"account"?: number} — answers {"categories": [{"name", "color", "outlook"}], "accounts": the accounts with a list of their own; for a Microsoft account's list also "readOnly": bool (MailCraft may not change its server's list) and "colors": ["#RRGGBB"] (the colours it takes)}"##,
+            r##"{"account"?: number} — answers {"categories": [{"name", "color", "outlook"}], "accounts": the accounts with a list of their own; for a Microsoft account's list also "readOnly": bool (MailWaraq may not change its server's list) and "colors": ["#RRGGBB"] (the colours it takes)}"##,
         ),
     ]
 }
@@ -78,7 +78,7 @@ fn spelled_in(mb: &mut Mailbox, account: Id, name: &str, add: bool) -> Result<St
 }
 
 /// The names [`spelled_all`] would put on the list `account`'s items use (worked out on a copy,
-/// as it would do it), when that list is one MailCraft keeps in step with Outlook and may change
+/// as it would do it), when that list is one MailWaraq keeps in step with Outlook and may change
 /// there: what the next job makes in Outlook (#661), for the agent gate. Empty for any other list,
 /// and for a call the command would refuse.
 pub(crate) fn joining(s: &Session, account: Id, given: &[String], had: &[String], had_account: Id) -> Vec<String> {

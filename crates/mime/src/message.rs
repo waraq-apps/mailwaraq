@@ -44,7 +44,7 @@ impl Importance {
     }
 }
 
-/// A message's follow-up flag, as `X-Status` (`F`) and `X-MailCraft-Flag` (`complete`) carry it.
+/// A message's follow-up flag, as `X-Status` (`F`) and `X-MailWaraq-Flag` (`complete`) carry it.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum FlagStatus {
     #[default]

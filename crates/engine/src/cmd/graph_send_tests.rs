@@ -107,7 +107,7 @@ fn the_servers_outbox_listed_before_goes_once_the_listing_leaves_it_out() {
 fn a_draft_saved_here_and_queued_is_still_sent() {
     let (mut s, account, outbox) = setup();
     let id = queued(&mut s, account, outbox, "Saved", delivered());
-    // Saved as a draft by MailCraft (its marker), then queued to send.
+    // Saved as a draft by MailWaraq (its marker), then queued to send.
     s.mailbox.message_mut(id).unwrap().server_draft = Some(ServerDraft { marker: "mailcraft-draft-7".into(), ..Default::default() });
     assert_eq!(subjects(&s, account), ["Saved"]);
 }
@@ -285,7 +285,7 @@ fn a_held_answer_for_the_servers_own_mail_doesnt_make_it_the_owners() {
 }
 
 /// CodeRabbit on #1116: a send to Bcc recipients, Encrypted by the account's setting, whose answer
-/// never came (MailCraft stopped): the owner is told to check with them, as a copy made for one of
+/// never came (MailWaraq stopped): the owner is told to check with them, as a copy made for one of
 /// them is never in Sent Items.
 #[test]
 fn a_send_with_bcc_copies_whose_answer_never_came_says_to_check_with_them() {

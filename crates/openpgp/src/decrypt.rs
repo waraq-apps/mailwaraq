@@ -20,7 +20,7 @@
 //!   what is compressed (to at most [`MAX_PLAINTEXT`]), and hands back the literal data and any
 //!   Digital signature packets that were inside ([`Plaintext`]).
 //!
-//! No private key is used in this process at all: a key MailCraft holds itself opens nothing yet
+//! No private key is used in this process at all: a key MailWaraq holds itself opens nothing yet
 //! (a later part may, for an X25519-class key alone; an RSA or NIST-curve key never).
 //!
 //! The message is written by whoever sent it and is hostile. Sizes, counts and nesting are
@@ -30,7 +30,7 @@
 //! **One failure.** A wrong key, a changed ciphertext, a bad checksum and anything else wrong
 //! with what a sender made are all [`DecryptError::Failed`] (and a fault in rPGP's reading is
 //! the same): nothing here tells a sender which, so that no padding or integrity oracle is
-//! reachable through what MailCraft shows.
+//! reachable through what MailWaraq shows.
 
 use std::io::Read;
 
@@ -77,7 +77,7 @@ pub enum DecryptError {
     Failed,
     /// What was decrypted is compressed with bzip2 (RFC 9580 §9.4, algorithm 3), which isn't
     /// read here: its decoder would be a dependency of its own, under a licence not yet allowed.
-    #[error("the message is compressed with bzip2, which MailCraft can't open yet")]
+    #[error("the message is compressed with bzip2, which MailWaraq can't open yet")]
     Bzip2,
 }
 
@@ -429,7 +429,7 @@ impl DecryptionKey {
         matches!(self.material, Material::Rsa { .. })
     }
 
-    /// Whether the key is an X25519-class key (X25519, or ECDH on Curve25519): one MailCraft may
+    /// Whether the key is an X25519-class key (X25519, or ECDH on Curve25519): one MailWaraq may
     /// use itself when the owner imported it.
     pub fn is_x25519_class(&self) -> bool {
         matches!(self.material, Material::X25519 { .. } | Material::Ecdh { curve: Curve::Cv25519, .. })

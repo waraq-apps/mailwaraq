@@ -11,7 +11,7 @@
 //! (`@removed`). A position is kept only from a round read to its end.
 //!
 //! **Up** ([`push_contacts`]): a contact made here is `POST`ed to its folder, one changed is
-//! `PATCH`ed with the fields the owner changed and no other (so what Graph keeps and MailCraft
+//! `PATCH`ed with the fields the owner changed and no other (so what Graph keeps and MailWaraq
 //! doesn't show is never written over; the e-mail addresses keep the names Graph has for them),
 //! one deleted is `DELETE`d. What the server answered is mapped by
 //! [`ContactResult::of_status`]; a 401 stops the upload, as does an answer that says to try later.

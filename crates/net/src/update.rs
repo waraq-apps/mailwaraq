@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! Whether a new version of MailCraft is out: one question to GitHub's API about the newest
+//! Whether a new version of MailWaraq is out: one question to GitHub's API about the newest
 //! release of the repository under its new owner ([`RENAMED`]), and, only when GitHub has no
 //! such repository yet, the same question about the one the build names (`CARGO_PKG_REPOSITORY`).
 //!
-//! The request is a GET over HTTPS with the crate's fixed `User-Agent` (`MailCraft`, no version)
+//! The request is a GET over HTTPS with the crate's fixed `User-Agent` (`MailWaraq`, no version)
 //! and an `Accept` header: no account, address, mailbox detail, identifier or version of this
 //! program goes with it. Nothing is downloaded here: the release's list of files is read
 //! (names, sizes, and addresses that must be that release's own on `github.com`), and a copy
@@ -25,13 +25,13 @@ use serde_json::Value;
 use crate::NetError;
 use crate::http::{self, Request, Url};
 
-/// The public keys of MailCraft's release signature, in base64 (32 bytes each): the key the
+/// The public keys of MailWaraq's release signature, in base64 (32 bytes each): the key the
 /// release workflow signs `SHA256SUMS.txt` with, and a spare whose private half is kept offline
 /// until the first is lost or stolen. A release signed by either is one of the project's; a copy
 /// that updates itself takes nothing that isn't (`update_download`). An empty one is no key:
 /// with neither, nothing is ever downloaded. `cargo xtask release-key new` prints both
 /// (docs/releasing.md).
-pub const RELEASE_KEYS: [&str; 2] = ["Mu5RF5oJpFhDGfa5wpgznC39tDC8vbUbyNkiAMdluPQ=", "XV6WRgW06/mGhZCHhFVKMIEZDmLevQduZPLSj/UW5zI="];
+pub const RELEASE_KEYS: [&str; 2] = ["", ""];
 
 /// The repository this build came from: `https://github.com/{owner}/{repo}`.
 pub const REPOSITORY: &str = env!("CARGO_PKG_REPOSITORY");
@@ -40,9 +40,9 @@ pub const REPOSITORY: &str = env!("CARGO_PKG_REPOSITORY");
 /// this answers and the old name, which GitHub only redirects, is never asked. Each answer is
 /// checked against the repository asked, so one owner's release never passes as the other's.
 /// lean: two names for one move; the next release after the rename names only `UCSLabs`.
-pub const RENAMED: &str = "https://github.com/UCSLabs/mailcraft";
+pub const RENAMED: &str = "https://github.com/waraq-apps/mailwaraq";
 /// What [`latest_at`] says when GitHub has no such repository or no release of it.
-const NO_RELEASE: &str = "GitHub has no release of MailCraft";
+const NO_RELEASE: &str = "GitHub has no release of MailWaraq";
 /// GitHub's API.
 const API: &str = "https://api.github.com";
 /// How long connecting may take, and so may the answer: ten seconds together at most.
@@ -59,7 +59,7 @@ const MAX_ASSETS: usize = 200;
 /// build could run. `pre_releases`: the running build is a pre-release itself, so one is not
 /// passed over. Blocks for ten seconds at most, twenty when the new name isn't there yet.
 pub fn latest(pre_releases: bool) -> Result<Release, NetError> {
-    latest_of(API, &[RENAMED, REPOSITORY], pre_releases)
+    latest_of(API, &[REPOSITORY], pre_releases)
 }
 
 /// [`latest_at`] for each of `repositories` in turn, moving on to the next only when GitHub
@@ -229,7 +229,7 @@ mod tests {
     fn release_of(tag: &str) -> Value {
         serde_json::json!({
             "tag_name": tag,
-            "name": format!("MailCraft {tag}"),
+            "name": format!("MailWaraq {tag}"),
             "prerelease": false,
             "draft": false,
             "html_url": format!("https://github.com/UCS-Care-Group/mailcraft/releases/tag/{tag}"),
@@ -267,7 +267,7 @@ mod tests {
         // Exactly these headers, and no body.
         let headers: Vec<&str> = lines.take_while(|l| !l.is_empty()).collect();
         let host = format!("Host: 127.0.0.1:{}", server.port);
-        assert_eq!(headers, [host.as_str(), "User-Agent: MailCraft", "Accept: application/vnd.github+json", "Connection: close"]);
+        assert_eq!(headers, [host.as_str(), "User-Agent: MailWaraq", "Accept: application/vnd.github+json", "Connection: close"]);
         assert!(sent.ends_with("\r\n\r\n"), "{sent:?}");
         // No version of this program, no query, nothing of an account.
         let version = env!("CARGO_PKG_VERSION");
@@ -312,7 +312,7 @@ mod tests {
         }
         // What isn't a 200 is no release either, and a redirect is not followed.
         for (status, why) in [
-            ("404 Not Found", "GitHub has no release of MailCraft"),
+            ("404 Not Found", "GitHub has no release of MailWaraq"),
             ("403 Forbidden", "GitHub asked to be asked later"),
             ("500 Oops", "GitHub answered 500"),
         ] {
@@ -461,9 +461,9 @@ mod tests {
         assert_eq!(ask(&server, false).unwrap().page, made);
         // The repository's name in another case is the same page.
         let mut release = release_of("v0.9.0");
-        release["html_url"] = Value::String("https://github.com/ucs-care-group/MailCraft/releases/tag/v0.9.0".into());
+        release["html_url"] = Value::String("https://github.com/ucs-care-group/MailWaraq/releases/tag/v0.9.0".into());
         let server = FakeHttp::answering(answer(&release));
-        assert_eq!(ask(&server, false).unwrap().page, "https://github.com/ucs-care-group/MailCraft/releases/tag/v0.9.0");
+        assert_eq!(ask(&server, false).unwrap().page, "https://github.com/ucs-care-group/MailWaraq/releases/tag/v0.9.0");
     }
 
     #[test]
@@ -505,7 +505,7 @@ mod tests {
             {"name": "SHA256SUMS.txt.sig", "size": 89, "browser_download_url": download("SHA256SUMS.txt.sig")},
             {"name": "mailcraft-0.9.0-linux-x86_64.AppImage", "size": 40_000_000u64, "browser_download_url": download("mailcraft-0.9.0-linux-x86_64.AppImage")},
             // Another case of the repository's name is the same repository.
-            {"name": "mailcraft-0.9.0-windows-x64.msi", "size": 9, "browser_download_url": "https://github.com/ucs-care-group/MailCraft/releases/download/v0.9.0/mailcraft-0.9.0-windows-x64.msi"},
+            {"name": "mailcraft-0.9.0-windows-x64.msi", "size": 9, "browser_download_url": "https://github.com/ucs-care-group/MailWaraq/releases/download/v0.9.0/mailcraft-0.9.0-windows-x64.msi"},
             // Left out: another host, another repository, another tag, another name, no size, a bad name.
             {"name": "evil.msi", "size": 9, "browser_download_url": "https://evil.example/UCS-Care-Group/mailcraft/releases/download/v0.9.0/evil.msi"},
             {"name": "other.msi", "size": 9, "browser_download_url": "https://github.com/someone/mailcraft/releases/download/v0.9.0/other.msi"},

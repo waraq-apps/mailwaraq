@@ -84,7 +84,7 @@ impl Own {
             Own::Edit(EditKey::SelectAll) => "Select All",
             Own::Info => "Info",
             Own::Options => "Options",
-            Own::About => "About MailCraft",
+            Own::About => "About MailWaraq",
             Own::HelpTab => "Help",
             Own::Settings => "Settings…",
         }
@@ -300,7 +300,7 @@ pub fn app_items() -> Vec<Item> {
 
 /// The tray menu's labels, translated with the interface.
 pub fn tray_text() -> (String, String, String) {
-    (tl!("Show MailCraft").to_string(), tl!("Send/Receive All Folders").to_string(), tl!("Quit MailCraft").to_string())
+    (tl!("Show MailWaraq").to_string(), tl!("Send/Receive All Folders").to_string(), tl!("Quit MailWaraq").to_string())
 }
 
 /// The words of the app menu and the Window menu, whose items the system provides.
@@ -314,9 +314,9 @@ pub struct AppText {
 
 pub fn app_text() -> AppText {
     AppText {
-        about: tl!("About MailCraft").to_string(),
-        hide: tl!("Hide MailCraft").to_string(),
-        quit: tl!("Quit MailCraft").to_string(),
+        about: tl!("About MailWaraq").to_string(),
+        hide: tl!("Hide MailWaraq").to_string(),
+        quit: tl!("Quit MailWaraq").to_string(),
         minimize: tl!("Minimize").to_string(),
         zoom: tl!("Zoom").to_string(),
     }

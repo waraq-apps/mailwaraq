@@ -216,7 +216,7 @@ fn a_certificate_with_an_oaep_key_is_encrypted_to_with_oaep() {
 }
 
 /// #2421: every OAEP certificate that is encrypted to is one this crate's own decrypt opens, so
-/// the owner's copy in Sent Items (and a MailCraft recipient) can always be read; the hashes it
+/// the owner's copy in Sent Items (and a MailWaraq recipient) can always be read; the hashes it
 /// can't read (SHA-224, SHA-384, SHA-512) are refused on encrypting, not written.
 #[test]
 fn every_oaep_hash_encrypted_to_is_one_decrypt_reads() {

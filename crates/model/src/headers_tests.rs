@@ -31,7 +31,7 @@ fn exchange() -> Vec<(String, String)> {
         ("List-Id", "<news.example.org>"),
         ("X-MS-Exchange-Organization-MessageDirectionality", "Incoming"),
         ("Return-Path", "<bounce@example.org>"),
-        ("X-MailCraft-Pst-Item", "abc:12"),
+        ("X-MailWaraq-Pst-Item", "abc:12"),
     ])
 }
 
@@ -49,7 +49,7 @@ fn what_is_read_by_name_stays_and_the_rest_goes_to_the_block_in_order() {
             "X-MS-Exchange-Organization-AuthAs",
             "List-Id",
             "X-MS-Exchange-Organization-MessageDirectionality",
-            "X-MailCraft-Pst-Item"
+            "X-MailWaraq-Pst-Item"
         ]
     );
     // Of the trace, the topmost hop that is no hop to the mailbox store stays (with any such hops
@@ -67,7 +67,7 @@ fn names_are_matched_whatever_their_case() {
     assert!(is_working_name("list-id"));
     assert!(is_working_name("AUTHENTICATION-RESULTS"));
     assert!(is_working_name("x-mailcraft-anything"));
-    assert!(!is_working_name("X-MailCraft"));
+    assert!(!is_working_name("X-MailWaraq"));
     assert!(!is_working_name("Received"));
     assert!(!is_working("Received", "from a.example.org by b.example.org"));
     assert!(!is_working_name("X-Microsoft-Antispam"));
@@ -80,10 +80,10 @@ fn names_are_matched_whatever_their_case() {
 fn a_line_added_later_goes_after_the_rest_and_one_taken_off_leaves_the_others_in_order() {
     let all = exchange();
     let (mut working, block) = split(all.clone());
-    working.push(("X-MailCraft-Answer".into(), "accepted".into()));
+    working.push(("X-MailWaraq-Answer".into(), "accepted".into()));
     let merged = merge(&working, &block.lines());
     assert_eq!(merged.get(..all.len()), Some(&all[..]));
-    assert_eq!(merged.last().map(|(n, _)| n.as_str()), Some("X-MailCraft-Answer"));
+    assert_eq!(merged.last().map(|(n, _)| n.as_str()), Some("X-MailWaraq-Answer"));
     let mut m = Message { headers: all.clone(), ..Default::default() };
     m.split_headers();
     m.remove_header("list-id");
@@ -185,7 +185,7 @@ fn a_mailbox_file_has_every_line_in_headers_as_before_and_is_split_when_read() {
     m.split_headers();
     mb.messages.insert(1, Arc::new(m.clone()));
     let json = serde_json::to_string(&mb).unwrap();
-    assert!(!json.contains("headerBlock"), "a MailCraft from before reads every line: {json}");
+    assert!(!json.contains("headerBlock"), "a MailWaraq from before reads every line: {json}");
     assert!(json.contains("X-Microsoft-Antispam-Message-Info"));
     let back: Mailbox = serde_json::from_str(&json).unwrap();
     let read = back.messages.get(&1).unwrap();
@@ -323,10 +323,10 @@ fn constant(name: &str) -> Option<&'static str> {
         "DIRECTIONALITY" => crate::auth_results::DIRECTIONALITY,
         "RESULTS" => "Authentication-Results",
         "NOT_DOWNLOADED" => crate::NOT_DOWNLOADED,
-        "OPENED_FROM" | "OPENED_FILE_HEADER" => "X-MailCraft-Opened-File-SHA256",
-        "PST_ITEM_HEADER" => "X-MailCraft-Pst-Item",
-        "PLACE_HEADER" => "X-MailCraft-Place",
-        "ANSWER_HEADER" => "X-MailCraft-Meeting-Response",
+        "OPENED_FROM" | "OPENED_FILE_HEADER" => "X-MailWaraq-Opened-File-SHA256",
+        "PST_ITEM_HEADER" => "X-MailWaraq-Pst-Item",
+        "PLACE_HEADER" => "X-MailWaraq-Place",
+        "ANSWER_HEADER" => "X-MailWaraq-Meeting-Response",
         _ => return None,
     })
 }
@@ -456,5 +456,5 @@ fn every_name_the_program_reads_stays_on_the_message() {
 #[test]
 fn the_constants_the_scan_knows_are_the_ones_in_the_code() {
     assert_eq!(constant("NOT_DOWNLOADED"), Some(crate::NOT_DOWNLOADED));
-    assert_eq!(headers::OWN_PREFIX, "X-MailCraft-");
+    assert_eq!(headers::OWN_PREFIX, "X-MailWaraq-");
 }

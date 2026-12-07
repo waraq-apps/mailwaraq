@@ -22,7 +22,7 @@
 //!
 //! **One failure.** Whatever is wrong with the wrapped key, the padding, the algorithm
 //! parameters or the content, the answer is [`DecryptError::Failed`] and nothing else (RFC 3218's
-//! rule against a padding oracle): who sent the message can't tell from anything MailCraft shows
+//! rule against a padding oracle): who sent the message can't tell from anything MailWaraq shows
 //! which of them it was. Only what is the same for every message and tells a sender nothing is
 //! said apart: no recipient is one of the owner's certificates ([`DecryptError::NoKey`]), the
 //! message uses key agreement ([`DecryptError::Unsupported`]), and what the key holder itself

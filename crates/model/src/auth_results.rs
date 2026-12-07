@@ -9,7 +9,7 @@
 //! writes one on every message, or one with the server's id above the hop at which it took the
 //! mail in, since a server that writes none leaves a sender's on top); on Exchange
 //! Online, which writes more of its own above it, the one with its id above the hop at which it
-//! took the mail in from the internet ([`exchange_online_results`]). MailCraft makes
+//! took the mail in from the internet ([`exchange_online_results`]). MailWaraq makes
 //! no checks of its own (no DNS, no DKIM, no SPF): a server that says nothing says nothing.
 //!
 //! Two answers come of it:
@@ -43,9 +43,9 @@ pub const AUTH_AS: &str = "X-MS-Exchange-Organization-AuthAs";
 /// many may have had more.
 pub const MAX_AUTH_AS: usize = 16;
 /// Forget `m`'s [`AUTH_AS`] stamps and its `Authentication-Results` (and
-/// `ARC-Authentication-Results`) as it goes onto another account's server by MailCraft's own
+/// `ARC-Authentication-Results`) as it goes onto another account's server by MailWaraq's own
 /// hand: they are the word of the server it came from, or a sender's own where no server removed
-/// them, and no receiving server stamps a copy MailCraft puts there itself, so the copy would be
+/// them, and no receiving server stamps a copy MailWaraq puts there itself, so the copy would be
 /// vouched for by them ([`internal`], [`vouched`]).
 pub fn forget_stamps(m: &mut Message) {
     m.remove_header(AUTH_AS);

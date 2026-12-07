@@ -10,7 +10,7 @@
 //! Support, "Create and assign color categories in Outlook", Rename a category).
 //!
 //! What still waits is a [`CategorySweep`] of the list's owner
-//! ([`Mailbox::category_sweeps`]), in the mailbox file, so that closing MailCraft doesn't end it.
+//! ([`Mailbox::category_sweeps`]), in the mailbox file, so that closing MailWaraq doesn't end it.
 //! The mail goes with a Graph mail run ([`Mailbox::mail_rename`]) and the events with the
 //! calendar's job ([`Mailbox::events_rename`]), one rename at a time and in the order they were
 //! made; each run does a bounded part and says whether that was all
@@ -22,7 +22,7 @@
 //! left as they are (said, and the old name isn't deleted there: it is back on the list here,
 //! [`Mailbox::take_renamed`]); the new name left the list here, is kept here alone, or the old one
 //! is back on it (nothing is renamed for it any more); the account is gone or is another mailbox
-//! now. Events of an account whose calendar MailCraft isn't allowed wait for that permission
+//! now. Events of an account whose calendar MailWaraq isn't allowed wait for that permission
 //! ([`Mailbox::event_renames_wait`]). Only the owner's own mailbox is asked: never a shared
 //! mailbox, nor another person's calendar.
 
@@ -201,7 +201,7 @@ impl Mailbox {
             said.push(format!("The server wouldn't say which {what} have the category \"{from}\": those not kept on this computer keep that name."));
         } else if renamed.denied {
             said.push(format!(
-                "The server doesn't let MailCraft see which {what} have the category \"{from}\": those not kept on this computer keep that name."
+                "The server doesn't let MailWaraq see which {what} have the category \"{from}\": those not kept on this computer keep that name."
             ));
         }
         let kept = renamed.skipped.saturating_add(if given_up { renamed.stuck } else { 0 });
@@ -210,12 +210,12 @@ impl Mailbox {
         }
         if renamed.passed > 0 {
             said.push(format!(
-                "MailCraft left {n} of the {what} that have the category \"{from}\" as they are in Outlook: more categories than it changes at once (100), or one it can't write back.",
+                "MailWaraq left {n} of the {what} that have the category \"{from}\" as they are in Outlook: more categories than it changes at once (100), or one it can't write back.",
                 n = renamed.passed
             ));
         }
         if renamed.more {
-            said.push(format!("MailCraft stopped looking there: more of the {what} may keep \"{from}\"."));
+            said.push(format!("MailWaraq stopped looking there: more of the {what} may keep \"{from}\"."));
         }
         if renamed.lists_refused > 0 {
             said.push(format!(
@@ -225,7 +225,7 @@ impl Mailbox {
         }
         if unasked > 0 && !(renamed.refused || renamed.denied) {
             said.push(format!(
-                "MailCraft renames in {MAX_RENAMED_CALENDARS} of your calendars besides the main one: the events in {unasked} more keep the category \"{from}\"."
+                "MailWaraq renames in {MAX_RENAMED_CALENDARS} of your calendars besides the main one: the events in {unasked} more keep the category \"{from}\"."
             ));
         }
         // Given up while the server kept failing at the question: what it never listed.
@@ -298,7 +298,7 @@ impl Mailbox {
             return None;
         }
         Some(format!(
-            "MailCraft isn't allowed this account's calendar, so events in Outlook keep the category {}; it stays on Outlook's list until the calendar is allowed (File \u{203a} Info).",
+            "MailWaraq isn't allowed this account's calendar, so events in Outlook keep the category {}; it stays on Outlook's list until the calendar is allowed (File \u{203a} Info).",
             names.join(", ")
         ))
     }

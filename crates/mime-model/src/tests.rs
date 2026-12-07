@@ -927,7 +927,7 @@ fn a_header_exception_on_a_line_not_kept_leaves_the_message_alone() {
     assert!(!rule.matches(&m), "the rule acts on a message its exception was to leave alone");
 }
 
-/// A header rule reads the header as it came, the lines MailCraft reads into the message too: a
+/// A header rule reads the header as it came, the lines MailWaraq reads into the message too: a
 /// group with no members (`undisclosed-recipients:;`, the usual header rule against spam), an
 /// encoded-word as the sender wrote it (in the subject, and in a field kept only decoded), a
 /// comment by an address and the Message-ID's angle brackets are found (#566).

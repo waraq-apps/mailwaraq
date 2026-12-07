@@ -1342,7 +1342,7 @@ pub enum MessageChange {
         to_folder: Option<Id>,
     },
     /// The message was copied here into another folder of the account (`copy` is the copy here):
-    /// the server copies it, after giving the source MailCraft's invisible marker of the value
+    /// the server copies it, after giving the source MailWaraq's invisible marker of the value
     /// `marker`, by which a copy whose answer was lost is found (S21).
     #[serde(rename_all = "camelCase")]
     Copy {
@@ -1799,7 +1799,7 @@ impl SharedRefusal {
             SharedRefusal::NoAccess => "Microsoft won't open this shared mailbox for you: you need Full Access to it",
             SharedRefusal::NoMailbox => "Microsoft has no mailbox at this address",
             SharedRefusal::NotThroughGraph => "this mailbox can't be reached through Microsoft Graph (MailboxNotEnabledForRESTAPI)",
-            SharedRefusal::IsGroup => "this address is a Microsoft 365 group's, and MailCraft can't open a group's mailbox yet",
+            SharedRefusal::IsGroup => "this address is a Microsoft 365 group's, and MailWaraq can't open a group's mailbox yet",
         }
     }
 }

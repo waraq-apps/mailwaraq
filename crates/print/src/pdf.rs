@@ -198,7 +198,7 @@ pub(crate) fn write(pages: &[Page], faces: &mut FaceSet, pictures: &Pictures, op
     if !options.title.is_empty() {
         doc_info.title(TextStr(&options.title));
     }
-    doc_info.producer(TextStr("MailCraft"));
+    doc_info.producer(TextStr("MailWaraq"));
     doc_info.finish();
 
     for (n, used) in faces.used.iter().enumerate() {
@@ -252,7 +252,7 @@ pub(crate) fn write(pages: &[Page], faces: &mut FaceSet, pictures: &Pictures, op
         }
         stream.finish();
 
-        let mut unicode = UnicodeCmap::new(Name(b"MailCraft-UCS"), system);
+        let mut unicode = UnicodeCmap::new(Name(b"MailWaraq-UCS"), system);
         let mut mapped: Vec<(&u16, &String)> = used.text.iter().collect();
         mapped.sort_by_key(|(g, _)| **g);
         for (g, text) in mapped {

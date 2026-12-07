@@ -1,0 +1,23 @@
+# What Waraq changed
+
+MailWaraq (بريد ورق) is a modified copy of MailCraft (https://github.com/UCSLabs/mailcraft),
+Copyright (c) 2026 the MailCraft contributors, used under MIT OR Apache-2.0.
+`LICENSE-MIT`, `LICENSE-APACHE` and `NOTICE` are unchanged.
+
+Aaref Aburowais, Waraq Smart Solutions
+عارف أبورويس، شركة ورق للحلول الذكية
+
+Changes:
+
+- Product name MailCraft to MailWaraq in the interface, translation catalogues, executables
+  (`mailwaraq.exe`, `mailwaraq-cli.exe`) and Windows version information.
+- Waraq icons and accent colour #243A8F. UCS Labs trademark files, upstream icons and the
+  "Made by" row removed; About says "Based on MailCraft".
+- Own data folder (`%APPDATA%\MailWaraq`), credential store service name, policy key and
+  application id (`com.waraq.mailwaraq`).
+- Upstream Microsoft application id, report relay address and release signing keys removed.
+  The update check asks waraq-apps/mailwaraq; nothing is downloaded or installed by itself.
+- Upstream CI workflows and project governance files removed; one Windows build workflow added.
+
+Internal crate names (`mailcraft-*`), `MAILCRAFT_*` build variables and the `.mailcraft` mailbox
+file extension keep their upstream names.

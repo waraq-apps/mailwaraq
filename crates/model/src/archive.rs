@@ -8,7 +8,7 @@
 //! ([`Mailbox::remove_account`]). It has no server address and no sign-in of its own: both are
 //! always its owner's, so the password goes nowhere the owner's doesn't.
 //!
-//! **Online only.** Outlook never keeps the archive on the computer, and neither does MailCraft:
+//! **Online only.** Outlook never keeps the archive on the computer, and neither does MailWaraq:
 //! its folders and mail are held while the program runs and read again from the server the next
 //! time. [`Mailbox::for_disk`] is what is written to the mailbox file: the archive's account
 //! (the link to its owner, and whether it is hidden) without its folders, its mail or its sync
@@ -21,7 +21,7 @@ use std::collections::HashSet;
 
 use crate::{Account, AccountKind, EwsServer, Id, Mailbox, Message, ModelError};
 
-/// The kind an online archive is written with, so that a MailCraft without archives (which would
+/// The kind an online archive is written with, so that a MailWaraq without archives (which would
 /// read it as a second, broken Exchange server account and give it folders of its own) keeps it
 /// whole as an account of a kind it doesn't know ([`AccountKind::Unknown`]). Read back here, it is
 /// an Exchange server account's archive.

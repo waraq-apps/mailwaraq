@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! MailCraft desktop app.
+//! MailWaraq desktop app.
 //!
 //! Usage: `mailcraft [--control <port> [--control-agents-only]] [--sample] [--mailbox <file>] [files or mailto: links…]`
 //!
@@ -8,7 +8,7 @@
 //! as you go. `--sample` opens the sample mailbox instead and keeps nothing. On the command line
 //! a `mailto:` link starts a new message, a `.eml` file opens in a window of its own, a `.ics` or
 //! `.vcf` file is imported once the owner says so, and a `.mbox` file is imported
-//! (`MailApp::open_from_system`). A mailbox is open in one window only: started again, MailCraft
+//! (`MailApp::open_from_system`). A mailbox is open in one window only: started again, MailWaraq
 //! hands its files and links to the window that is already open, which comes to the front, and
 //! exits (`single_instance`, which also says which runs take part).
 //!
@@ -206,7 +206,7 @@ impl eframe::App for App {
     fn logic(&mut self, ctx: &egui::Context, frame: &mut eframe::Frame) {
         #[cfg(target_os = "macos")]
         apple_events::poll(&self.7, &mut self.0, ctx);
-        // MailCraft was started again (the shortcut, a `mailto:` link, a file opened from the
+        // MailWaraq was started again (the shortcut, a `mailto:` link, a file opened from the
         // file manager): what it was started with opens here, and the window comes forward.
         if let Some(asked) = self.4.as_ref().and_then(single_instance::Guard::handed_over) {
             for what in &asked.open {
@@ -300,7 +300,7 @@ impl eframe::App for App {
         }
         // A new version downloaded and checked is installed now (and started, when the owner
         // pressed Restart to update), or the version before is put back (`self_update`).
-        // (Not once MailCraft's data was removed: that would write into the folder again, and
+        // (Not once MailWaraq's data was removed: that would write into the folder again, and
         // could install and start another version after the owner asked for everything to go.)
         if let Some(updates) = self.5.as_ref().filter(|_| wipe::may_install_at_exit(self.0.data_removed)) {
             let running = env!("CARGO_PKG_VERSION");
@@ -308,8 +308,8 @@ impl eframe::App for App {
             if let Some(what) = self.0.update_on_exit() {
                 let verified = updates.verified.lock().map(|v| v.clone()).unwrap_or_else(|e| e.into_inner().clone());
                 match self_update::on_exit(&updates.folders, updates.install, what, verified, self.0.session.path.as_deref()) {
-                    Ok(()) => log::info!("the new version of MailCraft is being installed"),
-                    Err(e) => log::error!("the new version of MailCraft couldn't be installed: {e}"),
+                    Ok(()) => log::info!("the new version of MailWaraq is being installed"),
+                    Err(e) => log::error!("the new version of MailWaraq couldn't be installed: {e}"),
                 }
             }
         }
@@ -394,8 +394,8 @@ fn prefs_enabled() -> bool {
     std::env::var_os("MAILCRAFT_NO_PREFS").is_none()
 }
 
-/// File › Info › Open MailCraft's data folder (#460): the settings folder (the one Remove
-/// MailCraft's data clears first), and the system's own opener for whichever folder the window
+/// File › Info › Open MailWaraq's data folder (#460): the settings folder (the one Remove
+/// MailWaraq's data clears first), and the system's own opener for whichever folder the window
 /// shows: that one, or the open mailbox's own when it is kept elsewhere. None for a run that keeps
 /// nothing.
 fn data_folder(keeps_data: bool) -> Option<mailcraft_ui_egui::data_removal::DataFolder> {
@@ -440,7 +440,7 @@ fn read_prefs(path: &std::path::Path) -> (Option<UiState>, Option<SettingsUnread
     match set_aside(path) {
         Ok(aside) => {
             let name = aside.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-            log::warn!("the settings file couldn't be read ({at}); set aside as {name}, started with MailCraft's own settings");
+            log::warn!("the settings file couldn't be read ({at}); set aside as {name}, started with MailWaraq's own settings");
             (None, Some(SettingsUnread::SetAside(name)))
         }
         Err(_) => {
@@ -612,7 +612,7 @@ fn microsoft_client_id() -> String {
     if id.len() <= 200 && id.chars().all(|c| c.is_ascii_alphanumeric() || "-._".contains(c)) { id.to_string() } else { String::new() }
 }
 
-/// The MailCraft-owned Google Desktop registration. Its built-in client secret is a
+/// The MailWaraq-owned Google Desktop registration. Its built-in client secret is a
 /// public installed-app identifier, NEVER an account's password or OAuth refresh token.
 fn google_client_id() -> String {
     let built_in = option_env!("MAILCRAFT_GOOGLE_CLIENT_ID").unwrap_or_default();
@@ -778,7 +778,7 @@ fn run_window(options: eframe::NativeOptions, creator: eframe::AppCreator<'_>, c
             seen.store(true, std::sync::atomic::Ordering::Relaxed);
             creator(cc)
         });
-        let mut app = WithTokens(eframe::create_native("MailCraft", options, creator, &event_loop));
+        let mut app = WithTokens(eframe::create_native("MailWaraq", options, creator, &event_loop));
         event_loop.run_app(&mut app)?;
         if started.load(std::sync::atomic::Ordering::Relaxed) {
             Ok(())
@@ -789,7 +789,7 @@ fn run_window(options: eframe::NativeOptions, creator: eframe::AppCreator<'_>, c
     #[cfg(not(any(target_os = "linux", target_os = "freebsd")))]
     {
         let _ = close_to_tray;
-        eframe::run_native("MailCraft", options, creator)
+        eframe::run_native("MailWaraq", options, creator)
     }
 }
 
@@ -1450,7 +1450,7 @@ fn services(
         read_ahead: Some(Box::new(move |path: PathBuf, progress: std::sync::Arc<mailcraft_engine::io::OpenProgress>| {
             background(&ahead_ctx, "opening a mailbox", move || {
                 std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| mailcraft_engine::store::open_ahead(&path, &progress)))
-                    .unwrap_or_else(|_| Err("MailCraft stopped reading it before it was done.".to_string()))
+                    .unwrap_or_else(|_| Err("MailWaraq stopped reading it before it was done.".to_string()))
             })
         })),
         // A picture a message keeps on the web, once the owner asked for that message's pictures.
@@ -1517,7 +1517,7 @@ fn services(
             let ctx = approval_ctx.clone();
             background(&approval_ctx, "admin consent", move || admin_consent(&ctx, request))
         })),
-        // An attachment the owner opened (double-click, Open): written into MailCraft's own
+        // An attachment the owner opened (double-click, Open): written into MailWaraq's own
         // folder and opened with the system's program for its kind (#126).
         open_file: opened_files()
             .map(|opened| Box::new(move |name: &str, bytes: &[u8]| opened.open(name, bytes)) as Box<dyn Fn(&str, &[u8]) -> Result<(), String>>),
@@ -1531,13 +1531,13 @@ fn services(
             let store = keys_store.clone();
             background(&keys_ctx, "own keys", move || own_keys::run(job, store))
         })),
-        // File › Info › Remove MailCraft's data from this computer (#177): the folders this
+        // File › Info › Remove MailWaraq's data from this computer (#177): the folders this
         // program works in, and no others. Not offered by a run that keeps nothing.
         data_wipe: prefs_enabled().then(|| {
             Box::new(wipe::Wipe { roots: wipe::Roots::of_this_program(), pictures: wipe_pictures })
                 as Box<dyn mailcraft_ui_egui::data_removal::DataWipe>
         }),
-        // File › Info › Open MailCraft's data folder (#460): the settings folder, and the opener
+        // File › Info › Open MailWaraq's data folder (#460): the settings folder, and the opener
         // for whichever folder the window shows (that one, or the open mailbox's own when it is
         // kept elsewhere). Not for a run that keeps nothing.
         data_folder: data_folder(prefs_enabled()),
@@ -1593,7 +1593,7 @@ fn update_download(
         let updates = updates.clone();
         background(&ctx, "update download", move || {
             if wipe::begun() {
-                return Err("MailCraft's data was removed from this computer".to_string());
+                return Err("MailWaraq's data was removed from this computer".to_string());
             }
             let dir = updates.folders.updates();
             // The SHA-256 noted is the signed list's, not the file's read back: what is
@@ -1607,14 +1607,14 @@ fn update_download(
 }
 
 /// The application id of every window (by which Wayland desktops find the icon).
-const APP_ID: &str = "io.github.billsecond.mailcraft";
+const APP_ID: &str = "com.waraq.mailwaraq";
 
 /// Window, Dock and taskbar icon.
 fn app_icon() -> Option<egui::IconData> {
     #[cfg(target_os = "macos")]
-    let png: &[u8] = include_bytes!("../../../assets/app-icon/mailcraft-macos-512.png");
+    let png: &[u8] = include_bytes!("../../../assets/app-icon/mailwaraq-512.png");
     #[cfg(not(target_os = "macos"))]
-    let png: &[u8] = include_bytes!("../../../assets/app-icon/hicolor/256x256/apps/io.github.billsecond.mailcraft.png");
+    let png: &[u8] = include_bytes!("../../../assets/app-icon/hicolor/256x256/apps/com.waraq.mailwaraq.png");
     eframe::icon_data::from_png_bytes(png).map_err(|e| log::warn!("app icon: {e}")).ok()
 }
 
@@ -1684,13 +1684,13 @@ fn content_later(
     }
 }
 
-/// Said when the mailbox is open in a MailCraft that doesn't answer: opening it a second time
+/// Said when the mailbox is open in a MailWaraq that doesn't answer: opening it a second time
 /// would let two windows save over each other, so this start ends here.
 fn already_open() {
     let _ = rfd::MessageDialog::new()
         .set_level(rfd::MessageLevel::Warning)
-        .set_title("MailCraft")
-        .set_description("MailCraft already has this mailbox open, but it isn't answering. Close that window (or end MailCraft in the system's task list) and start MailCraft again.")
+        .set_title("MailWaraq")
+        .set_description("MailWaraq already has this mailbox open, but it isn't answering. Close that window (or end MailWaraq in the system's task list) and start MailWaraq again.")
         .show();
 }
 
@@ -1698,11 +1698,11 @@ fn main() -> eframe::Result {
     // First, so the panic hook and every start-up warning are recorded (`logging`).
     let logger = logging::install();
     logging::install_panic_hook();
-    // A copy of the program in the data folder that installs an `.msi` once MailCraft has gone
+    // A copy of the program in the data folder that installs an `.msi` once MailWaraq has gone
     // (Windows), and does nothing else (`self_update`).
     let all: Vec<std::ffi::OsString> = std::env::args_os().skip(1).collect();
     if all.first().is_some_and(|a| a == self_update::FINISH_UPDATE) {
-        // (This copy runs from the data folder, not from where the installer put MailCraft.)
+        // (This copy runs from the data folder, not from where the installer put MailWaraq.)
         let folders = mailcraft_control_key::settings_dir().filter(|_| prefs_enabled()).map(self_update::Folders::new);
         let code = match (self_update::Job::parse(&all), folders) {
             (Some(job), Some(folders)) => self_update::finish(&job, &folders),
@@ -1744,7 +1744,7 @@ fn main() -> eframe::Result {
             let folders = updates.folders.clone();
             let _ = std::thread::Builder::new().name("update settle".into()).spawn(move || {
                 std::thread::sleep(self_update::SETTLED_AFTER);
-                // Not into a folder MailCraft's data was removed from (#177).
+                // Not into a folder MailWaraq's data was removed from (#177).
                 if !wipe::begun() {
                     self_update::settle(&folders, env!("CARGO_PKG_VERSION"));
                 }
@@ -1769,7 +1769,7 @@ fn main() -> eframe::Result {
             self_update::clear_mac_data(&folders);
         }
     }
-    // The icons of MailCraft in the owner's own data folder, brought up to this version's: an
+    // The icons of MailWaraq in the owner's own data folder, brought up to this version's: an
     // update replaces the program, not the icons a copy put in place by hand came with (#732).
     #[cfg(any(target_os = "linux", target_os = "freebsd", target_os = "openbsd", target_os = "netbsd", target_os = "dragonfly"))]
     if build_sha() != "dev" && prefs_enabled() {
@@ -1783,7 +1783,7 @@ fn main() -> eframe::Result {
     {
         log::debug!("the settings folder was not made private: {e}");
     }
-    // One window per mailbox file: started again, MailCraft hands what it was started with to
+    // One window per mailbox file: started again, MailWaraq hands what it was started with to
     // the window that has the mailbox and exits. The sample keeps no file, so nothing is locked at the
     // start; a mailbox file it opens later is (#517).
     let kept = if sample { None } else { mailbox_path.clone().or_else(|| default_mailbox_path().filter(|_| prefs_enabled())) };
@@ -1792,7 +1792,7 @@ fn main() -> eframe::Result {
             single_instance::Start::First(guard) => Some(guard),
             single_instance::Start::Handed => return Ok(()),
             single_instance::Start::Unreachable(why) => {
-                log::error!("MailCraft already has {} open and can't be reached: {why}", path.display());
+                log::error!("MailWaraq already has {} open and can't be reached: {why}", path.display());
                 already_open();
                 return Ok(());
             }
@@ -1806,7 +1806,7 @@ fn main() -> eframe::Result {
     if let Some(logger) = logger {
         match log_dir().filter(|_| prefs_enabled()) {
             Some(dir) => match logger.attach_dir(&dir) {
-                Ok(path) => log::info!("MailCraft {} ({}), log file {}", env!("CARGO_PKG_VERSION"), build_sha(), path.display()),
+                Ok(path) => log::info!("MailWaraq {} ({}), log file {}", env!("CARGO_PKG_VERSION"), build_sha(), path.display()),
                 Err(e) => log::warn!("no log file: {e}"),
             },
             None => logger.no_file(),
@@ -1814,7 +1814,7 @@ fn main() -> eframe::Result {
     }
     let mut options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            .with_title("MailCraft")
+            .with_title("MailWaraq")
             .with_app_id(APP_ID)
             .with_inner_size([1440.0, 920.0])
             .with_min_inner_size([760.0, 480.0])
@@ -2013,7 +2013,7 @@ fn main() -> eframe::Result {
                 Ok(bar) => Some(bar),
                 Err(e) => {
                     log::warn!("the menu bar couldn't be set up: {e}");
-                    if let Err(e) = quit_macos::install_app_menu(&cc.egui_ctx, "MailCraft") {
+                    if let Err(e) = quit_macos::install_app_menu(&cc.egui_ctx, "MailWaraq") {
                         log::warn!("the app menu couldn't be set up, so Quit won't ask about unsaved work: {e}");
                     }
                     None

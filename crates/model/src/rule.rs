@@ -7,7 +7,7 @@
 //! this computer until the owner moves it to an account's server.
 //!
 //! **Where it is kept.** A rule of a Microsoft account can be kept on its server ([`Keep::Server`]),
-//! which runs it whether MailCraft is open or not, and shows it in Outlook on the web and on the
+//! which runs it whether MailWaraq is open or not, and shows it in Outlook on the web and on the
 //! phone. Once the server has it ([`Rule::server`]) it never runs here on arriving mail: the
 //! server has run it already. Until then it runs here, as every rule kept on this computer does.
 //! A rule made in Outlook or on the web is the server's too; one with parts this version doesn't
@@ -27,7 +27,7 @@ pub const MAX_WORDS_EACH: usize = 20;
 pub const MAX_WORD: usize = 200;
 
 /// The words of a condition, any of which is enough (Outlook's Search Text): one is written as
-/// text, as rules had it before they took several (#566), so that an earlier MailCraft still
+/// text, as rules had it before they took several (#566), so that an earlier MailWaraq still
 /// reads it; either is read.
 mod words {
     use serde::{Deserialize, Deserializer, Serialize, Serializer};
@@ -162,9 +162,9 @@ pub struct RuleClock {
 }
 
 /// The text of `m` a rule reads: none of a message too large to download, whose text here is
-/// MailCraft's note saying so ([`Message::not_downloaded`], which a sender can't set), not the
+/// MailWaraq's note saying so ([`Message::not_downloaded`], which a sender can't set), not the
 /// message's own; nor of one whose text kept beside the mailbox couldn't be brought in, whose text
-/// may be MailCraft's note saying that ([`crate::KeptBody::failed`]). Either is partly here, and a
+/// may be MailWaraq's note saying that ([`crate::KeptBody::failed`]). Either is partly here, and a
 /// rule that reads its text can't tell yet. What it reads is what the reading pane shows
 /// ([`Message::shown_text`]), never a text part the owner isn't shown.
 /// Worked out once for all the rules ([`Matching::shown`]) when it is given.
@@ -358,7 +358,7 @@ impl Condition {
             Condition::HasAttachment => m.partly_here() && !m.unfetched,
             Condition::SizeBetween { .. } => !m.size_known(),
             // Nor what the headers said past what was kept of them ([`Message::headers_cut`]), nor
-            // the header of a message whose lines MailCraft reads into it weren't kept as they came
+            // the header of a message whose lines MailWaraq reads into it weren't kept as they came
             // ([`Message::read_header`]: one read before they were, or made here), or were kept
             // only in part ([`Message::read_header_cut`]), nor lines kept outside memory
             // ([`Message::header_block`]; Run Rules Now brings them in first).
@@ -563,10 +563,10 @@ impl Action {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Keep {
-    /// On this computer: it runs while MailCraft is open.
+    /// On this computer: it runs while MailWaraq is open.
     #[default]
     Here,
-    /// On its account's server, which runs it whether MailCraft is open or not. Until the server
+    /// On its account's server, which runs it whether MailWaraq is open or not. Until the server
     /// has it ([`Rule::server`]), it runs here.
     Server,
 }

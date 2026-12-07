@@ -679,7 +679,7 @@ fn a_family_installed_here_is_written_and_comes_back_through_a_paste() {
     assert!(html.contains("<span style=\"font-family:&#39;fira code&#39;, monospace\">code</span>"), "{html}");
     assert_eq!(from_html(&html), t);
     // A list that names a family keeps the family and what the list asks for after it; a list that
-    // asks only for a kind of font keeps what MailCraft has for that kind — `monospace` is the one
+    // asks only for a kind of font keeps what MailWaraq has for that kind — `monospace` is the one
     // fixed-width font of the set, so pasted text art keeps its columns (#969).
     let serif = Style { font: Font::parse("Noto Serif, serif"), ..Style::default() };
     assert_eq!(

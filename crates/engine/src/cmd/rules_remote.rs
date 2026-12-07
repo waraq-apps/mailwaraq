@@ -15,7 +15,7 @@
 //! there; one the server refuses stays on this computer, and says why.
 //!
 //! **A lost answer.** A rule whose creation went out and got no answer (the connection dropped,
-//! or MailCraft was closed) may be on the server already: it is marked
+//! or MailWaraq was closed) may be on the server already: it is marked
 //! ([`mailcraft_model::Rule::unanswered`], from when its job starts, [`mark_sent`]) and not sent
 //! again until the server's rules have been read whole. A rule there with the same name, conditions,
 //! exceptions and actions is then taken as it; when there is none, it is sent again. Only such a rule is
@@ -252,10 +252,10 @@ fn same_words(here: &[Condition], there: &[Condition]) -> bool {
     same_parts(here, there, alike)
 }
 
-/// What is said of a rule changed elsewhere, with a part MailCraft doesn't know, while it was
+/// What is said of a rule changed elsewhere, with a part MailWaraq doesn't know, while it was
 /// changed here.
 fn changed_elsewhere(name: &str) -> String {
-    format!("The rule \"{name}\" was changed in Outlook or on the web in a way MailCraft can't show, so the change made to it here was let go of")
+    format!("The rule \"{name}\" was changed in Outlook or on the web in a way MailWaraq can't show, so the change made to it here was let go of")
 }
 
 /// What is said of a rule deleted on the server while it was switched or moved here.

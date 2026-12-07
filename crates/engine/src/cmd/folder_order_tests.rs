@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! #1514: `folder.reorder` puts a folder in another place among its siblings and
-//! `folder.reorderFavorite` a favourite kept in MailCraft among the others, as the drags do; the
+//! `folder.reorderFavorite` a favourite kept in MailWaraq among the others, as the drags do; the
 //! order is kept here, never sent to a server, and Outlook's own Favorites stay in its order.
 
 use mailcraft_model::{FolderKind, Id};
@@ -81,7 +81,7 @@ fn favorites(s: &mut Session) -> Vec<Id> {
     s.run("view.favorites", &json!({})).unwrap()["favorites"].as_array().unwrap().iter().map(|f| f["id"].as_u64().unwrap()).collect()
 }
 
-/// The favourites kept in MailCraft move among themselves; one taken off and put back goes last.
+/// The favourites kept in MailWaraq move among themselves; one taken off and put back goes last.
 #[test]
 fn a_favorite_is_moved_and_undo_puts_it_back() {
     let (mut s, account, [projects, clients, notes]) = session();

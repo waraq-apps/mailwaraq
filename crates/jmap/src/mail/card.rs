@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! A contact card (JSContact, RFC 9553, as JMAP for Contacts keeps it, RFC 9610 §3) and MailCraft's
+//! A contact card (JSContact, RFC 9553, as JMAP for Contacts keeps it, RFC 9610 §3) and MailWaraq's
 //! contact, both ways.
 //!
 //! - **Read** ([`read`]): what a contact shows (names, organisation, job title, e-mail addresses, phone
@@ -10,7 +10,7 @@
 //! - **Made** ([`made`]): a whole card for a new contact, in the address book given.
 //! - **Changed** ([`patch`]): a patch (RFC 8620 §5.3) of only the properties of the fields the owner
 //!   changed, each worked out from the server's card as it is now, so that what the card holds and
-//!   MailCraft doesn't show (a name's title, an address's extra parts, an entry's preference, other
+//!   MailWaraq doesn't show (a name's title, an address's extra parts, an entry's preference, other
 //!   notes' authors, members no field names) is kept: an entry the contact still has keeps its key and
 //!   everything else of it.
 
@@ -64,7 +64,7 @@ fn has(entry: &Map<String, Value>, set: &str, name: &str) -> bool {
     entry.get(set).and_then(|s| s.get(name)).and_then(Value::as_bool).unwrap_or(false)
 }
 
-/// The label MailCraft gives an entry: a phone's kind (`mobile`, `fax`), else its context (`work`,
+/// The label MailWaraq gives an entry: a phone's kind (`mobile`, `fax`), else its context (`work`,
 /// `home` for `private`), else the card's own label, else none.
 fn label_of(entry: &Map<String, Value>) -> String {
     let label = if has(entry, "features", "mobile") {
@@ -81,7 +81,7 @@ fn label_of(entry: &Map<String, Value>) -> String {
     label.to_string()
 }
 
-/// `entry` with what says `label` set as a card says it, and every other word MailCraft labels with
+/// `entry` with what says `label` set as a card says it, and every other word MailWaraq labels with
 /// taken away; the contexts and features it doesn't label with (`billing`, `voice`…) stay.
 fn labelled(mut entry: Map<String, Value>, label: &str, phone: bool) -> Map<String, Value> {
     let set = |entry: &mut Map<String, Value>, member: &str, take: &[&str], put: Option<&str>| {
@@ -120,7 +120,7 @@ fn labelled(mut entry: Map<String, Value>, label: &str, phone: bool) -> Map<Stri
     entry
 }
 
-/// A postal address of a card as MailCraft keeps one: the street from its number and street name
+/// A postal address of a card as MailWaraq keeps one: the street from its number and street name
 /// (or its whole text when it has no parts), the town, region, postcode and country.
 fn address_of(entry: &Map<String, Value>) -> PostalAddress {
     let mut street: Vec<&str> = Vec::new();
@@ -280,7 +280,7 @@ fn fresh_key(map: &Map<String, Value>, prefix: &str) -> String {
 /// A map property rebuilt from `wanted`: an entry the server has that still reads as one wanted is
 /// kept whole under its key (each once); then one with the same value (`same`) is given the wanted
 /// label by `make`, under its key; with `pair`, one still left is paired with the next server entry
-/// still left, in order, and `make` changes that one (an edit keeps what MailCraft doesn't show of
+/// still left, in order, and `make` changes that one (an edit keeps what MailWaraq doesn't show of
 /// it); a wanted one with none is made by `make` under a new key. Entries no longer wanted go; those
 /// past what was read ([`MAX_ENTRIES`]) were never shown, and stay as they are.
 #[allow(clippy::too_many_arguments)]
@@ -361,7 +361,7 @@ fn address_entry(a: &PostalAddress) -> Map<String, Value> {
     labelled(Map::from_iter([("components".to_string(), Value::Array(parts))]), &a.label, false)
 }
 
-/// The server's postal address `entry` changed to say `a`: the parts MailCraft shows replaced (the
+/// The server's postal address `entry` changed to say `a`: the parts MailWaraq shows replaced (the
 /// street as one `name` part, in place of the number and street name), every other part (an
 /// apartment, a district) and member (its coordinates, its time zone) kept; its whole text goes, as
 /// it no longer says the same.

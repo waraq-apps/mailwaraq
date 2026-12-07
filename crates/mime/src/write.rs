@@ -29,10 +29,10 @@ const OWN_FIELDS: [&str; 17] = [
     "mime-version",
 ];
 
-/// Whether a kept header (`lower`, in lower case) is a note of MailCraft's own that stays in
+/// Whether a kept header (`lower`, in lower case) is a note of MailWaraq's own that stays in
 /// the mailbox: what was answered to a meeting (with this mailbox's mark), the file a message was
-/// opened from. Neither goes into a file, a server's copy or what is sent. `X-MailCraft-Flag` is
-/// written from the message's flag, and `X-MailCraft-Not-Downloaded` travels: it tells another
+/// opened from. Neither goes into a file, a server's copy or what is sent. `X-MailWaraq-Flag` is
+/// written from the message's flag, and `X-MailWaraq-Not-Downloaded` travels: it tells another
 /// program that what it has is only the header of a message too large to download.
 fn private(lower: &str) -> bool {
     lower.starts_with("x-mailcraft-") && lower != "x-mailcraft-not-downloaded"
@@ -167,7 +167,7 @@ fn write_header(out: &mut Vec<u8>, message: &Message, opts: &WriteOptions) {
     }
     if message.flag == FlagStatus::Complete {
         // `X-Status` has no letter for a finished follow-up.
-        write_field(out, "X-MailCraft-Flag", "complete");
+        write_field(out, "X-MailWaraq-Flag", "complete");
     }
     for (name, value) in &message.headers {
         let lower = name.to_ascii_lowercase();
@@ -646,7 +646,7 @@ mod tests {
         let out = text(&m);
         assert!(out.contains("\r\nImportance: high\r\nX-Priority: 1\r\nKeywords: Work, =?UTF-8?B?Q2Fmw6k=?=, =?UTF-8?B?YSwgYg==?=\r\nStatus: RO\r\nX-Status: AF\r\n"), "{out}");
         let out = text(&Message { importance: Importance::Low, flag: FlagStatus::Complete, ..Message::default() });
-        assert!(out.contains("\r\nImportance: low\r\nX-Priority: 5\r\nX-MailCraft-Flag: complete\r\n"), "{out}");
+        assert!(out.contains("\r\nImportance: low\r\nX-Priority: 5\r\nX-MailWaraq-Flag: complete\r\n"), "{out}");
         assert!(!out.contains("Status:"));
     }
 

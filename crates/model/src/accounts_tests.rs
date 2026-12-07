@@ -227,7 +227,7 @@ fn the_checks_say_what_mains_say_of_an_ordinary_account() {
     assert_eq!(mb.account_rows().len(), 13);
     for row in mb.account_rows() {
         let a = row.account();
-        // (A Microsoft account with a password is not one MailCraft adds: main's rules check asks
+        // (A Microsoft account with a password is not one MailWaraq adds: main's rules check asks
         // no sign-in of it.)
         let ordinary = a.kind != AccountKind::Microsoft || a.is_shared() || a.oauth.is_some();
         assert_eq!(row.can_sync_tasks(), a.keeps_tasks(), "{}", a.email);

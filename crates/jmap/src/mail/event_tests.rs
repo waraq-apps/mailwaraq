@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! A JSCalendar event and a JMAP calendar read for MailCraft (#1072): times in a zone, floating and whole
+//! A JSCalendar event and a JMAP calendar read for MailWaraq (#1072): times in a zone, floating and whole
 //! days, people and their answers, reminders, and whatever a server sends read without a panic.
 
 use mailcraft_model::{Address, Response, Rgb, Rights, ShowAs};
@@ -21,7 +21,7 @@ fn at(y: i32, m: u8, d: u8, h: u8, min: u8) -> i64 {
     DateTime::new(Date::new(y, m, d).unwrap(), h, min, 0).unwrap().to_timestamp(0)
 }
 
-/// A meeting as another program wrote it, with what MailCraft doesn't read beside what it does.
+/// A meeting as another program wrote it, with what MailWaraq doesn't read beside what it does.
 fn meeting() -> Value {
     json!({
         "@type": "Event", "id": "E1", "uid": "urn:uuid:meet", "calendarIds": {"K1": true, "K2": false},

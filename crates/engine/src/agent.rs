@@ -11,7 +11,7 @@
 //! - [`classify`] adds what only the params and the mailbox can tell (`"send": true`, a move into
 //!   the Outbox, a delete in Deleted Items).
 //! - No file on disk is named by an agent: [`file_param`] finds the params that name one, and
-//!   [`check`] refuses them. (`mailcraft-cli mcp --files DIR` reads and writes inside DIR itself
+//!   [`check`] refuses them. (`mailwaraq-cli mcp --files DIR` reads and writes inside DIR itself
 //!   and hands the command `data`.)
 //! - [`Session::run`](crate::Session::run) checks what a command did while [`Session::agent`] is
 //!   set: mail put in an Outbox (which sends it, or, an IMAP account's, holds it for Send Again)
@@ -465,7 +465,7 @@ const SAFE: &[&str] = &[
     "ui.closeDialog",
     "ui.theme",
     "ui.spelling",
-    // Ignore All: kept until MailCraft quits, never saved.
+    // Ignore All: kept until MailWaraq quits, never saved.
     "ui.dictionary.ignore",
     "ui.highContrast",
     "ui.animations",
@@ -773,7 +773,7 @@ const NEVER: &[&str] = &[
     // The owner's own answer to sending the tasks that exist only here to an account's To Do
     // (#632): an agent never gives it, asked or not.
     "tasks.sendLocal",
-    // Everything MailCraft keeps on this computer, gone (#177): only the owner's own click.
+    // Everything MailWaraq keeps on this computer, gone (#177): only the owner's own click.
     "ui.removeAllData",
     // Another program (the file manager) started on the owner's screen, as for an attachment
     // (#460): only ever the owner's own click.
@@ -878,7 +878,7 @@ pub fn file_named(id: &str, params: &Value) -> Option<&'static str> {
 /// The refusal for a file param from an agent.
 pub fn no_paths(id: &str, key: &str) -> String {
     format!(
-        "`{id}` was given `{key}`: agents don't name files on this computer. Pass the content as base64 `data` (and leave out `{key}` to get it back as `data`), or ask the owner to start the server with `mailcraft-cli mcp --files DIR`"
+        "`{id}` was given `{key}`: agents don't name files on this computer. Pass the content as base64 `data` (and leave out `{key}` to get it back as `data`), or ask the owner to start the server with `mailwaraq-cli mcp --files DIR`"
     )
 }
 
@@ -930,7 +930,7 @@ pub fn classify(s: &Session, id: &str, params: &Value) -> Access {
     if makes_in_outlook(s, id, params).is_some() {
         return Access::Owner(Class::Send);
     }
-    // A rule its server has is deleted there, where undo doesn't reach and MailCraft may not be
+    // A rule its server has is deleted there, where undo doesn't reach and MailWaraq may not be
     // able to make it again (#566), as `tasks.delete`; so is one that went to be made there and
     // had no answer, which the server may have.
     // So is one an edit takes off its server.
@@ -1074,7 +1074,7 @@ fn renames_in_outlook(s: &Session, params: &Value) -> bool {
 }
 
 /// Whether `category.remove` with these params would delete a category in Outlook (#661): one
-/// of a list kept in step with Outlook that MailCraft may change there, and not kept on this
+/// of a list kept in step with Outlook that MailWaraq may change there, and not kept on this
 /// computer alone.
 fn removes_in_outlook(s: &Session, params: &Value) -> bool {
     let Ok(account) = crate::cmd::category::list_account(s, params) else { return false };
@@ -1091,7 +1091,7 @@ fn removes_in_outlook(s: &Session, params: &Value) -> bool {
 /// switched on or run that gives mail such a name, or a change beside such a rule that lets more
 /// mail reach it or has it give another name ([`beside_makes_in_outlook`]). The names, and the
 /// accounts whose Outlook it is. Read as the command reads its params (through the same
-/// functions); what the command refuses (a list MailCraft may not change there, a colour Outlook
+/// functions); what the command refuses (a list MailWaraq may not change there, a colour Outlook
 /// hasn't got, ids named wrongly) makes nothing, and asks nothing. (A contact's new or changed
 /// categories are this computer's list, or are refused: a contact an account's server keeps isn't
 /// edited here.)
@@ -1116,7 +1116,7 @@ const GIVES_CATEGORIES: [&str; 6] = ["tasks.new", "tasks.edit", "calendar.new", 
 const RUNS_RULES: [&str; 8] =
     ["rules.add", "rules.fromMessage", "rules.edit", "rules.enable", "rules.run", "rules.remove", "rules.move", "rules.keepOnServer"];
 
-/// The account a list kept in step with Outlook is, for the items of `account`, when MailCraft may
+/// The account a list kept in step with Outlook is, for the items of `account`, when MailWaraq may
 /// change it there.
 fn writable_list(mb: &Mailbox, account: Id) -> Option<Id> {
     mb.synced_list_owner(account).filter(|_| mb.categories_read_only(account).is_none())
@@ -1539,7 +1539,7 @@ fn made_in_outlook_text(s: &Session, id: &str, params: &Value) -> String {
     format!("put the category {name} on {on}; it is new on the list{whose}, which is kept in step with Outlook, and is made in Outlook too")
 }
 
-/// The text of the refusal a change of a list of categories gets when MailCraft may not change
+/// The text of the refusal a change of a list of categories gets when MailWaraq may not change
 /// that list in Outlook (#661), as the command would refuse it: before anything about Outlook is
 /// asked. `None` for any other list, or a call that names no account as the command reads it.
 fn read_only_categories(s: &Session, id: &str, params: &Value) -> Option<String> {
@@ -1941,7 +1941,7 @@ pub(crate) fn undo_rules_onto_named(s: &Session, to: &Mailbox) -> (Vec<String>, 
 }
 
 /// Whether this command puts a rule that deletes mail on its server, or switches one on there:
-/// it runs there whether MailCraft is open or not, undo doesn't reach it, and the agent couldn't
+/// it runs there whether MailWaraq is open or not, undo doesn't reach it, and the agent couldn't
 /// delete it again itself (#566). What a rule with parts not known here does isn't known: it may
 /// delete mail, or send it away.
 fn server_rule_deletes(s: &Session, id: &str, params: &Value) -> bool {
@@ -1981,7 +1981,7 @@ fn edited(s: &Session, params: &Value) -> Option<mailcraft_model::Rule> {
     crate::cmd::rules::rule_for_edit(s, existing, params).ok()
 }
 
-/// Whether this command deletes a rule on its server, where undo doesn't reach and MailCraft may
+/// Whether this command deletes a rule on its server, where undo doesn't reach and MailWaraq may
 /// not be able to make it again (#566), as `tasks.delete`: `rules.remove` of one the server has,
 /// or that went to be made there with no answer yet (the server may have it); `rules.edit` that
 /// keeps one the server has on this computer instead.
@@ -2018,7 +2018,7 @@ fn one_account(r: &mailcraft_model::Rule) -> Option<Id> {
 
 /// Whether a command on the rules deletes where undo doesn't reach (#566): a rule that deletes
 /// put on its server or switched on there ([`server_rule_deletes`]), or a rule its server has
-/// deleted there, as `tasks.delete` (MailCraft may not be able to make it again); so is one that
+/// deleted there, as `tasks.delete` (MailWaraq may not be able to make it again); so is one that
 /// went to be made there and had no answer, which the server may have. Asked as a delete, and
 /// beside a send as both ([`also`]).
 fn rules_delete(s: &Session, id: &str, params: &Value) -> bool {
@@ -2292,7 +2292,7 @@ fn verdict(s: &Session, id: &str, params: &Value, allow: &[Class], yes: Option<C
     {
         return Verdict::Refuse(format!("`{id}`: {e}"));
     }
-    // A list MailCraft may not change in Outlook takes no change: refused as the command refuses
+    // A list MailWaraq may not change in Outlook takes no change: refused as the command refuses
     // it, before anything about Outlook is asked (#661).
     if let Some(text) = read_only_categories(s, id, params) {
         return Verdict::Refuse(format!("`{id}`: {text}"));
@@ -2366,7 +2366,7 @@ pub fn needs_owner_for(id: &str, classes: &[Class], asked: bool, what: &str) -> 
     }
     let names = classes.iter().map(|c| c.as_str()).collect::<Vec<_>>().join(",");
     format!(
-        "`{id}` needs the owner ({why}): it would {what}. Only the owner can let an agent do this, by starting the server with `mailcraft-cli mcp --allow {names}`"
+        "`{id}` needs the owner ({why}): it would {what}. Only the owner can let an agent do this, by starting the server with `mailwaraq-cli mcp --allow {names}`"
     )
 }
 
@@ -3444,7 +3444,7 @@ fn what_it_does(s: &Session, id: &str, params: &Value) -> String {
                 };
                 match s.mailbox.account(r.account).filter(|_| !here) {
                     Some(a) => {
-                        format!("{made}, kept on the server of {} where it runs whether MailCraft is open or not{beside}", quoted(&plain(&a.email)))
+                        format!("{made}, kept on the server of {} where it runs whether MailWaraq is open or not{beside}", quoted(&plain(&a.email)))
                     }
                     None => format!("{made}{beside}"),
                 }
@@ -3529,7 +3529,7 @@ fn what_it_does(s: &Session, id: &str, params: &Value) -> String {
             let to = account.map(|a| quoted(&plain(&a.email))).unwrap_or_else(|| "a Microsoft account".to_string());
             match r {
                 Some(r) => format!(
-                    "keep the rule {} on the server of {to}, where it runs whether MailCraft is open or not: {}{}",
+                    "keep the rule {} on the server of {to}, where it runs whether MailWaraq is open or not: {}{}",
                     quoted(&r.name),
                     rule_words(s, r),
                     beside
@@ -3546,11 +3546,11 @@ fn what_it_does(s: &Session, id: &str, params: &Value) -> String {
                     let renamed = if r.name == was.name { String::new() } else { format!(", renaming it {}", quoted(&r.name)) };
                     let to_server = r.keep == mailcraft_model::Keep::Server;
                     let place = match (was.on_server(), was.keep == mailcraft_model::Keep::Server, to_server) {
-                        (true, _, true) => format!(" on the server of {server}, where it runs whether MailCraft is open or not"),
+                        (true, _, true) => format!(" on the server of {server}, where it runs whether MailWaraq is open or not"),
                         (true, _, false) => format!(", deleting it from the server of {server} and keeping it on this computer"),
-                        (false, true, true) => format!(", which goes to the server of {server} to run there whether MailCraft is open or not"),
+                        (false, true, true) => format!(", which goes to the server of {server} to run there whether MailWaraq is open or not"),
                         (false, true, false) => format!(", keeping it on this computer instead of sending it to the server of {server}"),
-                        (false, false, true) => format!(", moving it to the server of {server}, where it runs whether MailCraft is open or not"),
+                        (false, false, true) => format!(", moving it to the server of {server}, where it runs whether MailWaraq is open or not"),
                         (false, false, false) => whose(s, r.account),
                     };
                     let off = if r.enabled { "" } else { " (switched off)" };
@@ -3783,7 +3783,7 @@ fn what_it_does(s: &Session, id: &str, params: &Value) -> String {
                     Some(true) if !account.outgoing_without_sign_in => {
                         text.push_str("; the outgoing server needs no sign-in (the password is never sent to it)");
                     }
-                    Some(false) if account.outgoing_without_sign_in => text.push_str("; MailCraft signs in to the outgoing server again"),
+                    Some(false) if account.outgoing_without_sign_in => text.push_str("; MailWaraq signs in to the outgoing server again"),
                     _ => {}
                 }
                 text.push_str(&rules);
@@ -3816,7 +3816,7 @@ fn what_it_does(s: &Session, id: &str, params: &Value) -> String {
                 "the tasks and automatic replies"
             };
             format!(
-                "open Microsoft's page in the browser to ask for permission to keep {what} of {} in step with Outlook: MailCraft may then change its To Do lists and its mailbox settings, read and send mail from the shared mailboxes and read the calendars shared with it, and change shared mail and calendars where the owner has write access",
+                "open Microsoft's page in the browser to ask for permission to keep {what} of {} in step with Outlook: MailWaraq may then change its To Do lists and its mailbox settings, read and send mail from the shared mailboxes and read the calendars shared with it, and change shared mail and calendars where the owner has write access",
                 clip(account.email.trim(), 80)
             )
         }
@@ -3962,7 +3962,7 @@ fn rule_words(s: &Session, r: &mailcraft_model::Rule) -> String {
         then.push("show a desktop alert".to_string());
     }
     if let Some(server) = r.server.as_ref().filter(|s| !s.unknown.is_empty()) {
-        then.push(format!("and more that MailCraft can't show ({})", some(&server.unknown, 6)));
+        then.push(format!("and more that MailWaraq can't show ({})", some(&server.unknown, 6)));
     }
     let then = then.join(", ");
     if except.is_empty() { format!("when {when}: {then}") } else { format!("when {when}, except if {except}: {then}") }
@@ -3973,7 +3973,7 @@ fn rule_text(s: &Session, params: &Value) -> String {
         Ok(r) if r.keep == mailcraft_model::Keep::Server => {
             let on = s.mailbox.account(r.account).map(|a| quoted(&plain(&a.email))).unwrap_or_default();
             format!(
-                "create the rule {}, kept on the server of {on} where it runs whether MailCraft is open or not: {}",
+                "create the rule {}, kept on the server of {on} where it runs whether MailWaraq is open or not: {}",
                 quoted(&r.name),
                 rule_words(s, &r)
             )

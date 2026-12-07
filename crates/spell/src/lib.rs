@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! A clean-room spelling checker for the Hunspell `.aff` / `.dic` file format, and the
-//! US English word list bundled with MailCraft.
+//! US English word list bundled with MailWaraq.
 //!
 //! The reader follows the format described by the hunspell(5) manual page (directives,
 //! single-character flags, prefix and suffix rules, compound patterns). It does not share
@@ -40,7 +40,7 @@ pub const EN_US_TAG: &str = "en-US-x-builtin";
 const EN_US_AFF: &str = include_str!("../../../assets/dictionaries/en_US/en_US.aff");
 const EN_US_DIC: &str = include_str!("../../../assets/dictionaries/en_US/en_US.dic");
 
-/// A spelling dictionary a host can ask, without MailCraft knowing where the words come from.
+/// A spelling dictionary a host can ask, without MailWaraq knowing where the words come from.
 ///
 /// `check` returns byte ranges of misspelt words. `None` means this host has no dictionary
 /// for `locale`. A host may return one range past [`MAX_ISSUES`] to mark a partial report.

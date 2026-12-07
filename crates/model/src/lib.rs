@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! MailCraft's data model: everything a mailbox holds, and the primitives that edit it.
+//! MailWaraq's data model: everything a mailbox holds, and the primitives that edit it.
 //!
 //! A [`Mailbox`] owns accounts, folders, messages, contacts, calendars, events, tasks, categories,
 //! rules and signatures. Items are `Arc`-shared, so a clone of the mailbox (an undo snapshot) is

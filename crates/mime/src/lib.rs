@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! MailCraft Internet messages: reading and writing RFC 5322 + MIME (`.eml`) and mbox files.
+//! MailWaraq Internet messages: reading and writing RFC 5322 + MIME (`.eml`) and mbox files.
 //!
 //! [`parse()`] turns the bytes of a message into a [`Message`], this crate's own; [`write()`] does
 //! the reverse. Nothing here knows of a mailbox, and nothing does I/O, so the reader is reusable
-//! outside the client (#1235); MailCraft converts to and from its own model in
+//! outside the client (#1235); MailWaraq converts to and from its own model in
 //! `mailcraft-mime-model`. [`parse_mbox`] and [`write_mbox`] do the same for a file of many messages, and
 //! [`parse_mailto`] reads the link that starts a new one. Written from the public RFCs: 5322
 //! (messages), 2045–2049 (MIME), 2047 (encoded-words), 2231 (parameter values), 4155 (mbox) and
@@ -57,21 +57,21 @@ mod write_tests;
 pub use mailto::{Mailto, is_mailto, parse_mailto};
 
 /// The header in which a message opened from a file keeps that file's SHA-256 (#505), so that
-/// opening the file again finds it. MailCraft's own: never read from a message (a sender could
+/// opening the file again finds it. MailWaraq's own: never read from a message (a sender could
 /// write one) and never written into one.
-pub const OPENED_FILE_HEADER: &str = "X-MailCraft-Opened-File-SHA256";
+pub const OPENED_FILE_HEADER: &str = "X-MailWaraq-Opened-File-SHA256";
 
 /// The header in which a message brought in from a .pst file keeps where in that file it was
 /// (#815): the file's identity and the item's node id, so that importing the same file again
-/// skips it. MailCraft's own: never read from a message (a sender could write one) and never
+/// skips it. MailWaraq's own: never read from a message (a sender could write one) and never
 /// written into one.
-pub const PST_ITEM_HEADER: &str = "X-MailCraft-Pst-Item";
+pub const PST_ITEM_HEADER: &str = "X-MailWaraq-Pst-Item";
 
-/// The header in which the copy that MailCraft puts on a mail server, of a message moved or
+/// The header in which the copy that MailWaraq puts on a mail server, of a message moved or
 /// copied there from elsewhere, carries that copy's marker (#451): what tells it that copy from
 /// the server's own messages, which may look the same. Written into that copy alone
 /// ([`write_placed`]), never from a message's kept headers into anything else.
-pub const PLACE_HEADER: &str = "X-MailCraft-Place";
+pub const PLACE_HEADER: &str = "X-MailWaraq-Place";
 
 /// Exchange's stamp of who sent a message as its server saw it (`Internal`, `Anonymous`…), which
 /// the reader keeps apart from its cap on header fields, as it does [`DIRECTIONALITY`]: a

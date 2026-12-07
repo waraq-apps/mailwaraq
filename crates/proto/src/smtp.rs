@@ -235,7 +235,7 @@ impl<S: Read + Write> Smtp<S> {
             if reply.class() != 2 {
                 self.refusal = Some(reply.code);
                 let refused = match self.refused(&reply) {
-                    // (The address, then what the server said of it: no words of MailCraft's to say.)
+                    // (The address, then what the server said of it: no words of MailWaraq's to say.)
                     ProtoError::Rejected(text) => {
                         ProtoError::Rejected(Text::new("{rcpt}: {text}", vec![("rcpt", Arg::Plain(rcpt.to_string())), ("text", Arg::said(text))]))
                     }

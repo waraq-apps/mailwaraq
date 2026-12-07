@@ -53,7 +53,7 @@ const MODE_W: f32 = 24.0;
 /// A note after the buttons is drawn when this much room is left for it.
 const NOTE_MIN: f32 = 180.0;
 
-/// The sizes of the ribbon: MailCraft's own, or closer together where the look is dense
+/// The sizes of the ribbon: MailWaraq's own, or closer together where the look is dense
 /// ([`Tokens::dense`], Classic Light, #1203). The row is fitted to the window the same way at
 /// either size ([`plan`]): a narrower button only leaves more of the row in view.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -1414,7 +1414,7 @@ fn help() -> Tab {
             ],
         )],
         note: tl!(
-            "MailCraft is open source (MIT or Apache-2.0). Every button here runs a command that scripts and agents can run too: see Search Commands."
+            "MailWaraq is open source (MIT or Apache-2.0). Every button here runs a command that scripts and agents can run too: see Search Commands."
         ),
         note_width: 420.0,
     }
@@ -2136,7 +2136,7 @@ pub(crate) fn font_search_key() -> egui::Id {
     egui::Id::unique("mailcraft-font-search")
 }
 
-/// The fonts a message may be written in (`format.font`): the six MailCraft has fallbacks for,
+/// The fonts a message may be written in (`format.font`): the six MailWaraq has fallbacks for,
 /// and after them every family installed on this computer, with a field to find one among them
 /// (#1493). The same menu serves the composer and File › Signatures.
 pub(crate) fn font_menu(ui: &mut Ui, app: &mut MailApp) {

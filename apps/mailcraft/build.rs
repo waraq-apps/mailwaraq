@@ -9,19 +9,19 @@
 
 fn main() {
     println!("cargo:rerun-if-changed=build.rs");
-    println!("cargo:rerun-if-changed=../../assets/app-icon/mailcraft.ico");
+    println!("cargo:rerun-if-changed=../../assets/app-icon/mailwaraq.ico");
     println!("cargo:rerun-if-env-changed=MAILCRAFT_REQUIRE_WINRES");
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("windows") {
         return;
     }
     let mut res = winresource::WindowsResource::new();
-    res.set_icon("../../assets/app-icon/mailcraft.ico")
-        .set("ProductName", "MailCraft")
-        .set("FileDescription", "MailCraft mail and calendar")
-        .set("CompanyName", "MailCraft contributors")
-        .set("LegalCopyright", "Copyright (c) the MailCraft authors. MIT OR Apache-2.0.")
-        .set("OriginalFilename", "mailcraft.exe")
-        .set("InternalName", "mailcraft");
+    res.set_icon("../../assets/app-icon/mailwaraq.ico")
+        .set("ProductName", "MailWaraq")
+        .set("FileDescription", "MailWaraq mail and calendar")
+        .set("CompanyName", "Waraq Smart Solutions")
+        .set("LegalCopyright", "Aaref Aburowais, Waraq Smart Solutions. Based on MailCraft, copyright (c) the MailCraft authors. MIT OR Apache-2.0.")
+        .set("OriginalFilename", "mailwaraq.exe")
+        .set("InternalName", "mailwaraq");
     if let Err(e) = res.compile() {
         if std::env::var_os("MAILCRAFT_REQUIRE_WINRES").is_some() {
             eprintln!("embedding Windows resources failed: {e}");

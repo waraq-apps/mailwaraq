@@ -262,7 +262,7 @@ fn message_text_is_framed_as_untrusted() {
     assert_eq!(framed["body"], format!("{}a &lt;&lt;end>> b{}", crate::tools::UNTRUSTED_OPEN, crate::tools::UNTRUSTED_CLOSE));
 }
 
-/// A message's sender warnings (#508): what they are is MailCraft's word, what they are about
+/// A message's sender warnings (#508): what they are is MailWaraq's word, what they are about
 /// (a name, an address, a domain, a link) is the message's, framed.
 #[test]
 fn sender_warnings_frame_what_comes_from_the_message() {

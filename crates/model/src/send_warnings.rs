@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! **Send warnings**: what MailCraft asks about before a message goes (#509).
+//! **Send warnings**: what MailWaraq asks about before a message goes (#509).
 //!
 //! - A **lookalike recipient**: an address the owner has never written to and doesn't keep as a
 //!   contact, whose domain is one character (or one look-alike character) away from a known

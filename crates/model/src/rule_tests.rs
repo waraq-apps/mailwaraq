@@ -116,7 +116,7 @@ fn words(w: &[&str]) -> Vec<String> {
 #[test]
 fn one_word_is_written_as_before_and_several_as_a_list() {
     // As a rule of #566's first part has it, and as it is still written with one word: an
-    // earlier MailCraft reads it.
+    // earlier MailWaraq reads it.
     let before = r#"{"type":"subjectContains","value":"invoice"}"#;
     let one: Condition = serde_json::from_str(before).unwrap();
     assert_eq!(one, Condition::SubjectContains(words(&["invoice"])));
@@ -249,7 +249,7 @@ fn a_header_rule_reads_the_headers_mail_came_with_and_not_mailcrafts_own() {
     // which the server's own rule never sees.
     let m = Message {
         headers: vec![
-            ("X-MailCraft-Pst-Item".into(), "5a110e93c0ffee00c0ffee00c0ffee00:00200024".into()),
+            ("X-MailWaraq-Pst-Item".into(), "5a110e93c0ffee00c0ffee00c0ffee00:00200024".into()),
             ("x-mailcraft-place".into(), "pst-marker".into()),
             ("X-Mailer".into(), "Harbor Mail 3".into()),
         ],
@@ -261,7 +261,7 @@ fn a_header_rule_reads_the_headers_mail_came_with_and_not_mailcrafts_own() {
     assert!(Condition::HeaderContains(words(&["harbor"])).matches(&m));
     // A name too short to be one of ours, or with a letter outside ASCII where ours has its
     // dash, is read as it came.
-    let odd = Message { headers: vec![("X-MailCraft".into(), "plain".into()), ("X-MailCraft\u{e9}x".into(), "accent".into())], ..Default::default() };
+    let odd = Message { headers: vec![("X-MailWaraq".into(), "plain".into()), ("X-MailWaraq\u{e9}x".into(), "accent".into())], ..Default::default() };
     assert!(Condition::HeaderContains(words(&["plain"])).matches(&odd) && Condition::HeaderContains(words(&["accent"])).matches(&odd));
 }
 

@@ -902,7 +902,7 @@ fn a_lost_answer_doesnt_make_a_rule_twice_and_a_rule_deleted_while_made_is_delet
     let (mut s, account, _, news) = session();
     let id = news_rule(&mut s, account, news);
     // Its creation goes out (the window marks it as the job starts) and no answer comes: the
-    // connection dropped, or MailCraft was closed. It isn't sent again until the server's rules
+    // connection dropped, or MailWaraq was closed. It isn't sent again until the server's rules
     // have been read whole, a download that isn't whole changing nothing of that.
     let upload = rule_upload(&s.mailbox, account).unwrap();
     mark_sent(&mut s, &upload);
@@ -3070,7 +3070,7 @@ fn a_rename_in_capitals_alone_goes_to_the_server() {
     assert!(!rule(&s, id).changed_here());
 }
 
-/// #1177 third review: a rule that gained a part MailCraft doesn't know (in Outlook on the web)
+/// #1177 third review: a rule that gained a part MailWaraq doesn't know (in Outlook on the web)
 /// while it was renamed here is the server's: the rename can't go, is let go of and said, and
 /// nothing is left waiting that could never be sent.
 #[test]

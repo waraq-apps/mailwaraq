@@ -82,7 +82,7 @@ pub fn specs() -> Vec<CommandSpec> {
         CommandSpec::new("mail.openAttachment", "Open Attachment", "Attachments › Actions", open_attachment)
             .pure()
             .params(
-                r#"{"index": number, "id"?: number, "confirmed"?: bool} — opens the file with the computer's own program for it, in the MailCraft window only (never for an agent). Programs, scripts, shortcuts, installers and disk images are refused: save them instead. Office files with macros, web pages, Markdown, and keys, certificates and signatures are asked about first: the window asks, and any other caller passes `"confirmed": true` once the owner said yes. Anywhere else answers why it opened nothing"#,
+                r#"{"index": number, "id"?: number, "confirmed"?: bool} — opens the file with the computer's own program for it, in the MailWaraq window only (never for an agent). Programs, scripts, shortcuts, installers and disk images are refused: save them instead. Office files with macros, web pages, Markdown, and keys, certificates and signatures are asked about first: the window asks, and any other caller passes `"confirmed": true` once the owner said yes. Anywhere else answers why it opened nothing"#,
             )
             .selection(needs_message),
         CommandSpec::new("mail.saveAttachment", "Save Attachment", "Attachments › Actions", save_attachment)
@@ -639,7 +639,7 @@ fn get(s: &mut Session, v: &Value) -> CmdResult {
     // Its text, from where the mailbox keeps it when it isn't in memory (a text that can't be
     // read says so in its place).
     let _ = s.load_where(id, |_| false);
-    // What checking its Digital signature found (#30): MailCraft's own check, read only. (First:
+    // What checking its Digital signature found (#30): MailWaraq's own check, read only. (First:
     // an opaque signed message read by an older build has its content read with it then.)
     let signature = signature_for_agent(s, id);
     let part = s.digital_signature_part(id);
@@ -647,7 +647,7 @@ fn get(s: &mut Session, v: &Value) -> CmdResult {
     // is held in memory for the window alone and is never read by a command.
     let encrypted = s.encryption_of(id);
     let m = s.mailbox.messages.get(&id).cloned().ok_or_else(|| failed!("no message with id {id}", id))?;
-    // What may not be what it seems about it (sender warnings): worked out by MailCraft from the
+    // What may not be what it seems about it (sender warnings): worked out by MailWaraq from the
     // account's server's verdict, the sender and the links, never from what the message asks.
     let warnings = s.sender_warnings(&m, true);
     let mut v = message_json(s, &m);
@@ -1128,7 +1128,7 @@ fn open_attachment(s: &mut Session, v: &Value) -> CmdResult {
     let name = s.mailbox.message(id).and_then(|m| m.attachments.get(index)).map(|a| a.name.clone()).ok_or_else(|| fail("no such attachment"))?;
     Err(match crate::opening::verdict(&name) {
         crate::opening::Verdict::Blocked => fail(crate::opening::blocked_message(&name)),
-        _ => crate::CmdError::Disabled("attachments are opened in the MailCraft window; `mail.saveAttachment` gives the file".into()),
+        _ => crate::CmdError::Disabled("attachments are opened in the MailWaraq window; `mail.saveAttachment` gives the file".into()),
     })
 }
 

@@ -281,7 +281,7 @@ pub const BLOCKED: &[&str] = &[
     "its",
     "cdr",
     "smi",
-    // MailCraft's own mailbox: its accounts name servers, so one sent in mail is saved, never
+    // MailWaraq's own mailbox: its accounts name servers, so one sent in mail is saved, never
     // opened from the message.
     "mailcraft",
 ];
@@ -696,7 +696,7 @@ pub fn verdict_for(name: &str, chooser: Chooser) -> Verdict {
 pub fn blocked_message(name: &str) -> String {
     let shown: String = file_name(name).chars().take(60).collect();
     format!(
-        "MailCraft doesn't open {shown}: a program, a script or a file of no known kind sent in mail can harm the computer. If you trust it, save it with Save As."
+        "MailWaraq doesn't open {shown}: a program, a script or a file of no known kind sent in mail can harm the computer. If you trust it, save it with Save As."
     )
 }
 

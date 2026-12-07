@@ -1,0 +1,53 @@
+name: windows
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain
+        run: rustup toolchain install stable --profile minimal && rustup default stable
+      - name: Build
+        shell: pwsh
+        env:
+          CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: -C target-feature=+crt-static
+          MAILCRAFT_REQUIRE_WINRES: '1'
+          MAILCRAFT_BUILD_SHA: ${{ github.sha }}
+        run: cargo build --release --locked -p mailcraft -p mailcraft-cli --target x86_64-pc-windows-msvc
+      - name: Package
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $name = 'MailWaraq-windows-x64-portable'
+          New-Item -ItemType Directory -Force -Path "dist/$name" | Out-Null
+          $bin = 'target/x86_64-pc-windows-msvc/release'
+          Copy-Item "$bin/mailwaraq.exe", "$bin/mailwaraq-cli.exe" "dist/$name"
+          Copy-Item README.md, LICENSE-MIT, LICENSE-APACHE, NOTICE, ATTRIBUTION.md, WARAQ-NOTICE.md "dist/$name"
+          Copy-Item assets/dictionaries/en_US/README_en_US.txt "dist/$name/LICENSE-en_US-dictionary.txt"
+          Copy-Item assets/fonts/OFL-*.txt "dist/$name"
+          Compress-Archive -Path "dist/$name" -DestinationPath "dist/$name.zip"
+          Get-FileHash "dist/$name.zip" -Algorithm SHA256 | Format-List
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MailWaraq-windows-x64-portable
+          path: dist/MailWaraq-windows-x64-portable.zip
+          if-no-files-found: error
+  arabic:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain
+        run: rustup toolchain install stable --profile minimal && rustup default stable
+      - name: Render
+        run: cargo test --manifest-path tools/arabic-check/Cargo.toml -- --nocapture
+      - uses: actions/upload-artifact@v4
+        with:
+          name: arabic-render
+          path: tools/arabic-check/arabic.png
+          if-no-files-found: error

@@ -187,7 +187,7 @@ const LIST_FIELDS: [&str; 6] =
     ["calendar:Start", "calendar:End", "calendar:IsAllDayEvent", "calendar:CalendarItemType", "calendar:UID", "item:LastModifiedTime"];
 
 /// What [`GetCalendarItems`] asks of each item beyond `AllProperties`: what a server leaves out of
-/// it (Grommunio's leaves out the body and the people invited) and what is MailCraft's own.
+/// it (Grommunio's leaves out the body and the people invited) and what is MailWaraq's own.
 const ITEM_FIELDS: [&str; 18] = [
     "item:Body",
     "item:Categories",
@@ -1057,7 +1057,7 @@ const MAX_OCCURRENCES: u32 = 999;
 // ---- what goes up ----
 
 /// The property set of the mark a new event is made with ([`RemoteEvent::token`]): a name of
-/// MailCraft's own, so that an event whose making was not answered is found again rather than
+/// MailWaraq's own, so that an event whose making was not answered is found again rather than
 /// made twice ([`FindItems::marked`]).
 const TOKEN_SET: &str = "6f1c3d2e-8a4b-4c5d-9e7f-1a2b3c4d5e6f";
 const TOKEN_NAME: &str = "MailCraftToken";

@@ -13,7 +13,7 @@
 //!   stopped partway through a later round does not make it one again, #609);
 //! - mail a rule moved out of the Inbox as it arrived, and mail in Junk E-mail or any other
 //!   folder;
-//! - the mail of a shared mailbox, of a local account, and of an account a newer MailCraft
+//! - the mail of a shared mailbox, of a local account, and of an account a newer MailWaraq
 //!   added, which no run here keeps in step (nothing arrives in either by itself);
 //! - an Inbox the server numbered anew during the run (UIDVALIDITY changed), whose mail all comes
 //!   down again;
@@ -80,7 +80,7 @@ pub fn mark(mailbox: &Mailbox) -> InboxMark {
 
 /// An account of the owner's own that a server keeps mail for, and a run here keeps in step:
 /// there, not a shared mailbox, not an online archive (#1818: it only holds mail moved there), not
-/// one that lives in this mailbox only, and not one a newer MailCraft added.
+/// one that lives in this mailbox only, and not one a newer MailWaraq added.
 fn own(mailbox: &Mailbox, account: Id) -> bool {
     mailbox.account(account).is_some_and(|a| !a.is_shared() && a.kind.has_server()) && mailbox.counts_as_new_mail(account)
 }

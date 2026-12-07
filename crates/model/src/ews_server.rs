@@ -41,7 +41,7 @@ pub struct EwsServer {
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub parents: bool,
     /// A fingerprint ([`crate::sync::fingerprint`]) of the HTML and the text of the signature the
-    /// server last gave and MailCraft took in (#484), 0 for none yet: the server's signature is
+    /// server last gave and MailWaraq took in (#484), 0 for none yet: the server's signature is
     /// taken in again only when its words are not these, so that what the owner changed here stays
     /// until the server's own change. (Whether the server adds it to new mail and replies is left
     /// out: that is read only the first time, and a change of it alone is no new signature.) Not a

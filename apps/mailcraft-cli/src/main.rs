@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! `mailcraft-cli`: MailCraft from the command line.
+//! `mailcraft-cli`: MailWaraq from the command line.
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 
 use std::fmt;
@@ -12,7 +12,7 @@ use mailcraft_model::Mailbox;
 use serde_json::{Value, json};
 
 const USAGE: &str = "\
-mailcraft-cli — MailCraft from the command line
+mailcraft-cli — MailWaraq from the command line
 
 USAGE:
   mailcraft-cli info <mailbox>                  accounts and counts (JSON)
@@ -41,7 +41,7 @@ USAGE:
                                                 by extension: .mbox (a folder), .eml (message --id),
                                                 .ics (the calendar), .vcf (the contacts),
                                                 .mailcraft (everything, in one file)
-  mailcraft-cli convert <in> <out>              between .mailcraft, .eml, .mbox, .ics and .vcf
+  mailwaraq-cli convert <in> <out>              between .mailcraft, .eml, .mbox, .ics and .vcf
   mailcraft-cli run [--file F | --sample] --cmd 'id={json}' [--cmd ...] [--save OUT] [--print]
                                                 run commands headlessly, then save
   mailcraft-cli sync <mailbox> [--account EMAIL]
@@ -56,7 +56,7 @@ USAGE:
                                                 is sent)
   mailcraft-cli commands [--json]               list every command
   mailcraft-cli parity [--markdown]             feature-catalog parity
-  mailcraft-cli mcp [--connect HOST:PORT | --file F | --sample] [--files DIR] [--allow CLASS,...]
+  mailwaraq-cli mcp [--connect HOST:PORT | --file F | --sample] [--files DIR] [--allow CLASS,...]
                                                 MCP server on stdio (headless, or bridged to the app).
                                                 Agents get only what the owner allows: files only
                                                 inside --files DIR; sending, deleting permanently,
@@ -67,7 +67,7 @@ USAGE:
                                                 Leaving or throwing away what the owner is writing
                                                 or changing is asked about in the app every time
                                                 (with input, the agent clicks as the owner does)
-  mailcraft-cli --version
+  mailwaraq-cli --version
 ";
 
 /// A session on the mailbox file at `path`: one self-contained file, or a mailbox as the app
@@ -97,10 +97,10 @@ fn open_or_new(path: &str) -> Result<Session, String> {
 }
 
 /// The lock the window takes on a mailbox file (#517): held by what is returned, for as long as
-/// it lives. A file another MailCraft or MCP server holds is refused (#2184).
+/// it lives. A file another MailWaraq or MCP server holds is refused (#2184).
 fn hold(path: &str) -> Result<Option<std::fs::File>, String> {
     mailcraft_engine::mailbox_lock::lock(std::path::Path::new(path)).map_err(|_| {
-        format!("{path} is open in MailCraft or in another MCP server. To share it, start the app with `mailcraft --control <port>` and use `mailcraft-cli mcp --connect 127.0.0.1:<port>`")
+        format!("{path} is open in MailWaraq or in another MCP server. To share it, start the app with `mailwaraq --control <port>` and use `mailwaraq-cli mcp --connect 127.0.0.1:<port>`")
     })
 }
 
@@ -773,7 +773,7 @@ fn run(args: &[String]) -> Result<(), Failure> {
             let backend: Box<dyn mailcraft_mcp::Backend> = match arg_value(&rest, "--connect") {
                 Some(addr) => Box::new(
                     mailcraft_mcp::Remote::connect(&addr)
-                        .map_err(|e| format!("mcp: can't reach the MailCraft app at {addr}: {e}"))?
+                        .map_err(|e| format!("mcp: can't reach the MailWaraq app at {addr}: {e}"))?
                         .with_allow(allow.clone()),
                 ),
                 None => {

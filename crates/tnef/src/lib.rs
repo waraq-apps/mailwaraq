@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! MailCraft's reader of TNEF streams: the `winmail.dat` (`application/ms-tnef`) that Outlook and
+//! MailWaraq's reader of TNEF streams: the `winmail.dat` (`application/ms-tnef`) that Outlook and
 //! Exchange attach to mail in place of the files the sender attached. Written from Microsoft's
 //! published specification, [MS-OXTNEF], with property ids from [MS-OXPROPS] and [MS-OXCMSG],
 //! and nothing else.
@@ -132,7 +132,7 @@ impl Default for Limits {
     }
 }
 
-/// What a TNEF stream holds that MailCraft keeps.
+/// What a TNEF stream holds that MailWaraq keeps.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Tnef {
     /// The files attached to the message, in the stream's order.
@@ -362,7 +362,7 @@ pub fn read(bytes: &[u8], limits: &Limits) -> Result<Tnef, Error> {
                     }
                 }
             }
-            // The rest says nothing MailCraft keeps of a message that comes as MIME: its sender,
+            // The rest says nothing MailWaraq keeps of a message that comes as MIME: its sender,
             // subject and dates are the MIME header's (2.1.3.5.2).
             _ => {}
         }

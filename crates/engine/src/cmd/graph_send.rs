@@ -34,7 +34,7 @@ pub fn specs() -> Vec<CommandSpec> {
 
 /// Whether `m` was delivered by the server (into a folder 0.8.0 and before followed as the
 /// Outbox) rather than queued here: it has a server copy and is not a draft saved or sent from
-/// here (those carry MailCraft's marker, or a change of the owner's waiting to go up, which only
+/// here (those carry MailWaraq's marker, or a change of the owner's waiting to go up, which only
 /// the owner's own saves and sends make: a draft begun elsewhere and sent here before it had a
 /// marker of its own). Only what the owner queued here is ever sent (AU2-V2).
 pub fn from_server(m: &mailcraft_model::Message) -> bool {
@@ -123,7 +123,7 @@ pub fn date_undated(mb: &mut Mailbox, account: Id, now: i64) -> bool {
 }
 
 /// What a message kept as Encrypted bytes that was put in an Outbox is held with (#30 part 7).
-pub const KEPT_ENCRYPTED_HELD: &str = "Kept Encrypted, so it isn't sent: it can't be sent from here until MailCraft can decrypt";
+pub const KEPT_ENCRYPTED_HELD: &str = "Kept Encrypted, so it isn't sent: it can't be sent from here until MailWaraq can decrypt";
 
 /// Hold every message of `account`'s Outbox that is kept as Encrypted bytes (a draft kept
 /// Encrypted, or a message sent Encrypted, moved in): it is never sent ([`sends`] and the IMAP
@@ -206,7 +206,7 @@ pub fn send_done_at(mb: &mut Mailbox, account: Id, done: &SendDone, lang: mailcr
         m.sending = false;
         changed = true;
     }
-    // Queued here by the owner: one without MailCraft's marker (a draft begun elsewhere that an
+    // Queued here by the owner: one without MailWaraq's marker (a draft begun elsewhere that an
     // earlier version queued) gets it now (#738), as `compose.send` gives it. Its change may have
     // just gone up, and without the marker it would then be taken for mail the server put in the
     // Outbox: never sent again, even after Send Again. After `draft_done`, which matches the
@@ -373,10 +373,10 @@ fn blind_copies_may_go(mb: &Mailbox, m: &mailcraft_model::Message) -> bool {
 }
 
 /// [`MAY_HAVE_GONE`] for a message whose Bcc recipients may have had messages of their own.
-pub const MAY_HAVE_GONE_BLIND: &str = "It may have been sent: it was handed to the server, and the answer never came back (another mailbox was opened, or MailCraft stopped). Copies for Bcc recipients aren't kept in Sent Items; check with them before you send it again.";
+pub const MAY_HAVE_GONE_BLIND: &str = "It may have been sent: it was handed to the server, and the answer never came back (another mailbox was opened, or MailWaraq stopped). Copies for Bcc recipients aren't kept in Sent Items; check with them before you send it again.";
 
 /// What a message held for having been handed to a server without an answer coming back says.
-pub const MAY_HAVE_GONE: &str = "It may have been sent: it was handed to the server, and the answer never came back (another mailbox was opened, or MailCraft stopped). Look in Sent Items before you send it again.";
+pub const MAY_HAVE_GONE: &str = "It may have been sent: it was handed to the server, and the answer never came back (another mailbox was opened, or MailWaraq stopped). Look in Sent Items before you send it again.";
 
 /// The Bcc recipients of an Encrypted message of `account` whose message of their own went (#30
 /// part 7), whatever became of the rest: a send again gives them nothing more, and the message
@@ -405,7 +405,7 @@ pub fn note_blind_sent(mb: &mut Mailbox, account: Id, id: Id, addresses: &[Strin
 /// The same for a JMAP account, whose copy is in Sent (or Drafts) marked as a draft whether or not
 /// it went (RFC 8621 §7.5: the submission takes the mark off, and may go without the mark coming
 /// off).
-pub const MAY_HAVE_GONE_JMAP: &str = "It may have been sent: it was handed to the server, and the answer never came back (another mailbox was opened, or MailCraft stopped). Its copy is in Sent, or in Drafts where the account has no Sent folder: if the copy is no longer marked as a draft, it went; if it still is, it may have gone too. Ask a recipient before you send it again.";
+pub const MAY_HAVE_GONE_JMAP: &str = "It may have been sent: it was handed to the server, and the answer never came back (another mailbox was opened, or MailWaraq stopped). Its copy is in Sent, or in Drafts where the account has no Sent folder: if the copy is no longer marked as a draft, it went; if it still is, it may have gone too. Ask a recipient before you send it again.";
 
 /// Mark the messages `ids` of `account`'s Outbox as being sent (AU3-26), before the run that
 /// sends them is handed to the host. Whether any mark is new (the mailbox is to be saved before
@@ -551,8 +551,8 @@ fn refused_held(why: &str, had: bool) -> String {
 fn hold_reason(code: &str) -> Option<&'static str> {
     match code {
         "declined" => Some("sending from shared mailboxes wasn't allowed on Microsoft's page"),
-        "approval" => Some("your organisation's administrator has to approve MailCraft sending from shared mailboxes first"),
-        "organisation" => Some("your organisation doesn't let MailCraft send from shared mailboxes"),
+        "approval" => Some("your organisation's administrator has to approve MailWaraq sending from shared mailboxes first"),
+        "organisation" => Some("your organisation doesn't let MailWaraq send from shared mailboxes"),
         _ => None,
     }
 }
@@ -601,7 +601,7 @@ fn send_again(s: &mut Session, v: &Value) -> CmdResult {
     // bytes read back when the store keeps them apart (CodeRabbit on #1116).
     let loaded = s.loaded_message(id)?;
     if super::encrypting::kept_encrypted(m) || super::encrypting::kept_encrypted(&loaded) {
-        return Err(fail("this message was Encrypted when it was sent, and can't be sent again from here until MailCraft can decrypt"));
+        return Err(fail("this message was Encrypted when it was sent, and can't be sent again from here until MailWaraq can decrypt"));
     }
     // (Bytes that can't be read back are no answer: they may be Encrypted ones, and it stays held,
     // CodeRabbit on #2236.)

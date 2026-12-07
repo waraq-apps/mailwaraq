@@ -288,7 +288,7 @@ fn another_mailbox_forgets_the_reads() {
     assert!(cancel.load(Ordering::Relaxed) && !a.ews_calendar_reading());
 }
 
-/// Removing MailCraft's data calls off a read in flight: it goes with the password (#2418).
+/// Removing MailWaraq's data calls off a read in flight: it goes with the password (#2418).
 #[test]
 fn removing_the_data_calls_the_read_off() {
     struct Wipe;

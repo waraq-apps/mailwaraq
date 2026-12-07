@@ -8,3 +8,7 @@ plan/
 /.claude/
 /target-*/
 /craft-fonts/
+
+/tools/arabic-check/target/
+/tools/arabic-check/Cargo.lock
+/tools/arabic-check/arabic.png

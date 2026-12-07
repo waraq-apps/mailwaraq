@@ -5,7 +5,7 @@
 //! A rule is for one account's mail (#566); one from before rules had accounts is for every
 //! account's, on this computer. A rule of a Microsoft account is kept on its server when the
 //! server can do all of it ([`server_cannot`]): it is then sent there (`rules_remote`) and runs
-//! there, whether MailCraft is open or not. The rules of an account are in two lists, as they
+//! there, whether MailWaraq is open or not. The rules of an account are in two lists, as they
 //! run: those of its server first, then those of this computer; Move Up and Move Down move a rule
 //! within its list.
 
@@ -25,10 +25,10 @@ use mailcraft_model::MAX_RULES;
 pub fn specs() -> Vec<CommandSpec> {
     vec![
         CommandSpec::new("rules.add", "Create Rule", "Home › Move", add).params(
-            r#"{"name": string, "conditions": [condition] (at most 20, as exceptions and actions), "exceptions"?: [condition] (any one of them holding leaves the message alone), "actions": [{"type": "moveTo"|"copyTo", "value": folder id} | {"type": "categorize", "value": string} | {"type": "flag"} | {"type": "flagFor", "value": "today"|"tomorrow"|"thisWeek"|"nextWeek"} | {"type": "clearFlag"} | {"type": "clearCategories"} | {"type": "markRead"} | {"type": "setImportance", "value": string} | {"type": "delete"} (to Deleted Items; mail there already stays)], "stop"?: bool, "alert"?: bool (a desktop alert for the mail it acts on as it arrives), "account"?: number (whose arriving mail it is for; default: the account of the folder in view, a shared mailbox's owner's), "server"?: bool (false keeps it on this computer; true refuses a rule the server can't keep; default: on the server when it can)}, where a condition is {"type": "fromContains"|"toContains"|"subjectContains"|"bodyContains"|"subjectOrBodyContains"|"headerContains", "value": string or [string] (any one of the words)} | {"type": "from"|"sentTo", "value": address or [address]} | {"type": "category", "value": string or [string]} | {"type": "sentOnlyToMe"|"toMe"|"ccMe"|"toOrCcMe"|"notToMe"|"hasAttachment"|"meetingRequest"|"automaticReply"|"flagged"} | {"type": "importance", "value": "high"|"normal"|"low"} | {"type": "sensitivity", "value": "normal"|"personal"|"private"|"confidential"} | {"type": "sizeBetween", "value": {"min": KB, "max": KB}} | {"type": "receivedBetween", "value": {"from"?: "YYYY-MM-DD", "to"?: "YYYY-MM-DD"} (the days in the calendar's time zone, both included)} — on a Microsoft account the rule is kept on its server when the server can do all of it (it then runs there, whether MailCraft is open or not; the sender's and recipients' words are looked for in their addresses alone, as the server does); answers {"id", "keep": "server"|"here"}"#,
+            r#"{"name": string, "conditions": [condition] (at most 20, as exceptions and actions), "exceptions"?: [condition] (any one of them holding leaves the message alone), "actions": [{"type": "moveTo"|"copyTo", "value": folder id} | {"type": "categorize", "value": string} | {"type": "flag"} | {"type": "flagFor", "value": "today"|"tomorrow"|"thisWeek"|"nextWeek"} | {"type": "clearFlag"} | {"type": "clearCategories"} | {"type": "markRead"} | {"type": "setImportance", "value": string} | {"type": "delete"} (to Deleted Items; mail there already stays)], "stop"?: bool, "alert"?: bool (a desktop alert for the mail it acts on as it arrives), "account"?: number (whose arriving mail it is for; default: the account of the folder in view, a shared mailbox's owner's), "server"?: bool (false keeps it on this computer; true refuses a rule the server can't keep; default: on the server when it can)}, where a condition is {"type": "fromContains"|"toContains"|"subjectContains"|"bodyContains"|"subjectOrBodyContains"|"headerContains", "value": string or [string] (any one of the words)} | {"type": "from"|"sentTo", "value": address or [address]} | {"type": "category", "value": string or [string]} | {"type": "sentOnlyToMe"|"toMe"|"ccMe"|"toOrCcMe"|"notToMe"|"hasAttachment"|"meetingRequest"|"automaticReply"|"flagged"} | {"type": "importance", "value": "high"|"normal"|"low"} | {"type": "sensitivity", "value": "normal"|"personal"|"private"|"confidential"} | {"type": "sizeBetween", "value": {"min": KB, "max": KB}} | {"type": "receivedBetween", "value": {"from"?: "YYYY-MM-DD", "to"?: "YYYY-MM-DD"} (the days in the calendar's time zone, both included)} — on a Microsoft account the rule is kept on its server when the server can do all of it (it then runs there, whether MailWaraq is open or not; the sender's and recipients' words are looked for in their addresses alone, as the server does); answers {"id", "keep": "server"|"here"}"#,
         ),
         CommandSpec::new("rules.edit", "Edit Rule", "Home › Move", edit).params(
-            r#"{"id": number, "name"?: string, "conditions"?: [condition], "exceptions"?: [condition], "actions"?: [action], "stop"?: bool, "alert"?: bool, "account"?: number (the rule's own; another's is refused), "server"?: bool (true: keep it on its Microsoft account's server, refused when the server can't do all of it; false: keep it on this computer, deleting it from the server or no longer sending it there)} — edit a rule; what isn't given stays, and conditions and actions are as for `rules.add`. A rule kept on the server is changed there, and an edit that adds what the server can't do is refused; one with parts MailCraft doesn't know is switched on or off, moved or deleted only, never rewritten; one whose making the server hasn't answered yet is edited once it has. Answers {"id"}"#,
+            r#"{"id": number, "name"?: string, "conditions"?: [condition], "exceptions"?: [condition], "actions"?: [action], "stop"?: bool, "alert"?: bool, "account"?: number (the rule's own; another's is refused), "server"?: bool (true: keep it on its Microsoft account's server, refused when the server can't do all of it; false: keep it on this computer, deleting it from the server or no longer sending it there)} — edit a rule; what isn't given stays, and conditions and actions are as for `rules.add`. A rule kept on the server is changed there, and an edit that adds what the server can't do is refused; one with parts MailWaraq doesn't know is switched on or off, moved or deleted only, never rewritten; one whose making the server hasn't answered yet is edited once it has. Answers {"id"}"#,
         ),
         CommandSpec::new("rules.remove", "Delete Rule", "Home › Move", remove).params(r#"{"id": number} — a rule its server has is deleted there too"#),
         CommandSpec::new("rules.enable", "Enable Rule", "Home › Move", enable).params(r#"{"id": number, "value"?: bool (default: toggle)}"#),
@@ -52,10 +52,10 @@ pub fn specs() -> Vec<CommandSpec> {
 /// Why a rule can't be kept on an account's server (#566). Graph's rules know no flag, no
 /// clearing of categories, no day mail came on and no desktop alert; move and copy mail only to
 /// a folder of the same mailbox, and to one at most; and take several texts of one kind as "any
-/// of them", where MailCraft's conditions all have to hold.
+/// of them", where MailWaraq's conditions all have to hold.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum NotOnServer {
-    /// MailCraft keeps no rules on the account's server (an account of this computer, IMAP).
+    /// MailWaraq keeps no rules on the account's server (an account of this computer, IMAP).
     NoServer,
     Flag,
     /// The folder the rule moves mail to is on this computer.
@@ -97,7 +97,7 @@ impl NotOnServer {
     /// Why, in words.
     pub fn said(self) -> &'static str {
         match self {
-            NotOnServer::NoServer => "MailCraft can't keep this account's rules on its server",
+            NotOnServer::NoServer => "MailWaraq can't keep this account's rules on its server",
             NotOnServer::Flag => "the server can't flag mail",
             NotOnServer::FolderHere => "the folder it moves mail to is on this computer",
             NotOnServer::FolderElsewhere => "the folder it moves mail to is in another account",
@@ -106,7 +106,7 @@ impl NotOnServer {
             NotOnServer::TwoOfAKind => "it has two conditions of one kind, and the server would take either of them rather than both",
             NotOnServer::TwoImportances => "it sets more than one importance",
             NotOnServer::Names => "it looks for a name, and the server looks at addresses only",
-            NotOnServer::NotInStep => "MailCraft reaches this account's rules on the server once it switches to Microsoft Graph",
+            NotOnServer::NotInStep => "MailWaraq reaches this account's rules on the server once it switches to Microsoft Graph",
             NotOnServer::CopyHere => "the folder it copies mail to is on this computer",
             NotOnServer::CopyElsewhere => "the folder it copies mail to is in another account",
             NotOnServer::CopyNotThere => "the folder it copies mail to isn't on the server",
@@ -518,7 +518,7 @@ pub fn server_cannot_edit_draft(s: &Session, v: &Value) -> Option<NotOnServer> {
 
 /// Where a rule being edited (`existing`, `rule` as the edit leaves it) is kept, by `v`'s
 /// `server`: taken to the server only when it can do all of it; kept there only when the edit adds
-/// nothing it can't do (a rule the server gave may have parts MailCraft wouldn't have put there,
+/// nothing it can't do (a rule the server gave may have parts MailWaraq wouldn't have put there,
 /// which the server keeps as they are); taken off it, when the owner says so, whether the server
 /// has it or it waits to go.
 fn place_edited(s: &Session, existing: &Rule, rule: &mut Rule, v: &Value) -> Result<(), CmdError> {
@@ -668,14 +668,14 @@ pub(crate) fn rule_for_edit(s: &Session, existing: &Rule, v: &Value) -> Result<R
         return Err(fail("the server doesn't let this rule be changed"));
     }
     if existing.on_server() && !existing.known() {
-        return Err(fail("this rule has parts the server knows but MailCraft doesn't: it can be switched on or off, moved or deleted only"));
+        return Err(fail("this rule has parts the server knows but MailWaraq doesn't: it can be switched on or off, moved or deleted only"));
     }
     // Its parts as the server has them aren't known yet (a mailbox from before they were kept): a
     // change couldn't be told from them, wouldn't go, and the next look would take it back.
     // (Taking it off the server alone changes none of it.)
     let content = ["name", "conditions", "exceptions", "actions", "stop", "alert"].iter().any(|k| v.get(*k).is_some());
     if content && existing.on_server() && existing.server.as_ref().is_some_and(|s| s.synced_conditions.is_empty()) {
-        return Err(fail("MailCraft hasn't read this rule from the server yet: change it after the next Send/Receive"));
+        return Err(fail("MailWaraq hasn't read this rule from the server yet: change it after the next Send/Receive"));
     }
     // The server may have made it as it went: changed now, it would be taken for another rule.
     if existing.unanswered {

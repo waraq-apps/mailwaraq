@@ -10,7 +10,7 @@
 //! attacks on the padding are the recipient's side of it), or with RSAES-OAEP (RFC 3560) when the
 //! certificate's key is an `id-RSAES-OAEP` one: it says which hash it takes, and only the ones
 //! [`crate::decrypt`] reads (RFC 4055's defaults, SHA-1, or SHA-256, with MGF1 on the same hash
-//! and no label) are encrypted to, so that what is written here can always be opened by MailCraft,
+//! and no label) are encrypted to, so that what is written here can always be opened by MailWaraq,
 //! the owner's own copy among it (#2421). Each recipient is
 //! named by the issuer and serial number of their certificate. A certificate with an
 //! elliptic-curve key isn't encrypted to yet ([`EncryptError::Certificate`]; RFC 8551 names ECDH
@@ -137,7 +137,7 @@ fn certificate(der: &[u8], now: i64) -> Result<Cert, &'static str> {
 /// How a certificate with an RSAES-OAEP key is encrypted to (RFC 4055 §4.1): SHA-256, MGF1 on the
 /// same hash, the empty label; or, for a key with no parameters, RFC 4055's defaults (SHA-1, MGF1
 /// on SHA-1, the empty label: RFC 5756 has them left out, CodeRabbit on #1116). Only what
-/// [`crate::decrypt`] and the key holders read is returned, so nothing is written that MailCraft
+/// [`crate::decrypt`] and the key holders read is returned, so nothing is written that MailWaraq
 /// can't open (#2421): SHA-224, SHA-384 and SHA-512 are refused, and so is anything else.
 fn oaep_transport(key: &spki::SubjectPublicKeyInfoOwned) -> Result<KeyTransport, &'static str> {
     let Some(params) = key.algorithm.parameters.as_ref() else { return Ok(KeyTransport::OaepSha1) };
@@ -155,7 +155,7 @@ fn oaep_transport(key: &spki::SubjectPublicKeyInfoOwned) -> Result<KeyTransport,
     }
     match hash {
         algorithms::Hash::Sha256 => Ok(KeyTransport::OaepSha256),
-        algorithms::Hash::Sha224 | algorithms::Hash::Sha384 | algorithms::Hash::Sha512 => Err("its key takes a hash MailCraft can't open mail with"),
+        algorithms::Hash::Sha224 | algorithms::Hash::Sha384 | algorithms::Hash::Sha512 => Err("its key takes a hash MailWaraq can't open mail with"),
     }
 }
 

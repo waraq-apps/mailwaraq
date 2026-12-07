@@ -24,7 +24,7 @@ pub use font::{Face, Fonts, MAX_FACE_BYTES, MAX_FACES};
 pub use mailcraft_html::Block;
 pub use picture::MAX_PICTURE_BYTES;
 
-/// The faces MailCraft bundles (`assets/fonts`, ATTRIBUTION.md): Inter, regular and semibold,
+/// The faces MailWaraq bundles (`assets/fonts`, ATTRIBUTION.md): Inter, regular and semibold,
 /// and JetBrains Mono. The window draws its own text in the same bytes.
 pub static INTER_REGULAR: &[u8] = include_bytes!("../../../assets/fonts/Inter-Regular.ttf");
 pub static INTER_MEDIUM: &[u8] = include_bytes!("../../../assets/fonts/Inter-Medium.ttf");

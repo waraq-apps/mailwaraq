@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! MailCraft's messages ([`mailcraft_model::Message`]) as Internet messages: the reader and the
+//! MailWaraq's messages ([`mailcraft_model::Message`]) as Internet messages: the reader and the
 //! writer of `mailcraft-mime`, which work on that crate's own types and are reusable outside the
 //! client (#1235), with the conversion to and from the mailbox's model, and [`rich`] text to HTML
 //! and back. Nothing here does I/O.
@@ -56,7 +56,7 @@ pub fn write(message: &Message, opts: &WriteOptions) -> Vec<u8> {
 
 /// `message` as it goes to other people (#2350): [`write()`] without the marks that are this
 /// mailbox's alone (read, answered, flagged), which would go out as `Status`, `X-Status` and
-/// `X-MailCraft-Flag`.
+/// `X-MailWaraq-Flag`.
 pub fn write_to_send(message: &Message, opts: &WriteOptions) -> Vec<u8> {
     let unmarked = Message { read: false, answered: false, flag: FlagStatus::None, ..message.clone() };
     write(&unmarked, opts)

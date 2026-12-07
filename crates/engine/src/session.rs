@@ -826,7 +826,7 @@ pub struct Compose {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub encrypt: Option<bool>,
     /// What the last save of it as a draft kept (#30 part 7), when it was to be Encrypted:
-    /// `Some(true)` Encrypted to the owner's own key (it can't be opened to edit until MailCraft
+    /// `Some(true)` Encrypted to the owner's own key (it can't be opened to edit until MailWaraq
     /// decrypts), `Some(false)` on this computer only, as written, because it couldn't be. Not kept.
     #[serde(skip)]
     pub draft_sealed: Option<bool>,
@@ -1203,10 +1203,10 @@ impl Prefs {
         self.collapsed_groups.values().map(BTreeSet::len).sum()
     }
 
-    /// Cuts what came from the settings file to what this MailCraft would keep (#929): the
+    /// Cuts what came from the settings file to what this MailWaraq would keep (#929): the
     /// headings too long to be kept, then each folder's to [`Prefs::COLLAPSED_GROUPS`] and all of
     /// them together to [`Prefs::COLLAPSED_TOTAL`], then the folders with nothing left. A file
-    /// written by hand, or by a MailCraft whose caps are higher, would otherwise be carried in
+    /// written by hand, or by a MailWaraq whose caps are higher, would otherwise be carried in
     /// memory and written back whole, and [`Prefs::is_collapsed`] would answer from more than the
     /// window can ever show.
     pub fn cap_collapsed(&mut self) {

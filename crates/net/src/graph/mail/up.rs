@@ -12,7 +12,7 @@
 //!   added in Outlook meanwhile stays (S17).
 //! - **Moves** (`POST /me/messages/{id}/move`). A move whose answer was lost is looked for by the
 //!   message's immutable id, which a move keeps, before it is asked again (S21).
-//! - **Copies**: the source is given MailCraft's invisible marker (a single-value extended
+//! - **Copies**: the source is given MailWaraq's invisible marker (a single-value extended
 //!   property, of a value used once), the destination is searched for that value, and only when
 //!   nothing there has it is the copy asked for (`POST /me/messages/{id}/copy`), which carries
 //!   the marker: a copy whose answer was lost, in this run or an earlier one, is found and not
@@ -51,8 +51,8 @@ use super::id_of;
 use crate::NetError;
 use crate::http;
 
-/// MailCraft's marker: a named string property of a property set of MailCraft's own, which
-/// nothing but MailCraft reads.
+/// MailWaraq's marker: a named string property of a property set of MailWaraq's own, which
+/// nothing but MailWaraq reads.
 pub(crate) const MARKER: &str = "String {6d1c4e3a-8f2b-4c5d-9e0a-1b2c3d4e5f60} Name MailCraftMarker";
 /// Most categories taken from the server's answer, and longest name.
 const MAX_CATEGORIES: usize = 25;

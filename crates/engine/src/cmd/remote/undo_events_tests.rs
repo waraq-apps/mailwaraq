@@ -521,7 +521,7 @@ fn an_agent_allowed_nothing_is_asked_before_an_undo_after_an_unsettled_zone_move
     // In its zone, the undo keeps "Standup", and nothing is asked.
     assert_eq!(crate::agent::check(&s, "edit.undo", &json!({}), &[]), Verdict::Run);
     // Carried to London, with no command or frame since: the gate is asked first, as
-    // `mailcraft-cli mcp` and the window ask it, and the undo would take "Standup" away.
+    // `mailwaraq-cli mcp` and the window ask it, and the undo would take "Standup" away.
     s.clock.zone = Zone::named("Europe/London");
     assert!(s.undo_removes(false, brought));
     match crate::agent::check(&s, "edit.undo", &json!({}), &[]) {

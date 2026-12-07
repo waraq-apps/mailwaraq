@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! The identity token that comes with a sign-in is for MailCraft, from the provider and still
+//! The identity token that comes with a sign-in is for MailWaraq, from the provider and still
 //! good, or the sign-in is refused (#2223). Every token here is made up.
 
 use serde_json::{Value, json};

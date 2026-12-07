@@ -505,7 +505,7 @@ fn an_account_that_keeps_contacts_another_way_is_never_marked() {
         websites: vec!["https://a.example".into(), "https://b.example".into()],
         ..ada()
     };
-    // A server as far as MailCraft knows keeps every entry: nothing is marked.
+    // A server as far as MailWaraq knows keeps every entry: nothing is marked.
     let jmap_folder = mb.ensure_main_contact_folder(jmap).unwrap();
     assert!(local_only(&mb, &many(jmap_folder)).is_empty());
     // The Exchange server has three address slots and one web page: the rest stays here.

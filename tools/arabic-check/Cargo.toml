@@ -1,0 +1,13 @@
+[package]
+name = "arabic-check"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+# A workspace of its own: not part of the program.
+[workspace]
+
+[dev-dependencies]
+egui = "0.37"
+egui_kittest = { version = "0.37", features = ["wgpu"] }
+image = { version = "0.25", default-features = false, features = ["png"] }

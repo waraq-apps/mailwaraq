@@ -148,7 +148,7 @@ pub(crate) fn spelling_stop(s: &Session) -> usize {
     }
 }
 
-/// A reply or forward MailCraft wrote, so the plain-text opening line in the body is its quoted
+/// A reply or forward MailWaraq wrote, so the plain-text opening line in the body is its quoted
 /// original. A new message is not one. An HTML original is not in the body.
 fn spelling_cuts_at_plain_quote(s: &Session) -> bool {
     let Some(c) = &s.compose else { return false };
@@ -162,7 +162,7 @@ fn spelling_cuts_at_plain_quote(s: &Session) -> bool {
     }
 }
 
-/// A draft reopened from one MailCraft saved of a reply or forward. Reopening drops `source`.
+/// A draft reopened from one MailWaraq saved of a reply or forward. Reopening drops `source`.
 /// A reply still carries `In-Reply-To`; a forward does not, and the saved draft records what it
 /// answers or forwards.
 fn draft_continues_reply_or_forward(s: &Session, c: &Compose) -> bool {

@@ -413,7 +413,7 @@ fn the_budget_over_all_folders_holds() {
 }
 
 /// What a settings file holds is cut to the caps as it comes in (#1318): written by hand, or by a
-/// MailCraft whose caps are higher, it would otherwise be carried in memory and written back
+/// MailWaraq whose caps are higher, it would otherwise be carried in memory and written back
 /// whole, and the folder's groups would be answered from more than the window can show.
 #[test]
 fn what_a_settings_file_holds_is_cut_to_the_caps() {

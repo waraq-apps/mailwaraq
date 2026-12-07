@@ -193,7 +193,7 @@ fn only_mail_links_and_readable_files_of_kinds_mailcraft_opens_pass() {
         "mailto:x@lumen.example\r\nBcc: y@evil.example".to_string(),
         "mailto:x@lumen.example\u{0}".to_string(),
         format!("mailto:{}", "a".repeat(MAX_ARG)),
-        // Not a kind MailCraft opens from outside: it would be attached to a message being written.
+        // Not a kind MailWaraq opens from outside: it would be attached to a message being written.
         pdf,
         // A mailbox only by its own extension.
         json_mailbox,
@@ -269,7 +269,7 @@ fn a_pipe_where_a_file_was_named_is_refused_at_once() {
 }
 
 /// #517: a window that opens another mailbox file takes its lock before it lets go of its own; one
-/// another MailCraft has open is refused, and the window keeps its own. Once it has moved, a start
+/// another MailWaraq has open is refused, and the window keeps its own. Once it has moved, a start
 /// on the new file reaches it and a start on the old one opens that.
 #[test]
 fn another_mailbox_in_the_window_takes_its_lock_before_the_old_one_goes() {
@@ -331,7 +331,7 @@ fn a_lock_for_a_mailbox_not_opened_goes_and_the_sample_holds_one_without_listeni
     let _ = std::fs::remove_dir_all(a.parent().unwrap());
 }
 
-/// The window's lock is the one `mailcraft-cli mcp --file` takes (#2184): it is taken while the
+/// The window's lock is the one `mailwaraq-cli mcp --file` takes (#2184): it is taken while the
 /// window holds the file, and free once the window lets go.
 #[test]
 fn the_windows_lock_is_the_one_a_headless_server_takes() {

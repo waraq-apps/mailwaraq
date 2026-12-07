@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Loopback JSON-lines control server: one request per line, one reply per line.
-//! This is the transport the MCP server (`mailcraft-cli mcp --connect`) wraps.
+//! This is the transport the MCP server (`mailwaraq-cli mcp --connect`) wraps.
 //!
 //! Every request needs the window's key (`docs/control-protocol.md`, Keys): once the port is
 //! bound, the app writes a random key to `<settings>/control-key.<instance>` (mode 0600) and
