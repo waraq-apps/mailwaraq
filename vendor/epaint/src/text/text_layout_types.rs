@@ -938,6 +938,18 @@ pub struct Glyph {
 
     /// Which is our first vertex in [`RowVisuals::mesh`].
     pub first_vertex: u32,
+
+    /// Bidi (UAX #9) embedding level. Odd means right-to-left.
+    pub(crate) level: u8,
+
+    /// Bidi level of the paragraph.
+    pub(crate) base_level: u8,
+
+    /// Is this the first glyph of its shaping cluster? Only meaningful for bidirectional text.
+    pub(crate) cluster_start: bool,
+
+    /// Offset from the left edge of the cluster. Only meaningful for bidirectional text.
+    pub(crate) cluster_dx: f32,
 }
 
 impl Glyph {

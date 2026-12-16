@@ -11,3 +11,7 @@ publish = false
 egui = "0.37"
 egui_kittest = { version = "0.37", features = ["wgpu"] }
 image = { version = "0.25", default-features = false, features = ["png"] }
+
+# The same patched painter as the program.
+[patch.crates-io]
+epaint = { path = "../../vendor/epaint" }
