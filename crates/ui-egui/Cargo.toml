@@ -42,6 +42,7 @@ skrifa = { workspace = true }
 zeroize = "1"
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+waraq-licence = { workspace = true }
 # Colour emoji from the system's emoji face, drawn in its own colours (#832).
 epaint = { workspace = true, features = ["color_fonts"] }
 
@@ -65,6 +66,3 @@ mailwaraq-mime-model = { workspace = true }
 mailwaraq-net = { workspace = true }
 # Synthetic .pst files for Import a .pst File's tests (the writer is a dev-only feature).
 mailwaraq-pst = { workspace = true, features = ["test-writer"] }
-
-[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-waraq-licence = { workspace = true }
