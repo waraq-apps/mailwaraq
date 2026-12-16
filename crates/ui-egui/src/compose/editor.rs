@@ -632,6 +632,10 @@ impl Layout {
     }
 
     /// The start and the end of the line a position is on.
+    fn right_to_left(&self, pos: usize) -> bool {
+        self.para_at(pos).is_some_and(|p| p.galley.rows.first().is_some_and(|row| row.rtl_paragraph))
+    }
+
     fn line_ends(&self, pos: usize) -> (usize, usize) {
         let Some(p) = self.para_at(pos) else { return (0, 0) };
         let c = CCursor::new(pos.saturating_sub(p.start).min(p.chars));
@@ -1845,6 +1849,13 @@ fn key_press(layout: &Layout, st: &mut State, sel: Selection, plain: bool, key: 
         let column = *st.column.get_or_insert(caret.center().x);
         let y = if dy < 0.0 { caret.min.y + dy } else { caret.max.y + dy };
         layout.hit(vec2(column, y))
+    };
+    // The left and right arrows move on screen: in a right-to-left paragraph the left one goes
+    // on through the text and the right one back.
+    let key = match key {
+        Key::ArrowLeft if layout.right_to_left(head) => Key::ArrowRight,
+        Key::ArrowRight if layout.right_to_left(head) => Key::ArrowLeft,
+        other => other,
     };
     let asked = match key {
         Key::B | Key::I | Key::U if chord && !m.shift => {

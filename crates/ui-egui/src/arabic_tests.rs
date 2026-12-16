@@ -116,6 +116,14 @@ fn the_task_check_box_is_clicked_where_it_is_drawn() {
 fn from_and_bcc_answer_where_they_are_drawn() {
     let _language = i18n::RestoreLanguage::hold();
     let mut h = window(app());
+    // The From line is there when there is another address to choose.
+    let mut two = app();
+    let account = two.session.mailbox.accounts[0].id;
+    if let Some(account) = two.session.mailbox.account_mut(account) {
+        account.kind = mailwaraq_model::AccountKind::Imap;
+        account.sender_addresses = vec![mailwaraq_model::SenderAddress { email: "support@lumen.example".into(), display_name: "Support".into(), signature: String::new() }];
+    }
+    h = window(two);
     run(&mut h, "mail.new", json!({}));
     let bcc = rect(&h, "composeBccLink", 0).center();
     click(&mut h, bcc);
