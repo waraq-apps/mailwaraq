@@ -4,11 +4,11 @@
 
 use std::io::{Read, Write};
 
-use mailcraft_charset::base64::STANDARD;
+use mailwaraq_charset::base64::STANDARD;
 
 use crate::line::Wire;
 use crate::{ProtoError, Secrets, for_trace, tidy, xoauth2};
-use mailcraft_i18n::{Arg, Text, said};
+use mailwaraq_i18n::{Arg, Text, said};
 
 /// Most lines one reply may have.
 const MAX_REPLY_LINES: usize = 256;

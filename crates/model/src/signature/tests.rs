@@ -193,7 +193,7 @@ fn removing_a_picture_keeps_the_alignment_of_its_paragraph() {
 #[test]
 fn a_stored_signature_with_an_unknown_align_keeps_its_pictures() {
     // A later version's file: a value this one doesn't know must not cost the owner the logo.
-    let data = mailcraft_charset::base64::STANDARD.encode(png(10));
+    let data = mailwaraq_charset::base64::STANDARD.encode(png(10));
     let json = serde_json::json!({"name": "Work", "text": "Avery Quinn", "body": {"paragraphs": [
         {"runs": [{"text": OBJECT.to_string(), "picture": 1}, {"text": "Avery Quinn"}], "align": "middle"},
         {"runs": [{"text": "Lumen Studio"}], "align": "right"}
@@ -215,7 +215,7 @@ proptest! {
         let runs: Vec<serde_json::Value> = ids.iter().map(|id| serde_json::json!({"text": "x", "picture": id}))
             .chain(std::iter::once(serde_json::json!({"text": words}))).collect();
         let pictures: Vec<serde_json::Value> = ids.iter().zip(&sizes).map(|(id, n)| {
-            serde_json::json!({"id": id, "data": mailcraft_charset::base64::STANDARD.encode(png(*n)), "alt": "a"})
+            serde_json::json!({"id": id, "data": mailwaraq_charset::base64::STANDARD.encode(png(*n)), "alt": "a"})
         }).collect();
         let json = serde_json::json!({"name": "S", "body": {"paragraphs": [{"runs": runs}]}, "pictures": pictures});
         let sig: Signature = serde_json::from_value(json).unwrap();

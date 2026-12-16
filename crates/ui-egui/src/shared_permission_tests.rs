@@ -8,8 +8,8 @@ use std::collections::VecDeque;
 use std::sync::mpsc;
 use std::sync::{Arc, Mutex};
 
-use mailcraft_engine::Session;
-use mailcraft_model::{Directory, Id};
+use mailwaraq_engine::Session;
+use mailwaraq_model::{Directory, Id};
 use serde_json::json;
 
 use crate::dialogs::Dialog;
@@ -23,17 +23,17 @@ const NOW: i64 = 1_791_993_600;
 /// A window with one Microsoft account of `directory` whose sign-in doesn't cover its to-dos, and
 /// a shared mailbox opened through it.
 fn window(directory: Directory) -> (MailApp, Id, Id) {
-    let mut s = Session::at(mailcraft_model::Mailbox::with_local_account("", ""), NOW, 0);
+    let mut s = Session::at(mailwaraq_model::Mailbox::with_local_account("", ""), NOW, 0);
     let owner = s.run("account.add", &json!({"email": OWNER, "kind": "microsoft"})).unwrap()["id"].as_u64().unwrap();
     if let Some(oauth) = s.mailbox.accounts.iter_mut().find(|a| a.id == owner).and_then(|a| a.oauth.as_mut()) {
         oauth.directory = directory;
     }
     let mut app = MailApp::new(s, Services::default());
     app.autosave = false;
-    let fresh = mailcraft_model::sync::Tokens {
+    let fresh = mailwaraq_model::sync::Tokens {
         access: "own".into(),
         refresh: "ref-1".into(),
-        expires_at: mailcraft_time::now() + 3_600,
+        expires_at: mailwaraq_time::now() + 3_600,
         ..Default::default()
     };
     app.tokens.insert(owner, fresh);
@@ -129,7 +129,7 @@ fn the_shared_mailboxes_alone_waiting_put_a_question_of_their_own_words() {
 /// page that is given lets it through.
 #[test]
 fn ask_again_and_a_given_page_unblock_a_declined_shared_calendar_and_keep_the_line_for_it() {
-    use mailcraft_engine::sync_driver::SharedPermission as Permission;
+    use mailwaraq_engine::sync_driver::SharedPermission as Permission;
     let (mut app, owner, shared) = window(Directory::Organisation);
     app.session.driver.calendar.shared_perm.insert(shared, Permission::Declined);
     assert!(Permission::blocks(app.session.driver.calendar.shared_perm.get(&shared)));
@@ -140,7 +140,7 @@ fn ask_again_and_a_given_page_unblock_a_declined_shared_calendar_and_keep_the_li
     assert_eq!(app.session.driver.calendar.shared_perm.get(&shared), Some(&Permission::Asking));
     app.dialog = None;
     app.sync_asking.remove(&owner);
-    app.sync_signed_in(owner, Ok(mailcraft_model::sync::Tokens { access: "a".into(), refresh: "r".into(), ..Default::default() }), None);
+    app.sync_signed_in(owner, Ok(mailwaraq_model::sync::Tokens { access: "a".into(), refresh: "r".into(), ..Default::default() }), None);
     assert_eq!(app.session.driver.calendar.shared_perm.get(&shared), Some(&Permission::Allowed));
     assert!(!Permission::blocks(app.session.driver.calendar.shared_perm.get(&shared)));
 }
@@ -150,7 +150,7 @@ fn ask_again_and_a_given_page_unblock_a_declined_shared_calendar_and_keep_the_li
 #[test]
 fn a_page_already_given_is_not_opened_again_by_itself() {
     let (mut app, owner, shared) = window(Directory::Organisation);
-    app.sync_signed_in(owner, Ok(mailcraft_model::sync::Tokens { access: "a".into(), refresh: "r".into(), ..Default::default() }), None);
+    app.sync_signed_in(owner, Ok(mailwaraq_model::sync::Tokens { access: "a".into(), refresh: "r".into(), ..Default::default() }), None);
     assert!(app.shared_page_given.contains(&owner));
     let result = crate::GraphResult { account: shared, consent_needed: true, ..Default::default() };
     app.finish_shared_mail(shared, false, result);
@@ -164,7 +164,7 @@ fn a_page_already_given_is_not_opened_again_by_itself() {
 #[test]
 fn a_failed_ask_again_keeps_the_page_given_marker() {
     let (mut app, owner, _) = window(Directory::Organisation);
-    app.sync_signed_in(owner, Ok(mailcraft_model::sync::Tokens { access: "a".into(), refresh: "r".into(), ..Default::default() }), None);
+    app.sync_signed_in(owner, Ok(mailwaraq_model::sync::Tokens { access: "a".into(), refresh: "r".into(), ..Default::default() }), None);
     assert!(app.shared_page_given.contains(&owner));
     if let Some(a) = app.session.mailbox.accounts.iter_mut().find(|a| a.id == owner) {
         a.oauth = None;
@@ -194,7 +194,7 @@ fn a_refusal_keeps_a_waiting_meeting_answer_with_its_reason() {
 fn cancelling_the_page_for_a_shared_mailbox_being_added_ends_the_check() {
     let (mut app, owner, shared) = window(Directory::Organisation);
     app.shared_checking.insert(shared);
-    app.session.driver.calendar.shared_perm.insert(shared, mailcraft_engine::sync_driver::SharedPermission::Needed);
+    app.session.driver.calendar.shared_perm.insert(shared, mailwaraq_engine::sync_driver::SharedPermission::Needed);
     app.services.sign_in = Some(Box::new(|_: crate::SignInRequest| mpsc::channel().1));
     app.shared_next = Some(shared);
     app.begin_sync_sign_in(owner).unwrap();
@@ -224,7 +224,7 @@ fn a_yes_while_a_run_is_under_way_puts_the_shared_run_in_line() {
 #[test]
 fn a_refused_page_holds_the_outbox_of_the_shared_mailbox_until_send_again() {
     let (mut app, owner, shared) = window(Directory::Organisation);
-    app.session.view.folder = app.session.mailbox.folder_of_kind(shared, mailcraft_model::FolderKind::Inbox).unwrap();
+    app.session.view.folder = app.session.mailbox.folder_of_kind(shared, mailwaraq_model::FolderKind::Inbox).unwrap();
     app.execute("mail.new", json!({"to": "bob@example.org", "subject": "One"})).unwrap();
     let id = app.execute("compose.send", json!({})).unwrap()["id"].as_u64().unwrap();
     app.session.shared_send_missing(shared);
@@ -232,15 +232,15 @@ fn a_refused_page_holds_the_outbox_of_the_shared_mailbox_until_send_again() {
     assert!(!app.session.shared_send_waits(shared));
     let held = app.session.mailbox.message(id).unwrap().held.clone();
     assert!(!held.is_empty() && held.contains("wasn't allowed"), "{held}");
-    assert!(mailcraft_engine::cmd::graph_mail::graph_mail_request(&app.session, shared).unwrap().sends.is_empty());
+    assert!(mailwaraq_engine::cmd::graph_mail::graph_mail_request(&app.session, shared).unwrap().sends.is_empty());
     app.execute("mail.sendAgain", json!({"id": id})).unwrap();
-    assert_eq!(mailcraft_engine::cmd::graph_mail::graph_mail_request(&app.session, shared).unwrap().sends.len(), 1);
+    assert_eq!(mailwaraq_engine::cmd::graph_mail::graph_mail_request(&app.session, shared).unwrap().sends.len(), 1);
 }
 
 #[test]
 fn a_refused_page_keeps_saying_so_for_a_held_send_without_a_shared_calendar_entry() {
     let (mut app, owner, shared) = window(Directory::Organisation);
-    app.session.view.folder = app.session.mailbox.folder_of_kind(shared, mailcraft_model::FolderKind::Inbox).unwrap();
+    app.session.view.folder = app.session.mailbox.folder_of_kind(shared, mailwaraq_model::FolderKind::Inbox).unwrap();
     app.execute("mail.new", json!({"to": "bob@example.org", "subject": "One"})).unwrap();
     app.execute("compose.send", json!({})).unwrap();
     app.session.shared_send_missing(shared);

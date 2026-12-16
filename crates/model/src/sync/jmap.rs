@@ -99,8 +99,8 @@ pub struct JmapMailRequest {
 #[serde(default, rename_all = "camelCase")]
 pub struct JmapCalendarsRequest {
     /// The stretch to read (Unix seconds, UTC): from `from` up to, not including, `to`.
-    pub from: mailcraft_time::Timestamp,
-    pub to: mailcraft_time::Timestamp,
+    pub from: mailwaraq_time::Timestamp,
+    pub to: mailwaraq_time::Timestamp,
     /// The zone an event with no zone of its own (a floating one) is read in: the zone the
     /// calendar is shown in, by its IANA name. Empty: this computer's.
     #[serde(skip_serializing_if = "String::is_empty")]

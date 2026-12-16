@@ -7,13 +7,13 @@
 
 use std::sync::Arc;
 
-use mailcraft_engine::Session;
+use mailwaraq_engine::Session;
 
 use crate::fetch::{FetchFailure, OpenState, ServerSearchAnswer};
 use crate::{Core, CoreError};
 
 /// What a message that couldn't come is said as, to a call that waited for it.
-fn failure_error(lang: mailcraft_i18n::Lang, why: FetchFailure) -> CoreError {
+fn failure_error(lang: mailwaraq_i18n::Lang, why: FetchFailure) -> CoreError {
     if why == FetchFailure::Cancelled {
         return CoreError::Cancelled;
     }

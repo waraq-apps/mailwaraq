@@ -4,8 +4,8 @@
 //! made, undone or deleted between two key presses is counted as it stands, and the answers are
 //! the ones a count made afresh gives.
 
-use mailcraft_model::{Address, FolderKind, Message};
-use mailcraft_time::{Date, DateTime};
+use mailwaraq_model::{Address, FolderKind, Message};
+use mailwaraq_time::{Date, DateTime};
 use serde_json::json;
 
 use crate::Session;
@@ -15,7 +15,7 @@ fn now() -> i64 {
 }
 
 fn session() -> Session {
-    Session::at(mailcraft_model::Mailbox::with_local_account("Avery Quinn", "avery@lumen.example"), now(), 0)
+    Session::at(mailwaraq_model::Mailbox::with_local_account("Avery Quinn", "avery@lumen.example"), now(), 0)
 }
 
 fn post(s: &mut Session, folder: FolderKind, to: &[(&str, &str)], cc: &[(&str, &str)], date: i64) {
@@ -100,7 +100,7 @@ fn a_mailbox_changed_from_outside_or_replaced_is_counted_afresh() {
     post(&mut s, FolderKind::Sent, &[("Ron", "ron@example.org")], &[], now() - 50);
     s.mailbox_changed();
     assert_eq!(found(&s, "r"), ["ron@example.org", "rae@example.org"]);
-    let mut other = mailcraft_model::Mailbox::with_local_account("Avery Quinn", "avery@lumen.example");
+    let mut other = mailwaraq_model::Mailbox::with_local_account("Avery Quinn", "avery@lumen.example");
     let account = other.accounts[0].id;
     let sent = other.folder_of_kind(account, FolderKind::Sent).unwrap();
     other.add_message(Message { account, folder: sent, to: vec![Address::new("Rue", "rue@example.org")], date: 5, ..Default::default() }).unwrap();

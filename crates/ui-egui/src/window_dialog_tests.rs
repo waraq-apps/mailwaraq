@@ -7,7 +7,7 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use mailcraft_engine::Session;
+use mailwaraq_engine::Session;
 use serde_json::json;
 
 use crate::{MailApp, Services};
@@ -88,7 +88,7 @@ fn escape() -> Vec<egui::Event> {
 /// A new message popped out, with Insert Link opened from its ribbon.
 fn link_over_a_pop_out() -> (egui::Context, MailApp, u64, Queue) {
     let (ctx, queue) = backend();
-    let mut app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
+    let mut app = MailApp::new(Session::at(mailwaraq_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
     app.autosave = false;
     app.session.driver.set_auto_sync(false);
     let compose = app.execute("mail.new", json!({})).unwrap()["compose"].as_u64().unwrap();

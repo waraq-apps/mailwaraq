@@ -11,7 +11,7 @@
 //! primary key when it may. A key without one isn't encrypted to ([`EncryptError::Key`]).
 //!
 //! The random numbers come from the `random` function the host hands in, as for S/MIME
-//! (`mailcraft_smime::encrypt`): a source that fails ends it, and nothing made meanwhile is given
+//! (`mailwaraq_smime::encrypt`): a source that fails ends it, and nothing made meanwhile is given
 //! back. rPGP does the arithmetic; the RSA it uses is a public-key operation only.
 
 use pgp::composed::{ArmorOptions, MessageBuilder};

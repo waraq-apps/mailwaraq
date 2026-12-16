@@ -76,8 +76,8 @@ when there is no window unless the owner started the server with `--allow`. File
 by path (pass base64 `data` instead), unless the owner gave a folder with `--files`.";
 
 /// Resource URIs.
-pub const MAILBOX_URI: &str = "mailcraft://mailbox";
-pub const COMMANDS_URI: &str = "mailcraft://commands";
+pub const MAILBOX_URI: &str = "mailwaraq://mailbox";
+pub const COMMANDS_URI: &str = "mailwaraq://commands";
 
 /// An MCP server bound to one backend.
 pub struct Server {
@@ -205,7 +205,7 @@ impl Server {
                 Ok(json!({
                     "protocolVersion": version,
                     "capabilities": {"tools": {}, "resources": {}},
-                    "serverInfo": {"name": "mailcraft", "title": "MailWaraq", "version": env!("CARGO_PKG_VERSION"), "websiteUrl": "https://github.com/waraq-apps/mailwaraq"},
+                    "serverInfo": {"name": "mailwaraq", "title": "MailWaraq", "version": env!("CARGO_PKG_VERSION"), "websiteUrl": "https://github.com/waraq-apps/mailwaraq"},
                     "instructions": format!(
                         "{INSTRUCTIONS} Backend: {}. Project: https://github.com/waraq-apps/mailwaraq",
                         self.backend.describe()

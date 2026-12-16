@@ -17,7 +17,7 @@ use std::collections::HashSet;
 const JMAP_NOT_YET: &str = "A JMAP account's mail can't be snoozed yet.";
 use std::sync::Arc;
 
-use mailcraft_time::Timestamp;
+use mailwaraq_time::Timestamp;
 use serde::{Deserialize, Serialize};
 
 use super::{Mailbox, invalid, not_found};

@@ -5,7 +5,7 @@
 use std::io::{ErrorKind, Read, Write};
 
 use crate::{MAX_LINE, MAX_LITERAL, ProtoError};
-use mailcraft_i18n::said;
+use mailwaraq_i18n::said;
 
 /// How much is asked of the stream in one read.
 const CHUNK: usize = 16 * 1024;

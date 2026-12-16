@@ -3,8 +3,8 @@
 //! Calendars and Contacts in File › Info (#209, D7): the settings as typed, the password held for
 //! its own origin only, Stop using these servers, and Find with a stand-in for the host's search.
 
-use mailcraft_engine::Session;
-use mailcraft_model::{DavProblem, Id};
+use mailwaraq_engine::Session;
+use mailwaraq_model::{DavProblem, Id};
 use serde_json::json;
 
 use crate::dav_settings::{DavSettings, status};
@@ -17,7 +17,7 @@ const CARD: &str = "https://cards.example.org";
 const ELSEWHERE: &str = "https://dav.example.net";
 
 fn app() -> (MailApp, Id) {
-    let session = Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0);
+    let session = Session::at(mailwaraq_engine::sample::mailbox(NOW, 0), NOW, 0);
     let mut a = MailApp::new(session, Services::default());
     a.autosave = false;
     a.session.dav_enabled = true;
@@ -205,7 +205,7 @@ fn the_question_is_put_to_the_owner_and_the_answer_goes_back_once() {
     d.password = "own".into();
     assert!(d.find(&a));
     let tell = shared.lock().unwrap().tell[0].clone();
-    tell.send(crate::dav_find::DavFindEvent::Question { host: "dav.example.net".into(), why: mailcraft_model::DavFindQuestion::Elsewhere }).unwrap();
+    tell.send(crate::dav_find::DavFindEvent::Question { host: "dav.example.net".into(), why: mailwaraq_model::DavFindQuestion::Elsewhere }).unwrap();
     d.poll();
     assert_eq!(d.finding.as_ref().unwrap().question.as_ref().map(|(h, _)| h.as_str()), Some("dav.example.net"));
     d.answer(false);
@@ -225,10 +225,10 @@ fn what_was_found_fills_the_addresses_and_save_holds_the_password_there() {
     // (With no address typed, the password goes nowhere unasked: the host asks, the owner says yes.)
     assert_eq!(shared.lock().unwrap().jobs[0].password_for.as_deref(), Some(""));
     let tell = shared.lock().unwrap().tell[0].clone();
-    tell.send(crate::dav_find::DavFindEvent::Question { host: "dav.example.org".into(), why: mailcraft_model::DavFindQuestion::OwnDomain }).unwrap();
+    tell.send(crate::dav_find::DavFindEvent::Question { host: "dav.example.org".into(), why: mailwaraq_model::DavFindQuestion::OwnDomain }).unwrap();
     d.poll();
     d.answer(true);
-    let found = mailcraft_model::DavFound {
+    let found = mailwaraq_model::DavFound {
         calendar_homes: vec![format!("{CAL}/calendars/ada/")],
         contact_homes: vec![format!("{CAL}/addressbooks/ada/")],
         calendars: 2,
@@ -254,9 +254,9 @@ fn a_failed_search_keeps_what_was_typed_and_says_why() {
     d.password = "own".into();
     d.calendars = format!("{CAL}/typed/");
     assert!(d.find(&a));
-    shared.lock().unwrap().tell[0].send(crate::dav_find::DavFindEvent::Finished(Err(mailcraft_model::DavFindFailure::SignInRefused))).unwrap();
+    shared.lock().unwrap().tell[0].send(crate::dav_find::DavFindEvent::Finished(Err(mailwaraq_model::DavFindFailure::SignInRefused))).unwrap();
     d.poll();
-    assert_eq!(d.found, Some(Err(mailcraft_model::DavFindFailure::SignInRefused)));
+    assert_eq!(d.found, Some(Err(mailwaraq_model::DavFindFailure::SignInRefused)));
     assert_eq!(d.calendars, format!("{CAL}/typed/"));
 }
 
@@ -299,7 +299,7 @@ fn every_home_find_found_is_kept() {
     d.password = "own".into();
     assert!(d.find(&a));
     let homes = vec![format!("{CAL}/calendars/ada/"), format!("{CAL}/calendars/team/")];
-    let found = mailcraft_model::DavFound { calendar_homes: homes.clone(), calendars: 3, ..Default::default() };
+    let found = mailwaraq_model::DavFound { calendar_homes: homes.clone(), calendars: 3, ..Default::default() };
     shared.lock().unwrap().tell[0].send(crate::dav_find::DavFindEvent::Finished(Ok(found))).unwrap();
     d.poll();
     assert!(d.save(&mut a));
@@ -330,7 +330,7 @@ impl crate::SecretStore for Kept {
         }
         self.held.lock().unwrap().get(key).cloned()
     }
-    fn set(&self, key: &str, secret: &str) -> Result<(), mailcraft_host::SecretError> {
+    fn set(&self, key: &str, secret: &str) -> Result<(), mailwaraq_host::SecretError> {
         self.held.lock().unwrap().insert(key.into(), secret.into());
         Ok(())
     }
@@ -400,7 +400,7 @@ fn a_long_host_is_shown_by_the_end_that_holds_its_domain() {
 #[test]
 fn an_exchange_server_accounts_mail_password_never_goes_to_its_calendar_servers() {
     let (mut a, id, shared) = finding();
-    a.session.mailbox.account_mut(id).unwrap().kind = mailcraft_model::AccountKind::Exchange;
+    a.session.mailbox.account_mut(id).unwrap().kind = mailwaraq_model::AccountKind::Exchange;
     a.passwords.insert(id, "mail".into());
     // Find: the box is ticked and can't be cleared; without a password of their own, no search.
     let mut d = DavSettings::open(&a, id).unwrap();
@@ -415,7 +415,7 @@ fn an_exchange_server_accounts_mail_password_never_goes_to_its_calendar_servers(
     assert_eq!(shared.lock().unwrap().jobs[0].password, "own");
     // The job: settings that say the mail password may go (a file's, say) are not obeyed.
     a.session.mailbox.account_mut(id).unwrap().dav =
-        Some(mailcraft_model::DavServer { calendar_homes: vec![format!("{CAL}/calendars/ada/")], ..Default::default() });
+        Some(mailwaraq_model::DavServer { calendar_homes: vec![format!("{CAL}/calendars/ada/")], ..Default::default() });
     assert!(!a.session.mailbox.account(id).unwrap().dav.as_ref().unwrap().separate_password);
     assert_eq!(a.dav_password(id, CAL), None);
     assert_eq!(a.dav_origins_wanting_password(id), vec![CAL.to_string()], "File › Info asks for their own");
@@ -475,7 +475,7 @@ fn the_status_says_full_and_a_save_forgets_the_old_trouble() {
 /// What the host tells the window never shows the host in `Debug`.
 #[test]
 fn a_find_event_shows_no_host_in_debug() {
-    let asked = crate::dav_find::DavFindEvent::Question { host: "dav.example.org".into(), why: mailcraft_model::DavFindQuestion::OwnDomain };
+    let asked = crate::dav_find::DavFindEvent::Question { host: "dav.example.org".into(), why: mailwaraq_model::DavFindQuestion::OwnDomain };
     let shown = format!("{asked:?}");
     assert!(!shown.contains("example") && shown.contains("OwnDomain"), "{shown}");
 }
@@ -508,7 +508,7 @@ fn an_address_changed_during_the_search_stays_as_typed() {
     d.calendars = format!("{CAL}/first/");
     assert!(d.find(&a));
     d.calendars = format!("{CAL}/second/");
-    let found = mailcraft_model::DavFound { calendar_homes: vec![format!("{CAL}/calendars/ada/")], calendars: 1, ..Default::default() };
+    let found = mailwaraq_model::DavFound { calendar_homes: vec![format!("{CAL}/calendars/ada/")], calendars: 1, ..Default::default() };
     shared.lock().unwrap().tell[0].send(crate::dav_find::DavFindEvent::Finished(Ok(found))).unwrap();
     d.poll();
     assert!(d.finding.is_none());
@@ -586,7 +586,7 @@ fn results_that_werent_put_in_the_fields_arent_offered() {
     d.password = "own".into();
     assert!(d.find(&a));
     d.calendars = format!("{CAL}/typed/");
-    let found = mailcraft_model::DavFound { calendar_homes: vec![format!("{CAL}/calendars/ada/")], calendars: 1, ..Default::default() };
+    let found = mailwaraq_model::DavFound { calendar_homes: vec![format!("{CAL}/calendars/ada/")], calendars: 1, ..Default::default() };
     shared.lock().unwrap().tell[0].send(crate::dav_find::DavFindEvent::Finished(Ok(found))).unwrap();
     d.poll();
     assert_eq!(d.found, None);
@@ -638,7 +638,7 @@ fn a_password_typed_before_the_address_stays_with_the_first_server() {
     d.calendars = format!("{CAL}/calendars/ada/");
     assert!(d.find(&a));
     assert_eq!(d.typed_for.as_deref(), Some(CAL));
-    shared.lock().unwrap().tell[0].send(crate::dav_find::DavFindEvent::Finished(Err(mailcraft_model::DavFindFailure::NotFound))).unwrap();
+    shared.lock().unwrap().tell[0].send(crate::dav_find::DavFindEvent::Finished(Err(mailwaraq_model::DavFindFailure::NotFound))).unwrap();
     d.poll();
     d.calendars = format!("{CARD}/calendars/ada/");
     assert_eq!(d.find_password(&a), None);
@@ -654,7 +654,7 @@ fn spaces_around_an_address_are_no_change() {
     d.calendars = format!("  {CAL}/typed/ ");
     assert!(d.find(&a));
     d.calendars = format!("{CAL}/typed/");
-    let found = mailcraft_model::DavFound { calendar_homes: vec![format!("{CAL}/calendars/ada/")], calendars: 1, ..Default::default() };
+    let found = mailwaraq_model::DavFound { calendar_homes: vec![format!("{CAL}/calendars/ada/")], calendars: 1, ..Default::default() };
     shared.lock().unwrap().tell[0].send(crate::dav_find::DavFindEvent::Finished(Ok(found))).unwrap();
     d.poll();
     assert_eq!(d.calendars, format!("{CAL}/calendars/ada/"));
@@ -679,7 +679,7 @@ fn a_job_back_after_the_rule_changed_holds_nothing() {
     a.dav_tick();
     let (account, email, server, generation) = asked.lock().unwrap().clone().expect("a job went");
     a.execute("account.davSet", json!({"id": id, "separatePassword": false})).unwrap();
-    let download = mailcraft_model::DavDownload { account, email, server, generation, signed_in: vec![CAL.into()], ..Default::default() };
+    let download = mailwaraq_model::DavDownload { account, email, server, generation, signed_in: vec![CAL.into()], ..Default::default() };
     answer.send(crate::dav_job::DavDone { download }).unwrap();
     a.dav_tick();
     a.dav_tick();
@@ -735,7 +735,7 @@ fn a_user_name_changed_during_the_search_keeps_the_fields() {
     d.calendars = format!("{CAL}/typed/");
     assert!(d.find(&a));
     d.username = "grace".into();
-    let found = mailcraft_model::DavFound { calendar_homes: vec![format!("{CAL}/calendars/ada/")], calendars: 1, ..Default::default() };
+    let found = mailwaraq_model::DavFound { calendar_homes: vec![format!("{CAL}/calendars/ada/")], calendars: 1, ..Default::default() };
     shared.lock().unwrap().tell[0].send(crate::dav_find::DavFindEvent::Finished(Ok(found))).unwrap();
     d.poll();
     assert_eq!(d.calendars, format!("{CAL}/typed/"));
@@ -778,11 +778,11 @@ fn found_elsewhere(own: bool, yes: bool, asked_about: &str, home: &str, meanwhil
     d.separate = own;
     assert!(d.find(&a));
     let tell = shared.lock().unwrap().tell[0].clone();
-    tell.send(crate::dav_find::DavFindEvent::Question { host: asked_about.into(), why: mailcraft_model::DavFindQuestion::Elsewhere }).unwrap();
+    tell.send(crate::dav_find::DavFindEvent::Question { host: asked_about.into(), why: mailwaraq_model::DavFindQuestion::Elsewhere }).unwrap();
     d.poll();
     d.answer(yes);
     meanwhile(&mut d);
-    let found = mailcraft_model::DavFound {
+    let found = mailwaraq_model::DavFound {
         calendar_homes: vec![format!("{home}/calendars/ada/")],
         contact_homes: vec![format!("{home}/addressbooks/ada/")],
         calendars: 1,
@@ -863,12 +863,12 @@ fn found_with_no_address(own: bool, asked: &[(&str, bool)], home: &str, meanwhil
     assert_eq!(d.typed_for, None);
     let tell = shared.lock().unwrap().tell[0].clone();
     for &(host, yes) in asked {
-        tell.send(crate::dav_find::DavFindEvent::Question { host: host.into(), why: mailcraft_model::DavFindQuestion::Elsewhere }).unwrap();
+        tell.send(crate::dav_find::DavFindEvent::Question { host: host.into(), why: mailwaraq_model::DavFindQuestion::Elsewhere }).unwrap();
         d.poll();
         d.answer(yes);
     }
     meanwhile(&mut d);
-    let found = mailcraft_model::DavFound {
+    let found = mailwaraq_model::DavFound {
         calendar_homes: vec![format!("{home}/calendars/ada/")],
         contact_homes: vec![format!("{home}/addressbooks/ada/")],
         calendars: 1,
@@ -958,8 +958,8 @@ fn nothing_is_searched_in_a_mailbox_whose_servers_are_unconfirmed() {
 fn a_jmap_bearer_token_never_goes_to_a_calendar_server_from_find() {
     let (mut a, id, shared) = finding();
     let account = a.session.mailbox.account_mut(id).unwrap();
-    account.kind = mailcraft_model::AccountKind::Jmap;
-    account.jmap = Some(mailcraft_model::JmapServer { session: "https://jmap.example.org/session".into(), bearer: true });
+    account.kind = mailwaraq_model::AccountKind::Jmap;
+    account.jmap = Some(mailwaraq_model::JmapServer { session: "https://jmap.example.org/session".into(), bearer: true });
     account.dav = None;
     a.passwords.insert(id, "token".into());
     assert_eq!(a.mail_password_at_hand(id), None);
@@ -983,12 +983,12 @@ fn found_unshown_home(asked: &[(&str, bool)]) -> (MailApp, Id, DavSettings) {
     assert!(d.find(&a));
     let tell = shared.lock().unwrap().tell[0].clone();
     for (host, yes) in asked {
-        tell.send(crate::dav_find::DavFindEvent::Question { host: (*host).into(), why: mailcraft_model::DavFindQuestion::OwnDomain }).unwrap();
+        tell.send(crate::dav_find::DavFindEvent::Question { host: (*host).into(), why: mailwaraq_model::DavFindQuestion::OwnDomain }).unwrap();
         d.poll();
         d.answer(*yes);
     }
     let homes = vec![format!("{CAL}/cal/ada/"), "https://www.example.org/cal/".to_string()];
-    let found = mailcraft_model::DavFound { calendar_homes: homes, calendars: 2, ..Default::default() };
+    let found = mailwaraq_model::DavFound { calendar_homes: homes, calendars: 2, ..Default::default() };
     tell.send(crate::dav_find::DavFindEvent::Finished(Ok(found))).unwrap();
     d.poll();
     (a, id, d)

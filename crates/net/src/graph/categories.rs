@@ -13,12 +13,12 @@
 //! [`CategoryResult::Denied`]. What comes back is hostile JSON like everything else from a server:
 //! the list is capped and an entry that is no category is skipped.
 
-use mailcraft_model::Rgb;
-use mailcraft_model::outlook_colors::{NO_COLOR, nearest_outlook_color, outlook_preset};
-use mailcraft_model::remote::{
+use mailwaraq_model::Rgb;
+use mailwaraq_model::outlook_colors::{NO_COLOR, nearest_outlook_color, outlook_preset};
+use mailwaraq_model::remote::{
     CategoriesUpload, CategoriesUploaded, CategoryChangeKind, CategoryOutcome, CategoryResult, MAX_CATEGORY_CHANGES, MAX_REMOTE_CATEGORIES,
 };
-use mailcraft_model::sync::same_category;
+use mailwaraq_model::sync::same_category;
 use serde_json::{Value, json};
 
 use super::tasks::valid_id;
@@ -78,7 +78,7 @@ pub(super) fn push_categories_at(base: &str, token: &str, upload: &CategoriesUpl
     // known here, so nothing is sent for it.)
     let read = graph.list(Doing::Categories, graph.url(MASTER_CATEGORIES), &[], MAX_REMOTE_CATEGORIES, &mut |entry: &Value| {
         // (Its name as a read keeps it, which is the name a change here has for it.)
-        let (id, name) = (text(entry, "id"), mailcraft_model::remote::category_name(text(entry, "displayName")));
+        let (id, name) = (text(entry, "id"), mailwaraq_model::remote::category_name(text(entry, "displayName")));
         if valid_id(id) && !name.is_empty() {
             there.push(There { id: id.to_string(), name, color: category_color(text(entry, "color")) });
         }
@@ -238,8 +238,8 @@ pub(super) fn push_categories_at(base: &str, token: &str, upload: &CategoriesUpl
             }
             status => {
                 done.result = CategoryResult::Refused;
-                done.error = match super::refusal(Doing::Categories, &reply, &[token, sent], mailcraft_time::now()) {
-                    NetError::Proto(mailcraft_proto::ProtoError::Rejected(why)) => why.to_string(),
+                done.error = match super::refusal(Doing::Categories, &reply, &[token, sent], mailwaraq_time::now()) {
+                    NetError::Proto(mailwaraq_proto::ProtoError::Rejected(why)) => why.to_string(),
                     e => e.to_string(),
                 };
                 if done.error.is_empty() {

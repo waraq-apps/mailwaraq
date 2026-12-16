@@ -6,9 +6,9 @@
 
 use std::sync::{Arc, Mutex};
 
-use mailcraft_model::Rgb;
-use mailcraft_model::outlook_colors::{NO_COLOR, OUTLOOK_COLORS};
-use mailcraft_model::remote::{CategoriesUpload, CategoryChange, CategoryChangeKind, CategoryResult};
+use mailwaraq_model::Rgb;
+use mailwaraq_model::outlook_colors::{NO_COLOR, OUTLOOK_COLORS};
+use mailwaraq_model::remote::{CategoriesUpload, CategoryChange, CategoryChangeKind, CategoryResult};
 use serde_json::{Value, json};
 
 use super::categories::{color_name, push_categories_at};
@@ -295,7 +295,7 @@ fn a_name_longer_than_a_read_keeps_is_found_by_the_name_kept_here() {
     let long = format!("{}\u{7}{}", "x".repeat(60), "y".repeat(100));
     let s = state(vec![json!({"id": "L1", "displayName": long, "color": "preset3"})]);
     let server = serve(&s);
-    let kept = mailcraft_model::remote::category_name(&long);
+    let kept = mailwaraq_model::remote::category_name(&long);
     assert_eq!(kept.chars().count(), 120);
     for kind in [CategoryChangeKind::Color, CategoryChangeKind::Delete] {
         let done = push_categories_at(&server.url(""), TOKEN, &upload(vec![change(kind, &kept, 5)]));

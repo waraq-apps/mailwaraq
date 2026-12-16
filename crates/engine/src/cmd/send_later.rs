@@ -34,7 +34,7 @@
 //! A Microsoft account's message waits here too and is sent by MailWaraq at its time: the server
 //! is not asked to hold it. Nothing here touches a server.
 
-use mailcraft_model::{FolderKind, Id, Message};
+use mailwaraq_model::{FolderKind, Id, Message};
 use serde_json::{Value, json};
 
 use super::{bad, fail, needs_compose};

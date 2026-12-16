@@ -5,7 +5,7 @@
 
 use std::fs;
 
-use mailcraft_model::{Address, Body, Mailbox, Message, NOT_DOWNLOADED};
+use mailwaraq_model::{Address, Body, Mailbox, Message, NOT_DOWNLOADED};
 use serde_json::Value;
 
 use super::*;
@@ -14,7 +14,7 @@ struct Temp(PathBuf);
 
 impl Temp {
     fn new(name: &str) -> Temp {
-        let dir = std::env::temp_dir().join(format!("mailcraft-store-size-{}-{name}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("mailwaraq-store-size-{}-{name}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
         Temp(dir)
@@ -59,7 +59,7 @@ fn reopened(path: &Path) -> Mailbox {
 #[test]
 fn the_size_on_the_server_is_saved_and_read_back() {
     let tmp = Temp::new("round-trip");
-    let path = tmp.0.join("mailbox.mailcraft");
+    let path = tmp.0.join("mailbox.mailwaraq");
     let (mb, large, whole) = mailbox();
     save(&path, &mb).unwrap();
     let back = reopened(&path);
@@ -77,7 +77,7 @@ fn the_size_on_the_server_is_saved_and_read_back() {
 #[test]
 fn a_file_from_before_opens_as_it_is() {
     let tmp = Temp::new("before");
-    let path = tmp.0.join("mailbox.mailcraft");
+    let path = tmp.0.join("mailbox.mailwaraq");
     let (mb, large, _) = mailbox();
     let mut file = serde_json::to_value(&mb).unwrap();
     fn forget(v: &mut Value) {

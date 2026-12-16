@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
 use super::*;
-use mailcraft_engine::Session;
-use mailcraft_model::sync::Tokens;
+use mailwaraq_engine::Session;
+use mailwaraq_model::sync::Tokens;
 use serde_json::json;
 use std::sync::{Arc, Mutex};
 
@@ -32,7 +32,7 @@ fn renew(jobs: &Jobs, expected: &str, email: &str, access: &str, rotated: &str) 
             access: access.into(),
             refresh: rotated.into(),
             email: email.into(),
-            expires_at: mailcraft_time::now() + 3600,
+            expires_at: mailwaraq_time::now() + 3600,
             granted_scope: "Mail.ReadWrite".into(),
             ..Default::default()
         }),
@@ -137,12 +137,12 @@ fn a_native_graph_job_keeps_precedence_and_no_stale_result_survives_replacement(
 
 struct LockedStore;
 
-impl mailcraft_host::secrets::SecretStore for LockedStore {
+impl mailwaraq_host::secrets::SecretStore for LockedStore {
     fn get(&self, _: &str) -> Option<String> {
         None
     }
-    fn set(&self, _: &str, _: &str) -> Result<(), mailcraft_host::SecretError> {
-        Err(mailcraft_host::SecretError::Refused)
+    fn set(&self, _: &str, _: &str) -> Result<(), mailwaraq_host::SecretError> {
+        Err(mailwaraq_host::SecretError::Refused)
     }
     fn delete(&self, _: &str) {}
 }
@@ -165,7 +165,7 @@ fn failed_store_write_keeps_rotated_refresh_in_native_session() {
     assert!(app.remembered("refresh", a).is_none());
     let status = &app.status_msg.as_ref().unwrap().0;
     assert!(status.contains("could not be saved") && !status.contains("rotated-refresh"));
-    app.graph_tokens.get_mut(&a).unwrap().expires_at = mailcraft_time::now() - 1;
+    app.graph_tokens.get_mut(&a).unwrap().expires_at = mailwaraq_time::now() - 1;
     let next = request(&mut app, a);
     renew(&jobs, "rotated-refresh", "first@example.org", "next-access", "next-refresh");
     app.drive_server_search();
@@ -178,23 +178,23 @@ fn search_window() -> (MailApp, Id, Id, Jobs, Searches) {
     let (mut app, a, b, jobs) = app();
     app.autosave = false;
     for (account, email) in [(a, "first@example.org"), (b, "second@example.org")] {
-        let listing = mailcraft_model::sync::GraphMailResult {
+        let listing = mailwaraq_model::sync::GraphMailResult {
             account,
             email: email.into(),
-            listing: Some(mailcraft_model::sync::FolderListing {
-                folders: vec![mailcraft_model::sync::GraphFolder {
+            listing: Some(mailwaraq_model::sync::FolderListing {
+                folders: vec![mailwaraq_model::sync::GraphFolder {
                     id: "in".into(),
                     name: "Inbox".into(),
-                    kind: mailcraft_model::FolderKind::Inbox,
+                    kind: mailwaraq_model::FolderKind::Inbox,
                     ..Default::default()
                 }],
                 complete: true,
             }),
             ..Default::default()
         };
-        mailcraft_engine::cmd::graph_mail::apply_graph_mail(&mut app.session, listing).unwrap();
+        mailwaraq_engine::cmd::graph_mail::apply_graph_mail(&mut app.session, listing).unwrap();
     }
-    app.session.view.folder = app.session.mailbox.folder_of_kind(a, mailcraft_model::FolderKind::Inbox).unwrap();
+    app.session.view.folder = app.session.mailbox.folder_of_kind(a, mailwaraq_model::FolderKind::Inbox).unwrap();
     let searches: Searches = Default::default();
     let capture = searches.clone();
     app.services.graph_search = Some(Box::new(move |job| {
@@ -209,7 +209,7 @@ fn search_window() -> (MailApp, Id, Id, Jobs, Searches) {
 fn changed_scope_discards_old_search_and_allows_new_click() {
     let (mut app, a, _, jobs, searches) = search_window();
     app.graph_tokens.get_mut(&a).unwrap().access = "expired-access".into();
-    app.graph_tokens.get_mut(&a).unwrap().expires_at = mailcraft_time::now() - 1;
+    app.graph_tokens.get_mut(&a).unwrap().expires_at = mailwaraq_time::now() - 1;
     app.run("view.search", json!({"query":"budget","scope":"everywhere"})).unwrap();
     app.run("ui.moreResultsOnServer", json!({})).unwrap();
     assert_eq!(app.server_link(), Link::Searching);

@@ -30,22 +30,22 @@
 
 use std::sync::mpsc::Receiver;
 
-use mailcraft_engine::cmd::remote;
-use mailcraft_host::calendar_job::{self, CalendarAnswer, CalendarAuth, CalendarJobs, CalendarPolled};
-use mailcraft_model::Id;
-use mailcraft_model::sync::Tokens;
+use mailwaraq_engine::cmd::remote;
+use mailwaraq_host::calendar_job::{self, CalendarAnswer, CalendarAuth, CalendarJobs, CalendarPolled};
+use mailwaraq_model::Id;
+use mailwaraq_model::sync::Tokens;
 use serde_json::{Value, json};
 
 use crate::{CalendarCheckRequest, CalendarCheckResult, MailApp, now_ms};
 
 // How often the calendar is asked for, how long a change waits, how long the server is left alone
 // after a job that came to nothing, the stretch asked for and what is remembered between looks are
-// the engine's ([`mailcraft_engine::sync_driver::calendar`]); this keeps the jobs on the host.
-pub(crate) use mailcraft_engine::sync_driver::consent_wait;
-use mailcraft_engine::sync_driver::{AroundRefused, CalendarCame, CalendarFacts, CalendarPlan, CalendarTaken, Start};
+// the engine's ([`mailwaraq_engine::sync_driver::calendar`]); this keeps the jobs on the host.
+pub(crate) use mailwaraq_engine::sync_driver::consent_wait;
+use mailwaraq_engine::sync_driver::{AroundRefused, CalendarCame, CalendarFacts, CalendarPlan, CalendarTaken, Start};
 
 /// The calendar's jobs on the host, in the window: the handles only. What is remembered of
-/// keeping the calendar current is in the session ([`mailcraft_engine::Session::driver`]).
+/// keeping the calendar current is in the session ([`mailwaraq_engine::Session::driver`]).
 #[derive(Default)]
 pub(crate) struct CalendarSync {
     /// The job in flight, kept by the host's driver of it ([`CalendarJobs`]).
@@ -113,7 +113,7 @@ impl MailApp {
 
     /// [`calendar_tick`](Self::calendar_tick) at `now` (milliseconds), with the window in front
     /// or not. Whether a job was started. (Public for a host's tests, which have no window.)
-    /// What is due is the engine's to say ([`mailcraft_engine::Session::calendar_due`]); this
+    /// What is due is the engine's to say ([`mailwaraq_engine::Session::calendar_due`]); this
     /// starts the job on the host, and tells the owner.
     pub fn calendar_tick_at(&mut self, focused: bool, now: f64) -> bool {
         self.session.driver.calendar.clock = now;
@@ -144,7 +144,7 @@ impl MailApp {
     /// it, and it never starts while another job is at work or while something waits to go up
     /// (that goes first, in a job of its own). The answer is taken in like any other
     /// ([`poll_calendar`](Self::poll_calendar)). Why not, when it can't be asked now.
-    pub(crate) fn calendar_job_around(&mut self, account: Id, day: mailcraft_time::Date) -> Result<(), String> {
+    pub(crate) fn calendar_job_around(&mut self, account: Id, day: mailwaraq_time::Date) -> Result<(), String> {
         if self.services.graph.is_none() {
             return Err(tl!("This build can't reach the account's calendar.").to_string());
         }
@@ -209,7 +209,7 @@ impl MailApp {
         };
         let CalendarAnswer { account, carried, started, mut result, stopped_early, foreign } = *answer;
         // A shared mailbox's calendars (#70): their own token, and their own permission.
-        let shared = self.session.mailbox.account(account).is_some_and(mailcraft_model::Account::is_shared);
+        let shared = self.session.mailbox.account(account).is_some_and(mailwaraq_model::Account::is_shared);
         if result.consent_needed {
             log::info!("calendar, account {account}: {}", consent_wait(shared));
         }
@@ -223,7 +223,7 @@ impl MailApp {
         // Somebody else's sign-in: the host refused the answer whole (nothing of it is taken in and
         // its token is not kept); the owner is told who to sign in as, as for any sign-in (#103).
         if let Some(foreign) = &foreign {
-            let shared = self.session.mailbox.account(account).is_some_and(mailcraft_model::Account::is_shared);
+            let shared = self.session.mailbox.account(account).is_some_and(mailwaraq_model::Account::is_shared);
             let signer = if shared { self.session.mailbox.owner_of(account).map(|o| o.id) } else { Some(account) };
             errors.push(self.say_signed_in_as_other(signer.unwrap_or(account), &foreign.signed_in_as));
         }
@@ -298,7 +298,7 @@ impl MailApp {
                 mail.refresh = tokens.refresh.clone();
             }
         }
-        let now = mailcraft_time::now();
+        let now = mailwaraq_time::now();
         self.graph_tokens.insert(account, Tokens { expires_at: tokens.expires_at.clamp(now, now.saturating_add(86_400)), ..tokens });
     }
 
@@ -361,14 +361,14 @@ impl MailApp {
         let Some(owner) = account.and_then(|id| self.session.mailbox.account(id)).cloned() else {
             return Err(tl!("No account signs in with Microsoft").to_string());
         };
-        let Some(oauth) = owner.oauth.clone().filter(|o| o.provider == mailcraft_model::OAuthProvider::Microsoft) else {
+        let Some(oauth) = owner.oauth.clone().filter(|o| o.provider == mailwaraq_model::OAuthProvider::Microsoft) else {
             return Err(tl!("This account doesn't sign in with Microsoft").to_string());
         };
         if self.job_busy().blocks(Start::CalendarCheck, owner.id) {
             return Err(tl!("The calendar is being updated: try again in a moment.").to_string());
         }
         let account = owner.id;
-        let access = self.graph_tokens.get(&account).filter(|t| t.fresh(mailcraft_time::now())).map(|t| t.access.clone()).unwrap_or_default();
+        let access = self.graph_tokens.get(&account).filter(|t| t.fresh(mailwaraq_time::now())).map(|t| t.access.clone()).unwrap_or_default();
         let kept = self.tokens.get(&account).map(|t| t.refresh.clone()).filter(|r| !r.is_empty());
         let refresh = kept.or_else(|| self.remembered("refresh", owner.id)).unwrap_or_default();
         if access.is_empty() && refresh.is_empty() {
@@ -502,8 +502,8 @@ impl MailApp {
     pub(crate) fn take_in_calendar_list(
         &mut self,
         account: Id,
-        calendars: Option<&mailcraft_model::remote::CalendarsDownload>,
-        categories: Option<&mailcraft_model::remote::CategoriesDownload>,
+        calendars: Option<&mailwaraq_model::remote::CalendarsDownload>,
+        categories: Option<&mailwaraq_model::remote::CategoriesDownload>,
         extras_missing: bool,
         errors: &mut Vec<String>,
     ) {
@@ -514,7 +514,7 @@ impl MailApp {
 
     /// The working hours the mailbox has set came with a job (for a host's tests).
     #[cfg(test)]
-    pub(crate) fn take_in_mailbox_hours(&mut self, account: Id, hours: &mailcraft_engine::cmd::calendar_settings::MailboxHours) {
+    pub(crate) fn take_in_mailbox_hours(&mut self, account: Id, hours: &mailwaraq_engine::cmd::calendar_settings::MailboxHours) {
         self.session.mailbox_hours_in(account, hours);
     }
 
@@ -541,12 +541,12 @@ pub(crate) mod testing {
     use std::collections::HashSet;
     use std::sync::{Arc, Mutex, mpsc};
 
-    use mailcraft_model::remote::{
+    use mailwaraq_model::remote::{
         ContactsDownload, EventChangeKind, EventOp, EventOutcome, EventResult, EventsDownload, EventsUploaded, RemoteEvent, RemoteEventKind,
     };
-    use mailcraft_model::sync::Tokens;
-    use mailcraft_model::{Id, Response};
-    use mailcraft_time::DateTime;
+    use mailwaraq_model::sync::Tokens;
+    use mailwaraq_model::{Id, Response};
+    use mailwaraq_time::DateTime;
     use serde_json::json;
 
     use crate::{GraphRequest, GraphResult, MailApp};
@@ -580,7 +580,7 @@ pub(crate) mod testing {
         /// The owner agreed to everything but the optional extra.
         pub extras_missing: bool,
         /// The working hours its mailbox has set.
-        pub hours: Option<mailcraft_engine::cmd::calendar_settings::MailboxHours>,
+        pub hours: Option<mailwaraq_engine::cmd::calendar_settings::MailboxHours>,
         /// What it says to every change instead of making it.
         pub say: Option<EventResult>,
         /// The mail it sent to other people, as a real server would on being told these
@@ -666,7 +666,7 @@ pub(crate) mod testing {
                     (outcome.online, outcome.error) = (Some(false), "the stand-in has no Teams".into());
                 } else {
                     let join_url = format!("https://teams.example.org/l/meetup-join/{}", event.id);
-                    event.online = Some(mailcraft_model::OnlineMeeting { provider, join_url: join_url.clone() });
+                    event.online = Some(mailwaraq_model::OnlineMeeting { provider, join_url: join_url.clone() });
                     (outcome.online, outcome.join_url) = (Some(true), join_url);
                 }
             };
@@ -866,7 +866,7 @@ pub(crate) mod testing {
                 out.tokens = Some(Tokens {
                     access: "graph-tok".into(),
                     refresh: "ref-2".into(),
-                    expires_at: mailcraft_time::now() + 3600,
+                    expires_at: mailwaraq_time::now() + 3600,
                     ..Default::default()
                 });
             }
@@ -932,7 +932,7 @@ pub(crate) mod testing {
             json!({"email": "avery@mail.example", "auth": "oauth2", "provider": "microsoft", "incoming": {"host": "imap.mail.example"}}),
         );
         let id = added.unwrap()["id"].as_u64().unwrap();
-        let fresh = Tokens { access: "graph-tok".into(), refresh: "ref".into(), expires_at: mailcraft_time::now() + 3600, ..Default::default() };
+        let fresh = Tokens { access: "graph-tok".into(), refresh: "ref".into(), expires_at: mailwaraq_time::now() + 3600, ..Default::default() };
         app.tokens.insert(id, fresh.clone());
         app.graph_tokens.insert(id, fresh);
         id

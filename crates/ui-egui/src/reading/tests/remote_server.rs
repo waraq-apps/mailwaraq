@@ -5,8 +5,8 @@
 //!
 //! The hosts and addresses are invented.
 
-use mailcraft_model::auth_results::MAX_AUTH_AS;
-use mailcraft_model::{Account, AccountKind, Address, Message, Security, Server};
+use mailwaraq_model::auth_results::MAX_AUTH_AS;
+use mailwaraq_model::{Account, AccountKind, Address, Message, Security, Server};
 
 use crate::reading::remote::vouched;
 
@@ -345,7 +345,7 @@ fn mail_imported_from_a_file_is_never_vouched_for() {
     file.uid = 12;
     assert!(vouched(Some(&lumen), &file));
     let mut file = taken_in(message(&[]), &["dmarc=pass header.from=shop.example"]);
-    (file.uid, file.server) = (0, Some(mailcraft_model::sync::ServerMessage::default()));
+    (file.uid, file.server) = (0, Some(mailwaraq_model::sync::ServerMessage::default()));
     assert!(vouched(Some(&account(AccountKind::Microsoft, "")), &file));
     // (A Microsoft account's mail from a file is just as much the file's.)
     (file.uid, file.server) = (0, None);
@@ -358,7 +358,7 @@ fn delivered(results: &str) -> Message {
         "Authentication-Results: {results}\r\nReceived: from mail.victim.example (mail.victim.example [198.51.100.7]) by mx.lumen.example \
          with ESMTPS id 1\r\nFrom: News <news@victim.example>\r\nSubject: x\r\n\r\nHello\r\n"
     );
-    Message { uid: 7, ..mailcraft_engine::mime::parse(raw.as_bytes()) }
+    Message { uid: 7, ..mailwaraq_engine::mime::parse(raw.as_bytes()) }
 }
 
 /// What the server copied into its header from the sender (the envelope's address) is read as

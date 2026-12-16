@@ -3,9 +3,9 @@
 //! One contacts folder of an account in People (#1917): the list shows it alone, and a new
 //! contact goes there.
 
-use mailcraft_model::contact_sync::{FolderOwner, RemoteContactFolder};
-use mailcraft_model::remote::{ContactsDownload, RemoteContact};
-use mailcraft_model::{AccountChoice, Id};
+use mailwaraq_model::contact_sync::{FolderOwner, RemoteContactFolder};
+use mailwaraq_model::remote::{ContactsDownload, RemoteContact};
+use mailwaraq_model::{AccountChoice, Id};
 use serde_json::{Value, json};
 
 use super::{shown_folder, sorted};

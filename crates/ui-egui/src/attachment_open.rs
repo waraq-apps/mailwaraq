@@ -4,15 +4,15 @@
 //! message (#126) or from the message being written.
 //!
 //! What the sender chose is never trusted: the kind of file decides first
-//! ([`mailcraft_engine::opening::verdict`]): programs, scripts, shortcuts, installers, disk
+//! ([`mailwaraq_engine::opening::verdict`]): programs, scripts, shortcuts, installers, disk
 //! images and files of no kind are not opened (the owner can save them); Office files with macros
 //! and web pages are asked about first ([`question`]). The host writes the file into a folder of
 //! MailWaraq's own, under a name made safe, and asks the system to open it
 //! ([`Services::open_file`](crate::Services::open_file)). The browser has no such thing: there the
 //! file is downloaded instead. Agents can't ask for any of it (`agent::access`).
 
-use mailcraft_engine::opening::{self, Verdict};
-use mailcraft_model::{Attachment, Id};
+use mailwaraq_engine::opening::{self, Verdict};
+use mailwaraq_model::{Attachment, Id};
 use serde_json::{Value, json};
 use sha2::{Digest as _, Sha256};
 
@@ -24,7 +24,7 @@ pub(crate) const OPEN_DRAFT: &str = "ui.openDraftAttachment";
 /// The attachment the params name: its message, its index and its name.
 fn target(app: &MailApp, p: &Value) -> Result<(Id, usize, String), String> {
     // Read as the engine reads it (#553): named wrongly, it is refused, never taken for the selection.
-    let id = mailcraft_engine::p::message_strict(p)
+    let id = mailwaraq_engine::p::message_strict(p)
         .map_err(|e| e.to_string())?
         .or(app.session.reading())
         .ok_or_else(|| tl!("Select a message first").to_string())?;
@@ -60,7 +60,7 @@ fn warning(name: &str) -> Option<(String, String, String)> {
 }
 
 fn draft_target<'a>(app: &'a MailApp, p: &Value) -> Result<&'a Attachment, String> {
-    let id = mailcraft_engine::p::id_strict(p, "compose")
+    let id = mailwaraq_engine::p::id_strict(p, "compose")
         .map_err(|e| e.to_string())?
         .ok_or_else(|| "bad parameters: `compose` (number) is required".to_string())?;
     let index = p.get("index").and_then(Value::as_u64).ok_or_else(|| "bad parameters: `index` (number) is required".to_string())?;
@@ -116,7 +116,7 @@ pub(crate) fn ui_command(app: &mut MailApp, id: &str, p: &Value) -> Option<Resul
 fn open(app: &mut MailApp, p: &Value) -> Result<Value, String> {
     let (message, index, name) = target(app, p)?;
     let file = checked_file(&name, p, false)?;
-    let bytes = app.session.content(message, mailcraft_engine::Part::Attachment(index)).map_err(|e| e.to_string())?;
+    let bytes = app.session.content(message, mailwaraq_engine::Part::Attachment(index)).map_err(|e| e.to_string())?;
     handoff(app, file, &bytes, false)
 }
 

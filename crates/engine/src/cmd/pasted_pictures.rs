@@ -10,9 +10,9 @@
 
 use std::collections::HashSet;
 
-use mailcraft_mime_model::rich::{self, DataImg, ImgRef};
-use mailcraft_model::RichText;
-use mailcraft_model::pictures::{self as model, MAX_PICTURE_BYTES, picture_mime};
+use mailwaraq_mime_model::rich::{self, DataImg, ImgRef};
+use mailwaraq_model::RichText;
+use mailwaraq_model::pictures::{self as model, MAX_PICTURE_BYTES, picture_mime};
 
 use super::fail;
 use crate::{CmdError, Session};
@@ -62,7 +62,7 @@ fn decode(src: &str) -> Option<Vec<u8>> {
         return None;
     }
     let clean: String = payload.chars().filter(|c| !c.is_whitespace()).collect();
-    let bytes = mailcraft_charset::base64::STANDARD.decode(&clean).or_else(|_| mailcraft_charset::base64::STANDARD_NO_PAD.decode(&clean)).ok()?;
+    let bytes = mailwaraq_charset::base64::STANDARD.decode(&clean).or_else(|_| mailwaraq_charset::base64::STANDARD_NO_PAD.decode(&clean)).ok()?;
     (!bytes.is_empty() && bytes.len() <= MAX_PICTURE_BYTES).then_some(bytes)
 }
 

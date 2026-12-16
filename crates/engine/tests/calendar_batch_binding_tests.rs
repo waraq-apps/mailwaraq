@@ -7,10 +7,10 @@
 //! Fixtures only: synthetic people on `example.org`, the engine calendar tests' fixed clock, and
 //! events added through the public `Mailbox::add_event`. No files, servers or wall clock.
 
-use mailcraft_engine::Session;
-use mailcraft_engine::agent::{self, Access, Class, Verdict};
-use mailcraft_engine::model::{Address, Attendee, Calendar, Event, Freq, Id, Origin, Recurrence};
-use mailcraft_engine::time::{Date, DateTime};
+use mailwaraq_engine::Session;
+use mailwaraq_engine::agent::{self, Access, Class, Verdict};
+use mailwaraq_engine::model::{Address, Attendee, Calendar, Event, Freq, Id, Origin, Recurrence};
+use mailwaraq_engine::time::{Date, DateTime};
 use serde_json::{Value, json};
 
 /// Wednesday 2026-10-14 16:00 UTC: the fixed clock the engine's calendar tests use.
@@ -50,7 +50,7 @@ fn add(s: &mut Session, title: &str, start: DateTime, minutes: i64, who: &[(&str
 }
 
 fn fixture() -> Fixture {
-    let mut s = Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0);
+    let mut s = Session::at(mailwaraq_engine::sample::mailbox(NOW, 0), NOW, 0);
     let calendar = s.mailbox.default_calendar().expect("the sample mailbox has a local calendar");
     let start = at(d(2026, 11, 4), 9, 0);
     let series = s

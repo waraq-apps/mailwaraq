@@ -5,12 +5,12 @@
 
 use std::sync::mpsc::{Receiver, channel};
 
-use mailcraft_engine::Session;
-use mailcraft_engine::sync_driver::Permission;
-use mailcraft_i18n::Lang;
-use mailcraft_model::remote_tasks::{RemoteTask, RemoteTaskList, TasksDownload};
-use mailcraft_model::sync::Tokens;
-use mailcraft_model::{Id, OAuth};
+use mailwaraq_engine::Session;
+use mailwaraq_engine::sync_driver::Permission;
+use mailwaraq_i18n::Lang;
+use mailwaraq_model::remote_tasks::{RemoteTask, RemoteTaskList, TasksDownload};
+use mailwaraq_model::sync::Tokens;
+use mailwaraq_model::{Id, OAuth};
 use serde_json::json;
 
 use crate::tasks::{TasksJob, TasksResult};
@@ -22,7 +22,7 @@ fn session() -> (Session, Id) {
     (s, added["id"].as_u64().unwrap())
 }
 
-fn refresh(_: &mailcraft_model::Account) -> Option<String> {
+fn refresh(_: &mailwaraq_model::Account) -> Option<String> {
     Some("refresh".into())
 }
 

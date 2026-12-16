@@ -5,7 +5,7 @@
 use std::sync::Arc;
 
 use egui::{Align2, Color32, CornerRadius, FontData, FontDefinitions, FontFamily, FontId, Rect, Stroke, Visuals};
-use mailcraft_model::rich::Built;
+use mailwaraq_model::rich::Built;
 
 mod accent;
 mod blue;
@@ -403,7 +403,7 @@ impl Tokens {
         }
     }
     /// The dark palette: neutral greys, window to folder pane to list to ribbon, as in the other
-    /// Craft programs (no blue in the greys; only the accent and what it washes are coloured),
+    /// Waraq programs (no blue in the greys; only the accent and what it washes are coloured),
     /// and a lighter blue accent.
     pub fn dark() -> Self {
         let window = c(0x18, 0x18, 0x1A);
@@ -649,7 +649,7 @@ impl Palette {
     }
 
     fn slot() -> egui::Id {
-        egui::Id::unique("mailcraft-theme-palette")
+        egui::Id::unique("mailwaraq-theme-palette")
     }
 
     pub fn tokens(&self, dark: bool) -> Tokens {
@@ -702,11 +702,11 @@ const FALLBACK_FONTS_CAP: u64 = 64 * 1024 * 1024;
 const FALLBACK_FONTS_MAX: usize = 8;
 
 #[cfg(all(not(windows), not(target_arch = "wasm32")))]
-pub(crate) use mailcraft_engine::system_fonts::font_dirs;
+pub(crate) use mailwaraq_engine::system_fonts::font_dirs;
 #[cfg(not(target_arch = "wasm32"))]
-pub use mailcraft_engine::system_fonts::{FALLBACK_FACES, GEORGIAN_FACES};
+pub use mailwaraq_engine::system_fonts::{FALLBACK_FACES, GEORGIAN_FACES};
 #[cfg(not(target_arch = "wasm32"))]
-pub(crate) use mailcraft_engine::system_fonts::{FONT_DIR_DEPTH, FONT_DIR_ENTRIES, find_font_files};
+pub(crate) use mailwaraq_engine::system_fonts::{FONT_DIR_DEPTH, FONT_DIR_ENTRIES, find_font_files};
 
 /// The system's Japanese face, by the name of its file, best first (#1870). The first group of
 /// [`FALLBACK_FACES`] starts with a Chinese face, which draws the kanji Japanese shares with
@@ -1121,11 +1121,11 @@ pub fn font_definitions_with(system: &SystemFont) -> FontDefinitions {
     let add = |fonts: &mut FontDefinitions, name: &str, bytes: &'static [u8]| {
         fonts.font_data.insert(name.into(), Arc::new(FontData::from_static(bytes)));
     };
-    add(&mut fonts, "Inter", mailcraft_print::INTER_REGULAR);
-    add(&mut fonts, "InterMedium", mailcraft_print::INTER_MEDIUM);
-    add(&mut fonts, "InterSemiBold", mailcraft_print::INTER_SEMIBOLD);
+    add(&mut fonts, "Inter", mailwaraq_print::INTER_REGULAR);
+    add(&mut fonts, "InterMedium", mailwaraq_print::INTER_MEDIUM);
+    add(&mut fonts, "InterSemiBold", mailwaraq_print::INTER_SEMIBOLD);
     add(&mut fonts, "SourceSans", include_bytes!("../../../assets/fonts/SourceSans3-Regular.ttf"));
-    add(&mut fonts, "Mono", mailcraft_print::JETBRAINS_MONO);
+    add(&mut fonts, "Mono", mailwaraq_print::JETBRAINS_MONO);
     // Arabic is IBM Plex Sans Arabic (OFL, assets/fonts), behind Inter so that Latin stays Inter.
     add(&mut fonts, "PlexArabic", include_bytes!("../../../assets/fonts/IBMPlexSansArabic-400.ttf"));
     add(&mut fonts, "PlexArabicMedium", include_bytes!("../../../assets/fonts/IBMPlexSansArabic-500.ttf"));
@@ -1210,6 +1210,7 @@ pub fn font_definitions_with(system: &SystemFont) -> FontDefinitions {
             faces.push(name.clone());
         }
     }
+    crate::waraq::add_fonts(&mut fonts);
     fonts
 }
 
@@ -1487,12 +1488,12 @@ fn visuals(t: &Tokens) -> Visuals {
     v
 }
 
-pub fn c32(c: mailcraft_model::Rgb) -> Color32 {
+pub fn c32(c: mailwaraq_model::Rgb) -> Color32 {
     Color32::from_rgb(c.0, c.1, c.2)
 }
 
 /// The colours a category can take: our own twelve, mid-tones that read in both themes.
-pub const CATEGORY_PALETTE: [mailcraft_model::Rgb; 12] = mailcraft_model::PALETTE;
+pub const CATEGORY_PALETTE: [mailwaraq_model::Rgb; 12] = mailwaraq_model::PALETTE;
 
 /// A stable colour for a person's avatar, from their address.
 pub fn avatar_color(key: &str, t: &Tokens) -> Color32 {
@@ -1576,7 +1577,7 @@ mod tests {
 
     impl FontsDir {
         fn new(name: &str) -> Self {
-            let dir = std::env::temp_dir().join(format!("mailcraft-fonts-{}-{name}", std::process::id()));
+            let dir = std::env::temp_dir().join(format!("mailwaraq-fonts-{}-{name}", std::process::id()));
             let _ = std::fs::remove_dir_all(&dir);
             std::fs::create_dir_all(&dir).unwrap();
             FontsDir(dir)

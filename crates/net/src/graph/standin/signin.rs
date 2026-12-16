@@ -11,7 +11,7 @@
 //! It is for a client that is pointed at the stand-in as a whole (the phone's end-to-end run,
 //! [`super::route_this_process`]); the sign-in page itself is the test's to play.
 
-use mailcraft_charset::base64::URL_SAFE_NO_PAD;
+use mailwaraq_charset::base64::URL_SAFE_NO_PAD;
 use serde_json::json;
 
 use super::{Answer, Asked, State};
@@ -84,7 +84,7 @@ impl State {
             _ => return refused("unsupported_grant_type", "The grant type is not one this endpoint takes."),
         }
         // Issued by the directory it names, for the client that asked, as Microsoft's are.
-        let now = mailcraft_time::now();
+        let now = mailwaraq_time::now();
         let claims = json!({
             "iss": format!("https://login.microsoftonline.com/{TENANT_ID}/v2.0"),
             "aud": client_id,

@@ -10,9 +10,9 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
-use mailcraft_html::{BlockKind, Env};
-use mailcraft_model::{Id, Message};
-use mailcraft_print::{Doc, Face, Options, Paper};
+use mailwaraq_html::{BlockKind, Env};
+use mailwaraq_model::{Id, Message};
+use mailwaraq_print::{Doc, Face, Options, Paper};
 
 use crate::cmd::fail;
 use crate::{CmdError, Session};
@@ -111,7 +111,7 @@ pub enum What {
     Messages,
     /// The calendar's days `from`–`to` (default the days in view) in a style (default a month
     /// grid when a month is in view, else each day in turn).
-    Calendar { from: Option<mailcraft_time::Date>, to: Option<mailcraft_time::Date>, style: Option<crate::print_views::CalendarStyle> },
+    Calendar { from: Option<mailwaraq_time::Date>, to: Option<mailwaraq_time::Date>, style: Option<crate::print_views::CalendarStyle> },
     /// Contacts: those named, else those the People list shows.
     Contacts,
     /// Tasks: those named, else those the Tasks list shows.
@@ -264,15 +264,15 @@ impl Session {
         if m.date != 0 {
             let local = self.local(m.date);
             let d = local.date;
-            let day = mailcraft_i18n::date::Day { year: d.year, month: d.month, day: d.day, weekday: d.weekday().index() };
-            fields.push((labels.sent.clone(), format!("{} {}", mailcraft_i18n::date::long(&self.dated(), day), self.time_said(local))));
+            let day = mailwaraq_i18n::date::Day { year: d.year, month: d.month, day: d.day, weekday: d.weekday().index() };
+            fields.push((labels.sent.clone(), format!("{} {}", mailwaraq_i18n::date::long(&self.dated(), day), self.time_said(local))));
         }
-        let (to, more) = mailcraft_model::format_list_capped(&m.to, 200);
+        let (to, more) = mailwaraq_model::format_list_capped(&m.to, 200);
         if !to.is_empty() {
             fields.push((labels.to.clone(), if more > 0 { format!("{to}; +{more}") } else { to }));
         }
         if !m.cc.is_empty() {
-            let (cc, more) = mailcraft_model::format_list_capped(&m.cc, 200);
+            let (cc, more) = mailwaraq_model::format_list_capped(&m.cc, 200);
             fields.push((labels.cc.clone(), if more > 0 { format!("{cc}; +{more}") } else { cc }));
         }
         let files: Vec<&str> = m.listed_attachments().map(|(_, a)| a.name.as_str()).take(200).collect();
@@ -285,7 +285,7 @@ impl Session {
     /// The faces to print in: the bundled ones, and the system's for other scripts
     /// ([`Session::print_fallbacks`], else [`crate::system_fonts::fallback_paths`]). They are
     /// read and checked once and kept for the next print, while the files are the same.
-    pub fn print_fonts(&self) -> Result<mailcraft_print::Fonts, CmdError> {
+    pub fn print_fonts(&self) -> Result<mailwaraq_print::Fonts, CmdError> {
         fonts_for(self.print_font_groups())
     }
 
@@ -317,8 +317,8 @@ impl Session {
 
 /// The bundled faces with those of `groups` behind them, read and checked once and kept while the
 /// files are the same.
-fn fonts_for(groups: Vec<Vec<std::path::PathBuf>>) -> Result<mailcraft_print::Fonts, CmdError> {
-    static KEPT: Mutex<Option<(Vec<Vec<std::path::PathBuf>>, mailcraft_print::Fonts)>> = Mutex::new(None);
+fn fonts_for(groups: Vec<Vec<std::path::PathBuf>>) -> Result<mailwaraq_print::Fonts, CmdError> {
+    static KEPT: Mutex<Option<(Vec<Vec<std::path::PathBuf>>, mailwaraq_print::Fonts)>> = Mutex::new(None);
     if let Ok(kept) = KEPT.lock()
         && let Some((known, fonts)) = kept.as_ref()
         && *known == groups
@@ -326,7 +326,7 @@ fn fonts_for(groups: Vec<Vec<std::path::PathBuf>>) -> Result<mailcraft_print::Fo
         return Ok(fonts.clone());
     }
     let fallbacks = fallback_faces(&groups);
-    let fonts = mailcraft_print::bundled(fallbacks).ok_or_else(|| fail("the font to print in can't be read"))?;
+    let fonts = mailwaraq_print::bundled(fallbacks).ok_or_else(|| fail("the font to print in can't be read"))?;
     if let Ok(mut kept) = KEPT.lock() {
         *kept = Some((groups, fonts.clone()));
     }
@@ -342,14 +342,14 @@ pub(crate) fn fallback_faces(groups: &[Vec<std::path::PathBuf>]) -> Vec<Face> {
     {
         let mut taken: Vec<&std::path::PathBuf> = Vec::new();
         for group in groups {
-            if faces.len() >= mailcraft_print::MAX_FACES.saturating_sub(4) {
+            if faces.len() >= mailwaraq_print::MAX_FACES.saturating_sub(4) {
                 break;
             }
             if group.iter().any(|p| taken.contains(&p)) {
                 continue;
             }
             for path in group {
-                let fits = std::fs::metadata(path).is_ok_and(|m| m.len() <= mailcraft_print::MAX_FACE_BYTES as u64);
+                let fits = std::fs::metadata(path).is_ok_and(|m| m.len() <= mailwaraq_print::MAX_FACE_BYTES as u64);
                 if let Some(face) = fits.then(|| std::fs::read(path).ok()).flatten().and_then(|bytes| Face::new(bytes, 0)) {
                     faces.push(face);
                     taken.push(path);
@@ -399,8 +399,8 @@ pub fn prints(id: &str) -> bool {
 /// `docs` laid out once as a PDF, with its page count and whether it stops at the most pages with
 /// something left out; what is said when that can't be done.
 /// Needs no [`Session`]: the window runs it on a thread of its own.
-pub fn render(docs: &[Doc], fonts: &mailcraft_print::Fonts, options: &Options) -> Result<(Vec<u8>, usize, bool), String> {
-    mailcraft_print::pdf(docs, fonts, options).map_err(|e| e.to_string())
+pub fn render(docs: &[Doc], fonts: &mailwaraq_print::Fonts, options: &Options) -> Result<(Vec<u8>, usize, bool), String> {
+    mailwaraq_print::pdf(docs, fonts, options).map_err(|e| e.to_string())
 }
 
 /// Message `m` as a document to print. Each attachment a picture of its body names is taken
@@ -421,15 +421,15 @@ fn print_doc(
     let mut wanted: Vec<Wanted> = Vec::new();
     let mut by_place: HashMap<usize, Option<usize>> = HashMap::new();
     let mut named = std::collections::HashSet::new();
-    for picture in mailcraft_html::images(&blocks).into_iter().take(MAX_PICTURE_ADDRESSES) {
+    for picture in mailwaraq_html::images(&blocks).into_iter().take(MAX_PICTURE_ADDRESSES) {
         let BlockKind::Image { src, data: None, .. } = &picture.kind else { continue };
         let src = src.trim();
         if !named.insert(src.to_string()) {
             continue;
         }
-        let Some(index) = mailcraft_model::shown::part_for(&m.attachments, src).map(|(i, _)| i) else {
-            if !mailcraft_html::is_embedded(src) {
-                match web.and_then(|w| w.get(src)).filter(|d| d.len() <= mailcraft_print::MAX_PICTURE_BYTES) {
+        let Some(index) = mailwaraq_model::shown::part_for(&m.attachments, src).map(|(i, _)| i) else {
+            if !mailwaraq_html::is_embedded(src) {
+                match web.and_then(|w| w.get(src)).filter(|d| d.len() <= mailwaraq_print::MAX_PICTURE_BYTES) {
                     Some(data) => {
                         let data = data.clone();
                         wanted.push(Wanted { srcs: vec![src.to_string()], size: data.len(), web: true, read: Box::new(move || Some(data.clone())) });
@@ -443,7 +443,7 @@ fn print_doc(
             // Judged by its size and kind before a byte of it is read.
             let a = m.attachments.get(index)?;
             let size = a.size();
-            if size > mailcraft_print::MAX_PICTURE_BYTES || !mailcraft_model::shown::is_picture_part(a) {
+            if size > mailwaraq_print::MAX_PICTURE_BYTES || !mailwaraq_model::shown::is_picture_part(a) {
                 return None;
             }
             let read = s.attachment_reader(a).ok()?;
@@ -455,10 +455,10 @@ fn print_doc(
         }
     }
     // Past the most addresses looked up, a picture on the web is left out unlooked-at too.
-    for picture in mailcraft_html::images(&blocks).into_iter().skip(MAX_PICTURE_ADDRESSES) {
+    for picture in mailwaraq_html::images(&blocks).into_iter().skip(MAX_PICTURE_ADDRESSES) {
         if let BlockKind::Image { src, data: None, .. } = &picture.kind
             && !named.contains(src.trim())
-            && !mailcraft_html::is_embedded(src)
+            && !mailwaraq_html::is_embedded(src)
         {
             left_out.insert(src.trim().to_string());
         }
@@ -473,12 +473,12 @@ fn leave_out(doc: &mut Doc, gone: &std::collections::HashSet<String>, note: &str
         return;
     }
     without_pictures(&mut doc.blocks, gone);
-    let note = mailcraft_html::Span { color: Some(mailcraft_html::Rgb(0x60, 0x60, 0x60)), ..mailcraft_html::Span::plain(note) };
-    doc.blocks.insert(0, mailcraft_html::Block::new(BlockKind::Paragraph, vec![note]));
+    let note = mailwaraq_html::Span { color: Some(mailwaraq_html::Rgb(0x60, 0x60, 0x60)), ..mailwaraq_html::Span::plain(note) };
+    doc.blocks.insert(0, mailwaraq_html::Block::new(BlockKind::Paragraph, vec![note]));
 }
 
 /// `blocks` without the pictures at the addresses `gone`, inside tables too.
-fn without_pictures(blocks: &mut Vec<mailcraft_html::Block>, gone: &std::collections::HashSet<String>) {
+fn without_pictures(blocks: &mut Vec<mailwaraq_html::Block>, gone: &std::collections::HashSet<String>) {
     blocks.retain(|b| !matches!(&b.kind, BlockKind::Image { src, .. } if gone.contains(src.trim())));
     for b in blocks {
         if let BlockKind::Table(table) = &mut b.kind {
@@ -527,7 +527,7 @@ impl Prepared {
         for (doc, w) in wanted {
             let used = taken.entry(doc).or_insert(0);
             let data = if used.saturating_add(w.size) > MAX_MESSAGE_PICTURE_BYTES || w.size > room { None } else { (w.read)() };
-            let Some(data) = data.filter(|d| d.len() <= w.size.max(mailcraft_print::MAX_PICTURE_BYTES) && mailcraft_model::shown::is_picture(d))
+            let Some(data) = data.filter(|d| d.len() <= w.size.max(mailwaraq_print::MAX_PICTURE_BYTES) && mailwaraq_model::shown::is_picture(d))
             else {
                 // A picture from the web past the caps is left out with the others, as one line.
                 if w.web
@@ -553,7 +553,7 @@ impl Prepared {
 
     /// The documents with their pictures, and the fonts to print them in: what is slow, done off
     /// the window's thread.
-    pub fn finish(self) -> Result<(Vec<Doc>, mailcraft_print::Fonts), String> {
+    pub fn finish(self) -> Result<(Vec<Doc>, mailwaraq_print::Fonts), String> {
         let groups = self.groups.clone();
         let docs = self.pictures()?;
         let fonts = fonts_for(groups).map_err(|e| e.to_string())?;
@@ -563,15 +563,15 @@ impl Prepared {
 
 /// A message's display blocks as the reading pane takes them: from its HTML when that shows
 /// something, else from its text.
-fn body_blocks(m: &Message) -> Vec<mailcraft_html::Block> {
+fn body_blocks(m: &Message) -> Vec<mailwaraq_html::Block> {
     let env = Env::for_pane(PAGE_PX, false);
     if let Some(html) = m.body.html.as_deref() {
-        let read = mailcraft_html::parse_in(html, &env);
+        let read = mailwaraq_html::parse_in(html, &env);
         // The body the reading pane shows, by the one rule everyone who reads a message goes by.
-        let names_a_part = |src: &str| mailcraft_model::shown::part_for(&m.attachments, src).is_some();
-        if mailcraft_html::shows_html(&read.blocks, &m.body.text, mailcraft_model::shown::CAN_DOWNLOAD, names_a_part) {
+        let names_a_part = |src: &str| mailwaraq_model::shown::part_for(&m.attachments, src).is_some();
+        if mailwaraq_html::shows_html(&read.blocks, &m.body.text, mailwaraq_model::shown::CAN_DOWNLOAD, names_a_part) {
             return read.blocks;
         }
     }
-    mailcraft_html::text_blocks(&m.body.text)
+    mailwaraq_html::text_blocks(&m.body.text)
 }

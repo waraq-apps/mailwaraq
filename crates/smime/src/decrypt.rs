@@ -9,7 +9,7 @@
 //! - It reads the message's recipients and finds the ones that are the owner's certificates (by
 //!   issuer and serial number, or by subject key identifier).
 //! - **It never unwraps a content-encryption key itself.** The wrapped key goes to the key
-//!   holder the caller hands in (the system's store, a PKCS#11 token: `apps/mailcraft`), which
+//!   holder the caller hands in (the system's store, a PKCS#11 token: `apps/mailwaraq`), which
 //!   holds the RSA private key and gives the unwrapped key back. No RSA private-key operation
 //!   runs in this crate or in this process (#30, decision 6). Key agreement (ECDH) isn't read
 //!   at all yet: such a recipient is one this can't use.
@@ -34,7 +34,7 @@ use aes_gcm::aead::consts::{U12, U13, U14, U15, U16};
 use aes_gcm::aead::{AeadInPlace, KeyInit, generic_array::GenericArray};
 use const_oid::ObjectIdentifier;
 use der::Decode;
-use mailcraft_ber::{self as ber, Tlv};
+use mailwaraq_ber::{self as ber, Tlv};
 use zeroize::Zeroizing;
 
 use crate::cert::Cert;

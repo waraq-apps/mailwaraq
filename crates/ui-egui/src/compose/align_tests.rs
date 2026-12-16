@@ -5,7 +5,7 @@
 //! picture standing where the line is drawn. Driven in a window without a window.
 
 use egui::{Event, Key, Modifiers, Pos2, Rect, Shape, vec2};
-use mailcraft_model::rich::{Align, OBJECT, Selection};
+use mailwaraq_model::rich::{Align, OBJECT, Selection};
 use serde_json::json;
 
 use super::editor::{self, Which};
@@ -566,7 +566,7 @@ fn a_messages_picture_is_sized_by_a_corner_that_stays_under_the_pointer_wherever
             "{align:?}: the corner is at the {side}: {corner:?} on {frame:?}"
         );
         // Where the window says it is, for a script or an agent, is where it is drawn.
-        let id = u64::from(mailcraft_model::pictures::FIRST_ID);
+        let id = u64::from(mailwaraq_model::pictures::FIRST_ID);
         let name = if side == "left" { "pictureCornerBottomLeft" } else { "pictureCorner" };
         let listed = h.state().hit.rect(name, id).expect("the corner is listed");
         assert!(near(listed.center().x, corner.center().x) && near(listed.center().y, corner.center().y), "{align:?}: {listed:?} {corner:?}");

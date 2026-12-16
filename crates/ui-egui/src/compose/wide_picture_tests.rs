@@ -7,8 +7,8 @@
 use std::sync::Arc;
 
 use egui::Event;
-use mailcraft_model::rich::{Paragraph, Run};
-use mailcraft_model::signature::Picture;
+use mailwaraq_model::rich::{Paragraph, Run};
+use mailwaraq_model::signature::Picture;
 use serde_json::json;
 
 use super::*;

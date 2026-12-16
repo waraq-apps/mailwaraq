@@ -15,12 +15,12 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
-use mailcraft_model::{Security, Server};
+use mailwaraq_model::{Security, Server};
 use rustls::pki_types::ServerName;
 use rustls::{ClientConfig, ClientConnection, StreamOwned};
 
 use crate::NetError;
-use mailcraft_i18n::{Text, said};
+use mailwaraq_i18n::{Text, said};
 
 /// How long connecting may take, over all of a server's addresses.
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(20);
@@ -410,7 +410,7 @@ fn secure<'a>(mut tcp: TcpStream, host: &str, tls: Option<Arc<ClientConfig>>) ->
 fn mid_connection(e: std::io::Error) -> std::io::Error {
     use rustls::Error;
     if matches!(e.get_ref().and_then(|inner| inner.downcast_ref::<Error>()), Some(Error::DecryptError)) {
-        return std::io::Error::new(ErrorKind::InvalidData, mailcraft_proto::DamagedStream);
+        return std::io::Error::new(ErrorKind::InvalidData, mailwaraq_proto::DamagedStream);
     }
     e
 }

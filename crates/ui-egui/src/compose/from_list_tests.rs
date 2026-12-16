@@ -3,7 +3,7 @@
 //! The From line's list (#797): each account's address in the folder pane's order, its other
 //! sender addresses under it, and a choice offered even with one account when it has some.
 
-use mailcraft_model::{Account, AccountKind, Mailbox, SenderAddress};
+use mailwaraq_model::{Account, AccountKind, Mailbox, SenderAddress};
 
 use super::from_list::{FromChoice, choices, current, has_choice, is_current};
 
@@ -73,7 +73,7 @@ fn many_sender_addresses_scroll_inside_the_window() {
     let acc = a.session.mailbox.accounts[0].id;
     a.session.mailbox.account_mut(acc).unwrap().kind = AccountKind::Imap;
     a.session.mailbox.account_mut(acc).unwrap().sender_addresses =
-        (0..mailcraft_model::MAX_SENDER_ADDRESSES).map(|n| sender(&format!("alias{n}@company.example"), "")).collect();
+        (0..mailwaraq_model::MAX_SENDER_ADDRESSES).map(|n| sender(&format!("alias{n}@company.example"), "")).collect();
     a.execute("mail.new", json!({"from": "alias49@company.example"})).unwrap();
     let mut h = super::tests::window(a);
     h.state_mut().execute("ui.dismissReminder", json!({"all": true})).unwrap();

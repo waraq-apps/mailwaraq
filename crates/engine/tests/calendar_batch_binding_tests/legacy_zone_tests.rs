@@ -28,8 +28,8 @@
 
 use super::*;
 
-use mailcraft_engine::model::Mailbox;
-use mailcraft_engine::time::Zone;
+use mailwaraq_engine::model::Mailbox;
+use mailwaraq_engine::time::Zone;
 
 #[test]
 fn a_legacy_occurrence_yes_is_refused_after_the_display_zone_remaps_the_shown_day() {

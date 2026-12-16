@@ -33,7 +33,7 @@
 //! paper as before ([`super::backdrop`]).
 
 use egui::Color32;
-use mailcraft_html::Rgb;
+use mailwaraq_html::Rgb;
 
 use crate::theme::Tokens;
 

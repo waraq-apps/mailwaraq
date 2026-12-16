@@ -5,7 +5,7 @@
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
 
-use mailcraft_model::{FlagStatus, FolderKind, Id, Queued, ThreadKey};
+use mailwaraq_model::{FlagStatus, FolderKind, Id, Queued, ThreadKey};
 use serde_json::{Value, json};
 
 use super::{bad, deliver, done, fail, message_json, needs_message, select_after_removal, targets, targets_whole};
@@ -652,7 +652,7 @@ fn get(s: &mut Session, v: &Value) -> CmdResult {
     let warnings = s.sender_warnings(&m, true);
     let mut v = message_json(s, &m);
     if let Some(o) = v.as_object_mut() {
-        o.insert("warnings".into(), Value::Array(warnings.iter().map(mailcraft_model::sender_warnings::Warning::json).collect()));
+        o.insert("warnings".into(), Value::Array(warnings.iter().map(mailwaraq_model::sender_warnings::Warning::json).collect()));
         o.insert("digitalSignature".into(), signature);
         o.insert("encrypted".into(), Value::Bool(encrypted.is_some()));
         if let Some(format) = encrypted {
@@ -660,7 +660,7 @@ fn get(s: &mut Session, v: &Value) -> CmdResult {
         }
         // What the account's own server says of SPF, DKIM and DMARC (#1472), from its topmost
         // `Authentication-Results` alone; left out when it says nothing, never guessed.
-        if let Some(a) = mailcraft_model::auth_results::summary(s.mailbox.account(m.account), &m) {
+        if let Some(a) = mailwaraq_model::auth_results::summary(s.mailbox.account(m.account), &m) {
             let mut auth = serde_json::Map::new();
             for (key, value) in [("spf", a.spf), ("dkim", a.dkim), ("dkimDomain", a.dkim_domain), ("dmarc", a.dmarc)] {
                 if let Some(value) = value {
@@ -771,7 +771,7 @@ fn list_in_view(s: &mut Session, limit: usize) -> CmdResult {
     let rows = s.rows();
     // The snippets of up to 10,000 rows within one budget: past it a row has none
     // (`snippetUnread`).
-    let mut budget = mailcraft_model::shown::ShownBudget::of(SNIPPET_WORK);
+    let mut budget = mailwaraq_model::shown::ShownBudget::of(SNIPPET_WORK);
     let items: Vec<Value> = rows
         .iter()
         .take(limit)
@@ -842,7 +842,7 @@ fn move_to_kind(s: &mut Session, ids: &[Id], kind: FolderKind) -> CmdResult {
         let folder = folders
             .entry(account)
             .or_insert_with(|| s.mailbox.folder_of_kind(account, kind))
-            .ok_or_else(|| failed!("this account has no {folder} folder", folder = mailcraft_i18n::Arg::folder(kind.default_name())))?;
+            .ok_or_else(|| failed!("this account has no {folder} folder", folder = mailwaraq_i18n::Arg::folder(kind.default_name())))?;
         moves.push((*id, folder));
     }
     let moved: Vec<Id> = s.mailbox.move_each(&moves)?.into_iter().map(|(id, _)| id).collect();
@@ -911,7 +911,7 @@ fn waiting_for_microsoft(s: &Session) -> HashSet<Id> {
 }
 
 /// Apply `change` to each target; answers how many messages it changed.
-fn each(s: &mut Session, v: &Value, change: impl Fn(&mut mailcraft_model::Message)) -> CmdResult {
+fn each(s: &mut Session, v: &Value, change: impl Fn(&mut mailwaraq_model::Message)) -> CmdResult {
     let ids = targets(s, v)?;
     let mut changed = 0;
     for id in &ids {
@@ -964,7 +964,7 @@ fn flag(s: &mut Session, v: &Value) -> CmdResult {
     let due = p::date(v, "due")?;
     let offset = s.offset_at(s.now());
     // Due at the end of the working day.
-    let due = due.and_then(|d| mailcraft_time::DateTime::new(d, s.prefs.work_end.min(23), 0, 0)).map(|t| t.to_timestamp(offset));
+    let due = due.and_then(|d| mailwaraq_time::DateTime::new(d, s.prefs.work_end.min(23), 0, 0)).map(|t| t.to_timestamp(offset));
     let ids = targets(s, v)?;
     let r = each(s, v, |m| {
         m.flag = FlagStatus::Flagged;
@@ -1010,7 +1010,7 @@ fn toggle_flag(s: &mut Session, v: &Value) -> CmdResult {
 /// is put on or taken off, and whether it is put on. The agent gate reads them through this too
 /// (#661), so that the two never differ.
 pub(crate) fn categorizing(s: &Session, v: &Value) -> Result<(String, BTreeSet<Id>, bool), crate::CmdError> {
-    let name = mailcraft_model::clean_name(p::req_str(v, "category")?).ok_or_else(|| bad("`category` is empty"))?;
+    let name = mailwaraq_model::clean_name(p::req_str(v, "category")?).ok_or_else(|| bad("`category` is empty"))?;
     // (Read without the list's cache: the agent gate asks this of a session it can't change.)
     let ids = super::targets_now(s, v)?;
     let all_have = ids.iter().filter_map(|id| s.mailbox.message(*id)).all(|m| m.has_category(&name));
@@ -1028,7 +1028,7 @@ fn categorize(s: &mut Session, v: &Value) -> CmdResult {
         spelled.insert(account, super::category::spelled(s, account, &name, on)?);
     }
     each(s, v, |m| {
-        m.categories.retain(|c| !mailcraft_model::sync::same_category(c, &name));
+        m.categories.retain(|c| !mailwaraq_model::sync::same_category(c, &name));
         if on {
             m.categories.push(spelled.get(&m.account).unwrap_or(&name).clone());
         }
@@ -1054,7 +1054,7 @@ fn dismiss_warnings(s: &mut Session, v: &Value) -> CmdResult {
     let mut changed = 0;
     for id in ids.iter().take(1_000) {
         let Some(old) = s.mailbox.message(*id).cloned() else { continue };
-        let kinds = if on { mailcraft_model::sender_warnings::kinds(&s.sender_warnings(&old, true)) } else { Vec::new() };
+        let kinds = if on { mailwaraq_model::sender_warnings::kinds(&s.sender_warnings(&old, true)) } else { Vec::new() };
         if old.warnings_dismissed != kinds {
             s.mailbox.message_mut(*id)?.warnings_dismissed = kinds;
             changed += 1;
@@ -1071,7 +1071,7 @@ fn find_related(s: &mut Session, _: &Value) -> CmdResult {
     }
     // Written so that the search reads it back as it is: a backslash at its end keeps its
     // closing quote from being read as part of it (#301).
-    s.view.search = format!("subject:{}", mailcraft_model::search::keyword_value(&topic));
+    s.view.search = format!("subject:{}", mailwaraq_model::search::keyword_value(&topic));
     s.view.scope = crate::Scope::Everywhere;
     Ok(json!({"search": s.view.search, "found": listed(&s.rows())}))
 }
@@ -1081,7 +1081,7 @@ fn find_related(s: &mut Session, _: &Value) -> CmdResult {
 /// narrowed. A quoted name (`"ada smith"@example.org`) is written so that the search reads it
 /// back whole.
 fn find_from_sender(s: &mut Session, v: &Value) -> CmdResult {
-    use mailcraft_model::search::{Query, is_address, keyword_value};
+    use mailwaraq_model::search::{Query, is_address, keyword_value};
     let id = p::message_strict(v)?.or(s.reading()).ok_or_else(|| fail("select a message first"))?;
     let m = s.mailbox.message(id).ok_or_else(|| failed!("no message with id {id}", id))?;
     let address = m.from.email.trim();

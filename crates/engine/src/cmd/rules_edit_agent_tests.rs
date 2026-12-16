@@ -6,7 +6,7 @@
 //! When adding new test modules that need session setup, use these helpers
 //! instead of duplicating the setup code.
 
-use mailcraft_model::{Action, Condition, FolderKind, Keep, Rule};
+use mailwaraq_model::{Action, Condition, FolderKind, Keep, Rule};
 use serde_json::Value;
 use serde_json::json;
 
@@ -31,10 +31,10 @@ fn rules_edit_to_delete_on_server_triggers_agent_question() {
     // When editing a server rule to delete mail, the agent should ask the owner.
     let (mut s, account) = session_with_microsoft_account();
     let inbox = s.mailbox.folder_of_kind(account, FolderKind::Inbox).unwrap();
-    s.mailbox.folder_mut(inbox).unwrap().server = Some(mailcraft_model::ServerFolder { id: "in".into(), name: "Inbox".into(), ..Default::default() });
+    s.mailbox.folder_mut(inbox).unwrap().server = Some(mailwaraq_model::ServerFolder { id: "in".into(), name: "Inbox".into(), ..Default::default() });
     let deleted = s.mailbox.folder_of_kind(account, FolderKind::Deleted).unwrap();
     s.mailbox.folder_mut(deleted).unwrap().server =
-        Some(mailcraft_model::ServerFolder { id: "del".into(), name: "Deleted Items".into(), ..Default::default() });
+        Some(mailwaraq_model::ServerFolder { id: "del".into(), name: "Deleted Items".into(), ..Default::default() });
 
     // Add a rule on the server
     let rule = Rule {
@@ -46,10 +46,10 @@ fn rules_edit_to_delete_on_server_triggers_agent_question() {
         enabled: true,
         stop: false,
         keep: Keep::Server,
-        server: Some(mailcraft_model::ServerRule {
+        server: Some(mailwaraq_model::ServerRule {
             id: "rule-1".to_string(),
             sequence: 1,
-            synced_conditions: vec![mailcraft_model::Condition::HasAttachment],
+            synced_conditions: vec![mailwaraq_model::Condition::HasAttachment],
             ..Default::default()
         }),
         ..Default::default()
@@ -84,10 +84,10 @@ fn rules_edit_to_file_to_another_account_folder_is_refused_for_a_server_rule() {
     let other_account = added["id"].as_u64().unwrap();
     let other_inbox = s.mailbox.folder_of_kind(other_account, FolderKind::Inbox).unwrap();
     s.mailbox.folder_mut(other_inbox).unwrap().server =
-        Some(mailcraft_model::ServerFolder { id: "in".into(), name: "Inbox".into(), ..Default::default() });
+        Some(mailwaraq_model::ServerFolder { id: "in".into(), name: "Inbox".into(), ..Default::default() });
 
     let inbox = s.mailbox.folder_of_kind(account, FolderKind::Inbox).unwrap();
-    s.mailbox.folder_mut(inbox).unwrap().server = Some(mailcraft_model::ServerFolder { id: "in".into(), name: "Inbox".into(), ..Default::default() });
+    s.mailbox.folder_mut(inbox).unwrap().server = Some(mailwaraq_model::ServerFolder { id: "in".into(), name: "Inbox".into(), ..Default::default() });
 
     // Add a server rule
     let rule = Rule {
@@ -99,10 +99,10 @@ fn rules_edit_to_file_to_another_account_folder_is_refused_for_a_server_rule() {
         enabled: true,
         stop: false,
         keep: Keep::Server,
-        server: Some(mailcraft_model::ServerRule {
+        server: Some(mailwaraq_model::ServerRule {
             id: "rule-1".to_string(),
             sequence: 1,
-            synced_conditions: vec![mailcraft_model::Condition::HasAttachment],
+            synced_conditions: vec![mailwaraq_model::Condition::HasAttachment],
             ..Default::default()
         }),
         ..Default::default()
@@ -131,10 +131,10 @@ fn rules_edit_waiting_rule_to_delete_on_server_triggers_agent_question() {
     // When editing a waiting rule (to be sent to server) to delete mail, the agent should ask.
     let (mut s, account) = session_with_microsoft_account();
     let inbox = s.mailbox.folder_of_kind(account, FolderKind::Inbox).unwrap();
-    s.mailbox.folder_mut(inbox).unwrap().server = Some(mailcraft_model::ServerFolder { id: "in".into(), name: "Inbox".into(), ..Default::default() });
+    s.mailbox.folder_mut(inbox).unwrap().server = Some(mailwaraq_model::ServerFolder { id: "in".into(), name: "Inbox".into(), ..Default::default() });
     let deleted = s.mailbox.folder_of_kind(account, FolderKind::Deleted).unwrap();
     s.mailbox.folder_mut(deleted).unwrap().server =
-        Some(mailcraft_model::ServerFolder { id: "del".into(), name: "Deleted Items".into(), ..Default::default() });
+        Some(mailwaraq_model::ServerFolder { id: "del".into(), name: "Deleted Items".into(), ..Default::default() });
 
     // Add a rule on this computer (will be waiting for server)
     let rule_id = add_rule_here(
@@ -168,10 +168,10 @@ fn rules_edit_local_rule_to_server_delete_triggers_agent_question() {
     // When editing a local-only rule to delete mail on server, the agent should ask.
     let (mut s, account) = session_with_microsoft_account();
     let inbox = s.mailbox.folder_of_kind(account, FolderKind::Inbox).unwrap();
-    s.mailbox.folder_mut(inbox).unwrap().server = Some(mailcraft_model::ServerFolder { id: "in".into(), name: "Inbox".into(), ..Default::default() });
+    s.mailbox.folder_mut(inbox).unwrap().server = Some(mailwaraq_model::ServerFolder { id: "in".into(), name: "Inbox".into(), ..Default::default() });
     let deleted = s.mailbox.folder_of_kind(account, FolderKind::Deleted).unwrap();
     s.mailbox.folder_mut(deleted).unwrap().server =
-        Some(mailcraft_model::ServerFolder { id: "del".into(), name: "Deleted Items".into(), ..Default::default() });
+        Some(mailwaraq_model::ServerFolder { id: "del".into(), name: "Deleted Items".into(), ..Default::default() });
 
     // Add a local-only rule
     let rule_id = add_rule_here(
@@ -203,7 +203,7 @@ fn rules_edit_server_rule_with_unknown_parts_refused() {
     // Server rules with unknown parts can only be switched on/off, moved or deleted - not rewritten.
     let (mut s, account) = session_with_microsoft_account();
     let inbox = s.mailbox.folder_of_kind(account, FolderKind::Inbox).unwrap();
-    s.mailbox.folder_mut(inbox).unwrap().server = Some(mailcraft_model::ServerFolder { id: "in".into(), name: "Inbox".into(), ..Default::default() });
+    s.mailbox.folder_mut(inbox).unwrap().server = Some(mailwaraq_model::ServerFolder { id: "in".into(), name: "Inbox".into(), ..Default::default() });
 
     // Add a server rule with unknown parts
     let rule = Rule {
@@ -215,7 +215,7 @@ fn rules_edit_server_rule_with_unknown_parts_refused() {
         enabled: true,
         stop: false,
         keep: Keep::Server,
-        server: Some(mailcraft_model::ServerRule {
+        server: Some(mailwaraq_model::ServerRule {
             id: "rule-1".to_string(),
             sequence: 1,
             unknown: vec!["forwardTo".to_string()], // Unknown part
@@ -244,7 +244,7 @@ fn rules_edit_server_rule_with_unknown_parts_refused() {
 /// should build the rule correctly by starting with the existing rule and overlaying params.
 #[cfg(test)]
 mod partial_params_tests {
-    use mailcraft_model::{Action, Condition, FolderKind, Keep, Rule};
+    use mailwaraq_model::{Action, Condition, FolderKind, Keep, Rule};
     use serde_json::json;
 
     use crate::Session;
@@ -264,10 +264,10 @@ mod partial_params_tests {
         let (mut s, account) = session_with_microsoft_account();
         let inbox = s.mailbox.folder_of_kind(account, FolderKind::Inbox).unwrap();
         s.mailbox.folder_mut(inbox).unwrap().server =
-            Some(mailcraft_model::ServerFolder { id: "in".into(), name: "Inbox".into(), ..Default::default() });
+            Some(mailwaraq_model::ServerFolder { id: "in".into(), name: "Inbox".into(), ..Default::default() });
         let deleted = s.mailbox.folder_of_kind(account, FolderKind::Deleted).unwrap();
         s.mailbox.folder_mut(deleted).unwrap().server =
-            Some(mailcraft_model::ServerFolder { id: "del".into(), name: "Deleted Items".into(), ..Default::default() });
+            Some(mailwaraq_model::ServerFolder { id: "del".into(), name: "Deleted Items".into(), ..Default::default() });
 
         // Add a server rule with existing name/conditions
         let rule = Rule {
@@ -279,10 +279,10 @@ mod partial_params_tests {
             enabled: true,
             stop: false,
             keep: Keep::Server,
-            server: Some(mailcraft_model::ServerRule {
+            server: Some(mailwaraq_model::ServerRule {
                 id: "rule-1".to_string(),
                 sequence: 1,
-                synced_conditions: vec![mailcraft_model::Condition::HasAttachment],
+                synced_conditions: vec![mailwaraq_model::Condition::HasAttachment],
                 ..Default::default()
             }),
             ..Default::default()
@@ -312,7 +312,7 @@ mod partial_params_tests {
         let (mut s, account) = session_with_microsoft_account();
         let inbox = s.mailbox.folder_of_kind(account, FolderKind::Inbox).unwrap();
         s.mailbox.folder_mut(inbox).unwrap().server =
-            Some(mailcraft_model::ServerFolder { id: "in".into(), name: "Inbox".into(), ..Default::default() });
+            Some(mailwaraq_model::ServerFolder { id: "in".into(), name: "Inbox".into(), ..Default::default() });
 
         // Add a rule on this computer
         let rule_id = {
@@ -353,7 +353,7 @@ mod partial_params_tests {
 /// using rule_for_edit to verify shared logic works correctly.
 #[cfg(test)]
 mod agent_gate_tests {
-    use mailcraft_model::{Action, Condition, FolderKind, Keep, Rule};
+    use mailwaraq_model::{Action, Condition, FolderKind, Keep, Rule};
     use serde_json::json;
 
     use crate::{Session, agent, cmd::rules::rule_for_edit};
@@ -369,7 +369,7 @@ mod agent_gate_tests {
 
     fn mark_folder_on_server(s: &mut Session, folder_id: u64, server_id: &str) {
         s.mailbox.folder_mut(folder_id).unwrap().server =
-            Some(mailcraft_model::ServerFolder { id: server_id.into(), name: server_id.into(), ..Default::default() });
+            Some(mailwaraq_model::ServerFolder { id: server_id.into(), name: server_id.into(), ..Default::default() });
     }
 
     /// Test that agent gate checks server_rule_deletes works correctly with rule_for_edit
@@ -466,7 +466,7 @@ mod agent_gate_tests {
 // other rule calls go through: one taken off its server is a delete there, as `rules.remove`; one
 // that files mail onto another account's server a send; both, both.
 mod edit_gate {
-    use mailcraft_model::{Action, Condition, FolderKind, Keep, Rule, ServerFolder, ServerRule};
+    use mailwaraq_model::{Action, Condition, FolderKind, Keep, Rule, ServerFolder, ServerRule};
     use serde_json::json;
 
     use crate::agent::{self, Class, Verdict};
@@ -487,7 +487,7 @@ mod edit_gate {
             server: Some(ServerRule {
                 id: "rule-1".to_string(),
                 sequence: 1,
-                synced_conditions: vec![mailcraft_model::Condition::HasAttachment],
+                synced_conditions: vec![mailwaraq_model::Condition::HasAttachment],
                 ..Default::default()
             }),
             ..Default::default()
@@ -563,7 +563,7 @@ fn a_switched_off_rule_edited_to_delete_on_the_server_asks_as_a_delete() {
         actions: vec![Action::MarkRead],
         enabled: false,
         keep: Keep::Server,
-        server: Some(mailcraft_model::ServerRule {
+        server: Some(mailwaraq_model::ServerRule {
             id: "rule-1".to_string(),
             sequence: 1,
             synced_conditions: vec![Condition::SubjectContains(vec!["x".to_string()])],

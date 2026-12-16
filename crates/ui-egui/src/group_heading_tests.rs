@@ -6,7 +6,7 @@
 
 use egui::{Key, PointerButton, Rect, pos2};
 use egui_kittest::kittest::{NodeT as _, Queryable as _};
-use mailcraft_model::Id;
+use mailwaraq_model::Id;
 use serde_json::json;
 
 use crate::people_view::testing::{self, Window};
@@ -106,12 +106,12 @@ fn left_and_right_collapse_and_expand() {
     assert!(!collapsed(&w, &group));
 }
 
-/// The pictures for the pull request, in both themes, when `MAILCRAFT_SHOTS_DIR` names a folder:
+/// The pictures for the pull request, in both themes, when `MAILWARAQ_SHOTS_DIR` names a folder:
 /// a group collapsed, and every group collapsed with Older Mail by Month and Year, for an Inbox
 /// whose oldest messages are moved back by months and a year.
 #[test]
 fn shots() {
-    let Ok(dir) = std::env::var("MAILCRAFT_SHOTS_DIR") else { return };
+    let Ok(dir) = std::env::var("MAILWARAQ_SHOTS_DIR") else { return };
     let dir = std::path::Path::new(&dir);
     let save = |w: &mut Window, name: &str| {
         for theme in ["light", "dark"] {
@@ -125,14 +125,14 @@ fn shots() {
     w.state_mut().execute("view.collapseGroup", json!({"group": group})).unwrap();
     save(&mut w, "groups");
 
-    let mut mb = mailcraft_engine::sample::mailbox(testing::now(), 0);
+    let mut mb = mailwaraq_engine::sample::mailbox(testing::now(), 0);
     let inbox = mb.inbox().unwrap();
     let mut oldest: Vec<(i64, Id)> =
-        mb.messages.values().filter(|m| m.folder == inbox && !m.pinned).map(|m| (mailcraft_engine::list::when(m), m.id)).collect();
+        mb.messages.values().filter(|m| m.folder == inbox && !m.pinned).map(|m| (mailwaraq_engine::list::when(m), m.id)).collect();
     oldest.sort();
     let back = [(2026, 8, 3), (2026, 6, 15), (2026, 2, 10), (2025, 11, 20)];
     for ((_, id), (y, mo, d)) in oldest.iter().zip(back) {
-        let at = mailcraft_time::DateTime::new(mailcraft_time::Date::new(y, mo, d).unwrap(), 9, 30, 0).unwrap().to_timestamp(0);
+        let at = mailwaraq_time::DateTime::new(mailwaraq_time::Date::new(y, mo, d).unwrap(), 9, 30, 0).unwrap().to_timestamp(0);
         let m = std::sync::Arc::make_mut(mb.messages.get_mut(id).unwrap());
         (m.date, m.received) = (at, at);
     }

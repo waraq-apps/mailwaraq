@@ -5,8 +5,8 @@
 
 use std::collections::HashSet;
 
-use mailcraft_model::search::Suggestion;
-use mailcraft_model::{AccountChoice, Address};
+use mailwaraq_model::search::Suggestion;
+use mailwaraq_model::{AccountChoice, Address};
 use serde_json::{Value, json};
 
 use super::people;
@@ -156,8 +156,8 @@ fn two_mailboxes(s: &Session) -> Option<&'static str> {
 /// `view.allAccounts`: every account's folder of a kind in one list (#625).
 fn all_accounts(s: &mut Session, v: &Value) -> CmdResult {
     let kind = match p::str(v, "kind") {
-        None => mailcraft_model::FolderKind::Inbox,
-        Some(code) => mailcraft_model::FolderKind::parse(code)
+        None => mailwaraq_model::FolderKind::Inbox,
+        Some(code) => mailwaraq_model::FolderKind::parse(code)
             .filter(|k| crate::unified::KINDS.contains(k))
             .ok_or_else(|| bad("`kind` is inbox, drafts, sent, deleted or archive"))?,
     };
@@ -242,12 +242,12 @@ fn search(s: &mut Session, v: &Value) -> CmdResult {
     Ok(json!({"query": s.view.search, "scope": s.view.scope, "found": crate::list::listed(&s.rows())}))
 }
 
-/// Most searches Favorites holds ([`mailcraft_model::MAX_SEARCH_FAVORITES`]).
-const MAX_SAVED: usize = mailcraft_model::MAX_SEARCH_FAVORITES;
+/// Most searches Favorites holds ([`mailwaraq_model::MAX_SEARCH_FAVORITES`]).
+const MAX_SAVED: usize = mailwaraq_model::MAX_SEARCH_FAVORITES;
 
 fn save_favorite(s: &mut Session, v: &Value) -> CmdResult {
-    let name = mailcraft_model::clean_name(p::req_str(v, "name")?).ok_or_else(|| bad("a name is needed"))?;
-    let query: String = p::req_str(v, "query")?.chars().filter(|c| !c.is_control()).take(mailcraft_model::MAX_SEARCH_QUERY).collect();
+    let name = mailwaraq_model::clean_name(p::req_str(v, "name")?).ok_or_else(|| bad("a name is needed"))?;
+    let query: String = p::req_str(v, "query")?.chars().filter(|c| !c.is_control()).take(mailwaraq_model::MAX_SEARCH_QUERY).collect();
     let scope =
         parse_enum::<Scope>(p::str(v, "scope").unwrap_or("folder")).ok_or_else(|| bad("`scope` is folder, subfolders, mailbox or everywhere"))?;
     let scope = enum_code(&scope);
@@ -264,7 +264,7 @@ fn save_favorite(s: &mut Session, v: &Value) -> CmdResult {
     let id = s.mailbox.alloc_id();
     s.mailbox
         .search_favorites
-        .insert(0, mailcraft_model::SearchFavorite { id, name: name.clone(), query: query.clone(), scope: scope.clone(), folder });
+        .insert(0, mailwaraq_model::SearchFavorite { id, name: name.clone(), query: query.clone(), scope: scope.clone(), folder });
     Ok(json!({"id": id, "name": name, "query": query, "scope": scope, "folder": folder}))
 }
 
@@ -292,7 +292,7 @@ pub fn search_suggestions(s: &Session, query: &str, cursor: usize) -> Vec<Sugges
         let recent = s.prefs.recent_searches();
         return recent.map(|q| Suggestion { label: q.to_string(), range: 0..query.len(), text: q.to_string(), color: None, address: None }).collect();
     }
-    mailcraft_model::search::suggestions_with(query, cursor, &s.mailbox.every_category(), |typed| {
+    mailwaraq_model::search::suggestions_with(query, cursor, &s.mailbox.every_category(), |typed| {
         let mut people: Vec<Address> =
             super::compose::suggest_excluding_own(s, typed, 20).into_iter().map(|who| Address::new(who.name, who.email)).collect();
         if let Some(typed) = super::compose::Typed::new(typed) {
@@ -362,7 +362,7 @@ fn groups(s: &mut Session, v: &Value) -> CmdResult {
 /// The list's rows as the window last had them, and where the focus is in them; nothing while
 /// the list has no groups or something is searched for (#929).
 fn grouped_focus(s: &Session) -> Option<(std::sync::Arc<Vec<crate::list::Row>>, usize)> {
-    if !collapsible(s) || !mailcraft_model::search::Query::parse(&s.view.search).is_empty() {
+    if !collapsible(s) || !mailwaraq_model::search::Query::parse(&s.view.search).is_empty() {
         return None;
     }
     let rows = s.rows_in_view()?;
@@ -380,7 +380,7 @@ fn collapsible(s: &Session) -> bool {
 /// Whether the list folds at all, which is the part of the question that needs no rows (#929):
 /// the groups on, not arranged by categories, and nothing searched for.
 fn folds_at_all(s: &Session) -> bool {
-    collapsible(s) && mailcraft_model::search::Query::parse(&s.view.search).is_empty()
+    collapsible(s) && mailwaraq_model::search::Query::parse(&s.view.search).is_empty()
 }
 
 /// Whether the rows this reads are simply not there yet: a session that has drawn no list has none
@@ -398,7 +398,7 @@ fn can_collapse_all(s: &Session) -> Option<&'static str> {
         Some("the groups of a list arranged by category don't collapse")
     } else if !s.prefs.show_groups {
         Some("the list isn't shown in groups")
-    } else if !mailcraft_model::search::Query::parse(&s.view.search).is_empty() {
+    } else if !mailwaraq_model::search::Query::parse(&s.view.search).is_empty() {
         Some("while something is searched for, every group shows whole")
     } else {
         None
@@ -627,7 +627,7 @@ fn month(s: &mut Session, v: &Value) -> CmdResult {
 }
 
 /// The days the calendar shows for the view and date in effect (inclusive).
-pub fn calendar_range(s: &Session) -> (mailcraft_time::Date, mailcraft_time::Date) {
+pub fn calendar_range(s: &Session) -> (mailwaraq_time::Date, mailwaraq_time::Date) {
     let d = s.view.date;
     match s.view.calendar {
         // One day, or as many from it on as `view.days` asked for.
@@ -764,10 +764,10 @@ fn inspect(s: &mut Session, _: &Value) -> CmdResult {
 /// A reminder whose time has come.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Reminder {
-    pub event: mailcraft_model::Id,
+    pub event: mailwaraq_model::Id,
     /// The occurrence it is for.
-    pub start: mailcraft_time::DateTime,
-    pub end: mailcraft_time::DateTime,
+    pub start: mailwaraq_time::DateTime,
+    pub end: mailwaraq_time::DateTime,
     pub all_day: bool,
     pub title: String,
     pub location: String,
@@ -778,17 +778,17 @@ pub struct Reminder {
 /// The reminders that are due at `now` (local time): occurrences that are inside their reminder
 /// time, and those that ended less than a day ago (a reminder stays until someone dismisses it,
 /// which the window that shows them remembers). Soonest first, a hundred at most.
-pub fn due_reminders(s: &Session, now: mailcraft_time::DateTime) -> Vec<Reminder> {
+pub fn due_reminders(s: &Session, now: mailwaraq_time::DateTime) -> Vec<Reminder> {
     // A reminder is at most four weeks ahead of its event.
     let (from, to) = (now.date.add_days(-1), now.date.add_days(29));
     let mut due: Vec<Reminder> = Vec::new();
     // How long until it starts is so many minutes that pass, not so many on the clock: the two
     // differ on a night the clocks change. (A whole-day event is by the clock: it has no instant.)
     let here = super::remote::offset_of(s);
-    let instant = |wall: mailcraft_time::DateTime| mailcraft_model::zoned::instant_at(wall, &here);
+    let instant = |wall: mailwaraq_time::DateTime| mailwaraq_model::zoned::instant_at(wall, &here);
     let at = instant(now);
     // Only the owner's own calendars remind (#70): not a shared mailbox's, not one somebody shares.
-    let not_theirs: std::collections::HashSet<mailcraft_model::Id> =
+    let not_theirs: std::collections::HashSet<mailwaraq_model::Id> =
         s.mailbox.calendars.iter().filter(|c| !super::remote::is_own_calendar(&s.mailbox, c)).map(|c| c.id).collect();
     for e in s.mailbox.events.values() {
         let Some(ahead) = e.reminder_minutes else { continue };
@@ -819,9 +819,9 @@ pub fn due_reminders(s: &Session, now: mailcraft_time::DateTime) -> Vec<Reminder
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum UpcomingFor {
     /// An occurrence of an event of the owner's own calendars, by the wall-clock time it starts.
-    Event { event: mailcraft_model::Id, start: mailcraft_time::DateTime, all_day: bool, location: String },
+    Event { event: mailwaraq_model::Id, start: mailwaraq_time::DateTime, all_day: bool, location: String },
     /// A task that is not complete.
-    Task { task: mailcraft_model::Id },
+    Task { task: mailwaraq_model::Id },
 }
 
 /// A reminder still to come, for a phone to have the system raise while the app is closed.
@@ -829,9 +829,9 @@ pub enum UpcomingFor {
 pub struct Upcoming {
     pub what: UpcomingFor,
     /// When the reminder is due (seconds since 1970, UTC).
-    pub at: mailcraft_time::Timestamp,
+    pub at: mailwaraq_time::Timestamp,
     /// When the event starts, or the task's reminder time (seconds since 1970, UTC).
-    pub starts: mailcraft_time::Timestamp,
+    pub starts: mailwaraq_time::Timestamp,
     pub title: String,
 }
 
@@ -840,13 +840,13 @@ pub struct Upcoming {
 /// already: the phone was off when it was), up to four weeks ahead as [`due_reminders`] looks;
 /// and a task that isn't complete whose reminder is at most a day old (as a reminder stays a day
 /// after its event) or still to come. What has been shown already is the phone's to remember.
-pub fn upcoming_reminders(s: &Session, now: mailcraft_time::Timestamp, limit: usize) -> Vec<Upcoming> {
+pub fn upcoming_reminders(s: &Session, now: mailwaraq_time::Timestamp, limit: usize) -> Vec<Upcoming> {
     const DAY: i64 = 86_400;
     let here = super::remote::offset_of(s);
-    let instant = |wall: mailcraft_time::DateTime| mailcraft_model::zoned::instant_at(wall, &here);
+    let instant = |wall: mailwaraq_time::DateTime| mailwaraq_model::zoned::instant_at(wall, &here);
     let today = s.local(now).date;
     let (from, to) = (today.add_days(-1), today.add_days(29));
-    let not_theirs: std::collections::HashSet<mailcraft_model::Id> =
+    let not_theirs: std::collections::HashSet<mailwaraq_model::Id> =
         s.mailbox.calendars.iter().filter(|c| !super::remote::is_own_calendar(&s.mailbox, c)).map(|c| c.id).collect();
     let mut found: Vec<Upcoming> = Vec::new();
     for e in s.mailbox.events.values() {

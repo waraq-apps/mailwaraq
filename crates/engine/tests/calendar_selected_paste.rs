@@ -8,16 +8,16 @@
 //! fixed clock and zone, and events added through the public `Mailbox::add_event`. No files,
 //! servers, real accounts or wall clock.
 
-use mailcraft_engine::time::{Date, DateTime, Zone};
-use mailcraft_engine::{SelectedEvent, Session};
-use mailcraft_model::{Address, Attendee, Event, Freq, Recurrence};
+use mailwaraq_engine::time::{Date, DateTime, Zone};
+use mailwaraq_engine::{SelectedEvent, Session};
+use mailwaraq_model::{Address, Attendee, Event, Freq, Recurrence};
 use serde_json::json;
 
 /// Wednesday 2026-10-14 16:00 UTC: the fixed clock the engine's calendar tests use.
 const NOW: i64 = 1_791_993_600;
 
 fn session() -> Session {
-    Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0)
+    Session::at(mailwaraq_engine::sample::mailbox(NOW, 0), NOW, 0)
 }
 
 fn d(year: i32, month: u8, day: u8) -> Date {
@@ -51,7 +51,7 @@ fn attendee() -> Attendee {
 #[test]
 fn typed_select_toggles_occurrences_by_intrinsic_day_and_keeps_the_legacy_focus() {
     let mut s =
-        Session::in_zone(mailcraft_engine::sample::mailbox(NOW, 0), NOW, Zone::named("America/New_York").expect("a zone of the bundled database"));
+        Session::in_zone(mailwaraq_engine::sample::mailbox(NOW, 0), NOW, Zone::named("America/New_York").expect("a zone of the bundled database"));
     // First occurrence: 2026-01-07 05:00 in Berlin, which reads 2026-01-06 23:00 in New York.
     let start = at(d(2026, 1, 6), 23, 0);
     let series = add_event(

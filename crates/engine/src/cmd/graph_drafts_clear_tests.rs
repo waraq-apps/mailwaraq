@@ -3,8 +3,8 @@
 //! What a look for the clear copies of a message sent Encrypted comes to here (#2222). Every name
 //! is invented.
 
-use mailcraft_model::sync::{ClearCopies, LATE_SAVE, ServerDraft, ServerMessage};
-use mailcraft_model::{FolderKind, Id, Message};
+use mailwaraq_model::sync::{ClearCopies, LATE_SAVE, ServerDraft, ServerMessage};
+use mailwaraq_model::{FolderKind, Id, Message};
 use serde_json::json;
 
 use super::{clear_copies_done, marker};

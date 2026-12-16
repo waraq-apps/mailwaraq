@@ -4,9 +4,9 @@
 //! changes the mailbox (opening a message does not mark it read: `mail.markRead` does), and
 //! nothing is fetched from the web.
 
-use mailcraft_engine::{Part, Session};
-use mailcraft_html::Env;
-use mailcraft_model::{Attachment, FlagStatus, Id, Importance, Message};
+use mailwaraq_engine::{Part, Session};
+use mailwaraq_html::Env;
+use mailwaraq_model::{Attachment, FlagStatus, Id, Importance, Message};
 
 use crate::blocks::{self, Pictures};
 use crate::records::{AttachmentRecord, MessageView, PictureBytes};
@@ -25,9 +25,9 @@ fn failed(message: &str) -> CoreError {
 }
 
 /// The attachment a `cid:` address names: by its content id, as the reading pane finds it
-/// ([`mailcraft_model::shown::part_for`]).
+/// ([`mailwaraq_model::shown::part_for`]).
 fn attachment_of<'a>(message: &'a Message, src: &str) -> Option<(usize, &'a Attachment)> {
-    mailcraft_model::shown::part_for(&message.attachments, src)
+    mailwaraq_model::shown::part_for(&message.attachments, src)
 }
 
 /// A picture's kind, told from its own bytes.
@@ -46,16 +46,16 @@ pub(crate) fn sniff(bytes: &[u8]) -> Option<&'static str> {
 }
 
 /// The message's blocks for a pane: its HTML when the reading pane shows it, else its text, by
-/// the one rule everyone who reads the message goes by ([`mailcraft_html::shows_html`], as the
+/// the one rule everyone who reads the message goes by ([`mailwaraq_html::shows_html`], as the
 /// desktop pane and an agent decide it); and whether they are its text part's.
-fn read(message: &Message, env: &Env) -> (Vec<mailcraft_html::Block>, bool, bool) {
-    let read = message.body.html.as_deref().map(|html| mailcraft_html::parse_in(html, env));
-    let names_a_part = |src: &str| mailcraft_model::shown::part(message, src).is_some();
+fn read(message: &Message, env: &Env) -> (Vec<mailwaraq_html::Block>, bool, bool) {
+    let read = message.body.html.as_deref().map(|html| mailwaraq_html::parse_in(html, env));
+    let names_a_part = |src: &str| mailwaraq_model::shown::part(message, src).is_some();
     match read {
-        Some(r) if mailcraft_html::shows_html(&r.blocks, &message.body.text, mailcraft_model::shown::CAN_DOWNLOAD, names_a_part) => {
+        Some(r) if mailwaraq_html::shows_html(&r.blocks, &message.body.text, mailwaraq_model::shown::CAN_DOWNLOAD, names_a_part) => {
             (r.blocks, r.dark_design, false)
         }
-        _ => (mailcraft_html::text_blocks(&message.body.text), false, true),
+        _ => (mailwaraq_html::text_blocks(&message.body.text), false, true),
     }
 }
 
@@ -81,7 +81,7 @@ impl Core {
             // A reply or forward of it quotes it as it is read here: at this width and in this
             // theme, its HTML or its text part, as shown (a choice only beside HTML: one read
             // before its body came is not quoted as text once the HTML is there).
-            s.read_at(m.id, mailcraft_engine::ReadIn::Pane, env, from_text && m.body.html.is_some());
+            s.read_at(m.id, mailwaraq_engine::ReadIn::Pane, env, from_text && m.body.html.is_some());
             // The pictures its body draws are the body's, not attachments, here and in the list.
             s.note_drawn(m.id, &m);
             let mut m = m;
@@ -92,14 +92,14 @@ impl Core {
                     a.inline = marked.inline;
                 }
             }
-            let parts = mailcraft_model::shown::PartIndex::new(&m.attachments);
+            let parts = mailwaraq_model::shown::PartIndex::new(&m.attachments);
             let has_part = |src: &str| parts.find(src).is_some();
             let views = blocks::views(&blocks, &Pictures { has_part: &has_part, width, dark });
-            let remote_pictures = mailcraft_html::images(&blocks)
+            let remote_pictures = mailwaraq_html::images(&blocks)
                 .into_iter()
-                .filter(|b| matches!(&b.kind, mailcraft_html::BlockKind::Image { src, .. } if !mailcraft_html::is_embedded(src)))
+                .filter(|b| matches!(&b.kind, mailwaraq_html::BlockKind::Image { src, .. } if !mailwaraq_html::is_embedded(src)))
                 .count();
-            let people = |a: &[mailcraft_model::Address]| text::first(a, MAX_PEOPLE_IN_ITEM, crate::queries::address);
+            let people = |a: &[mailwaraq_model::Address]| text::first(a, MAX_PEOPLE_IN_ITEM, crate::queries::address);
             let listed: std::collections::HashSet<usize> = m.listed_attachments().map(|(i, _)| i).collect();
             Ok(MessageView {
                 rev: s.rev(),
@@ -110,7 +110,7 @@ impl Core {
                 to: people(&m.to),
                 cc: people(&m.cc),
                 subject: text::clip(&m.subject, MAX_SUBJECT),
-                when: mailcraft_engine::list::when(&m),
+                when: mailwaraq_engine::list::when(&m),
                 unread: !m.read,
                 flagged: m.flag == FlagStatus::Flagged,
                 important: m.importance == Importance::High,
@@ -149,10 +149,10 @@ impl Core {
                     parts.next().and_then(|n| n.parse::<u16>().ok()).map(f32::from).ok_or_else(|| bad("that is not a picture of the message"))?;
                 let dark = parts.next() == Some("1");
                 let (blocks, _, _) = read(&m, &Env::for_pane(width, dark));
-                let picture = mailcraft_html::images(&blocks)
+                let picture = mailwaraq_html::images(&blocks)
                     .into_iter()
                     .filter_map(|b| match &b.kind {
-                        mailcraft_html::BlockKind::Image { data: Some(data), .. } => Some(data),
+                        mailwaraq_html::BlockKind::Image { data: Some(data), .. } => Some(data),
                         _ => None,
                     })
                     .nth(n)

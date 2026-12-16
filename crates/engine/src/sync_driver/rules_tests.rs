@@ -1,9 +1,9 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use mailcraft_i18n::Lang;
-use mailcraft_model::Id;
-use mailcraft_model::remote_rules::RulesDownload;
+use mailwaraq_i18n::Lang;
+use mailwaraq_model::Id;
+use mailwaraq_model::remote_rules::RulesDownload;
 use serde_json::json;
 
 use super::rules::*;

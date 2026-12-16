@@ -9,10 +9,10 @@ use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 use std::time::Duration;
 
-use mailcraft_model::sync::{
+use mailwaraq_model::sync::{
     AttachmentUp, AttachmentsUp, DraftBody, DraftKind, DraftOf, DraftUp, GraphMailRequest, GraphMailResult, SendOutcome, SendUp, SyncedAttachment,
 };
-use mailcraft_model::{Address, Importance};
+use mailwaraq_model::{Address, Importance};
 
 use super::whole_run;
 use crate::graph::pace::{Gate, Retry};
@@ -59,7 +59,7 @@ fn forwarded(server: &StandIn, source: &str, here: Vec<AttachmentUp>) -> (GraphM
     let up = AttachmentsUp { here, synced: Vec::new() };
     let draft = DraftUp {
         message: 5,
-        marker: "mailcraft-draft-5".into(),
+        marker: "mailwaraq-draft-5".into(),
         of: Some(DraftOf { id: source.into(), kind: DraftKind::Forward }),
         attachments: Some(up),
         ..Default::default()
@@ -110,7 +110,7 @@ fn whole_draft(id: &str, subject: &str, body: &str, bcc: &[&str], here: Vec<Atta
     DraftUp {
         message: 5,
         id: id.into(),
-        marker: "mailcraft-draft-5".into(),
+        marker: "mailwaraq-draft-5".into(),
         subject: Some(subject.into()),
         body: Some(DraftBody { html: false, content: body.into(), hash: 7 }),
         to: Some(vec![Address::new("", "kit@example.net")]),
@@ -168,7 +168,7 @@ fn an_answer_made_by_itself_says_what_it_answers() {
     let server = StandIn::start().unwrap();
     let up = DraftUp {
         message: 7,
-        marker: "mailcraft-draft-7".into(),
+        marker: "mailwaraq-draft-7".into(),
         subject: Some("Re: Agenda".into()),
         to: Some(vec![Address { email: "kit@example.org".into(), ..Default::default() }]),
         in_reply_to: "agenda-2@example.org".into(),
@@ -178,15 +178,15 @@ fn an_answer_made_by_itself_says_what_it_answers() {
     let there = made_by_itself(&server, up);
     assert_eq!(property(&there, "String 0x1042"), Some("<agenda-2@example.org>"));
     assert_eq!(property(&there, "String 0x1039"), Some("<agenda-1@example.org> <agenda-2@example.org>"));
-    assert!(property(&there, "String {6d1c4e3a-8f2b-4c5d-9e0a-1b2c3d4e5f60} Name MailCraftMarker").is_some());
+    assert!(property(&there, "String {6d1c4e3a-8f2b-4c5d-9e0a-1b2c3d4e5f60} Name MailWaraqMarker").is_some());
 
     // One that names no chain: the message it answers is the chain.
-    let up = DraftUp { message: 8, marker: "mailcraft-draft-8".into(), in_reply_to: "only@example.org".into(), ..Default::default() };
+    let up = DraftUp { message: 8, marker: "mailwaraq-draft-8".into(), in_reply_to: "only@example.org".into(), ..Default::default() };
     let there = made_by_itself(&server, up);
     assert_eq!(property(&there, "String 0x1039"), Some("<only@example.org>"));
 
     // A new message answers nothing, and says so by saying nothing.
-    let up = DraftUp { message: 9, marker: "mailcraft-draft-9".into(), subject: Some("Hello".into()), ..Default::default() };
+    let up = DraftUp { message: 9, marker: "mailwaraq-draft-9".into(), subject: Some("Hello".into()), ..Default::default() };
     let there = made_by_itself(&server, up);
     assert!(property(&there, "String 0x1042").is_none() && property(&there, "String 0x1039").is_none());
 }
@@ -197,7 +197,7 @@ fn an_answer_made_with_create_reply_writes_none_of_its_own() {
     let source = original(&server, Vec::new());
     let up = DraftUp {
         message: 5,
-        marker: "mailcraft-draft-5".into(),
+        marker: "mailwaraq-draft-5".into(),
         of: Some(DraftOf { id: source, kind: DraftKind::Reply }),
         in_reply_to: "agenda-2@example.org".into(),
         ..Default::default()
@@ -220,7 +220,7 @@ fn ids_that_cant_be_in_a_header_are_left_out_and_a_long_chain_keeps_its_root_and
     references.push(String::new());
     let up = DraftUp {
         message: 11,
-        marker: "mailcraft-draft-11".into(),
+        marker: "mailwaraq-draft-11".into(),
         in_reply_to: "evil\r\nBcc: lee@example.org".into(),
         references,
         ..Default::default()
@@ -243,7 +243,7 @@ fn a_chain_of_long_ids_keeps_its_root_and_stays_one_line() {
     let long = |i: usize| format!("{i:03}{}@example.org", "x".repeat(235));
     let references: Vec<String> = (0..10).map(long).collect();
     assert!(references.iter().all(|id| id.len() == 250));
-    let up = DraftUp { message: 12, marker: "mailcraft-draft-12".into(), in_reply_to: long(9), references, ..Default::default() };
+    let up = DraftUp { message: 12, marker: "mailwaraq-draft-12".into(), in_reply_to: long(9), references, ..Default::default() };
     let there = made_by_itself(&server, up);
     let chain = property(&there, "String 0x1039").unwrap();
     // A header line is at most 998 bytes, its name with it (RFC 5322 2.1.1).
@@ -260,19 +260,19 @@ fn a_draft_refused_for_what_it_answers_is_made_without() {
     server.state().mailbox.refuse_thread_properties = true;
     let up = DraftUp {
         message: 13,
-        marker: "mailcraft-draft-13".into(),
+        marker: "mailwaraq-draft-13".into(),
         subject: Some("Re: Agenda".into()),
         in_reply_to: "agenda-2@example.org".into(),
         ..Default::default()
     };
     let there = made_by_itself(&server, up);
     assert!(property(&there, "String 0x1042").is_none() && property(&there, "String 0x1039").is_none());
-    assert!(property(&there, "String {6d1c4e3a-8f2b-4c5d-9e0a-1b2c3d4e5f60} Name MailCraftMarker").is_some());
+    assert!(property(&there, "String {6d1c4e3a-8f2b-4c5d-9e0a-1b2c3d4e5f60} Name MailWaraqMarker").is_some());
 
     // One that answers nothing writes no such property, and is made at once.
     let server = StandIn::start().unwrap();
     server.state().mailbox.refuse_thread_properties = true;
-    let up = DraftUp { message: 14, marker: "mailcraft-draft-14".into(), subject: Some("Hello".into()), ..Default::default() };
+    let up = DraftUp { message: 14, marker: "mailwaraq-draft-14".into(), subject: Some("Hello".into()), ..Default::default() };
     let all = run(&server, vec![up], Vec::new());
     assert!(all.drafts.first().is_some_and(|d| !d.id.is_empty()), "{all:?}");
 }

@@ -31,7 +31,7 @@
 //! Nothing here shows anything: it only says which messages, and who they are from. The text is
 //! the message's own, hostile, and the window cleans it before it goes anywhere.
 
-use mailcraft_model::{FolderKind, Id, Mailbox};
+use mailwaraq_model::{FolderKind, Id, Mailbox};
 
 /// The mailbox as a run found it ([`mark`]).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -109,7 +109,7 @@ pub fn arrivals(mailbox: &Mailbox, before: &InboxMark) -> Vec<Arrival> {
         }
     }
     new.truncate(MOST - ruled.len());
-    let mut all: Vec<&mailcraft_model::Message> = ruled.into_iter().chain(new).collect();
+    let mut all: Vec<&mailwaraq_model::Message> = ruled.into_iter().chain(new).collect();
     all.sort_by_key(|m| m.id);
     all.into_iter().map(arrival).collect()
 }
@@ -121,7 +121,7 @@ pub fn alerted(mailbox: &Mailbox, ids: &[Id]) -> Vec<Arrival> {
     ids.iter().filter_map(|id| mailbox.message(*id)).filter(|m| m.rule_alert && !m.draft && own(mailbox, m.account)).take(MOST).map(arrival).collect()
 }
 
-fn arrival(m: &mailcraft_model::Message) -> Arrival {
+fn arrival(m: &mailwaraq_model::Message) -> Arrival {
     Arrival {
         message: m.id,
         account: m.account,
@@ -136,9 +136,9 @@ fn arrival(m: &mailcraft_model::Message) -> Arrival {
 /// Primary alone (#911), mail Gmail put in another category. One whose category isn't known yet
 /// is alerted for: better told once too often than not at all. (A rule's alert is the owner's own
 /// ask, and is told of whatever the category.)
-fn alerts_for(mailbox: &Mailbox, m: &mailcraft_model::Message) -> bool {
+fn alerts_for(mailbox: &Mailbox, m: &mailwaraq_model::Message) -> bool {
     let primary_only = mailbox.account(m.account).is_some_and(|a| a.is_gmail() && a.alert_primary_only);
-    !primary_only || m.gmail_category.is_none_or(|c| c == mailcraft_model::GmailCategory::Primary)
+    !primary_only || m.gmail_category.is_none_or(|c| c == mailwaraq_model::GmailCategory::Primary)
 }
 
 #[cfg(test)]

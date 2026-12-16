@@ -3,7 +3,7 @@
 //! Headless UI screenshots: renders the whole MailWaraq window offscreen (wgpu), so it works
 //! with a locked screen or a hidden window.
 //!
-//! `cargo run -p mailcraft-ui-egui --example ui_shot -- script.jsonl`
+//! `cargo run -p mailwaraq-ui-egui --example ui_shot -- script.jsonl`
 //!
 //! The script is JSON lines: control-channel requests (`{"method": …, "params": …}`, see
 //! `docs/control-protocol.md`), `{"shot": "/abs/out.png"}` to save the window as PNG,
@@ -121,12 +121,12 @@ use std::collections::VecDeque;
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex};
 
-use mailcraft_engine::Session;
-use mailcraft_engine::io::{BackgroundSave, SaveProgress, SaveReport, SaveStage};
-use mailcraft_model::sync::{SyncResult, Tokens};
-use mailcraft_ui_egui::approval::{NEEDS_APPROVAL, NO_BROWSER, SIGN_IN_DECLINED, SIGN_IN_TIMED_OUT};
-use mailcraft_ui_egui::ews_setup::{EwsCertificate, EwsCertificateFault, EwsConsentReason, EwsSetupEnd, EwsSetupEvent, EwsSetupFailure};
-use mailcraft_ui_egui::{AdminConsentAnswer, ControlRequest, GraphResult, MailApp, Services};
+use mailwaraq_engine::Session;
+use mailwaraq_engine::io::{BackgroundSave, SaveProgress, SaveReport, SaveStage};
+use mailwaraq_model::sync::{SyncResult, Tokens};
+use mailwaraq_ui_egui::approval::{NEEDS_APPROVAL, NO_BROWSER, SIGN_IN_DECLINED, SIGN_IN_TIMED_OUT};
+use mailwaraq_ui_egui::ews_setup::{EwsCertificate, EwsCertificateFault, EwsConsentReason, EwsSetupEnd, EwsSetupEvent, EwsSetupFailure};
+use mailwaraq_ui_egui::{AdminConsentAnswer, ControlRequest, GraphResult, MailApp, Services};
 
 static READY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
@@ -155,7 +155,7 @@ struct Host {
     /// How far the background saver has got (see the header).
     saving: Option<SaveProgress>,
     /// The folder imports begun (#420): their progress, never finished; `treeProgress` moves it.
-    tree_jobs: Vec<(Arc<mailcraft_engine::import_tree::Progress>, Sender<Result<mailcraft_engine::import_tree::Parsed, String>>)>,
+    tree_jobs: Vec<(Arc<mailwaraq_engine::import_tree::Progress>, Sender<Result<mailwaraq_engine::import_tree::Parsed, String>>)>,
     /// A folder the import looks into at once instead of waiting (`treeDir`).
     tree_dir: String,
     /// Copies of the mailbox being "written": never finished (see the header).
@@ -172,7 +172,7 @@ struct Host {
     /// What a search on the server finds (see the header), when the script said.
     server_search: Option<serde_json::Value>,
     /// Why the system won't show desktop alerts, when the script said (see the header).
-    alert_trouble: Option<mailcraft_ui_egui::alerts::AlertTrouble>,
+    alert_trouble: Option<mailwaraq_ui_egui::alerts::AlertTrouble>,
     /// The window is not the one in front (see the header).
     unfocused: bool,
     /// How Exchange server account setup ends (see the header), and the jobs that wait for it.
@@ -185,14 +185,14 @@ struct Host {
 /// it asked for.
 struct StandInAlerts(Arc<Mutex<Host>>);
 
-impl mailcraft_ui_egui::alerts::AlertHost for StandInAlerts {
-    fn show(&self, _: &mailcraft_ui_egui::alerts::DesktopAlert) -> Result<(), String> {
+impl mailwaraq_ui_egui::alerts::AlertHost for StandInAlerts {
+    fn show(&self, _: &mailwaraq_ui_egui::alerts::DesktopAlert) -> Result<(), String> {
         match self.trouble() {
             Some(why) => Err(why.code().to_string()),
             None => Ok(()),
         }
     }
-    fn trouble(&self) -> Option<mailcraft_ui_egui::alerts::AlertTrouble> {
+    fn trouble(&self) -> Option<mailwaraq_ui_egui::alerts::AlertTrouble> {
         self.0.lock().ok().and_then(|host| host.alert_trouble)
     }
 }
@@ -212,19 +212,19 @@ fn sync_piece(said: &serde_json::Value, account: u64, inbox: u64, outbox: &[u64]
         let messages = (0..new)
             .map(|_| {
                 *uid += 1;
-                mailcraft_model::Message {
+                mailwaraq_model::Message {
                     uid: *uid,
                     subject: format!("Update {uid}"),
-                    from: mailcraft_model::Address::new("Lumen Updates", "news@lumen.example"),
+                    from: mailwaraq_model::Address::new("Lumen Updates", "news@lumen.example"),
                     date: NOW - i64::from(*uid) * 60,
                     ..Default::default()
                 }
             })
             .collect();
-        piece.folders.push(mailcraft_model::sync::FolderDelta {
+        piece.folders.push(mailwaraq_model::sync::FolderDelta {
             id: Some(inbox),
             remote: "INBOX".into(),
-            kind: mailcraft_model::FolderKind::Inbox,
+            kind: mailwaraq_model::FolderKind::Inbox,
             uid_validity: 1,
             uid_seen: *uid,
             new: messages,
@@ -237,12 +237,12 @@ fn sync_piece(said: &serde_json::Value, account: u64, inbox: u64, outbox: &[u64]
 /// Every password asked for is an invented one, once the script speaks of Send/Receive.
 struct StandInSecrets(Arc<Mutex<Host>>);
 
-impl mailcraft_ui_egui::SecretStore for StandInSecrets {
+impl mailwaraq_ui_egui::SecretStore for StandInSecrets {
     fn get(&self, key: &str) -> Option<String> {
         let syncing = self.0.lock().map(|host| host.syncing).unwrap_or(false);
         (syncing && key.starts_with("password:")).then(|| "stand-in-password".to_string())
     }
-    fn set(&self, _: &str, _: &str) -> Result<(), mailcraft_host::SecretError> {
+    fn set(&self, _: &str, _: &str) -> Result<(), mailwaraq_host::SecretError> {
         Ok(())
     }
     fn delete(&self, _: &str) {}
@@ -255,14 +255,14 @@ struct StandInWipe;
 /// script says `{"host": {"signing": "pin"}}`.
 struct StandInSigning(std::sync::atomic::AtomicBool);
 
-impl mailcraft_ui_egui::digital_signatures::SigningHost for StandInSigning {
-    fn keys(&self) -> std::sync::mpsc::Receiver<Result<Vec<mailcraft_ui_egui::digital_signatures::SigningChoice>, String>> {
-        use mailcraft_model::digital_signature::SignatureFormat;
-        use mailcraft_ui_egui::digital_signatures::SigningChoice;
-        use mailcraft_ui_egui::own_keys::KeyPlace;
+impl mailwaraq_ui_egui::digital_signatures::SigningHost for StandInSigning {
+    fn keys(&self) -> std::sync::mpsc::Receiver<Result<Vec<mailwaraq_ui_egui::digital_signatures::SigningChoice>, String>> {
+        use mailwaraq_model::digital_signature::SignatureFormat;
+        use mailwaraq_ui_egui::digital_signatures::SigningChoice;
+        use mailwaraq_ui_egui::own_keys::KeyPlace;
         let (tx, rx) = std::sync::mpsc::channel();
         let choice = |format, fp: &str, label: &str, place: KeyPlace| {
-            mailcraft_model::signing::SigningKey::new(format, fp, label).map(|key| SigningChoice {
+            mailwaraq_model::signing::SigningKey::new(format, fp, label).map(|key| SigningChoice {
                 key,
                 addresses: vec![label.to_string()],
                 place,
@@ -284,8 +284,8 @@ impl mailcraft_ui_egui::digital_signatures::SigningHost for StandInSigning {
     fn no_pin(&self) {}
 }
 
-impl mailcraft_ui_egui::data_removal::DataWipe for StandInWipe {
-    fn erase(&self, _: Option<&std::path::Path>) -> mailcraft_ui_egui::data_removal::WipeReport {
+impl mailwaraq_ui_egui::data_removal::DataWipe for StandInWipe {
+    fn erase(&self, _: Option<&std::path::Path>) -> mailwaraq_ui_egui::data_removal::WipeReport {
         Default::default()
     }
 }
@@ -298,7 +298,7 @@ impl Host {
             "signedIn" => Ok(Tokens {
                 access: "stand-in-access".into(),
                 refresh: "stand-in-refresh".into(),
-                expires_at: mailcraft_time::now() + 3_600,
+                expires_at: mailwaraq_time::now() + 3_600,
                 name: "Noor Haddad".into(),
                 email: if self.signed_in_as.is_empty() { email.to_string() } else { self.signed_in_as.clone() },
                 tenant: "3a1c5e7b-9d2f-4a6c-8e0b-1d3f5a7c9e2b".into(),
@@ -377,7 +377,7 @@ impl Host {
             }
         }
         if let Some(why) = said.get("alerts").and_then(|v| v.as_str()) {
-            use mailcraft_ui_egui::alerts::AlertTrouble;
+            use mailwaraq_ui_egui::alerts::AlertTrouble;
             self.alert_trouble = [AlertTrouble::NotInstalled, AlertTrouble::OutsideApp, AlertTrouble::TurnedOff, AlertTrouble::NoService]
                 .into_iter()
                 .find(|t| t.code() == why);
@@ -464,7 +464,7 @@ struct StandInSaver(Arc<Mutex<Host>>);
 
 impl BackgroundSave for StandInSaver {
     fn follow(&self, _: &std::path::Path) {}
-    fn submit(&self, _: &std::path::Path, _: &mailcraft_model::Mailbox, _: u64) {}
+    fn submit(&self, _: &std::path::Path, _: &mailwaraq_model::Mailbox, _: u64) {}
     fn reports(&self) -> Vec<SaveReport> {
         Vec::new()
     }
@@ -492,7 +492,7 @@ fn stand_in(host: &Arc<Mutex<Host>>) -> Services {
         microsoft_client_id: "11111111-2222-3333-4444-555555555555".into(),
         discover: Some(Box::new(|domain: String| {
             let mx = if domain.ends_with(HOSTER) { format!("mxpool{HOSTER}") } else { "example-org.mail.protection.outlook.com".to_string() };
-            answered(Ok(mailcraft_model::provider::Discovered::from_exchangers(vec![mx])))
+            answered(Ok(mailwaraq_model::provider::Discovered::from_exchangers(vec![mx])))
         })),
         lookup_autodiscover: Some(Box::new(|domain: String| {
             answered(Ok(if domain.ends_with(HOSTER) { vec![format!("autodiscover.de2{HOSTER}")] } else { Vec::new() }))
@@ -546,7 +546,7 @@ fn stand_in(host: &Arc<Mutex<Host>>) -> Services {
             // (read rights), "openedRefused" says the server wouldn't give any, "openedGroup" that
             // each address is a Microsoft 365 group's (#2360), "openedConsent" says the sign-in
             // doesn't cover reading other people's calendars.
-            let main = mailcraft_model::remote::RemoteCalendar { id: "c-main".into(), name: "Calendar".into(), main: true, ..Default::default() };
+            let main = mailwaraq_model::remote::RemoteCalendar { id: "c-main".into(), name: "Calendar".into(), main: true, ..Default::default() };
             let mut calendars = vec![main];
             let mut refused = Vec::new();
             for one in &request.account.opened_calendars {
@@ -557,20 +557,20 @@ fn stand_in(host: &Arc<Mutex<Host>>) -> Services {
                         .map(|w| w.chars().next().map(|c| c.to_uppercase().collect::<String>() + &w[c.len_utf8()..]).unwrap_or_default())
                         .collect::<Vec<_>>()
                         .join(" ");
-                    let owner = mailcraft_model::CalendarOwner { address: one.address.clone(), name: name.clone() };
-                    calendars.push(mailcraft_model::remote::RemoteCalendar {
-                        id: mailcraft_model::remote::opened_id(&one.address),
+                    let owner = mailwaraq_model::CalendarOwner { address: one.address.clone(), name: name.clone() };
+                    calendars.push(mailwaraq_model::remote::RemoteCalendar {
+                        id: mailwaraq_model::remote::opened_id(&one.address),
                         name,
-                        rights: mailcraft_model::Rights::Read,
+                        rights: mailwaraq_model::Rights::Read,
                         owner: Some(owner),
                         ..Default::default()
                     });
                 } else if let Some(why) = match how.as_str() {
-                    "openedRefused" => Some(mailcraft_model::remote::OpenedWhy::NoRights),
-                    "openedGroup" => Some(mailcraft_model::remote::OpenedWhy::IsGroup),
+                    "openedRefused" => Some(mailwaraq_model::remote::OpenedWhy::NoRights),
+                    "openedGroup" => Some(mailwaraq_model::remote::OpenedWhy::IsGroup),
                     _ => None,
                 } {
-                    refused.push(mailcraft_model::remote::OpenedRefusal { address: one.address.clone(), why });
+                    refused.push(mailwaraq_model::remote::OpenedRefusal { address: one.address.clone(), why });
                 }
             }
             // "listedTwice address Name": the account's list has, besides its own calendar, the
@@ -578,9 +578,9 @@ fn stand_in(host: &Arc<Mutex<Host>>) -> Services {
             // Outlook, #70), called Name, unless the owner hid it (the host leaves it out then).
             let twice = how.strip_prefix("listedTwice ").and_then(|rest| rest.split_once(' '));
             if let Some((address, name)) = twice {
-                let owner = mailcraft_model::CalendarOwner { address: address.to_string(), name: name.to_string() };
+                let owner = mailwaraq_model::CalendarOwner { address: address.to_string(), name: name.to_string() };
                 if !request.account.hides_listed(Some(&owner)) {
-                    calendars.push(mailcraft_model::remote::RemoteCalendar {
+                    calendars.push(mailwaraq_model::remote::RemoteCalendar {
                         id: "AAMk-listed-twice".into(),
                         name: name.to_string(),
                         group: "Other Calendars".into(),
@@ -590,7 +590,7 @@ fn stand_in(host: &Arc<Mutex<Host>>) -> Services {
                 }
             }
             let listed = (how.starts_with("opened") && how != "openedConsent") || twice.is_some();
-            let calendars = listed.then(|| mailcraft_model::remote::CalendarsDownload {
+            let calendars = listed.then(|| mailwaraq_model::remote::CalendarsDownload {
                 account: request.account.id,
                 email: request.account.email.clone(),
                 complete: true,
@@ -609,7 +609,7 @@ fn stand_in(host: &Arc<Mutex<Host>>) -> Services {
         })),
         sync: Some(Box::new(move |request| {
             let (account, (tx, rx)) = (request.account.id, channel());
-            let inbox = request.folders.iter().find(|f| f.kind == mailcraft_model::FolderKind::Inbox).map_or(0, |f| f.id);
+            let inbox = request.folders.iter().find(|f| f.kind == mailwaraq_model::FolderKind::Inbox).map_or(0, |f| f.id);
             let outbox: Vec<u64> = request.outbox.iter().map(|m| m.id).collect();
             let Ok(mut host) = syncing.lock() else { return rx };
             let pieces = host.sync_runs.pop_front().unwrap_or_default();
@@ -627,14 +627,14 @@ fn stand_in(host: &Arc<Mutex<Host>>) -> Services {
             rx
         })),
         // A search on the server answers what the script said it finds (see the header).
-        graph_search: Some(Box::new(move |job: mailcraft_ui_egui::server_search::GraphSearchJob| {
+        graph_search: Some(Box::new(move |job: mailwaraq_ui_egui::server_search::GraphSearchJob| {
             let said = searching.lock().ok().and_then(|host| host.server_search.clone()).unwrap_or_default();
             let request = &job.request;
-            let messages: Vec<mailcraft_model::sync::GraphMessage> =
+            let messages: Vec<mailwaraq_model::sync::GraphMessage> =
                 said.get("messages").cloned().and_then(|m| serde_json::from_value(m).ok()).unwrap_or_default();
             let offline = said.get("offline").and_then(|v| v.as_bool()) == Some(true);
             let more = said.get("next").and_then(|v| v.as_bool()) == Some(true) && request.next.is_empty();
-            answered(mailcraft_model::sync::GraphSearchResult {
+            answered(mailwaraq_model::sync::GraphSearchResult {
                 account: request.account,
                 email: request.email.clone(),
                 ticket: request.ticket,
@@ -655,7 +655,7 @@ fn stand_in(host: &Arc<Mutex<Host>>) -> Services {
             let dir = tree.lock().map(|host| host.tree_dir.clone()).unwrap_or_default();
             if !dir.is_empty() {
                 // Answered at once from a folder on this computer (`treeDir`).
-                return answered(mailcraft_engine::import_tree::load_path(&dir, None, job.count_only, &job.progress).map_err(|e| e.to_string()));
+                return answered(mailwaraq_engine::import_tree::load_path(&dir, None, job.count_only, &job.progress).map_err(|e| e.to_string()));
             }
             let (tx, rx) = channel();
             if let Ok(mut host) = tree.lock() {
@@ -677,9 +677,9 @@ fn stand_in(host: &Arc<Mutex<Host>>) -> Services {
                 None if found == "same" => (env!("CARGO_PKG_VERSION").to_string(), false),
                 None => (found, false),
             };
-            answered(match mailcraft_model::update::Version::parse(&version) {
-                Some(version) => Ok(mailcraft_model::update::Release {
-                    page: format!("https://github.com/UCSLabs/mailcraft/releases/tag/v{version}"),
+            answered(match mailwaraq_model::update::Version::parse(&version) {
+                Some(version) => Ok(mailwaraq_model::update::Release {
+                    page: format!("https://github.com/waraq-apps/mailwaraq/releases/tag/v{version}"),
                     version,
                     security,
                     assets: Vec::new(),
@@ -696,8 +696,8 @@ fn stand_in(host: &Arc<Mutex<Host>>) -> Services {
         sender_images: Some(Box::new(|address: String, _| answered(Ok(stand_in_picture(&address))))),
         // (A job never runs: the stand-in has no sign-in. File › Info and the Categories window
         // say what `{"host": {"categories": …}}` set.)
-        graph_categories: Some(Box::new(|job: mailcraft_ui_egui::category_sync::CategoriesJob| {
-            answered(mailcraft_ui_egui::category_sync::CategoriesResult { account: job.account.id, ..Default::default() })
+        graph_categories: Some(Box::new(|job: mailwaraq_ui_egui::category_sync::CategoriesJob| {
+            answered(mailwaraq_ui_egui::category_sync::CategoriesResult { account: job.account.id, ..Default::default() })
         })),
         ..Default::default()
     }
@@ -723,12 +723,12 @@ fn main() {
     let lines: Vec<serde_json::Value> =
         script.lines().filter(|l| !l.trim().is_empty()).map(|l| serde_json::from_str(l).expect("json line")).collect();
     // Where the computer is, when a line says: a zone with a name, so that it has daylight saving.
-    let zone = lines.iter().find_map(|l| l.get("zone").and_then(|v| v.as_str())).and_then(mailcraft_time::Zone::named);
+    let zone = lines.iter().find_map(|l| l.get("zone").and_then(|v| v.as_str())).and_then(mailwaraq_time::Zone::named);
     let offset = zone.map_or(0, |zone| zone.offset_at(NOW));
     let mailbox = if lines.first().is_some_and(|l| l.get("empty").is_some()) {
-        mailcraft_model::Mailbox::with_local_account("", "")
+        mailwaraq_model::Mailbox::with_local_account("", "")
     } else {
-        mailcraft_engine::sample::mailbox(NOW, offset)
+        mailwaraq_engine::sample::mailbox(NOW, offset)
     };
     let mut session = match zone {
         Some(zone) => Session::in_zone(mailbox, NOW, zone),
@@ -739,8 +739,8 @@ fn main() {
     session.index_words = true;
     // Zimbra accounts, being tested, when a line of the script says so (`{"zimbra": true}`).
     session.zimbra = lines.iter().any(|l| l.get("zimbra").and_then(serde_json::Value::as_bool) == Some(true));
-    // (Calendar and contacts servers, as the app has them: `MAILCRAFT_DAV=1`, #209.)
-    session.dav_enabled = std::env::var("MAILCRAFT_DAV").is_ok_and(|v| v == "1");
+    // (Calendar and contacts servers, as the app has them: `MAILWARAQ_DAV=1`, #209.)
+    session.dav_enabled = std::env::var("MAILWARAQ_DAV").is_ok_and(|v| v == "1");
     // A stand-in for the host's part in signing in, when a line of the script speaks to one.
     let host: Arc<Mutex<Host>> = Default::default();
     let stood_in = lines.iter().any(|l| l.get("host").is_some());
@@ -753,9 +753,9 @@ fn main() {
     let pin = lines.iter().any(|l| l.pointer("/host/signing").and_then(|v| v.as_str()) == Some("pin"));
     services.signing = Some(Arc::new(StandInSigning(std::sync::atomic::AtomicBool::new(pin))));
     // Open MailWaraq's data folder (#460): offered, and opens nothing here.
-    services.spelling = Some(Box::new(mailcraft_ui_egui::spelling::BundledChecker));
-    services.data_folder = Some(mailcraft_ui_egui::data_removal::DataFolder {
-        path: std::path::PathBuf::from("/home/you/.config/mailcraft"),
+    services.spelling = Some(Box::new(mailwaraq_ui_egui::spelling::BundledChecker));
+    services.data_folder = Some(mailwaraq_ui_egui::data_removal::DataFolder {
+        path: std::path::PathBuf::from("/home/you/.config/mailwaraq"),
         open: Box::new(|_| Ok(())),
     });
     // The organisation has turned updating by itself off for the computer.
@@ -769,7 +769,7 @@ fn main() {
     // Printers (#32), when a line says (`{"host": {"printers": true}}`): made up, and what is
     // printed on them goes nowhere.
     if lines.iter().any(|l| l.pointer("/host/printers").is_some()) {
-        use mailcraft_ui_egui::printing::{Host, Printer};
+        use mailwaraq_ui_egui::printing::{Host, Printer};
         services.print = Some(Host {
             printers: std::sync::Arc::new(|| {
                 vec![
@@ -784,8 +784,8 @@ fn main() {
     // certificate and a GnuPG key, made up, and GnuPG trusting nothing.
     if lines.iter().any(|l| l.pointer("/host/ownKeys").is_some()) {
         services.own_keys = Some(Box::new(|job| {
-            use mailcraft_model::digital_signature::SignatureFormat;
-            use mailcraft_ui_egui::own_keys::*;
+            use mailwaraq_model::digital_signature::SignatureFormat;
+            use mailwaraq_ui_egui::own_keys::*;
             let (tx, rx) = std::sync::mpsc::channel();
             let key = |format, name: &str, address: &str, fingerprint: &str, place| OwnKey {
                 format,
@@ -844,21 +844,21 @@ fn main() {
     let mut _arriving = None;
     if let Some(said) = lines.iter().find_map(|l| l.get("opening").cloned()) {
         let (tx, arrive) = channel();
-        let progress = Arc::new(mailcraft_engine::io::OpenProgress::default());
+        let progress = Arc::new(mailwaraq_engine::io::OpenProgress::default());
         let n = |k: &str| said.get(k).and_then(|v| v.as_u64()).unwrap_or(0);
         progress.set_total(n("total"));
         progress.add_read(n("read"));
-        use mailcraft_ui_egui::opening::{Arrival, Opening, Trouble};
+        use mailwaraq_ui_egui::opening::{Arrival, Opening, Trouble};
         let trouble = match said.get("trouble").and_then(|v| v.as_str()) {
             Some("unreadable") => {
-                Some(Trouble::Unreadable("/home/you/.config/mailcraft/mailbox.mailcraft: this mailbox file is damaged (its header)".into()))
+                Some(Trouble::Unreadable("/home/you/.config/mailwaraq/mailbox.mailwaraq: this mailbox file is damaged (its header)".into()))
             }
             Some("stopped") => Some(Trouble::Stopped),
             Some("damaged") => Some(Trouble::Damaged),
             Some("repaired") => Some(Trouble::Repaired(n("repaired").max(1) as usize)),
             _ => None,
         };
-        let arrival = |trouble| Arrival { trouble, ..Arrival::opened(mailcraft_model::Mailbox::with_local_account("", ""), None) };
+        let arrival = |trouble| Arrival { trouble, ..Arrival::opened(mailwaraq_model::Mailbox::with_local_account("", ""), None) };
         if trouble.is_some() {
             let _ = tx.send(arrival(trouble));
         } else if let Some(after) = said.get("after").and_then(|v| v.as_u64()) {
@@ -870,10 +870,10 @@ fn main() {
             _arriving = Some(tx);
         }
         let theme = match said.get("theme").and_then(|v| v.as_str()) {
-            Some("dark") => mailcraft_ui_egui::theme::Appearance::Dark,
-            _ => mailcraft_ui_egui::theme::Appearance::Light,
+            Some("dark") => mailwaraq_ui_egui::theme::Appearance::Dark,
+            _ => mailwaraq_ui_egui::theme::Appearance::Light,
         };
-        let prefs = mailcraft_ui_egui::UiState { theme, ..Default::default() };
+        let prefs = mailwaraq_ui_egui::UiState { theme, ..Default::default() };
         let built = app;
         app = MailApp::opening(Opening::new(arrive, progress, Box::new(move |_| built)), Some(prefs), None);
     }
@@ -913,20 +913,20 @@ fn main() {
             // Find searches a stand-in for calendar and contacts servers (#209): one question,
             // then what a yes finds.
             if said.get("davFind").is_some() {
-                harness.state_mut().services.dav_find = Some(Box::new(|job: mailcraft_ui_egui::dav_find::DavFindJob| {
-                    use mailcraft_ui_egui::dav_find::DavFindEvent;
+                harness.state_mut().services.dav_find = Some(Box::new(|job: mailwaraq_ui_egui::dav_find::DavFindJob| {
+                    use mailwaraq_ui_egui::dav_find::DavFindEvent;
                     let (tx, rx) = channel();
-                    let _ = tx.send(DavFindEvent::Question { host: "dav.example.net".into(), why: mailcraft_model::DavFindQuestion::Elsewhere });
+                    let _ = tx.send(DavFindEvent::Question { host: "dav.example.net".into(), why: mailwaraq_model::DavFindQuestion::Elsewhere });
                     std::thread::spawn(move || {
                         let end = match job.answers.recv() {
-                            Ok(true) => Ok(mailcraft_model::DavFound {
+                            Ok(true) => Ok(mailwaraq_model::DavFound {
                                 calendar_homes: vec!["https://dav.example.net/calendars/ada/".into()],
                                 contact_homes: vec!["https://dav.example.net/addressbooks/ada/".into()],
                                 calendars: 2,
                                 address_books: 1,
                                 passed_over: 1,
                             }),
-                            _ => Err(mailcraft_model::DavFindFailure::Declined),
+                            _ => Err(mailwaraq_model::DavFindFailure::Declined),
                         };
                         let _ = tx.send(DavFindEvent::Finished(end));
                     });
@@ -949,7 +949,7 @@ fn main() {
             // on and only readable with the sign-in it has (`"readOnly"`).
             if let Some(how) = said.get("autoReplies").and_then(|v| v.as_str()) {
                 let app = harness.state_mut();
-                let setting = mailcraft_model::auto_replies::AutoReplies::from_graph(&serde_json::json!({
+                let setting = mailwaraq_model::auto_replies::AutoReplies::from_graph(&serde_json::json!({
                     "status": "scheduled",
                     "externalAudience": "contactsOnly",
                     "scheduledStartDateTime": {"dateTime": "2026-10-14T09:00:00", "timeZone": "UTC"},
@@ -957,7 +957,7 @@ fn main() {
                     "internalReplyMessage": "<p>I'm away until Friday 23 October.</p><p>For anything urgent, ask bo@example.org.</p>",
                     "externalReplyMessage": "<p>Thank you for your message. I'm out of the office until 23 October.</p>",
                 }));
-                for account in mailcraft_engine::cmd::auto_replies::reply_accounts(&app.session.mailbox) {
+                for account in mailwaraq_engine::cmd::auto_replies::reply_accounts(&app.session.mailbox) {
                     let _ = app.stand_in_auto_replies(account, &setting, how != "readOnly");
                 }
             }
@@ -970,21 +970,21 @@ fn main() {
                     .mailbox
                     .accounts
                     .iter()
-                    .filter(|a| a.kind == mailcraft_model::AccountKind::Microsoft && !a.is_shared())
+                    .filter(|a| a.kind == mailwaraq_model::AccountKind::Microsoft && !a.is_shared())
                     .map(|a| (a.id, a.email.clone()))
                     .collect();
                 for (account, email) in own {
                     if app.session.mailbox.synced_categories.contains_key(&account) {
                         continue;
                     }
-                    let colors = mailcraft_model::outlook_colors::OUTLOOK_COLORS;
+                    let colors = mailwaraq_model::outlook_colors::OUTLOOK_COLORS;
                     let made = [("Client work", 7), ("Travel", 4), ("Personal", 8), ("Urgent", 0)];
                     let categories = made
                         .iter()
-                        .map(|(name, i)| mailcraft_model::Category { name: (*name).into(), color: colors.get(*i).copied().unwrap_or(colors[0]) })
+                        .map(|(name, i)| mailwaraq_model::Category { name: (*name).into(), color: colors.get(*i).copied().unwrap_or(colors[0]) })
                         .collect();
-                    let download = mailcraft_model::remote::CategoriesDownload { account, email, categories, complete: true };
-                    let _ = mailcraft_engine::cmd::remote::apply_categories(&mut app.session, &download);
+                    let download = mailwaraq_model::remote::CategoriesDownload { account, email, categories, complete: true };
+                    let _ = mailwaraq_engine::cmd::remote::apply_categories(&mut app.session, &download);
                 }
                 app.stand_in_categories(how == "allowed");
             }
@@ -992,12 +992,12 @@ fn main() {
             if said.get("serverSearch").is_some() {
                 let app = harness.state_mut();
                 let ids: Vec<u64> =
-                    app.session.mailbox.accounts.iter().filter(|a| a.kind == mailcraft_model::AccountKind::Microsoft).map(|a| a.id).collect();
+                    app.session.mailbox.accounts.iter().filter(|a| a.kind == mailwaraq_model::AccountKind::Microsoft).map(|a| a.id).collect();
                 for id in ids {
                     let tokens = Tokens {
                         access: "stand-in-access".into(),
                         refresh: "stand-in-refresh".into(),
-                        expires_at: mailcraft_time::now() + 3_600,
+                        expires_at: mailwaraq_time::now() + 3_600,
                         ..Default::default()
                     };
                     app.seed_graph_token(id, tokens);
@@ -1067,7 +1067,7 @@ fn main() {
         } else if let Some(m) = l.get("method").and_then(|v| v.as_str()) {
             let (req, reply) = ControlRequest::new(m, l.get("params").cloned().unwrap_or_default());
             let req = match l.get("agent") {
-                Some(a) => req.from_agent(mailcraft_ui_egui::control::agent_allow(a)),
+                Some(a) => req.from_agent(mailwaraq_ui_egui::control::agent_allow(a)),
                 None => req,
             };
             tx.send(req).expect("send");

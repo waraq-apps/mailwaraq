@@ -379,7 +379,7 @@ proptest! {
     }
 }
 
-/// Writes the fuzz target's seed files (`fuzz/seeds/tnef/`): `cargo test -p mailcraft-tnef --
+/// Writes the fuzz target's seed files (`fuzz/seeds/tnef/`): `cargo test -p mailwaraq-tnef --
 /// --ignored write_fuzz_seeds`.
 #[test]
 #[ignore]

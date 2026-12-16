@@ -7,11 +7,11 @@
 //! has is deleted there only after the server has made the new one (an answer with its id, or a
 //! download that shows it); a refusal puts it back where it was.
 
-use mailcraft_model::contact_sync::{
+use mailwaraq_model::contact_sync::{
     ContactChangeKind, ContactOp, ContactOutcome, ContactResult, ContactsUpload, ContactsUploaded, FolderOwner, RemoteContactFolder,
 };
-use mailcraft_model::remote::{ContactsDownload, RemoteContact};
-use mailcraft_model::{Id, Labeled};
+use mailwaraq_model::remote::{ContactsDownload, RemoteContact};
+use mailwaraq_model::{Id, Labeled};
 use serde_json::{Value, json};
 
 use crate::Session;
@@ -358,7 +358,7 @@ fn a_move_waiting_on_its_create_outlives_a_restart() {
     let eve_main = r.main(r.eve);
     r.mv(&[bo], eve_main);
     let text = serde_json::to_string(&r.s.mailbox).unwrap();
-    let back: mailcraft_model::Mailbox = serde_json::from_str(&text).unwrap();
+    let back: mailwaraq_model::Mailbox = serde_json::from_str(&text).unwrap();
     r.s.mailbox = back;
     assert!(r.due(r.ada).is_empty());
 }
@@ -464,13 +464,13 @@ fn repair_drops_a_moves_delete_with_its_create_and_a_link_to_nothing() {
     // Cy names a contact with no deletion waiting: the link goes.
     m.contact_mut(cy).unwrap().moved_from = 999;
     // The Create is cut by the cap (it is last): its held Delete goes with it, never sent alone.
-    let take = |m: &mut mailcraft_model::Mailbox, id: Id| {
+    let take = |m: &mut mailwaraq_model::Mailbox, id: Id| {
         let at = m.contact_changes.iter().position(|n| n.contact == id).unwrap();
         m.contact_changes.remove(at)
     };
     let (delete, create, change) = (take(&mut m, bo), take(&mut m, moved), take(&mut m, cy));
     m.contact_changes = vec![delete; 1];
-    while m.contact_changes.len() < mailcraft_model::contact_sync::MAX_CONTACT_CHANGES {
+    while m.contact_changes.len() < mailwaraq_model::contact_sync::MAX_CONTACT_CHANGES {
         m.contact_changes.push(change.clone());
     }
     m.contact_changes.push(create);

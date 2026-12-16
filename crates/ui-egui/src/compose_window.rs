@@ -3,7 +3,7 @@
 //! A message being written in a window of its own (#286).
 //!
 //! The engine holds every message being written, each with an id, and one of them is current: the
-//! one a command that names none acts on ([`mailcraft_engine::Session::show_compose`]). Here is
+//! one a command that names none acts on ([`mailwaraq_engine::Session::show_compose`]). Here is
 //! where each of them is shown: in a window of its own, in the reading pane (at most one,
 //! [`pane_compose`]), or nowhere for now (one put aside for another in the reading pane, saved to
 //! Drafts first; it is shown again once it is current, a click on its draft, say).
@@ -24,7 +24,7 @@
 use std::collections::HashSet;
 
 use egui::{Key, Ui};
-use mailcraft_model::Id;
+use mailwaraq_model::Id;
 use serde_json::{Value, json};
 
 use super::{Open, Opens, What, embedded_layer, viewport_of};
@@ -98,13 +98,13 @@ pub(crate) fn leave_for_selection(app: &mut MailApp, id: &str, params: &Value) -
     let s = &app.session;
     let unsaved: Vec<u64> = s
         .all_composing()
-        .filter(|c| app.windows.of_compose(c.id).is_none() && (c.dirty || mailcraft_engine::cmd::compose::draft_gone(s, c)))
+        .filter(|c| app.windows.of_compose(c.id).is_none() && (c.dirty || mailwaraq_engine::cmd::compose::draft_gone(s, c)))
         .map(|c| c.id)
         .collect();
     for c in unsaved {
         app.session.save_in_background(c).map_err(|e| e.to_string())?;
     }
-    for _ in 0..mailcraft_engine::composing::MAX_COMPOSING {
+    for _ in 0..mailwaraq_engine::composing::MAX_COMPOSING {
         settle_pane(app);
         let Some(c) = pane_compose(app) else { return Ok(()) };
         if keeps(app, id, params, c) {
@@ -119,7 +119,7 @@ pub(crate) fn leave_for_selection(app: &mut MailApp, id: &str, params: &Value) -
 /// Whether `mail.select` takes `params`, as the engine reads them (#553, `select_target`). (What
 /// it refuses changes nothing, so nothing is let go of for it.)
 fn selectable(app: &mut MailApp, params: &Value) -> bool {
-    mailcraft_engine::cmd::mail::select_target(&mut app.session, params).is_ok()
+    mailwaraq_engine::cmd::mail::select_target(&mut app.session, params).is_ok()
 }
 
 /// Whether the list move `id` leaves the selection as it is, as the engine moves it: Next Message
@@ -164,7 +164,7 @@ fn keeps(app: &mut MailApp, id: &str, params: &Value, c: u64) -> bool {
 }
 
 /// Whether `mail.select` with `params` selects the message `id` and nothing else.
-fn selects_only(params: &Value, id: mailcraft_model::Id) -> bool {
+fn selects_only(params: &Value, id: mailwaraq_model::Id) -> bool {
     let more = ["extend", "range"].iter().any(|k| params.get(*k).and_then(Value::as_bool) == Some(true));
     let named = match params.get("ids") {
         Some(ids) => ids.as_array().is_some_and(|ids| ids.len() == 1 && ids.first().and_then(Value::as_u64) == Some(id)),
@@ -188,7 +188,7 @@ pub(crate) fn before_run(app: &MailApp, id: &str, params: &Value) -> Result<(), 
     if !app.windows.full() {
         return Ok(());
     }
-    let starting = mailcraft_engine::cmd::compose::STARTING.contains(&id);
+    let starting = mailwaraq_engine::cmd::compose::STARTING.contains(&id);
     let agent = app.session.agent.is_some();
     let window = matches!(app.windows.place, Some(Opens::Window { .. })) || agent;
     if starting && window && (agent || !pane_first(id)) {
@@ -207,7 +207,7 @@ pub(crate) fn before_run(app: &MailApp, id: &str, params: &Value) -> Result<(), 
 /// The message being written of the draft `mail.editDraft` with `params` would open, when it is
 /// being written already.
 fn being_written(app: &MailApp, params: &Value) -> Option<u64> {
-    let draft = mailcraft_engine::p::id(params, "id").or_else(|| app.session.reading())?;
+    let draft = mailwaraq_engine::p::id(params, "id").or_else(|| app.session.reading())?;
     Some(app.session.all_composing().find(|c| c.draft == Some(draft))?.id)
 }
 
@@ -300,7 +300,7 @@ pub(crate) fn pop_out(app: &mut MailApp, compose: u64) -> Result<Value, String> 
 
 /// `ui.openWindow` of a draft, as a double click on it in the list does: it opens in a window of
 /// its own, ready to be written in (or its window comes forward).
-pub(crate) fn open_draft(app: &mut MailApp, draft: mailcraft_model::Id) -> Result<Value, String> {
+pub(crate) fn open_draft(app: &mut MailApp, draft: mailwaraq_model::Id) -> Result<Value, String> {
     let agent = app.session.agent.is_some();
     app.windows.place = Some(Opens::Window { behind: agent });
     let r = app.execute("mail.editDraft", json!({"id": draft}));
@@ -367,7 +367,7 @@ pub(crate) fn discarding(app: &MailApp, closing: &[u64]) -> Vec<Value> {
         .filter(|w| closing.contains(&w.id))
         .filter_map(|w| w.what.compose())
         .filter_map(|id| s.composing_by_id(id))
-        .filter(|c| c.owner_changed && mailcraft_engine::cmd::compose::unsaved(s, c))
+        .filter(|c| c.owner_changed && mailwaraq_engine::cmd::compose::unsaved(s, c))
         .map(|c| json!({"form": "message", "title": c.subject}))
         .collect()
 }
@@ -377,7 +377,7 @@ pub(crate) fn discarding(app: &MailApp, closing: &[u64]) -> Vec<Value> {
 /// said, at the first that can't be: the owner is asked then, as before.
 pub(crate) fn save_all_for_quit(app: &mut MailApp) -> bool {
     let s = &app.session;
-    let unsaved: Vec<u64> = s.all_composing().filter(|c| c.dirty || mailcraft_engine::cmd::compose::draft_gone(s, c)).map(|c| c.id).collect();
+    let unsaved: Vec<u64> = s.all_composing().filter(|c| c.dirty || mailwaraq_engine::cmd::compose::draft_gone(s, c)).map(|c| c.id).collect();
     unsaved.into_iter().all(|compose| match app.execute("compose.saveDraft", json!({"compose": compose})) {
         Ok(_) => true,
         Err(e) => {
@@ -515,7 +515,7 @@ fn run_keys(app: &mut MailApp, ctx: &egui::Context) {
             continue;
         }
         let combo = crate::keys::combo(modifiers, name);
-        let bound = |c: &&mailcraft_engine::CommandSpec| {
+        let bound = |c: &&mailwaraq_engine::CommandSpec| {
             c.writing && !c.shortcut.is_empty() && c.shortcut.split(" / ").any(|k| k.eq_ignore_ascii_case(&combo) && k != "Escape")
         };
         let found = app.session.registry.all().iter().filter(bound).find(|c| (c.enabled)(&app.session).is_none()).map(|c| c.id);

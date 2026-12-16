@@ -3,7 +3,7 @@
 //! The rest of Outlook's conditions, exceptions and actions (#566): what `rules.add` takes and
 //! refuses, and what a rule does with the mail it finds.
 
-use mailcraft_model::{Action, Address, Condition, FlagDue, FlagStatus, FolderKind, Id, Importance, Message, Sensitivity};
+use mailwaraq_model::{Action, Address, Condition, FlagDue, FlagStatus, FolderKind, Id, Importance, Message, Sensitivity};
 use serde_json::{Value, json};
 
 use crate::Session;
@@ -288,7 +288,7 @@ fn der(tag: u8, value: &[u8]) -> Vec<u8> {
 }
 
 fn base64_lines(bytes: &[u8]) -> String {
-    let text = mailcraft_charset::base64::STANDARD.encode(bytes);
+    let text = mailwaraq_charset::base64::STANDARD.encode(bytes);
     text.as_bytes().chunks(76).map(|line| format!("{}\r\n", std::str::from_utf8(line).unwrap())).collect()
 }
 
@@ -349,7 +349,7 @@ fn a_size_rule_measures_a_message_as_the_list_shows_it() {
     let ids: Vec<(&str, Id)> = ["ordinary", "detached", "p7m file", "encrypted file"]
         .into_iter()
         .map(|kind| {
-            let mut m = mailcraft_mime_model::parse_fetched(&report(kind, 256 << 10));
+            let mut m = mailwaraq_mime_model::parse_fetched(&report(kind, 256 << 10));
             m.folder = inbox;
             (kind, s.mailbox.add_message(m).unwrap())
         })
@@ -387,7 +387,7 @@ fn run_rules_now_doesnt_count_what_a_rule_couldnt_do() {
     let jmap = json!({"email": ME, "kind": "jmap", "jmap": {"session": "https://jmap.example.org/jmap/session", "bearer": true}});
     let a = s.run("account.add", &jmap).unwrap()["id"].as_u64().unwrap();
     let inbox = s.mailbox.folder_of_kind(a, FolderKind::Inbox).unwrap_or_else(|| s.mailbox.add_folder(a, None, "Inbox").unwrap());
-    let server = Some(mailcraft_model::sync::ServerMessage { id: "E1".into(), folder: "M1".into(), ..Default::default() });
+    let server = Some(mailwaraq_model::sync::ServerMessage { id: "E1".into(), folder: "M1".into(), ..Default::default() });
     let m = s.mailbox.add_message(Message { folder: inbox, account: a, subject: "news".into(), server, ..Default::default() }).unwrap();
     purge(&mut s, a);
     let matched = s.run("rules.run", &json!({"folder": inbox})).unwrap()["matched"].clone();
@@ -625,7 +625,7 @@ fn an_exception_for_a_word_in_a_header_line_read_into_the_message_leaves_it_alon
     });
     s.run("rules.add", &rule).unwrap();
     let mut add = |bytes: Vec<u8>| {
-        let mut m = mailcraft_mime_model::parse_fetched(&bytes);
+        let mut m = mailwaraq_mime_model::parse_fetched(&bytes);
         m.folder = inbox;
         s.mailbox.add_message(m).unwrap()
     };
@@ -640,7 +640,7 @@ fn an_exception_for_a_word_in_a_header_line_read_into_the_message_leaves_it_alon
     // The exception is told on each, found in the first two and not in the third: not left alone
     // because it can't be told.
     let exception = s.mailbox.rules.last().unwrap().exceptions[0].clone();
-    let how = mailcraft_model::Matching { me: ME, ..Default::default() };
+    let how = mailwaraq_model::Matching { me: ME, ..Default::default() };
     for (id, found) in [(signed, true), (urgent, true), (plain, false)] {
         let m = s.mailbox.message(id).unwrap();
         assert!(!exception.unread_in(m) && exception.matches_in(m, &how) == found, "{:?}", m.subject);
@@ -655,7 +655,7 @@ fn an_exception_for_a_word_in_a_header_line_read_into_the_message_leaves_it_alon
 /// condition looks for less of it, and a rule that deletes takes mail it was to leave alone.
 #[test]
 fn a_long_word_is_refused_not_cut() {
-    assert_eq!(mailcraft_model::MAX_WORD, 200, "the Rules dialog's reason says 200");
+    assert_eq!(mailwaraq_model::MAX_WORD, 200, "the Rules dialog's reason says 200");
     let word = "x".repeat(200);
     let asked = format!("{word}-2026");
     for kind in ["subjectOrBodyContains", "subjectContains", "headerContains", "fromContains"] {
@@ -678,7 +678,7 @@ fn a_long_word_is_refused_not_cut() {
     assert!(s2.run("rules.fromMessage", &json!({"id": short, "folder": kept})).is_ok());
     // An address longer than one can be is refused too.
     let (mut s, account, _, _) = session();
-    let long = format!("{}@example.org", "a".repeat(mailcraft_model::MAX_ADDRESS));
+    let long = format!("{}@example.org", "a".repeat(mailwaraq_model::MAX_ADDRESS));
     let rule = json!({"name": "Ada", "account": account, "conditions": [{"type": "from", "value": long}], "actions": [{"type": "markRead"}]});
     assert!(s.run("rules.add", &rule).is_err());
 }

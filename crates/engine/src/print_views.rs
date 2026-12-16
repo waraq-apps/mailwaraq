@@ -5,11 +5,11 @@
 //! What is printed is what the module shows: the calendar's days in view, the contacts the
 //! People list holds, the tasks the Tasks list holds, in their order.
 
-use mailcraft_html::{Block, BlockKind, Cell, Insets, Rgb, Row, Span, Table, VAlign};
-use mailcraft_i18n::date::{self, Day};
-use mailcraft_model::{Contact, Id, Importance, Task};
-use mailcraft_print::Doc;
-use mailcraft_time::{Date, Weekday};
+use mailwaraq_html::{Block, BlockKind, Cell, Insets, Rgb, Row, Span, Table, VAlign};
+use mailwaraq_i18n::date::{self, Day};
+use mailwaraq_model::{Contact, Id, Importance, Task};
+use mailwaraq_print::Doc;
+use mailwaraq_time::{Date, Weekday};
 
 use crate::print::Labels;
 use crate::{CmdError, Session, cmd::fail};
@@ -44,7 +44,7 @@ pub enum CalendarStyle {
 
 /// Whether `o` is on `day`: the day it starts, and each later day it lasts into (one that ends at
 /// midnight is not on the day after).
-fn on_day(o: &mailcraft_model::Occurrence, day: Date) -> bool {
+fn on_day(o: &mailwaraq_model::Occurrence, day: Date) -> bool {
     let into_its_end = o.end.date == day && (o.end.hour, o.end.minute, o.end.second) != (0, 0, 0);
     o.day == day || (o.start.date <= day && (o.end.date > day || into_its_end))
 }
@@ -88,7 +88,7 @@ fn header_cell(label: &str) -> Cell {
 }
 
 fn table(rows: Vec<Row>, columns: u16, border: bool) -> Block {
-    let t = Table { rows, columns, layout: !border, border, outline: border, width: Some(mailcraft_html::Length::Percent(100)), ..Table::default() };
+    let t = Table { rows, columns, layout: !border, border, outline: border, width: Some(mailwaraq_html::Length::Percent(100)), ..Table::default() };
     Block::new(BlockKind::Table(t), Vec::new())
 }
 
@@ -150,7 +150,7 @@ impl Session {
                         }
                         rows.push(Row {
                             cells: vec![
-                                Cell { width: Some(mailcraft_html::Length::Percent(28)), ..cell(vec![para(vec![muted(when)])]) },
+                                Cell { width: Some(mailwaraq_html::Length::Percent(28)), ..cell(vec![para(vec![muted(when)])]) },
                                 cell(vec![para(what)]),
                             ],
                         });
@@ -175,7 +175,7 @@ impl Session {
                     first = false;
                     let names: Vec<Cell> = (0..7)
                         .map(|i| Cell {
-                            width: Some(mailcraft_html::Length::Percent(14)),
+                            width: Some(mailwaraq_html::Length::Percent(14)),
                             ..header_cell(date::weekday_short(&lang, Weekday::from_index(i64::from(week_start.index()) + i).index()))
                         })
                         .collect();
@@ -294,7 +294,7 @@ impl Session {
         let head = [&labels.subject, &labels.due, &labels.status, &labels.importance, &labels.categories];
         let shares = [40u8, 14, 18, 12, 16];
         let mut rows = vec![Row {
-            cells: head.iter().zip(shares).map(|(l, p)| Cell { width: Some(mailcraft_html::Length::Percent(p)), ..header_cell(l) }).collect(),
+            cells: head.iter().zip(shares).map(|(l, p)| Cell { width: Some(mailwaraq_html::Length::Percent(p)), ..header_cell(l) }).collect(),
         }];
         let mut heading: Option<Option<String>> = None;
         for (id, group) in &groups {

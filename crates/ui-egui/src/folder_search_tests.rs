@@ -7,19 +7,19 @@ use crate::ribbon::FolderRow;
 
 fn row(name: &str) -> FolderRow {
     FolderRow {
-        id: mailcraft_model::Id::default(),
+        id: mailwaraq_model::Id::default(),
         name: name.to_string(),
         path: name.to_string(),
         depth: 0,
-        fold: mailcraft_model::words::fold(name),
+        fold: mailwaraq_model::words::fold(name),
         account: String::new(),
         heading: None,
     }
 }
 
 fn found(name: &str, query: &str) -> bool {
-    let wanted = mailcraft_model::words::fold(query);
-    let words = mailcraft_model::words::words(query);
+    let wanted = mailwaraq_model::words::fold(query);
+    let words = mailwaraq_model::words::words(query);
     wanted.is_empty() || row(name).matches(&wanted, &words)
 }
 

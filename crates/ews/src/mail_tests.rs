@@ -5,8 +5,8 @@
 
 use std::sync::atomic::AtomicBool;
 
-use mailcraft_model::FolderKind;
-use mailcraft_model::sync::{EwsFetchRequest, EwsFolderState, EwsMailRequest, EwsMailResult, EwsScope};
+use mailwaraq_model::FolderKind;
+use mailwaraq_model::sync::{EwsFetchRequest, EwsFolderState, EwsMailRequest, EwsMailResult, EwsScope};
 
 use crate::standin::{AUTHORIZATION, Hostile, StandIn, block_on};
 use crate::*;
@@ -425,7 +425,7 @@ fn meeting_messages_come_with_their_times_sender_and_size() {
         for m in listed {
             let what = format!("{server}: {}", m.subject);
             assert!(m.received > 0 && m.sent > 0, "{what}: dated");
-            assert_eq!((m.from.email.as_str(), m.server.importance), ("zoe@example.org", mailcraft_model::Importance::High), "{what}");
+            assert_eq!((m.from.email.as_str(), m.server.importance), ("zoe@example.org", mailwaraq_model::Importance::High), "{what}");
             assert!(m.server.size > 0 && m.message_id.ends_with("@example.org"), "{what}");
         }
         assert!(last(&pieces).whole && last(&pieces).errors.is_empty(), "{server}");

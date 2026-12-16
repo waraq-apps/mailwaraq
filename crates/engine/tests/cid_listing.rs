@@ -8,12 +8,12 @@
 //!
 //! The people, hosts and files are invented.
 
-use mailcraft_engine::{Session, sample};
-use mailcraft_model::search::Query;
-use mailcraft_model::{Condition, Message};
-use mailcraft_pst::test_writer::{self as w, AttachSpec, FileSpec, FolderSpec, Layout, MessageSpec};
-use mailcraft_pst::{Encryption, Format};
-use mailcraft_time::{Date, DateTime};
+use mailwaraq_engine::{Session, sample};
+use mailwaraq_model::search::Query;
+use mailwaraq_model::{Condition, Message};
+use mailwaraq_pst::test_writer::{self as w, AttachSpec, FileSpec, FolderSpec, Layout, MessageSpec};
+use mailwaraq_pst::{Encryption, Format};
+use mailwaraq_time::{Date, DateTime};
 use serde_json::json;
 
 /// A PNG's signature and the start of its header: a picture by its bytes. (Base64 for the wire.)
@@ -69,7 +69,7 @@ fn a_file_that_is_no_picture_is_listed_whatever_the_body_says_of_it() {
         ("nothing", "<p>Hello</p>"),
     ] {
         for part_type in ["application/zip", "image/png"] {
-            let m = mailcraft_mime_model::parse(&raw(html, part_type, ZIP));
+            let m = mailwaraq_mime_model::parse(&raw(html, part_type, ZIP));
             assert!(listed(&m), "{label}, {part_type}");
             let (pictures, sent) = reply_carries(&mut session(), m);
             assert!(pictures.is_empty() && sent.is_empty(), "{label}, {part_type}: {pictures:?} {sent:?}");
@@ -80,13 +80,13 @@ fn a_file_that_is_no_picture_is_listed_whatever_the_body_says_of_it() {
 #[test]
 fn a_picture_an_img_asks_for_is_shown_in_place_and_goes_with_a_reply() {
     for html in ["<p>Hello <img src=\"cid:z9@a.example\"></p>", "<p><IMG alt=x SRC='CID:z9@a.example'></p>", "<img src=cid:z9%40a.example>"] {
-        let m = mailcraft_mime_model::parse(&raw(html, "image/png", PNG_B64));
+        let m = mailwaraq_mime_model::parse(&raw(html, "image/png", PNG_B64));
         assert!(!listed(&m), "{html}");
         let (pictures, sent) = reply_carries(&mut session(), m);
         assert_eq!((pictures.len(), sent.len()), (1, 1), "{html}");
     }
     // Only mentioned, it is listed like any other file.
-    let m = mailcraft_mime_model::parse(&raw("<p>cid:z9@a.example</p>", "image/png", PNG_B64));
+    let m = mailwaraq_mime_model::parse(&raw("<p>cid:z9@a.example</p>", "image/png", PNG_B64));
     assert!(listed(&m));
 }
 
@@ -132,7 +132,7 @@ fn a_pst_files_inline_part_is_a_picture_an_img_asks_for() {
         named_strings: Vec::new(),
     };
     let mut s = session();
-    let data = mailcraft_engine::cmd::base64_encode(&w::build(&file));
+    let data = mailwaraq_engine::cmd::base64_encode(&w::build(&file));
     s.run("file.importPst", &json!({"name": "old-mail.pst", "data": data})).unwrap();
     let found = |subject: &str| s.mailbox.messages.values().find(|m| m.subject == subject).map(|m| Message::clone(m)).unwrap();
     // No file of another kind is inline, whatever the body or the file says.
@@ -169,7 +169,7 @@ fn mixed(html: &str, content_ids: &[&str]) -> Vec<u8> {
 const SIG: &str = "<image001.png@01DB0000.0000AAAA>";
 
 /// The files the sent forward of `m` has.
-fn forward_sends(m: Message) -> Vec<mailcraft_model::Attachment> {
+fn forward_sends(m: Message) -> Vec<mailwaraq_model::Attachment> {
     let mut s = session();
     let mut m = m;
     m.folder = s.mailbox.inbox().unwrap();
@@ -188,7 +188,7 @@ fn a_picture_the_html_draws_is_shown_in_place_whatever_its_disposition_says() {
         // Another letter case, and angle brackets in the address.
         "<p>Regards <img src=\"CID:<IMAGE001.PNG@01db0000.0000aaaa>\"></p>",
     ] {
-        let m = mailcraft_mime_model::parse(&mixed(html, &[SIG]));
+        let m = mailwaraq_mime_model::parse(&mixed(html, &[SIG]));
         assert!(!listed(&m), "{html}");
         // A reply carries it with its quote, as a picture of the text.
         let (pictures, sent) = reply_carries(&mut session(), m.clone());
@@ -203,7 +203,7 @@ fn a_picture_the_html_draws_is_shown_in_place_whatever_its_disposition_says() {
         }
     }
     // A picture with a Content-ID that the HTML doesn't ask for stays a file.
-    let m = mailcraft_mime_model::parse(&mixed("<p>Regards</p>", &[SIG]));
+    let m = mailwaraq_mime_model::parse(&mixed("<p>Regards</p>", &[SIG]));
     assert!(listed(&m));
 }
 
@@ -222,7 +222,7 @@ fn a_file_labelled_attachment_is_listed_when_its_img_is_never_drawn() {
         format!("<p>Hi</p><textarea><img src=\"{src}\"></textarea>"),
         format!("<title><img src=\"{src}\"></title><p>Hi</p>"),
     ] {
-        let m = mailcraft_mime_model::parse(&mixed(&html, &[SIG]));
+        let m = mailwaraq_mime_model::parse(&mixed(&html, &[SIG]));
         assert!(listed(&m), "{html}");
         let sent = forward_sends(m);
         assert!(sent.len() == 1 && !sent[0].inline, "{html}");
@@ -231,7 +231,7 @@ fn a_file_labelled_attachment_is_listed_when_its_img_is_never_drawn() {
 
 #[test]
 fn of_two_parts_with_one_content_id_only_the_one_drawn_is_shown_in_place() {
-    let m = mailcraft_mime_model::parse(&mixed("<p>Hi <img src=\"cid:image001.png@01DB0000.0000AAAA\"></p>", &[SIG, SIG]));
+    let m = mailwaraq_mime_model::parse(&mixed("<p>Hi <img src=\"cid:image001.png@01DB0000.0000AAAA\"></p>", &[SIG, SIG]));
     assert_eq!(m.listed_attachments().map(|(i, _)| i).collect::<Vec<_>>(), [1]);
     assert!(m.has_attachments());
 }

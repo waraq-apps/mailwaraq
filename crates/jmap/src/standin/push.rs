@@ -23,7 +23,7 @@
 
 use std::collections::BTreeMap;
 
-use mailcraft_jmap_types::StateChange;
+use mailwaraq_jmap_types::StateChange;
 
 use super::{ACCOUNT, Data, MAX_SEEN, problem};
 

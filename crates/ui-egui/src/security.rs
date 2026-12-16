@@ -13,7 +13,7 @@
 //! - **Verified is the owner's word, in this window alone (R6, R23).** `ui.verifyKey` opens a
 //!   dialog with the key's whole fingerprint; `ui.markKeyVerified` does anything only while that
 //!   very dialog (the same address and fingerprint) is open, and its buttons are what run it.
-//!   Neither is a command an agent may run ([`mailcraft_engine::agent`]), and neither the
+//!   Neither is a command an agent may run ([`mailwaraq_engine::agent`]), and neither the
 //!   buttons that lead to it (Compare fingerprint…, Verify…), its own, nor Remove and its Confirm
 //!   for an imported key, answer input the control channel injected (`MailApp::driven`, as the
 //!   password field's eye): an agent allowed to click can't mark a key or delete one.
@@ -23,10 +23,10 @@
 use std::sync::mpsc::{Receiver, TryRecvError};
 
 use egui::{Color32, RichText, Ui, vec2};
-use mailcraft_model::digital_signature::SignatureFormat;
-use mailcraft_model::public_keys::KeySource;
-use mailcraft_model::{ContactKey, KeyKind};
-use mailcraft_time::{DateTime, Timestamp};
+use mailwaraq_model::digital_signature::SignatureFormat;
+use mailwaraq_model::public_keys::KeySource;
+use mailwaraq_model::{ContactKey, KeyKind};
+use mailwaraq_time::{DateTime, Timestamp};
 use serde_json::{Value, json};
 use zeroize::Zeroizing;
 
@@ -519,7 +519,7 @@ pub(crate) fn picked(app: &mut MailApp, purpose: &str, name: &str, bytes: Result
         PURPOSE_CARD => {
             // Only to the very form that asked: not to another opened since, nor after it closed.
             let asked = app.security.card_pick.take();
-            let key = mailcraft_engine::cmd::keys::card_key_from(&bytes).map_err(|e| e.to_string());
+            let key = mailwaraq_engine::cmd::keys::card_key_from(&bytes).map_err(|e| e.to_string());
             let r = match (&mut app.dialog, key) {
                 (Some(Dialog::Form(crate::forms::Form::Contact(form))), Ok(key)) if asked.is_some() && form.key_pick() == asked => form.add_key(key),
                 (_, Err(e)) => Err(e),
@@ -845,7 +845,7 @@ fn public_keys(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
     if ui.button(tl!("Import a Public key…")).on_hover_text(tl!("An X.509 certificate (.cer, .pem) or an OpenPGP Public key (.asc)")).clicked() {
         let _ = app.run("ui.importPublicKey", json!({}));
     }
-    let rows: Vec<(String, mailcraft_model::public_keys::PublicKey)> =
+    let rows: Vec<(String, mailwaraq_model::public_keys::PublicKey)> =
         app.session.mailbox.public_keys.iter().flat_map(|(a, keys)| keys.iter().map(move |k| (a.to_string(), k.clone()))).take(4_000).collect();
     if rows.is_empty() {
         dim(ui, tl!("No Public keys are kept yet."), t);
@@ -885,7 +885,7 @@ fn verified_said(format: SignatureFormat, verified: bool, t: &Tokens) -> (&'stat
     }
 }
 
-fn public_key_row(app: &mut MailApp, ui: &mut Ui, i: usize, address: &str, key: &mailcraft_model::public_keys::PublicKey, t: &Tokens) {
+fn public_key_row(app: &mut MailApp, ui: &mut Ui, i: usize, address: &str, key: &mailwaraq_model::public_keys::PublicKey, t: &Tokens) {
     ui.horizontal_wrapped(|ui| {
         ui.spacing_mut().item_spacing = vec2(6.0, 3.0);
         ui.add(egui::Label::new(RichText::new(crate::own_keys::clip(address)).font(semibold(12.0)).color(t.text)).truncate());
@@ -927,7 +927,7 @@ fn public_key_row(app: &mut MailApp, ui: &mut Ui, i: usize, address: &str, key: 
 pub(crate) fn card_key_line(app: &MailApp, ui: &mut Ui, key: &ContactKey, t: &Tokens) {
     ui.horizontal_wrapped(|ui| {
         ui.spacing_mut().item_spacing = vec2(6.0, 3.0);
-        let facts = mailcraft_engine::cmd::keys::card_key_facts(key);
+        let facts = mailwaraq_engine::cmd::keys::card_key_facts(key);
         match &key.kind {
             KeyKind::Uri => {
                 badge(ui, tl!("Link"), t);
@@ -989,7 +989,7 @@ pub(crate) fn kept_key_lines(app: &MailApp, ui: &mut Ui, addresses: &[String], t
 }
 
 /// The Certificates section of a contact's card in People.
-pub(crate) fn card_section(app: &MailApp, ui: &mut Ui, c: &mailcraft_model::Contact) {
+pub(crate) fn card_section(app: &MailApp, ui: &mut Ui, c: &mailwaraq_model::Contact) {
     let addresses: Vec<String> = c.emails.iter().map(|e| e.value.clone()).collect();
     let kept = addresses.iter().any(|a| !app.session.mailbox.public_keys.of(&a.trim().to_lowercase()).is_empty());
     if c.keys.is_empty() && !kept {
@@ -997,7 +997,7 @@ pub(crate) fn card_section(app: &MailApp, ui: &mut Ui, c: &mailcraft_model::Cont
     }
     let t = Tokens::get(ui.ctx());
     crate::people_view::section(ui, tl!("Certificates"));
-    for key in c.keys.iter().take(mailcraft_model::Contact::MAX_KEYS) {
+    for key in c.keys.iter().take(mailwaraq_model::Contact::MAX_KEYS) {
         card_key_line(app, ui, key, &t);
     }
     kept_key_lines(app, ui, &addresses, &t);

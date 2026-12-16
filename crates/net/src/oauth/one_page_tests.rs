@@ -9,7 +9,7 @@
 use std::collections::{BTreeSet, HashMap};
 use std::sync::{Arc, Mutex};
 
-use mailcraft_model::Directory;
+use mailwaraq_model::Directory;
 
 use super::*;
 use crate::fake::{FakeHttp, json_answer};

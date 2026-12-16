@@ -6,8 +6,8 @@
 
 use egui::{Event, Key, Modifiers};
 use egui_kittest::Harness;
-use mailcraft_engine::Session;
-use mailcraft_model::rich::{ListKind, Selection};
+use mailwaraq_engine::Session;
+use mailwaraq_model::rich::{ListKind, Selection};
 use serde_json::json;
 
 use super::editor;
@@ -19,7 +19,7 @@ const NOW: i64 = 1_791_993_600;
 pub(super) type Window = Harness<'static, MailApp>;
 
 pub(super) fn app() -> MailApp {
-    let mut app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
+    let mut app = MailApp::new(Session::at(mailwaraq_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
     app.autosave = false;
     app
 }
@@ -284,7 +284,7 @@ fn the_formatting_keys_are_the_bodys_only_while_it_has_the_keyboard() {
     a.run("mail.select", json!({"id": id})).unwrap();
     a.run("mail.markRead", json!({"ids": [id]})).unwrap();
     a.run("mail.flag", json!({"ids": [id]})).unwrap();
-    let flagged = |h: &Window| h.state().session.mailbox.message(id).unwrap().flag == mailcraft_model::FlagStatus::Flagged;
+    let flagged = |h: &Window| h.state().session.mailbox.message(id).unwrap().flag == mailwaraq_model::FlagStatus::Flagged;
     let read = |h: &Window| h.state().session.mailbox.message(id).unwrap().read;
     a.run("mail.reply", json!({"id": id})).unwrap();
     a.run("compose.formatHtml", json!({})).unwrap();
@@ -306,10 +306,10 @@ fn the_formatting_keys_are_the_bodys_only_while_it_has_the_keyboard() {
     let writing = |h: &Window| h.state().session.composing_count();
     let (one, first) = (writing(&h), h.state().session.compose_id().unwrap());
     key_with(&mut h, Modifiers::COMMAND, Key::R);
-    assert_eq!(here(&h), mailcraft_model::rich::Align::Right);
+    assert_eq!(here(&h), mailwaraq_model::rich::Align::Right);
     assert_eq!(writing(&h), one, "no other reply was started");
     key_with(&mut h, Modifiers::COMMAND, Key::E);
-    assert_eq!(here(&h), mailcraft_model::rich::Align::Center);
+    assert_eq!(here(&h), mailwaraq_model::rich::Align::Center);
     let search = |h: &Window| h.ctx.memory(|m| m.has_focus(crate::chrome::search_box_id()));
     assert!(editor::has_focus(&h.ctx) && !search(&h));
     // Out of the body: the same keys are the mailbox's.
@@ -326,11 +326,11 @@ fn the_formatting_keys_are_the_bodys_only_while_it_has_the_keyboard() {
     key_with(&mut h, Modifiers::COMMAND, Key::R);
     assert_eq!(writing(&h), one + 1, "Ctrl+R started a reply beside the message (#286)");
     let current = h.state().session.compose.as_ref().unwrap();
-    assert!(current.id != first && current.mode == mailcraft_engine::ComposeMode::Reply, "a reply");
+    assert!(current.id != first && current.mode == mailwaraq_engine::ComposeMode::Reply, "a reply");
     let typed_in = h.state().session.composing.iter().find(|c| c.id == first).unwrap();
     assert_eq!(
         typed_in.body.text().align_at(typed_in.body.selection().head),
-        mailcraft_model::rich::Align::Center,
+        mailwaraq_model::rich::Align::Center,
         "the message typed in is as it was"
     );
 }
@@ -349,7 +349,7 @@ fn in_a_plain_text_message_ctrl_r_and_ctrl_e_are_the_mailboxs_even_from_the_body
         let mut h = window(a);
         h.run_steps(2);
         assert!(editor::has_focus(&h.ctx));
-        assert_eq!(h.state().session.compose.as_ref().unwrap().format, mailcraft_engine::BodyFormat::Plain);
+        assert_eq!(h.state().session.compose.as_ref().unwrap().format, mailwaraq_engine::BodyFormat::Plain);
         h
     };
     let writing = |h: &Window| h.state().session.composing_count();
@@ -367,7 +367,7 @@ fn in_a_plain_text_message_ctrl_r_and_ctrl_e_are_the_mailboxs_even_from_the_body
     h.state_mut().run("compose.formatHtml", json!({})).unwrap();
     key_with(&mut h, Modifiers::COMMAND, Key::R);
     let body = &h.state().session.compose.as_ref().unwrap().body;
-    assert_eq!(body.text().align_at(body.selection().head), mailcraft_model::rich::Align::Right);
+    assert_eq!(body.text().align_at(body.selection().head), mailwaraq_model::rich::Align::Right);
     assert_eq!(writing(&h), one, "no reply was started");
     // Closed between two frames, the body that had the keyboard takes neither: Ctrl+E searches.
     let mut a = app();
@@ -423,7 +423,7 @@ fn the_alignment_keys_with_shift_or_alt_are_the_mailboxs_even_from_the_body() {
     assert!(editor::has_focus(&h.ctx));
     let left = |h: &Window| {
         let body = &h.state().session.compose.as_ref().unwrap().body;
-        body.text().paragraphs().iter().all(|p| p.align == mailcraft_model::rich::Align::Left)
+        body.text().paragraphs().iter().all(|p| p.align == mailwaraq_model::rich::Align::Left)
     };
     let writing = |h: &Window| h.state().session.composing_count();
     let (one, reply) = (writing(&h), h.state().session.compose_id().unwrap());
@@ -432,9 +432,9 @@ fn the_alignment_keys_with_shift_or_alt_are_the_mailboxs_even_from_the_body() {
     key_with(&mut h, Modifiers::COMMAND | Modifiers::SHIFT, Key::R);
     assert_eq!(writing(&h), one + 1, "Ctrl+Shift+R started another message beside the reply (#286)");
     let current = h.state().session.compose.as_ref().unwrap();
-    assert!(current.id != reply && current.mode == mailcraft_engine::ComposeMode::ReplyAll, "a reply to all");
+    assert!(current.id != reply && current.mode == mailwaraq_engine::ComposeMode::ReplyAll, "a reply to all");
     let first = h.state().session.composing.iter().find(|c| c.id == reply).unwrap();
-    assert!(first.body.text().paragraphs().iter().all(|p| p.align == mailcraft_model::rich::Align::Left), "the reply typed in is as it was");
+    assert!(first.body.text().paragraphs().iter().all(|p| p.align == mailwaraq_model::rich::Align::Left), "the reply typed in is as it was");
     // In the body of the new reply.
     h.state_mut().want_body_focus();
     h.run_steps(2);
@@ -869,7 +869,7 @@ fn tab_takes_a_list_item_a_level_deeper_and_shift_tab_out() {
     let levels = |h: &Window| h.state().session.compose.as_ref().unwrap().body.text().paragraphs().iter().map(|p| p.level).collect::<Vec<_>>();
     assert_eq!(levels(&h), [0, 1, 1], "Enter goes on at the same level");
     assert_eq!(plain(&h), "One\none.one\none.two", "Tab at an item's start is no tab character");
-    assert_eq!(mailcraft_model::rich::numbers(h.state().session.compose.as_ref().unwrap().body.text().paragraphs()), [1, 1, 2]);
+    assert_eq!(mailwaraq_model::rich::numbers(h.state().session.compose.as_ref().unwrap().body.text().paragraphs()), [1, 1, 2]);
     // Tab inside an item's text is a tab; the ribbon buttons do what the keys do.
     type_in(&mut h, "");
     key(&mut h, Key::Tab);

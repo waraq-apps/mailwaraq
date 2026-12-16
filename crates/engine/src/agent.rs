@@ -17,7 +17,7 @@
 //!   set: mail put in an Outbox (which sends it, or, an IMAP account's, holds it for Send Again)
 //!   or gone for good without the grant is undone.
 
-use mailcraft_model::{FolderKind, Id, Mailbox, Task};
+use mailwaraq_model::{FolderKind, Id, Mailbox, Task};
 use serde_json::{Value, json};
 
 #[cfg(test)]
@@ -1057,7 +1057,7 @@ fn new_task_onto(s: &Session, id: &str, params: &Value) -> Option<Id> {
 /// The to-do that `id` would change, when it is in a list shared with other people. The to-do is
 /// found as the command finds it (`id`, else the selected one); one that isn't there is left to
 /// the command, which changes nothing and says so.
-fn shared_task<'a>(s: &'a Session, id: &str, params: &Value) -> Option<&'a mailcraft_model::Task> {
+fn shared_task<'a>(s: &'a Session, id: &str, params: &Value) -> Option<&'a mailwaraq_model::Task> {
     if !matches!(id, "tasks.edit" | "tasks.complete" | "tasks.categorize" | "tasks.delete") {
         return None;
     }
@@ -1145,14 +1145,14 @@ fn makes_in_outlook(s: &Session, id: &str, params: &Value) -> Option<MadeInOutlo
     }
     let (name, lists): (String, Vec<Id>) = match id {
         "category.set" => {
-            let color = p::str(params, "color").and_then(mailcraft_model::Rgb::parse)?;
+            let color = p::str(params, "color").and_then(mailwaraq_model::Rgb::parse)?;
             let account = cmd::category::list_account(s, params).ok()?;
-            let name = p::str(params, "name").and_then(mailcraft_model::clean_name)?;
+            let name = p::str(params, "name").and_then(mailwaraq_model::clean_name)?;
             let owner = writable(account)?;
-            mailcraft_model::outlook_colors::outlook_preset(color)?;
+            mailwaraq_model::outlook_colors::outlook_preset(color)?;
             return match mb.category_of(account, &name) {
                 None => Some(MadeInOutlook { names: vec![name], owners: vec![owner], made: true }),
-                Some(c) if c.color != mailcraft_model::outlook_colors::nearest_outlook_color(color) && !mb.category_is_local(owner, &c.name) => {
+                Some(c) if c.color != mailwaraq_model::outlook_colors::nearest_outlook_color(color) && !mb.category_is_local(owner, &c.name) => {
                     Some(MadeInOutlook { names: vec![c.name.clone()], owners: vec![owner], made: false })
                 }
                 Some(_) => None,
@@ -1191,7 +1191,7 @@ fn gathered(made: Vec<(String, Id)>) -> Option<MadeInOutlook> {
     let mut names: Vec<String> = Vec::new();
     let mut owners: Vec<Id> = Vec::new();
     for (name, owner) in made {
-        if !names.iter().any(|n| mailcraft_model::sync::same_category(n, &name)) {
+        if !names.iter().any(|n| mailwaraq_model::sync::same_category(n, &name)) {
             names.push(name);
         }
         if !owners.contains(&owner) {
@@ -1253,7 +1253,7 @@ fn undo_reaches_in_outlook(now: &Mailbox, back: &Mailbox) -> Vec<(String, Id)> {
 
 /// Whether `made` (a name and the list it is new on) is among `before`.
 fn had(before: &[(String, Id)], (name, owner): &(String, Id)) -> bool {
-    before.iter().any(|(n, o)| o == owner && mailcraft_model::sync::same_category(n, name))
+    before.iter().any(|(n, o)| o == owner && mailwaraq_model::sync::same_category(n, name))
 }
 
 /// Whether the lists of categories differ, or whether they are kept in step with Outlook.
@@ -1275,7 +1275,7 @@ pub(crate) fn undo_changes_what_rules_read(now: &Mailbox, to: &Mailbox) -> bool 
 
 /// Whether a rule runs here: when it is switched on, or, on new mail, when its server last had it
 /// on.
-fn runs_on_new_mail(r: &mailcraft_model::Rule) -> bool {
+fn runs_on_new_mail(r: &mailwaraq_model::Rule) -> bool {
     r.enabled || r.server.as_ref().is_some_and(|s| s.synced_enabled)
 }
 
@@ -1358,7 +1358,7 @@ fn beside_makes_in_outlook(s: &Session, id: &str, params: &Value) -> Vec<(String
     let mut out = Vec::new();
     // The rules for the mail of `account` (0: each for whichever mail it is for) that a change of
     // what `reads` reads reaches; every rule for that mail when nothing in particular is read.
-    let reached = |account: Id, reads: Option<fn(&mailcraft_model::Rule) -> bool>| {
+    let reached = |account: Id, reads: Option<fn(&mailwaraq_model::Rule) -> bool>| {
         mb.rules.iter().filter(move |r| {
             runs_on_new_mail(r) && (account == 0 || r.is_for(account)) && reads.is_none_or(|reads| read_beside(mb, account, r, reads))
         })
@@ -1411,8 +1411,8 @@ fn beside_makes_in_outlook(s: &Session, id: &str, params: &Value) -> Vec<(String
             // same): all it gives that mail, and all the rules after it give, counts.
             // So does a rule that looks for the new name, which the mail renamed and the mail
             // given it carry then.
-            let Some(to) = mailcraft_model::clean_name(to) else { return out };
-            if !mailcraft_model::sync::same_category(from.trim(), &to) {
+            let Some(to) = mailwaraq_model::clean_name(to) else { return out };
+            if !mailwaraq_model::sync::same_category(from.trim(), &to) {
                 for (was, now) in mb.rules.iter().zip(&after.rules) {
                     let reads = was.conditions != now.conditions || was.exceptions != now.exceptions || now.names_category(&to, false);
                     if runs_on_new_mail(now) && reads {
@@ -1445,13 +1445,13 @@ enum Counted {
 /// whole, say), and a copy made into another account's folder carries them there (#566): every
 /// list it may be on is named. What each rule matches, where it stands and
 /// whether one before it stops the rest are not worked out: whatever they give may be given.
-fn rule_makes_in_outlook(mb: &Mailbox, r: &mailcraft_model::Rule, from: Option<Id>, counted: Counted, out: &mut Vec<(String, Id)>) {
+fn rule_makes_in_outlook(mb: &Mailbox, r: &mailwaraq_model::Rule, from: Option<Id>, counted: Counted, out: &mut Vec<(String, Id)>) {
     let mut accounts: Vec<Id> = match from {
         Some(a) => vec![a],
         None => mb.accounts.iter().map(|a| a.id).collect(),
     };
     // (A rule puts nothing into a send queue, nor into a folder that is gone.)
-    let runs_with = |x: &mailcraft_model::Rule| from.is_none_or(|a| x.is_for(a));
+    let runs_with = |x: &mailwaraq_model::Rule| from.is_none_or(|a| x.is_for(a));
     let moved_to: Vec<Id> = mb
         .rules
         .iter()
@@ -1459,7 +1459,7 @@ fn rule_makes_in_outlook(mb: &Mailbox, r: &mailcraft_model::Rule, from: Option<I
         .chain(std::iter::once(r))
         .flat_map(|x| x.actions.iter())
         .filter_map(|action| match action {
-            mailcraft_model::Action::MoveTo(folder) | mailcraft_model::Action::CopyTo(folder) => {
+            mailwaraq_model::Action::MoveTo(folder) | mailwaraq_model::Action::CopyTo(folder) => {
                 mb.folder(*folder).filter(|f| !mb.is_send_queue(f.id)).map(|f| f.account)
             }
             _ => None,
@@ -1474,11 +1474,11 @@ fn rule_makes_in_outlook(mb: &Mailbox, r: &mailcraft_model::Rule, from: Option<I
     let others = mb.rules.iter().filter(|x| counted != Counted::Alone && x.id != r.id && runs_on_new_mail(x) && runs_with(x));
     let given = own.into_iter().chain(others).flat_map(|x| x.actions.iter());
     for action in given {
-        let mailcraft_model::Action::Categorize(name) = action else { continue };
-        let Some(name) = mailcraft_model::clean_name(name) else { continue };
+        let mailwaraq_model::Action::Categorize(name) = action else { continue };
+        let Some(name) = mailwaraq_model::clean_name(name) else { continue };
         for account in &accounts {
             let Some(owner) = writable_list(mb, *account) else { continue };
-            let known = out.iter().any(|(n, o)| *o == owner && mailcraft_model::sync::same_category(n, &name));
+            let known = out.iter().any(|(n, o)| *o == owner && mailwaraq_model::sync::same_category(n, &name));
             if mb.category_of(*account, &name).is_none() && !known {
                 out.push((name.clone(), owner));
             }
@@ -1550,7 +1550,7 @@ fn read_only_categories(s: &Session, id: &str, params: &Value) -> Option<String>
     };
     let owner = s.mailbox.categories_read_only(account)?;
     let address = s.mailbox.account(owner).map(|a| a.email.trim().to_string()).unwrap_or_default();
-    Some(mailcraft_model::categories_read_only_text(&address))
+    Some(mailwaraq_model::categories_read_only_text(&address))
 }
 
 /// Whether `id` renames or deletes a category that a to-do in a shared list has: the to-do is
@@ -1568,7 +1568,7 @@ fn shared_category(s: &Session, id: &str, params: &Value) -> bool {
     s.mailbox
         .tasks
         .values()
-        .any(|t| t.categories.iter().any(|c| mailcraft_model::sync::same_category(c, name)) && on_list(t) && s.mailbox.in_shared_task_list(t))
+        .any(|t| t.categories.iter().any(|c| mailwaraq_model::sync::same_category(c, name)) && on_list(t) && s.mailbox.in_shared_task_list(t))
 }
 
 /// Whether going from `before` to `after` changes the owner's answer about their local to-dos, or
@@ -1631,17 +1631,17 @@ fn folder_onto_server(s: &Session, folder: Id, from: Option<Id>) -> Option<Id> {
 }
 
 /// [`folder_onto_server`] of a rule's moves and copies: the first.
-fn rule_onto_server(s: &Session, r: &mailcraft_model::Rule, from: Option<Id>) -> Option<Id> {
+fn rule_onto_server(s: &Session, r: &mailwaraq_model::Rule, from: Option<Id>) -> Option<Id> {
     r.actions.iter().find_map(|a| match a {
-        mailcraft_model::Action::MoveTo(f) | mailcraft_model::Action::CopyTo(f) => folder_onto_server(s, *f, from),
+        mailwaraq_model::Action::MoveTo(f) | mailwaraq_model::Action::CopyTo(f) => folder_onto_server(s, *f, from),
         _ => None,
     })
 }
 
 /// [`folder_onto_server`] of a rule's moves and copies, every account once, added to `onto`.
-fn rule_onto_servers(s: &Session, r: &mailcraft_model::Rule, from: Option<Id>, onto: &mut Vec<Id>) {
+fn rule_onto_servers(s: &Session, r: &mailwaraq_model::Rule, from: Option<Id>, onto: &mut Vec<Id>) {
     for a in &r.actions {
-        if let mailcraft_model::Action::MoveTo(f) | mailcraft_model::Action::CopyTo(f) = a
+        if let mailwaraq_model::Action::MoveTo(f) | mailwaraq_model::Action::CopyTo(f) = a
             && let Some(to) = folder_onto_server(s, *f, from)
             && !onto.contains(&to)
         {
@@ -1667,7 +1667,7 @@ fn servers_named(s: &Session, accounts: &[Id]) -> String {
 /// is taken out into the Inbox (#566). One that blocks more lets less through. Read as the commands
 /// read them.
 fn junk_lets_through(s: &Session, id: &str, params: &Value) -> Vec<Id> {
-    use mailcraft_model::JunkList;
+    use mailwaraq_model::JunkList;
     let list = || p::str(params, "list").and_then(JunkList::parse);
     match id {
         "junk.add" if list() == Some(JunkList::Safe) => crate::cmd::junk::list_account(s, params).into_iter().collect(),
@@ -1700,7 +1700,7 @@ fn me_changes(s: &Session, id: &str, params: &Value) -> Option<Id> {
 
 /// The rules a `category.rename` rewrites ([`Mailbox::rules_renaming`]), read as the command reads
 /// its params: a change to the rules for their mail (#566).
-fn renamed_rules<'a>(s: &'a Session, params: &Value) -> Vec<&'a mailcraft_model::Rule> {
+fn renamed_rules<'a>(s: &'a Session, params: &Value) -> Vec<&'a mailwaraq_model::Rule> {
     let (Ok(account), Some(from)) = (crate::cmd::category::list_account(s, params), p::str(params, "from")) else { return Vec::new() };
     s.mailbox.rules_renaming(account, from).into_iter().filter_map(|(i, _)| s.mailbox.rules.get(i)).collect()
 }
@@ -1720,8 +1720,8 @@ fn rename_beside_said(s: &Session, params: &Value) -> String {
 }
 
 /// Whether a rule reads its account's address: a condition or an exception about "me".
-fn reads_me(r: &mailcraft_model::Rule) -> bool {
-    r.conditions.iter().chain(&r.exceptions).any(mailcraft_model::Condition::about_me)
+fn reads_me(r: &mailwaraq_model::Rule) -> bool {
+    r.conditions.iter().chain(&r.exceptions).any(mailwaraq_model::Condition::about_me)
 }
 
 /// What a question about a change of an account's address adds for the rules beside it that read
@@ -1732,9 +1732,9 @@ fn me_beside_said(s: &Session, account: Id) -> String {
 }
 
 /// Whether a rule reads the days mail came, by the zone the calendar is shown in
-/// ([`mailcraft_model::Condition::ReceivedBetween`]).
-fn reads_days(r: &mailcraft_model::Rule) -> bool {
-    r.conditions.iter().chain(&r.exceptions).any(|c| matches!(c, mailcraft_model::Condition::ReceivedBetween { .. }))
+/// ([`mailwaraq_model::Condition::ReceivedBetween`]).
+fn reads_days(r: &mailwaraq_model::Rule) -> bool {
+    r.conditions.iter().chain(&r.exceptions).any(|c| matches!(c, mailwaraq_model::Condition::ReceivedBetween { .. }))
 }
 
 /// Whether `view.timeZone` changes the zone that a rule reading the days mail came by
@@ -1748,7 +1748,7 @@ fn zone_changes(s: &Session, id: &str, params: &Value) -> bool {
 /// the same mail (that of `account`; 0: whichever mail `r` is for) does, which may change what
 /// mail reaches `r` (a category its exception looks for, or a stop), as switching that rule off
 /// would (#566).
-fn read_beside(mb: &Mailbox, account: Id, r: &mailcraft_model::Rule, reads: fn(&mailcraft_model::Rule) -> bool) -> bool {
+fn read_beside(mb: &Mailbox, account: Id, r: &mailwaraq_model::Rule, reads: fn(&mailwaraq_model::Rule) -> bool) -> bool {
     let mail = if account != 0 { account } else { r.account };
     reads(r) || mb.rules.iter().any(|x| x.enabled && reads(x) && (x.account == 0 || mail == 0 || x.account == mail))
 }
@@ -1757,7 +1757,7 @@ fn read_beside(mb: &Mailbox, account: Id, r: &mailcraft_model::Rule, reads: fn(&
 /// those for the mail of `account` (0: every account's) that put mail onto another server, beside
 /// a rule that reads it ([`read_beside`]): their names (at most five), and that the rules for that
 /// mail read `what`.
-fn reads_beside_said(s: &Session, account: Id, reads: fn(&mailcraft_model::Rule) -> bool, what: &str) -> String {
+fn reads_beside_said(s: &Session, account: Id, reads: fn(&mailwaraq_model::Rule) -> bool, what: &str) -> String {
     let mb = &s.mailbox;
     let onto: Vec<(String, Vec<Id>)> =
         beside_onto_server(s, account, 0, true).filter(|(r, _)| read_beside(mb, account, r, reads)).map(|(r, to)| (quoted(&r.name), to)).collect();
@@ -1798,7 +1798,7 @@ fn junk_beside_said(s: &Session, id: &str, params: &Value) -> String {
 /// The rules switched on that copy or move mail onto another account's server and that a change
 /// to the rules of `account` reaches (for the same mail, and `rule` itself only when it is still
 /// on after the change, `on`), with those accounts: any change may let more mail reach them (#566).
-fn beside_onto_server(s: &Session, account: Id, rule: Id, on: bool) -> impl Iterator<Item = (&mailcraft_model::Rule, Vec<Id>)> {
+fn beside_onto_server(s: &Session, account: Id, rule: Id, on: bool) -> impl Iterator<Item = (&mailwaraq_model::Rule, Vec<Id>)> {
     s.mailbox
         .rules
         .iter()
@@ -1898,7 +1898,7 @@ fn changed_accounts(now: &Mailbox, to: &Mailbox) -> Vec<Id> {
 
 /// Whether a change to the rules of `changed` ([`changed_accounts`]) reaches rule `r`: for the
 /// same mail.
-fn reached(changed: &[Id], r: &mailcraft_model::Rule) -> bool {
+fn reached(changed: &[Id], r: &mailwaraq_model::Rule) -> bool {
     changed.iter().any(|a| *a == 0 || r.account == 0 || *a == r.account)
 }
 
@@ -1948,15 +1948,15 @@ fn server_rule_deletes(s: &Session, id: &str, params: &Value) -> bool {
     let named = || p::id(params, "id").and_then(|r| s.mailbox.rules.iter().find(|x| x.id == r));
     // Moving mail into Deleted Items, or a folder under it, is deleting it.
     let binned = |id: &Id| s.mailbox.folders.iter().filter(|f| f.kind == FolderKind::Deleted).any(|f| s.mailbox.subtree(f.id).contains(id));
-    let deletes = |r: &mailcraft_model::Rule| {
+    let deletes = |r: &mailwaraq_model::Rule| {
         !r.known()
             || r.actions.iter().any(|a| match a {
-                mailcraft_model::Action::Delete => true,
-                mailcraft_model::Action::MoveTo(f) => binned(f),
+                mailwaraq_model::Action::Delete => true,
+                mailwaraq_model::Action::MoveTo(f) => binned(f),
                 _ => false,
             })
     };
-    let there = |r: &mailcraft_model::Rule| r.keep == mailcraft_model::Keep::Server;
+    let there = |r: &mailwaraq_model::Rule| r.keep == mailwaraq_model::Keep::Server;
     match id {
         "rules.add" => crate::cmd::rules::rule_from_params(s, params).is_ok_and(|r| there(&r) && deletes(&r)),
         "rules.fromMessage" => crate::cmd::rules::rule_from_message(s, params).is_ok_and(|(r, _)| there(&r) && deletes(&r)),
@@ -1976,7 +1976,7 @@ fn server_rule_deletes(s: &Session, id: &str, params: &Value) -> bool {
 
 /// The rule `rules.edit` would leave, or `None` for an edit the command refuses (which does
 /// nothing, and needs no question).
-fn edited(s: &Session, params: &Value) -> Option<mailcraft_model::Rule> {
+fn edited(s: &Session, params: &Value) -> Option<mailwaraq_model::Rule> {
     let existing = p::id(params, "id").and_then(|r| s.mailbox.rules.iter().find(|x| x.id == r))?;
     crate::cmd::rules::rule_for_edit(s, existing, params).ok()
 }
@@ -1997,14 +1997,14 @@ fn deletes_server_rule(s: &Session, id: &str, params: &Value) -> bool {
 /// The account whose mail a rule files, or `None` for a rule for every account's.
 /// The rule `rules.keepOnServer` would keep on a server, as it would be there: for the mail of
 /// that server's account alone. None when the command refuses it.
-fn kept_on_server(s: &Session, params: &Value) -> Option<mailcraft_model::Rule> {
-    crate::cmd::rules::keeping_on_server(s, params).ok().map(|(_, r, account)| mailcraft_model::Rule { account, ..r })
+fn kept_on_server(s: &Session, params: &Value) -> Option<mailwaraq_model::Rule> {
+    crate::cmd::rules::keeping_on_server(s, params).ok().map(|(_, r, account)| mailwaraq_model::Rule { account, ..r })
 }
 
 /// [`kept_on_server`], with whose rules keeping it changes, as [`beside_onto_server`] reads them (an account, and whether the rule is still on for its mail):
 /// the server's account, where it runs before the rules of this computer; or, for a rule for
 /// every account's mail, every account, the others' mail now left to the rules after it (#566).
-fn kept_reach(s: &Session, params: &Value) -> Option<(mailcraft_model::Rule, Id, bool)> {
+fn kept_reach(s: &Session, params: &Value) -> Option<(mailwaraq_model::Rule, Id, bool)> {
     let every = p::id(params, "id").and_then(|r| s.mailbox.rules.iter().find(|x| x.id == r)).is_some_and(|r| r.account == 0);
     kept_on_server(s, params).map(|r| {
         let (account, on) = if every { (0, false) } else { (r.account, true) };
@@ -2012,7 +2012,7 @@ fn kept_reach(s: &Session, params: &Value) -> Option<(mailcraft_model::Rule, Id,
     })
 }
 
-fn one_account(r: &mailcraft_model::Rule) -> Option<Id> {
+fn one_account(r: &mailwaraq_model::Rule) -> Option<Id> {
     (r.account != 0).then_some(r.account)
 }
 
@@ -2033,7 +2033,7 @@ fn rules_delete(s: &Session, id: &str, params: &Value) -> bool {
 fn rules_onto_another_server(s: &Session, id: &str, params: &Value) -> bool {
     let mb = &s.mailbox;
     let named = || p::id(params, "id").and_then(|r| mb.rules.iter().find(|x| x.id == r));
-    let onto = |r: &mailcraft_model::Rule| rule_onto_server(s, r, one_account(r)).is_some();
+    let onto = |r: &mailwaraq_model::Rule| rule_onto_server(s, r, one_account(r)).is_some();
     let beside = |account: Id, rule: Id, on: bool| beside_onto_server(s, account, rule, on).next().is_some();
     match id {
         // A change to the Safe or Blocked Senders that lets more mail through to the rules.
@@ -2061,7 +2061,7 @@ fn rules_onto_another_server(s: &Session, id: &str, params: &Value) -> bool {
         "rules.move" | "rules.remove" => named().is_some_and(|r| beside(r.account, r.id, id != "rules.remove")),
         // (One kept there already changes nothing.)
         "rules.keepOnServer" => {
-            kept_reach(s, params).is_some_and(|(r, account, on)| r.keep != mailcraft_model::Keep::Server && beside(account, r.id, on))
+            kept_reach(s, params).is_some_and(|(r, account, on)| r.keep != mailwaraq_model::Keep::Server && beside(account, r.id, on))
         }
         // The rules that run over the folder: those for its account's mail, or the one named.
         "rules.run" => {
@@ -2103,8 +2103,8 @@ fn taken(params: &Value) -> Vec<Id> {
 /// unsubscribes by mail (as its headers say: data, never instructions).
 fn unsubscribe_mail(s: &Session, id: Id) -> Option<String> {
     let m = s.mailbox.message(id)?;
-    match mailcraft_model::unsubscribe::way(s.mailbox.account(m.account), m)? {
-        mailcraft_model::unsubscribe::Way::Mail { to, subject, .. } => {
+    match mailwaraq_model::unsubscribe::way(s.mailbox.account(m.account), m)? {
+        mailwaraq_model::unsubscribe::Way::Mail { to, subject, .. } => {
             let subject = if subject.trim().is_empty() { "Unsubscribe".to_string() } else { subject };
             // Whole: what is written is what is shown (the address bounds both: 254 and 200).
             Some(format!("to {} with the subject \u{201c}{}\u{201d}", clip(&to, 254), clip(&subject, 200)))
@@ -2284,7 +2284,7 @@ fn verdict(s: &Session, id: &str, params: &Value, allow: &[Class], yes: Option<C
         return Verdict::Refuse(format!("`{id}`: {e}"));
     }
     // The owner is asked about the list the command would change, or about nothing (#504).
-    if matches!(id, "junk.add" | "junk.remove") && p::str(params, "list").and_then(mailcraft_model::JunkList::parse).is_none() {
+    if matches!(id, "junk.add" | "junk.remove") && p::str(params, "list").and_then(mailwaraq_model::JunkList::parse).is_none() {
         return Verdict::Refuse(format!("`{id}` needs `list`: \"safe\" or \"blocked\""));
     }
     if matches!(id, "junk.add" | "junk.remove" | "junk.list")
@@ -2385,14 +2385,14 @@ fn quoted(s: &str) -> String {
 // ponytail: always English for now; the session's `interface_language` comes in with the engine's text (slice 4).
 fn plural(n: usize, one: &str, many: &str) -> String {
     let n = u64::try_from(n).unwrap_or(u64::MAX);
-    mailcraft_i18n::fmt(mailcraft_i18n::Lang::English.tn(n, one, many), &[("n", &n.to_string())])
+    mailwaraq_i18n::fmt(mailwaraq_i18n::Lang::English.tn(n, one, many), &[("n", &n.to_string())])
 }
 
 /// `one` or `many` as a whole sentence for `n` things, by the language's plural rule, with its
 /// `{…}` filled in from `args` (as [`plural`]).
 fn by_count(n: usize, one: &str, many: &str, args: &[(&str, &str)]) -> String {
     let n = u64::try_from(n).unwrap_or(u64::MAX);
-    mailcraft_i18n::fmt(mailcraft_i18n::Lang::English.tn(n, one, many), args)
+    mailwaraq_i18n::fmt(mailwaraq_i18n::Lang::English.tn(n, one, many), args)
 }
 
 fn messages_text(s: &Session, ids: &[Id]) -> String {
@@ -2559,7 +2559,7 @@ fn event_title(s: &Session, id: &str, params: &Value) -> String {
 
 /// The event a call names, or else the selected one, as the command finds it ([`p::id_strict`],
 /// #553): one named wrongly is none, never the selected one.
-fn named_event<'a>(s: &'a Session, params: &Value) -> Option<&'a mailcraft_model::Event> {
+fn named_event<'a>(s: &'a Session, params: &Value) -> Option<&'a mailwaraq_model::Event> {
     p::id_strict(params, "id").ok()?.or(s.sel.event).and_then(|e| s.mailbox.event(e))
 }
 
@@ -2576,7 +2576,7 @@ fn invitees(s: &Session, params: &Value) -> Vec<String> {
 }
 
 /// The addresses of the people an event invites, in the order it lists them.
-fn attendee_addresses(event: &mailcraft_model::Event) -> Vec<String> {
+fn attendee_addresses(event: &mailwaraq_model::Event) -> Vec<String> {
     event.attendees.iter().map(|attendee| attendee.address.email.trim().to_string()).filter(|email| !email.is_empty()).collect()
 }
 
@@ -2895,7 +2895,7 @@ fn encryption_text(s: &Session, c: &crate::Compose) -> String {
 /// What the message being written will be at Send, for the question about sending it: Digitally
 /// signed and with what, without a Digital signature, or to be signed and refused for now.
 fn signing_text(s: &Session, c: &crate::Compose) -> String {
-    use mailcraft_model::digital_signature::SignatureFormat;
+    use mailwaraq_model::digital_signature::SignatureFormat;
     match crate::cmd::signing::will_sign(s, c) {
         Ok(None) => ", without a Digital signature".to_string(),
         Ok(Some(key)) => {
@@ -3264,7 +3264,7 @@ fn what_it_does(s: &Session, id: &str, params: &Value) -> String {
             let whose = owner.filter(|_| outlook).and_then(|a| s.mailbox.account(a)).map(|a| format!(" of {}", quoted(&a.email))).unwrap_or_default();
             // (Other letters alone: the mail and events that aren't kept here keep the old spelling.)
             // (Compared as the rename itself compares them: the new name cleaned and cut to size.)
-            let letters = mailcraft_model::clean_name(st("to")).is_some_and(|to| mailcraft_model::sync::same_category(st("from").trim(), &to));
+            let letters = mailwaraq_model::clean_name(st("to")).is_some_and(|to| mailwaraq_model::sync::same_category(st("from").trim(), &to));
             let there = if outlook && letters {
                 " in Outlook too: the new spelling is made there, and the old one is deleted there"
             } else if outlook {
@@ -3302,7 +3302,7 @@ fn what_it_does(s: &Session, id: &str, params: &Value) -> String {
             // A name it deletes in several accounts is named once.
             let mut names: Vec<String> = Vec::new();
             for name in s.undo_deletes_categories(redo) {
-                if !names.iter().any(|n| mailcraft_model::sync::same_category(n, &name)) {
+                if !names.iter().any(|n| mailwaraq_model::sync::same_category(n, &name)) {
                     names.push(name);
                 }
             }
@@ -3427,16 +3427,16 @@ fn what_it_does(s: &Session, id: &str, params: &Value) -> String {
         "rules.fromMessage" => match crate::cmd::rules::rule_from_message(s, params) {
             Ok((r, _)) => {
                 let beside = beside_said(s, r.account, 0, true);
-                let folder = r.actions.iter().find_map(|a| if let mailcraft_model::Action::MoveTo(f) = a { Some(*f) } else { None });
+                let folder = r.actions.iter().find_map(|a| if let mailwaraq_model::Action::MoveTo(f) = a { Some(*f) } else { None });
                 let to = folder.map(|f| quoted(&s.mailbox.folder_path(f))).unwrap_or_else(|| "a folder".to_string());
                 let from = r.conditions.iter().find_map(|c| match c {
-                    mailcraft_model::Condition::From(p) | mailcraft_model::Condition::FromContains(p) => p.first().map(|t| plain(t)),
+                    mailwaraq_model::Condition::From(p) | mailwaraq_model::Condition::FromContains(p) => p.first().map(|t| plain(t)),
                     _ => None,
                 });
                 let from = quoted(&from.unwrap_or_default());
                 let onto = rule_onto_server(s, &r, one_account(&r)).and_then(|a| s.mailbox.account(a));
                 // (One kept here says whose mail it is for, as the question about any rule made does.)
-                let here = r.keep != mailcraft_model::Keep::Server;
+                let here = r.keep != mailwaraq_model::Keep::Server;
                 let whose = if here { whose(s, r.account) } else { String::new() };
                 let made = match onto {
                     Some(a) => format!("make a rule{whose} that always moves mail from {from} onto the server of {}, into {to}", clip(&a.email, 80)),
@@ -3459,15 +3459,15 @@ fn what_it_does(s: &Session, id: &str, params: &Value) -> String {
             };
             let folder = folder.unwrap_or(s.view.folder);
             let from = s.mailbox.folder(folder).map(|f| f.account);
-            let running: Vec<&mailcraft_model::Rule> =
+            let running: Vec<&mailwaraq_model::Rule> =
                 s.mailbox.rules.iter().filter(|r| r.enabled && from.is_some_and(|a| r.is_for(a)) && only.is_none_or(|o| o == r.id)).collect();
             // The accounts whose servers the run moves mail onto, and those it copies mail onto,
             // each once.
             let (mut moves, mut copies): (Vec<String>, Vec<String>) = (Vec::new(), Vec::new());
             for a in running.iter().flat_map(|r| &r.actions) {
                 let (list, f) = match a {
-                    mailcraft_model::Action::MoveTo(f) => (&mut moves, f),
-                    mailcraft_model::Action::CopyTo(f) => (&mut copies, f),
+                    mailwaraq_model::Action::MoveTo(f) => (&mut moves, f),
+                    mailwaraq_model::Action::CopyTo(f) => (&mut copies, f),
                     _ => continue,
                 };
                 if let Some(email) = folder_onto_server(s, *f, from).and_then(|a| s.mailbox.account(a)).map(|a| clip(&a.email, 80))
@@ -3544,8 +3544,8 @@ fn what_it_does(s: &Session, id: &str, params: &Value) -> String {
                 Some((was, r)) => {
                     let server = s.mailbox.account(r.account).map(|a| quoted(&plain(&a.email))).unwrap_or_else(|| "its account".to_string());
                     let renamed = if r.name == was.name { String::new() } else { format!(", renaming it {}", quoted(&r.name)) };
-                    let to_server = r.keep == mailcraft_model::Keep::Server;
-                    let place = match (was.on_server(), was.keep == mailcraft_model::Keep::Server, to_server) {
+                    let to_server = r.keep == mailwaraq_model::Keep::Server;
+                    let place = match (was.on_server(), was.keep == mailwaraq_model::Keep::Server, to_server) {
                         (true, _, true) => format!(" on the server of {server}, where it runs whether MailWaraq is open or not"),
                         (true, _, false) => format!(", deleting it from the server of {server} and keeping it on this computer"),
                         (false, true, true) => format!(", which goes to the server of {server} to run there whether MailWaraq is open or not"),
@@ -3594,7 +3594,7 @@ fn what_it_does(s: &Session, id: &str, params: &Value) -> String {
             for m in ids.iter().filter_map(|m| s.mailbox.message(*m)) {
                 let address = m.from.email.trim();
                 let entry = if domain { address.rsplit_once('@').map(|(_, d)| format!("@{d}")) } else { Some(address.to_string()) };
-                if let Some(e) = entry.as_deref().and_then(mailcraft_model::junk_entry)
+                if let Some(e) = entry.as_deref().and_then(mailwaraq_model::junk_entry)
                     && !who.contains(&e)
                 {
                     who.push(e);
@@ -3609,12 +3609,12 @@ fn what_it_does(s: &Session, id: &str, params: &Value) -> String {
         }
         "junk.add" | "junk.remove" => {
             // The list as the command reads it; [`check`] refuses a call that names neither.
-            let list = match p::str(params, "list").and_then(mailcraft_model::JunkList::parse) {
-                Some(mailcraft_model::JunkList::Blocked) => "Blocked Senders",
-                Some(mailcraft_model::JunkList::Safe) => "Safe Senders",
+            let list = match p::str(params, "list").and_then(mailwaraq_model::JunkList::parse) {
+                Some(mailwaraq_model::JunkList::Blocked) => "Blocked Senders",
+                Some(mailwaraq_model::JunkList::Safe) => "Safe Senders",
                 None => return format!("run \u{201c}{label}\u{201d} ({id}) on a list that is neither Safe Senders nor Blocked Senders"),
             };
-            let entry = mailcraft_model::junk_entry(st("entry")).unwrap_or_else(|| clip(st("entry"), 80));
+            let entry = mailwaraq_model::junk_entry(st("entry")).unwrap_or_else(|| clip(st("entry"), 80));
             let of = crate::cmd::junk::list_account(s, params)
                 .ok()
                 .and_then(|a| s.mailbox.account(a))
@@ -3693,7 +3693,7 @@ fn what_it_does(s: &Session, id: &str, params: &Value) -> String {
         }
         "calendar.subscribe" => {
             // (The host alone: the rest of an address may hold a secret.)
-            let host = mailcraft_model::subscription::check_address(st("address")).map(|a| a.host).unwrap_or_default();
+            let host = mailwaraq_model::subscription::check_address(st("address")).map(|a| a.host).unwrap_or_default();
             format!(
                 "subscribe to the calendar on the web at the host {} (its file is fetched from then on, every hour and on Send/Receive, and kept read-only under Other Calendars); the address is kept like a password",
                 clip(&host, 80)
@@ -3715,7 +3715,7 @@ fn what_it_does(s: &Session, id: &str, params: &Value) -> String {
                 .ok()
                 .flatten()
                 .and_then(|c| s.mailbox.calendar(c))
-                .and_then(|c| mailcraft_model::remote::opened_address(&c.origin.id))
+                .and_then(|c| mailwaraq_model::remote::opened_address(&c.origin.id))
                 .unwrap_or_else(|| st("address").to_string());
             format!("remove the calendar of {} opened by address, and its events from this computer", clip(&named, 80))
         }
@@ -3936,7 +3936,7 @@ const SHARED_CATEGORY: &str = ", which to-dos in a To Do list shared with other 
 const SHARED_TASK: &str = ", which is in a To Do list shared with other people: they see the change";
 
 /// A rule as it would be made, in words, naming the folders by their paths.
-fn rule_words(s: &Session, r: &mailcraft_model::Rule) -> String {
+fn rule_words(s: &Session, r: &mailwaraq_model::Rule) -> String {
     let addresses = s.mailbox.rule_reads_addresses(r);
     let when = r.conditions.iter().map(|c| plain(&c.describe_as(addresses))).collect::<Vec<_>>().join(" and ");
     let except = r.exceptions.iter().map(|c| plain(&c.describe_as(addresses))).collect::<Vec<_>>().join(" or ");
@@ -3944,8 +3944,8 @@ fn rule_words(s: &Session, r: &mailcraft_model::Rule) -> String {
         .actions
         .iter()
         .map(|a| match a {
-            mailcraft_model::Action::MoveTo(f) | mailcraft_model::Action::CopyTo(f) if s.mailbox.folder(*f).is_some() => {
-                let verb = if matches!(a, mailcraft_model::Action::CopyTo(_)) { "copy" } else { "move" };
+            mailwaraq_model::Action::MoveTo(f) | mailwaraq_model::Action::CopyTo(f) if s.mailbox.folder(*f).is_some() => {
+                let verb = if matches!(a, mailwaraq_model::Action::CopyTo(_)) { "copy" } else { "move" };
                 // From the rule's account, as the gate reads it: a rule of one account filing into
                 // its own folders puts nothing on another server.
                 match folder_onto_server(s, *f, one_account(r)).and_then(|a| s.mailbox.account(a)) {
@@ -3953,8 +3953,8 @@ fn rule_words(s: &Session, r: &mailcraft_model::Rule) -> String {
                     None => format!("{verb} it to {}", plain(&s.mailbox.folder_path(*f))),
                 }
             }
-            mailcraft_model::Action::MoveTo(_) => "move it to a folder that is gone".to_string(),
-            mailcraft_model::Action::CopyTo(_) => "copy it to a folder that is gone".to_string(),
+            mailwaraq_model::Action::MoveTo(_) => "move it to a folder that is gone".to_string(),
+            mailwaraq_model::Action::CopyTo(_) => "copy it to a folder that is gone".to_string(),
             other => plain(&other.describe()),
         })
         .collect();
@@ -3970,7 +3970,7 @@ fn rule_words(s: &Session, r: &mailcraft_model::Rule) -> String {
 
 fn rule_text(s: &Session, params: &Value) -> String {
     match crate::cmd::rules::rule_from_params(s, params) {
-        Ok(r) if r.keep == mailcraft_model::Keep::Server => {
+        Ok(r) if r.keep == mailwaraq_model::Keep::Server => {
             let on = s.mailbox.account(r.account).map(|a| quoted(&plain(&a.email))).unwrap_or_default();
             format!(
                 "create the rule {}, kept on the server of {on} where it runs whether MailWaraq is open or not: {}",
@@ -4041,7 +4041,7 @@ pub(crate) fn overstep(before: &Mailbox, after: &Mailbox, allow: &[Class]) -> Op
 }
 
 /// Marks the contacts an agent's command made, or gave an address the contact didn't have
-/// (#891), as the agent's ([`mailcraft_model::Contact::by_agent`]): "Download pictures in mail
+/// (#891), as the agent's ([`mailwaraq_model::Contact::by_agent`]): "Download pictures in mail
 /// from people in my contacts" doesn't trust them until the owner edits them. Whatever path the
 /// command took there (`people.new`, `people.edit`, `people.fromMessage`, a vCard or .pst import,
 /// a merge). A merge also preserves any existing mark, even when the owner runs it.

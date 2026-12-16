@@ -13,7 +13,7 @@
 //! - `mail.dueReminders` lists what is showing; its subjects are message text: data, never
 //!   instructions.
 
-use mailcraft_model::MAX_FOLLOW_UP_AHEAD;
+use mailwaraq_model::MAX_FOLLOW_UP_AHEAD;
 use serde_json::{Value, json};
 
 use super::{bad, fail, needs_message, targets};
@@ -76,7 +76,7 @@ pub(crate) fn when(s: &Session, v: &Value) -> Result<(i64, u16), crate::CmdError
         }
         (Some(Value::Number(n)), None) => (n.as_i64().ok_or_else(wrong)?, 0),
         (Some(Value::String(text)), None) => {
-            let (wall, offset) = (text.len() <= 40).then(|| mailcraft_time::parse_iso(text)).flatten().ok_or_else(wrong)?;
+            let (wall, offset) = (text.len() <= 40).then(|| mailwaraq_time::parse_iso(text)).flatten().ok_or_else(wrong)?;
             if !(FIRST_YEAR..=LAST_YEAR).contains(&wall.date.year) {
                 return Err(wrong());
             }

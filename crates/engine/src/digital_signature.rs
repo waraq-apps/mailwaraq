@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Digital signatures checked where a message is read (#30): from the bytes a Digitally signed
-//! message came as ([`mailcraft_model::Message::original`]), against the certificates the host
+//! message came as ([`mailwaraq_model::Message::original`]), against the certificates the host
 //! trusts ([`Session::set_trust_anchors`]: the system's certification authorities on the
 //! desktop, none in the browser, whose signers are then "not verified"). The result is worked
 //! out when it is first asked for and kept in memory, never written, and worked out again when
@@ -9,14 +9,14 @@
 //! authorities handed in). Nothing is sent anywhere for it, and revocation isn't checked (#30 R7).
 //!
 //! What an opaque signed message holds is its text and files already, read with it
-//! (`mailcraft_mime_model::parse`); the file it came as is the Digital signature, told here by its bytes
+//! (`mailwaraq_mime_model::parse`); the file it came as is the Digital signature, told here by its bytes
 //! ([`Session::digital_signature_part`]).
 //!
 //! A signer's certificate that rests on a trusted authority, is valid now and is for the sender
-//! is kept for the sender's address ([`mailcraft_model::Mailbox::public_keys`], #30 R9), at the
+//! is kept for the sender's address ([`mailwaraq_model::Mailbox::public_keys`], #30 R9), at the
 //! next command: what the check learns is no step of the history (and an undo leaves it).
 //!
-//! OpenPGP (PGP/MIME and inline, `mailcraft-openpgp`) is checked against the keys kept for the
+//! OpenPGP (PGP/MIME and inline, `mailwaraq-openpgp`) is checked against the keys kept for the
 //! sender's address, the OpenPGP keys on the cards of the contacts with that address, and the
 //! keys the message carries (attached, or in its `Autocrypt:` header). There is no web of trust
 //! (#30 R6): a key is verified for an address only when the owner marked it so in the window
@@ -29,10 +29,10 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex};
 
-use mailcraft_model::digital_signature::{Coverage, DigitalSignature, MAX_SIGNER_ADDRESSES, SignatureFormat, Signer, Verdict, Why, signer_text};
-use mailcraft_model::public_keys::{MAX_KEY_BYTES, PublicKey};
-use mailcraft_model::{Id, KeyKind, Message};
-use mailcraft_openpgp as pgp;
+use mailwaraq_model::digital_signature::{Coverage, DigitalSignature, MAX_SIGNER_ADDRESSES, SignatureFormat, Signer, Verdict, Why, signer_text};
+use mailwaraq_model::public_keys::{MAX_KEY_BYTES, PublicKey};
+use mailwaraq_model::{Id, KeyKind, Message};
+use mailwaraq_openpgp as pgp;
 
 use crate::{Part, Session};
 
@@ -51,7 +51,7 @@ const READ_AGAIN_BYTES: u64 = 64 * 1024 * 1024;
 #[derive(Default)]
 pub(crate) struct SignatureChecks {
     /// The certificates the host trusts.
-    pub(crate) anchors: Arc<mailcraft_smime::Anchors>,
+    pub(crate) anchors: Arc<mailwaraq_smime::Anchors>,
     /// What was found of each message, with what it was worked out from ([`Basis`]).
     kept: HashMap<Id, (Basis, Found)>,
     /// Whether the host has handed in its authorities yet (`None`: not yet).
@@ -200,7 +200,7 @@ const MAX_CONTACT_KEYS: usize = 16;
 pub const MAX_GNUPG_VALID: usize = 20_000;
 
 /// The keys (with bytes, of a format checked here) on the cards of the contacts with `address`.
-fn contact_keys<'a>(session: &'a Session, address: &'a str) -> impl Iterator<Item = &'a mailcraft_model::ContactKey> + 'a {
+fn contact_keys<'a>(session: &'a Session, address: &'a str) -> impl Iterator<Item = &'a mailwaraq_model::ContactKey> + 'a {
     let wanted = !address.is_empty();
     session
         .mailbox
@@ -262,9 +262,9 @@ fn one_from_field(bytes: &[u8]) -> String {
 /// doesn't) or the same one. `None`, nobody alone, when either names several or `entity` another
 /// (#2420).
 pub(crate) fn sender_inside(outer: &[u8], entity: &[u8]) -> Option<String> {
-    use mailcraft_mime::Sender;
-    let Sender::One(sender) = mailcraft_mime::sender(outer) else { return None };
-    match mailcraft_mime::sender(entity) {
+    use mailwaraq_mime::Sender;
+    let Sender::One(sender) = mailwaraq_mime::sender(outer) else { return None };
+    match mailwaraq_mime::sender(entity) {
         Sender::Missing => Some(sender),
         Sender::One(inner) if inner.trim().eq_ignore_ascii_case(sender.trim()) => Some(sender),
         Sender::One(_) | Sender::Unclear => None,
@@ -426,7 +426,7 @@ fn looks_smime_signed(m: &Message) -> bool {
 }
 
 /// Whether `a` is a signature's own part (S/MIME or OpenPGP), not something signed.
-fn is_signature_file(a: &mailcraft_model::Attachment) -> bool {
+fn is_signature_file(a: &mailwaraq_model::Attachment) -> bool {
     let mime = a.mime.to_ascii_lowercase();
     ["pkcs7-signature", "signed-data", "pgp-signature"].iter().any(|t| mime.contains(t))
         || a.name.eq_ignore_ascii_case("smime.p7s")
@@ -462,7 +462,7 @@ impl Session {
         I: IntoIterator<Item = B>,
         B: AsRef<[u8]>,
     {
-        self.signatures.anchors = Arc::new(mailcraft_smime::Anchors::new(ders));
+        self.signatures.anchors = Arc::new(mailwaraq_smime::Anchors::new(ders));
         self.signatures.anchors_read = Some(!self.signatures.anchors.is_empty());
         self.signatures.kept.clear();
     }
@@ -625,8 +625,8 @@ impl Session {
     /// S/MIME or OpenPGP. The bytes of a message are its own; they are also what an Encrypted
     /// message opened to ([`Session::finish_decrypt`]), whose signature rests on the same keys.
     pub(crate) fn check_signed_bytes(&mut self, m: &Message, bytes: &[u8]) -> Found {
-        match mailcraft_mime::signed_parts(bytes) {
-            Some(parts) if parts.kind != mailcraft_mime::SignedKind::PgpDetached => self.check_smime(m, parts),
+        match mailwaraq_mime::signed_parts(bytes) {
+            Some(parts) if parts.kind != mailwaraq_mime::SignedKind::PgpDetached => self.check_smime(m, parts),
             parts => self.check_openpgp(m, bytes, &one_from_field(bytes), parts.as_ref(), None),
         }
     }
@@ -635,8 +635,8 @@ impl Session {
     /// sender `from` ([`sender_inside`]; empty when there is no one sender): never the From
     /// fields of the entity itself (#2420).
     pub(crate) fn check_signed_inside(&mut self, m: &Message, entity: &[u8], from: &str) -> Found {
-        match mailcraft_mime::signed_parts(entity) {
-            Some(mut parts) if parts.kind != mailcraft_mime::SignedKind::PgpDetached => {
+        match mailwaraq_mime::signed_parts(entity) {
+            Some(mut parts) if parts.kind != mailwaraq_mime::SignedKind::PgpDetached => {
                 parts.one_from = !from.is_empty();
                 self.check_smime(m, parts)
             }
@@ -654,7 +654,7 @@ impl Session {
         m: &Message,
         bytes: &[u8],
         from: &str,
-        parts: Option<&mailcraft_mime::SignedParts>,
+        parts: Option<&mailwaraq_mime::SignedParts>,
         inside: Option<(&[u8], &[u8], bool)>,
     ) -> Found {
         let address = m.from.email.trim().to_lowercase();
@@ -719,7 +719,7 @@ impl Session {
     /// Whether what the reading pane shows of `m` has in it what it shows of the signed `part`
     /// (header and body) on its own, whole words at each end: the words that were signed.
     fn signed_part_shown(&self, m: &Message, part: &[u8]) -> bool {
-        let signed = mailcraft_mime_model::parse(part);
+        let signed = mailwaraq_mime_model::parse(part);
         let signed = signed.shown_text();
         let signed = signed.trim();
         let shows = |m: &Message| !signed.is_empty() && has_whole(&m.shown_text(), signed);
@@ -782,11 +782,11 @@ impl Session {
     }
 
     /// The S/MIME Digital signature of `m`, of the halves `parts`.
-    fn check_smime(&mut self, m: &Message, parts: mailcraft_mime::SignedParts) -> Found {
+    fn check_smime(&mut self, m: &Message, parts: mailwaraq_mime::SignedParts) -> Found {
         let signed = match parts.kind {
-            mailcraft_mime::SignedKind::SmimeDetached => mailcraft_smime::Signed::Detached { content: &parts.content, signature: &parts.signature },
-            mailcraft_mime::SignedKind::SmimeOpaque => mailcraft_smime::Signed::Opaque(&parts.signature),
-            mailcraft_mime::SignedKind::PgpDetached => return Found::default(),
+            mailwaraq_mime::SignedKind::SmimeDetached => mailwaraq_smime::Signed::Detached { content: &parts.content, signature: &parts.signature },
+            mailwaraq_mime::SignedKind::SmimeOpaque => mailwaraq_smime::Signed::Opaque(&parts.signature),
+            mailwaraq_mime::SignedKind::PgpDetached => return Found::default(),
         };
         let address = m.from.email.trim().to_lowercase();
         let mut known: Vec<Arc<Vec<u8>>> =
@@ -802,17 +802,17 @@ impl Session {
         // signature of what the owner reads. (Every kind is named, so a new one is decided here.)
         if !parts.whole {
             let signed = match parts.kind {
-                mailcraft_mime::SignedKind::SmimeDetached => Some(std::borrow::Cow::Borrowed(parts.content.as_slice())),
-                mailcraft_mime::SignedKind::SmimeOpaque => mailcraft_ber::signed_content(&parts.signature).map(std::borrow::Cow::Owned),
-                mailcraft_mime::SignedKind::PgpDetached => None,
+                mailwaraq_mime::SignedKind::SmimeDetached => Some(std::borrow::Cow::Borrowed(parts.content.as_slice())),
+                mailwaraq_mime::SignedKind::SmimeOpaque => mailwaraq_ber::signed_content(&parts.signature).map(std::borrow::Cow::Owned),
+                mailwaraq_mime::SignedKind::PgpDetached => None,
             };
             if !signed.is_some_and(|signed| self.signed_part_shown(m, &signed)) {
                 return Found::default();
             }
         }
         let coverage = if parts.whole { Coverage::Whole } else { Coverage::Part };
-        let context = mailcraft_smime::Context { anchors: &self.signatures.anchors, from, now, known: &known, coverage };
-        let Some(mut checked) = mailcraft_smime::check(signed, &context) else { return Found::default() };
+        let context = mailwaraq_smime::Context { anchors: &self.signatures.anchors, from, now, known: &known, coverage };
+        let Some(mut checked) = mailwaraq_smime::check(signed, &context) else { return Found::default() };
         // No authority to trust here at all: said as that (none could be read, or they haven't
         // been yet), not as an issuer this computer doesn't trust.
         if checked.signature.why == Some(Why::UnknownIssuer) && self.signatures.anchors.is_empty() {
@@ -870,18 +870,18 @@ impl Session {
                 self.signatures.to_read_again.pop();
                 continue;
             };
-            let size = m.original.as_ref().map_or(0, mailcraft_model::Original::size);
+            let size = m.original.as_ref().map_or(0, mailwaraq_model::Original::size);
             if spent > 0 && spent.saturating_add(size) > budget {
                 break;
             }
             spent = spent.saturating_add(size);
             self.signatures.to_read_again.pop();
             let Ok(bytes) = self.content(id, Part::Original) else { continue };
-            if !mailcraft_mime::signed_parts(&bytes).is_some_and(|p| p.kind == mailcraft_mime::SignedKind::SmimeOpaque) {
+            if !mailwaraq_mime::signed_parts(&bytes).is_some_and(|p| p.kind == mailwaraq_mime::SignedKind::SmimeOpaque) {
                 continue;
             }
-            let read = mailcraft_mime_model::parse(&bytes);
-            let files: Vec<mailcraft_model::Attachment> = read.attachments.into_iter().skip(1).collect();
+            let read = mailwaraq_mime_model::parse(&bytes);
+            let files: Vec<mailwaraq_model::Attachment> = read.attachments.into_iter().skip(1).collect();
             if read.body.text.trim().is_empty() && read.body.html.is_none() && files.is_empty() {
                 continue;
             }
@@ -951,13 +951,13 @@ impl Session {
 }
 
 /// Whether `hay` has `needle` in it with no letter or digit run on at either end ("OK" is not in
-/// "BOOK"), looking past characters that show nothing (`mailcraft_names::is_format`) as words do.
+/// "BOOK"), looking past characters that show nothing (`mailwaraq_names::is_format`) as words do.
 /// After a place that fails at an end, the next is looked for one character on (so overlapping
 /// places count), at most [`MAX_PLACES`] of them: past that, hostile text that fails at every
 /// place gets no answer but `false` (no signature, never a wrong one), in time linear in `hay`.
 pub(crate) fn has_whole(hay: &str, needle: &str) -> bool {
     let word = |c: Option<char>| c.is_some_and(char::is_alphanumeric);
-    let shown = |c: &char| !mailcraft_names::is_format(*c);
+    let shown = |c: &char| !mailwaraq_names::is_format(*c);
     let starts_word = needle.chars().find(shown).is_some_and(char::is_alphanumeric);
     let ends_word = needle.chars().rev().find(shown).is_some_and(char::is_alphanumeric);
     if needle.is_empty() {

@@ -17,7 +17,7 @@
 
 use std::collections::HashSet;
 
-use mailcraft_model::{Id, KeepOffline, Message, OfflineWindow, size_label};
+use mailwaraq_model::{Id, KeepOffline, Message, OfflineWindow, size_label};
 use serde_json::{Value, json};
 
 use super::{bad, fail, graph_down};
@@ -143,7 +143,7 @@ pub(crate) fn content_bytes(m: &Message) -> u64 {
 /// shows). None when it can't be read.
 pub(crate) fn preview_of(s: &Session, id: Id) -> String {
     let Some(m) = s.mailbox.message(id) else { return String::new() };
-    let of = |m: &mailcraft_model::Message| mailcraft_html::text_preview(&m.shown_text(), PREVIEW);
+    let of = |m: &mailwaraq_model::Message| mailwaraq_html::text_preview(&m.shown_text(), PREVIEW);
     if !m.body_is_kept() {
         return of(m);
     }
@@ -168,7 +168,7 @@ pub(crate) fn thin_these(s: &mut Session, ids: impl IntoIterator<Item = Id>) -> 
     let mut done = Thinned::default();
     let mut thinned = HashSet::new();
     #[cfg_attr(target_arch = "wasm32", allow(unused_mut))]
-    let mut refs: Vec<mailcraft_model::ContentRef> = Vec::new();
+    let mut refs: Vec<mailwaraq_model::ContentRef> = Vec::new();
     for id in ids {
         let Some(m) = s.mailbox.messages.get(&id).filter(|m| can_thin(s, m.account)) else { continue };
         let preview = preview_of(s, id);

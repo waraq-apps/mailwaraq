@@ -3,7 +3,7 @@
 //! A spelling replacement in the Subject is one step of the message's undo. Characters typed
 //! into the Subject are not: the field undoes those itself.
 
-use mailcraft_time::{Date, DateTime};
+use mailwaraq_time::{Date, DateTime};
 use serde_json::{Value, json};
 
 use crate::session::SubjectStep;
@@ -103,7 +103,7 @@ fn picture_width_and_subject_replacement_undo_and_redo_in_order() {
     run(&mut s, "mail.new", json!({}));
     let mut png = b"\x89PNG\r\n\x1a\nIHDR....".to_vec();
     png.resize(png.len() + 8, 7);
-    let data = mailcraft_charset::base64::STANDARD.encode(png);
+    let data = mailwaraq_charset::base64::STANDARD.encode(png);
     let id = run(&mut s, "insert.picture", json!({"data": data, "file": "chart.png"}))["id"].as_u64().unwrap();
     run(&mut s, "compose.picture.set", json!({"id": id, "width": 80}));
     run(&mut s, "compose.set", json!({"subject": "Lunch tomorow"}));
@@ -186,7 +186,7 @@ fn resizing_a_picture_after_undoing_a_subject_correction_drops_that_redo() {
     run(&mut s, "mail.new", json!({}));
     let mut png = b"\x89PNG\r\n\x1a\nIHDR....".to_vec();
     png.resize(png.len() + 8, 7);
-    let data = mailcraft_charset::base64::STANDARD.encode(png);
+    let data = mailwaraq_charset::base64::STANDARD.encode(png);
     let id = run(&mut s, "insert.picture", json!({"data": data, "file": "chart.png"}))["id"].as_u64().unwrap();
     run(&mut s, "compose.set", json!({"subject": "Lunch tomorow"}));
     let (from, to) = span("Lunch tomorow", "tomorow");
@@ -220,7 +220,7 @@ fn inserting_a_picture_after_undoing_a_subject_correction_drops_that_redo() {
     run(&mut s, "compose.undo", json!({}));
     let mut png = b"\x89PNG\r\n\x1a\nIHDR....".to_vec();
     png.resize(png.len() + 8, 7);
-    let data = mailcraft_charset::base64::STANDARD.encode(png);
+    let data = mailwaraq_charset::base64::STANDARD.encode(png);
     run(&mut s, "insert.picture", json!({"data": data, "file": "chart.png"}));
     let _ = s.run("compose.redo", &json!({}));
     assert_eq!(compose(&s).subject, "Lunch tomorow");

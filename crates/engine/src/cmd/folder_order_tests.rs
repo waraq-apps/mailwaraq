@@ -4,7 +4,7 @@
 //! `folder.reorderFavorite` a favourite kept in MailWaraq among the others, as the drags do; the
 //! order is kept here, never sent to a server, and Outlook's own Favorites stay in its order.
 
-use mailcraft_model::{FolderKind, Id};
+use mailwaraq_model::{FolderKind, Id};
 use serde_json::{Value, json};
 
 use crate::Session;

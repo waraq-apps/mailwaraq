@@ -7,7 +7,7 @@
 
 use std::sync::atomic::AtomicBool;
 
-use mailcraft_model::sync::{EwsMailRequest, GraphMessage};
+use mailwaraq_model::sync::{EwsMailRequest, GraphMessage};
 
 use crate::standin::{AUTHORIZATION, StandIn, block_on, response};
 use crate::standin_mail::ok_message;

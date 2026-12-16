@@ -701,32 +701,32 @@ proptest! {
 #[test]
 fn the_host_only_form_is_the_address_registered_to_the_letter() {
     let handback = |_: &AtomicBool, _: Duration| -> Result<String, NetError> { Err(NetError::SignInCancelled) };
-    let scheme = CustomScheme::with_host_only("work.mailcraft.android", DEFAULT_REDIRECT_HOST, &handback).unwrap();
-    assert_eq!(scheme.redirect_uri(), "work.mailcraft.android://oauth2redirect");
+    let scheme = CustomScheme::with_host_only("work.mailwaraq.android", DEFAULT_REDIRECT_HOST, &handback).unwrap();
+    assert_eq!(scheme.redirect_uri(), "work.mailwaraq.android://oauth2redirect");
     let read = |address: &str| read_return(address, &scheme, "s", SIGN_IN_FIELDS).is_ok();
-    let base = "work.mailcraft.android://oauth2redirect";
+    let base = "work.mailwaraq.android://oauth2redirect";
     assert!(read(&format!("{base}?code=c&state=s")));
     assert!(read(&format!("{base}?state=s")));
     // How Entra really sends it back: one `/` after a host with no path.
     assert!(read(&format!("{base}/?code=c&state=s")));
     assert!(read(&format!("{base}/")) == read(base));
     for hostile in [
-        "work.mailcraft.android://oauth2redirect/x?code=c&state=s",
-        "work.mailcraft.android://oauth2redirect//?code=c&state=s",
-        "work.mailcraft.android://oauth2redirect/&code=c&state=s",
-        "work.mailcraft.android://oauth2redirectx?code=c&state=s",
-        "work.mailcraft.android://oauth2redirect.evil?code=c&state=s",
-        "work.mailcraft.android://oauth2redirect@evil?code=c&state=s",
-        "work.mailcraft.android://OAUTH2REDIRECT?code=c&state=s",
-        "work.mailcraft.android:/oauth2redirect?code=c&state=s",
-        "work.mailcraft.android:oauth2redirect?code=c&state=s",
-        "work.mailcraft.android:/oauth2redirect/?code=c&state=s",
-        "work.mailcraft.android:///oauth2redirect?code=c&state=s",
-        "work.mailcraft.android:?code=c&state=s",
-        "work.mailcraft.android://?code=c&state=s",
-        "work.mailcraft.android:/host?code=c&state=s",
-        "work.mailcraft.android://oauth2redirect&code=c&state=s",
-        "other.mailcraft.android://oauth2redirect?code=c&state=s",
+        "work.mailwaraq.android://oauth2redirect/x?code=c&state=s",
+        "work.mailwaraq.android://oauth2redirect//?code=c&state=s",
+        "work.mailwaraq.android://oauth2redirect/&code=c&state=s",
+        "work.mailwaraq.android://oauth2redirectx?code=c&state=s",
+        "work.mailwaraq.android://oauth2redirect.evil?code=c&state=s",
+        "work.mailwaraq.android://oauth2redirect@evil?code=c&state=s",
+        "work.mailwaraq.android://OAUTH2REDIRECT?code=c&state=s",
+        "work.mailwaraq.android:/oauth2redirect?code=c&state=s",
+        "work.mailwaraq.android:oauth2redirect?code=c&state=s",
+        "work.mailwaraq.android:/oauth2redirect/?code=c&state=s",
+        "work.mailwaraq.android:///oauth2redirect?code=c&state=s",
+        "work.mailwaraq.android:?code=c&state=s",
+        "work.mailwaraq.android://?code=c&state=s",
+        "work.mailwaraq.android:/host?code=c&state=s",
+        "work.mailwaraq.android://oauth2redirect&code=c&state=s",
+        "other.mailwaraq.android://oauth2redirect?code=c&state=s",
         "https://oauth2redirect?code=c&state=s",
     ] {
         assert!(!read(hostile), "{hostile}");

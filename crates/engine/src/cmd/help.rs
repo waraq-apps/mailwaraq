@@ -10,7 +10,7 @@ use serde_json::{Value, json};
 
 use crate::{CmdResult, CommandSpec, Session};
 
-/// The project's repository, as the build names it (`https://github.com/…/mailcraft`).
+/// The project's repository, as the build names it (`https://github.com/…/mailwaraq`).
 pub const REPOSITORY: &str = env!("CARGO_PKG_REPOSITORY");
 /// This copy's version.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");

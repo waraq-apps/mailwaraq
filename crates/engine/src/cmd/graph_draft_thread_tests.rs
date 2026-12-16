@@ -4,8 +4,8 @@
 //! that one made by itself is written with its `In-Reply-To` and `References` (#1814); once the
 //! server has it, nothing of them is said again. Every id is invented.
 
-use mailcraft_model::Message;
-use mailcraft_model::sync::{ServerDraft, ServerMessage};
+use mailwaraq_model::Message;
+use mailwaraq_model::sync::{ServerDraft, ServerMessage};
 
 use super::graph_drafts::{draft_up, draft_up_whole};
 

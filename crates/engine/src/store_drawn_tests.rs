@@ -4,7 +4,7 @@
 //! with its body on disk, after the mailbox is opened again, and in a mailbox opened in place of
 //! another (#1970). Invented people only.
 
-use mailcraft_model::search::Query;
+use mailwaraq_model::search::Query;
 
 use super::*;
 
@@ -24,14 +24,14 @@ fn signed(picture: &[u8], kind: &str) -> Message {
          --B\r\nContent-Type: {kind}; name=\"image001.png\"\r\nContent-Disposition: attachment; filename=\"image001.png\"\r\n\
          Content-ID: <{CID}>\r\nContent-Transfer-Encoding: base64\r\n\r\n{b64}\r\n--B--\r\n"
     );
-    mailcraft_mime_model::parse(raw.as_bytes())
+    mailwaraq_mime_model::parse(raw.as_bytes())
 }
 
 fn not_listed_anywhere(m: &Message) -> bool {
     m.listed_attachments().next().is_none()
         && !m.has_attachments()
         && !Query::parse("has:attachment").matches(m, 0)
-        && !mailcraft_model::Condition::HasAttachment.matches(m)
+        && !mailwaraq_model::Condition::HasAttachment.matches(m)
 }
 
 #[test]
@@ -67,7 +67,7 @@ fn unmarked() -> (Session, Id) {
 }
 
 fn read(s: &mut Session, id: Id) {
-    s.read_at(id, crate::ReadIn::Pane, mailcraft_html::Env::default(), false);
+    s.read_at(id, crate::ReadIn::Pane, mailwaraq_html::Env::default(), false);
 }
 
 #[test]
@@ -105,12 +105,12 @@ fn a_mailbox_opened_in_place_of_another_has_its_pictures_told_when_first_read() 
     };
     let (first, id) = mailbox(false);
     let mut s = Session::new(first);
-    s.read_at(id, crate::ReadIn::Pane, mailcraft_html::Env::default(), false);
+    s.read_at(id, crate::ReadIn::Pane, mailwaraq_html::Env::default(), false);
     // Another mailbox, read in before its pictures were told, with a message of the same id.
     let (second, same) = mailbox(true);
     assert_eq!(same, id);
     s.replace_mailbox(second, None);
     assert!(!not_listed_anywhere(s.mailbox.message(id).unwrap()));
-    s.read_at(id, crate::ReadIn::Pane, mailcraft_html::Env::default(), false);
+    s.read_at(id, crate::ReadIn::Pane, mailwaraq_html::Env::default(), false);
     assert!(not_listed_anywhere(s.mailbox.message(id).unwrap()));
 }

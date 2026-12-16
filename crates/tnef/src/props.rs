@@ -115,8 +115,8 @@ impl<'a> Props<'a> {
     /// its NUL and what follows.
     pub(crate) fn text(&self, id: u16, label: &str) -> Option<String> {
         let text = match self.get(id)? {
-            Value::Ansi(b) => mailcraft_charset::decode(b, label),
-            Value::Unicode(b) => mailcraft_charset::decode(b, "utf-16le"),
+            Value::Ansi(b) => mailwaraq_charset::decode(b, label),
+            Value::Unicode(b) => mailwaraq_charset::decode(b, "utf-16le"),
             _ => return None,
         };
         Some(match text.split_once('\0') {

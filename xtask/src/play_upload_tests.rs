@@ -97,7 +97,7 @@ fn fake(answers: Vec<(u16, &'static str)>) -> Fake {
 }
 
 fn aab(name: &str) -> PathBuf {
-    let path = std::env::temp_dir().join(format!("mailcraft-play-upload-{name}-{}.aab", std::process::id()));
+    let path = std::env::temp_dir().join(format!("mailwaraq-play-upload-{name}-{}.aab", std::process::id()));
     std::fs::write(&path, b"PK made up").unwrap();
     path
 }
@@ -121,13 +121,13 @@ fn the_five_steps_go_to_googles_addresses_in_order() {
     let seen = http.seen.borrow();
     let steps: Vec<&str> = seen.iter().map(|(s, _)| s.as_str()).collect();
     assert_eq!(steps, ["token", "edits.insert", "edits.bundles.upload", "edits.tracks.update", "edits.commit"]);
-    let edits = "https://androidpublisher.googleapis.com/androidpublisher/v3/applications/work.mailcraft.android/edits";
+    let edits = "https://androidpublisher.googleapis.com/androidpublisher/v3/applications/work.mailwaraq.android/edits";
     let token = &seen[0].1;
     assert!(token.starts_with("url = \"https://oauth2.googleapis.com/token\"\nrequest = \"POST\"\n"), "{token}");
     assert!(token.contains("data-binary = \"grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Ajwt-bearer&assertion=ey"));
     assert!(!token.contains("Authorization"));
     assert!(seen[1].1.starts_with(&format!("url = \"{edits}\"\nrequest = \"POST\"\n")));
-    let upload_url = "https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications/work.mailcraft.android/edits/edit-17/bundles?uploadType=media";
+    let upload_url = "https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications/work.mailwaraq.android/edits/edit-17/bundles?uploadType=media";
     assert!(seen[2].1.starts_with(&format!("url = \"{upload_url}\"\nrequest = \"POST\"\n")));
     assert!(seen[2].1.contains("header = \"Content-Type: application/octet-stream\"\n"));
     assert!(seen[2].1.contains(&format!("upload-file = \"{}\"\n", file.display().to_string().replace('\\', "\\\\"))));

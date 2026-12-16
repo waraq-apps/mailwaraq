@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use mailcraft_model::{Account, AccountKind, Server};
+use mailwaraq_model::{Account, AccountKind, Server};
 
 use crate::{SecretError, legacy_secret_key, microsoft_secret_key, secret_key};
 
@@ -18,7 +18,7 @@ fn zimbra_account() -> Account {
     Account {
         kind: AccountKind::Zimbra,
         email: "ada@example.org".into(),
-        zimbra: Some(mailcraft_model::ZimbraServer { url: "https://mail.example.org".into(), username: "ada".into(), ..Default::default() }),
+        zimbra: Some(mailwaraq_model::ZimbraServer { url: "https://mail.example.org".into(), username: "ada".into(), ..Default::default() }),
         ..Default::default()
     }
 }
@@ -91,7 +91,7 @@ fn an_account_that_names_servers_is_named_by_them() {
 }
 
 fn dav_account() -> Account {
-    use mailcraft_model::{DavCollectionState, DavServer};
+    use mailwaraq_model::{DavCollectionState, DavServer};
     Account {
         email: " Ada@Lumen.Example ".to_string(),
         dav: Some(DavServer {
@@ -118,7 +118,7 @@ fn a_dav_password_is_named_by_its_origin_user_and_pin() {
     // The same origin by another spelling is the same key; another origin, user or pin is not.
     assert_eq!(dav_secret_key(&a, "HTTPS://Dav.Lumen.Example:443/x"), Some(key.clone()));
     assert_ne!(dav_secret_key(&a, "https://dav.lumen.example:444/"), Some(key.clone()));
-    let named = |f: &dyn Fn(&mut mailcraft_model::DavServer)| {
+    let named = |f: &dyn Fn(&mut mailwaraq_model::DavServer)| {
         let mut b = a.clone();
         f(b.dav.as_mut().unwrap());
         dav_secret_key(&b, "https://dav.lumen.example/")

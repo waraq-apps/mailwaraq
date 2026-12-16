@@ -44,8 +44,8 @@
 use std::collections::HashMap;
 use std::io::{Read, Write};
 
-use mailcraft_model::Id;
-use mailcraft_model::load_limit::{self, Budget};
+use mailwaraq_model::Id;
+use mailwaraq_model::load_limit::{self, Budget};
 
 pub use crate::io::INDEX_MAGIC as MAGIC;
 

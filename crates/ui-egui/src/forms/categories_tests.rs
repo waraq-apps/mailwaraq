@@ -6,10 +6,10 @@
 use egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{By, NodeT as _, Queryable};
-use mailcraft_engine::Session;
-use mailcraft_engine::cmd::remote;
-use mailcraft_model::remote::CategoriesDownload;
-use mailcraft_model::{Category, Event, FolderKind, Id, Mailbox, Message, Rgb};
+use mailwaraq_engine::Session;
+use mailwaraq_engine::cmd::remote;
+use mailwaraq_model::remote::CategoriesDownload;
+use mailwaraq_model::{Category, Event, FolderKind, Id, Mailbox, Message, Rgb};
 use serde_json::json;
 
 use super::Form;
@@ -114,8 +114,8 @@ fn categorize_offers_the_list_of_the_items_account() {
 fn an_events_form_offers_its_calendars_list() {
     let (mut app, a, _) = rig();
     let calendar = app.session.mailbox.alloc_id();
-    let origin = mailcraft_model::Origin { account: a, id: "C-1".into(), ..Default::default() };
-    app.session.mailbox.calendars.push(mailcraft_model::Calendar { id: calendar, name: "Team".into(), origin, ..Default::default() });
+    let origin = mailwaraq_model::Origin { account: a, id: "C-1".into(), ..Default::default() };
+    app.session.mailbox.calendars.push(mailwaraq_model::Calendar { id: calendar, name: "Team".into(), origin, ..Default::default() });
     let event = Event { calendar, title: "Review".into(), ..Default::default() };
     assert_eq!(app.session.mailbox.event_account(&event), a);
     let id = app.session.mailbox.add_event(event).unwrap();
@@ -241,8 +241,8 @@ fn a_list_that_goes_leaves_the_dialog_on_the_shared_list() {
 fn an_events_window_offers_what_the_event_has_off_its_list() {
     let (mut app, a, _) = rig();
     let calendar = app.session.mailbox.alloc_id();
-    let origin = mailcraft_model::Origin { account: a, id: "C-1".into(), ..Default::default() };
-    app.session.mailbox.calendars.push(mailcraft_model::Calendar { id: calendar, name: "Team".into(), origin, ..Default::default() });
+    let origin = mailwaraq_model::Origin { account: a, id: "C-1".into(), ..Default::default() };
+    app.session.mailbox.calendars.push(mailwaraq_model::Calendar { id: calendar, name: "Team".into(), origin, ..Default::default() });
     let event = Event { calendar, title: "Review".into(), categories: vec!["Came with it".into(), "red".into()], ..Default::default() };
     let id = app.session.mailbox.add_event(event).unwrap();
     let Some(Form::Event(f)) = Form::open("editEvent", &app, &json!({"id": id})) else { panic!("no form") };
@@ -329,7 +329,7 @@ fn a_held_key_deletes_one_category() {
 /// program's own colours.
 #[test]
 fn a_list_kept_in_step_with_outlook_offers_outlooks_colours() {
-    use mailcraft_model::outlook_colors::OUTLOOK_COLORS;
+    use mailwaraq_model::outlook_colors::OUTLOOK_COLORS;
     let mut s = Session::at(Mailbox::with_local_account("", ""), NOW, 0);
     let a = s.run("account.add", &json!({"email": "a@example.org", "kind": "microsoft"})).unwrap()["id"].as_u64().unwrap();
     let taken = OUTLOOK_COLORS[..12].iter().enumerate().map(|(i, c)| Category { name: format!("C{i}"), color: *c }).collect();
@@ -348,12 +348,12 @@ fn a_list_kept_in_step_with_outlook_offers_outlooks_colours() {
 /// adds it (#661).
 #[test]
 fn a_list_that_comes_in_step_with_outlook_while_the_dialog_is_open_adds_in_outlooks_colours() {
-    use mailcraft_model::outlook_colors::outlook_preset;
+    use mailwaraq_model::outlook_colors::outlook_preset;
     let mut s = Session::at(Mailbox::with_local_account("", ""), NOW, 0);
     let a = s.run("account.add", &json!({"email": "a@example.org", "kind": "microsoft"})).unwrap()["id"].as_u64().unwrap();
     // Its own list from before Outlook's was read (#633), in seven of the program's colours, so
     // the one a new category is offered is not one of Outlook's.
-    let own: Vec<Category> = mailcraft_model::PALETTE[..7].iter().enumerate().map(|(i, c)| Category { name: format!("C{i}"), color: *c }).collect();
+    let own: Vec<Category> = mailwaraq_model::PALETTE[..7].iter().enumerate().map(|(i, c)| Category { name: format!("C{i}"), color: *c }).collect();
     s.mailbox.account_categories.insert(a, own.clone());
     let mut app = MailApp::new(s, Services::default());
     app.autosave = false;

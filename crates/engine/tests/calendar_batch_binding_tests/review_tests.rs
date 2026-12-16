@@ -23,8 +23,8 @@
 
 use super::*;
 
-use mailcraft_engine::SelectedEvent;
-use mailcraft_engine::model::{AccountKind, Security, Server};
+use mailwaraq_engine::SelectedEvent;
+use mailwaraq_engine::model::{AccountKind, Security, Server};
 
 /// The reviewed session's clock offset: the fixture is at UTC, so an occurrence's wall times are
 /// the times of that offset. (The parent fixture's `Session::at(.., NOW, 0)`.)
@@ -58,7 +58,7 @@ fn imap_fixture() -> Fixture {
     // The calendar the parent fixture pushes is this account's, on its server.
     let calendar = f.s.mailbox.calendar(f.remote).expect("fixture: the second account's calendar is there");
     assert_eq!(calendar.origin.account, account, "fixture: the second calendar is kept by the second account");
-    assert_eq!(calendar.rights, mailcraft_engine::model::Rights::Edit, "fixture: it may be changed here");
+    assert_eq!(calendar.rights, mailwaraq_engine::model::Rights::Edit, "fixture: it may be changed here");
     f
 }
 
@@ -257,8 +257,8 @@ fn a_destination_that_isnt_a_calendar_is_refused_by_the_gate_whatever_it_was_gra
 
     // The id policy around those cases is not part of the finding: keep it as it is. A whole
     // number written as a float is an id; a fraction is not one.
-    assert_eq!(mailcraft_engine::p::id_strict(&json!({"calendar": 12.0}), "calendar").ok(), Some(Some(12)), "12.0 is the id 12");
-    assert!(mailcraft_engine::p::id_strict(&json!({"calendar": 0.5}), "calendar").is_err(), "a fraction is no id");
+    assert_eq!(mailwaraq_engine::p::id_strict(&json!({"calendar": 12.0}), "calendar").ok(), Some(Some(12)), "12.0 is the id 12");
+    assert!(mailwaraq_engine::p::id_strict(&json!({"calendar": 0.5}), "calendar").is_err(), "a fraction is no id");
 }
 
 /// **N-3** (concern C). `calendar.delete` documents `items` with `scope: "series"`

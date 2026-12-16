@@ -5,7 +5,7 @@
 //! (read, flag, move, delete, reply) is done to it in its own account, so each account's
 //! synchronisation is what it would be had the owner opened that account's folder.
 
-use mailcraft_model::{FolderKind, Id, Mailbox};
+use mailwaraq_model::{FolderKind, Id, Mailbox};
 
 use crate::Session;
 

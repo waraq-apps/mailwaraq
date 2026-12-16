@@ -31,7 +31,7 @@ fn expected(m: &Message, opts: &WriteOptions) -> Message {
     let html = m.body.html.as_deref().map(lines);
     let text = lines(&m.body.text);
     let text = match &html {
-        Some(html) if text.trim().is_empty() => mailcraft_html::to_text(html),
+        Some(html) if text.trim().is_empty() => mailwaraq_html::to_text(html),
         _ => text,
     };
     let mut attachments = m.attachments.clone();
@@ -39,7 +39,7 @@ fn expected(m: &Message, opts: &WriteOptions) -> Message {
         attachments.sort_by_key(|a| !a.inline);
     }
     // What the HTML hides, with the alt text of a picture the pane draws.
-    let hidden_text = html.as_deref().map(|h| mailcraft_html::text_and_hidden(h).1).unwrap_or_default();
+    let hidden_text = html.as_deref().map(|h| mailwaraq_html::text_and_hidden(h).1).unwrap_or_default();
     Message {
         hidden_text,
         message_id: m.message_id.clone(),

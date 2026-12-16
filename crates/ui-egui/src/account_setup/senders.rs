@@ -5,7 +5,7 @@
 //! Saved by `account.setSenderAddresses`, which checks them.
 
 use egui::{RichText, TextEdit, Ui};
-use mailcraft_model::{Account, Id, MAX_ADDRESS, MAX_NAME, MAX_SENDER_ADDRESSES, SenderAddress, SenderProblem, clean_sender_addresses};
+use mailwaraq_model::{Account, Id, MAX_ADDRESS, MAX_NAME, MAX_SENDER_ADDRESSES, SenderAddress, SenderProblem, clean_sender_addresses};
 use serde_json::{Value, json};
 
 use super::{FIELD_MARGIN, caption, field_id};

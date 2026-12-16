@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! People.
 
-use mailcraft_time::Date;
+use mailwaraq_time::Date;
 use serde::{Deserialize, Serialize};
 
 use crate::{Address, Id, Origin};
@@ -144,12 +144,12 @@ mod key_bytes {
     use serde::{Deserialize as _, Deserializer, Serializer};
 
     pub fn serialize<S: Serializer>(v: &[u8], s: S) -> Result<S::Ok, S::Error> {
-        s.serialize_str(&mailcraft_charset::base64::STANDARD.encode(v))
+        s.serialize_str(&mailwaraq_charset::base64::STANDARD.encode(v))
     }
 
     pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<u8>, D::Error> {
         let text = String::deserialize(d)?;
-        mailcraft_charset::base64::STANDARD.decode(text.trim()).map_err(serde::de::Error::custom)
+        mailwaraq_charset::base64::STANDARD.decode(text.trim()).map_err(serde::de::Error::custom)
     }
 }
 

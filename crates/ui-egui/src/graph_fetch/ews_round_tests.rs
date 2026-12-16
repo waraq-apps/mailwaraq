@@ -8,9 +8,9 @@
 use std::sync::mpsc;
 use std::sync::{Arc, Mutex};
 
-use mailcraft_engine::Session;
-use mailcraft_model::sync::ServerMessage;
-use mailcraft_model::{FolderKind, Id, Mailbox, Message};
+use mailwaraq_engine::Session;
+use mailwaraq_model::sync::ServerMessage;
+use mailwaraq_model::{FolderKind, Id, Mailbox, Message};
 use serde_json::json;
 
 use super::*;

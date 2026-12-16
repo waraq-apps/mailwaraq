@@ -11,7 +11,7 @@
 
 use std::sync::Arc;
 
-use mailcraft_model::{
+use mailwaraq_model::{
     Action, Condition, FlagDue, Id, Importance, Keep, MAX_NAME, MAX_WORD, MAX_WORDS_EACH, Mailbox, Message, Rule, RuleGone, Sensitivity, Words,
     clean_name,
 };
@@ -20,7 +20,7 @@ use serde_json::{Value, json};
 use super::{bad, fail, needs_message};
 use crate::{CmdError, CmdResult, CommandSpec, Session, p};
 
-use mailcraft_model::MAX_RULES;
+use mailwaraq_model::MAX_RULES;
 
 pub fn specs() -> Vec<CommandSpec> {
     vec![
@@ -230,7 +230,7 @@ fn words(v: &Value, what: &str) -> Result<Vec<String>, CmdError> {
 }
 
 /// [`words`], each of at most `cap` characters (a longer one is refused, not cut: a part of it is
-/// found in more mail), and kept once as [`mailcraft_model::same_word`] compares words of `kind`.
+/// found in more mail), and kept once as [`mailwaraq_model::same_word`] compares words of `kind`.
 fn words_of(v: &Value, what: &str, cap: usize, kind: Words) -> Result<Vec<String>, CmdError> {
     let one = |w: &Value| -> Result<String, CmdError> {
         let t = w.as_str().ok_or_else(|| bad(format!("`value` is {what}: a text or a list of texts")))?.trim();
@@ -250,7 +250,7 @@ fn words_of(v: &Value, what: &str, cap: usize, kind: Words) -> Result<Vec<String
     };
     let mut kept: Vec<String> = Vec::new();
     for w in list {
-        if !kept.iter().any(|k| mailcraft_model::same_word(kind, k, &w)) {
+        if !kept.iter().any(|k| mailwaraq_model::same_word(kind, k, &w)) {
             kept.push(w);
         }
     }
@@ -260,13 +260,13 @@ fn words_of(v: &Value, what: &str, cap: usize, kind: Words) -> Result<Vec<String
 /// Whether a sender's `email` is one whole address that a rule can look for as it is (`from`); a
 /// rule for any other has the sender's words looked for instead (`fromContains`).
 pub fn by_address(email: &str) -> bool {
-    email.chars().count() <= mailcraft_model::MAX_ADDRESS && mailcraft_model::search::is_address(email)
+    email.chars().count() <= mailwaraq_model::MAX_ADDRESS && mailwaraq_model::search::is_address(email)
 }
 
 /// The people under `value`, by their whole addresses (`name@domain`), each read whole: one cut
 /// short would be somebody else's, and one longer than an address can be is refused.
 fn people(v: &Value) -> Result<Vec<String>, CmdError> {
-    let list = words_of(v, "addresses", mailcraft_model::MAX_ADDRESS, Words::Addresses)?;
+    let list = words_of(v, "addresses", mailwaraq_model::MAX_ADDRESS, Words::Addresses)?;
     match list.iter().find(|a| !by_address(a)) {
         Some(a) => Err(bad(format!("\"{a}\" isn't an address"))),
         None => Ok(list),
@@ -442,7 +442,7 @@ pub(crate) fn rule_from_params(s: &Session, v: &Value) -> Result<Rule, CmdError>
     let conditions = condition_list(v, "conditions", true)?;
     // Kept as the server keeps them, so that a rule sent there is known again when it is read
     // back.
-    let exceptions = mailcraft_model::fold_exceptions(condition_list(v, "exceptions", false)?).map_err(|e| bad(e.to_string()))?;
+    let exceptions = mailwaraq_model::fold_exceptions(condition_list(v, "exceptions", false)?).map_err(|e| bad(e.to_string()))?;
     let actions = v.get("actions").and_then(Value::as_array).ok_or_else(|| bad("`actions` (a list) is required"))?;
     if actions.len() > MOST_PARTS {
         return Err(bad(format!("`actions` has more than {MOST_PARTS}")));
@@ -498,7 +498,7 @@ pub fn server_cannot_draft(s: &Session, v: &Value) -> Option<NotOnServer> {
     // As `rules.add` keeps them; exceptions that can't be (more words of a kind than a rule keeps,
     // which `rules.add` refuses and the builder says) are looked at as they are.
     let exceptions: Vec<Condition> = parts("exceptions").into_iter().filter_map(|c| condition(c).ok()).collect();
-    let exceptions = mailcraft_model::fold_exceptions(exceptions.clone()).unwrap_or(exceptions);
+    let exceptions = mailwaraq_model::fold_exceptions(exceptions.clone()).unwrap_or(exceptions);
     // As `rules.add` keeps them too.
     let actions = once_each(parts("actions").into_iter().filter_map(|a| action(s, a).ok()).collect());
     let alert = p::bool(v, "alert").unwrap_or(false);
@@ -562,15 +562,15 @@ fn server_cannot_change(mb: &Mailbox, before: &Rule, after: &Rule) -> Option<Not
                     let had = there.iter().filter(|d| std::mem::discriminant(*d) == std::mem::discriminant(c)).filter_map(Condition::words);
                     let had: Vec<&String> = had.flatten().collect();
                     let new: Vec<String> =
-                        words.iter().filter(|w| !had.iter().any(|h| mailcraft_model::same_word(c.word_kind(), w, h))).cloned().collect();
+                        words.iter().filter(|w| !had.iter().any(|h| mailwaraq_model::same_word(c.word_kind(), w, h))).cloned().collect();
                     (!new.is_empty()).then(|| c.with_words(new))
                 }
                 None => (!there.contains(c)).then(|| c.clone()),
             })
             .collect()
     };
-    let unchanged = mailcraft_model::same_conditions(&after.conditions, &before.conditions)
-        && mailcraft_model::same_conditions(&after.exceptions, &before.exceptions)
+    let unchanged = mailwaraq_model::same_conditions(&after.conditions, &before.conditions)
+        && mailwaraq_model::same_conditions(&after.exceptions, &before.exceptions)
         && after.actions == before.actions
         && after.alert == before.alert;
     if unchanged {
@@ -634,7 +634,7 @@ fn update_rule_from_params(rule: &mut Rule, s: &Session, v: &Value) -> Result<()
 
     // Kept as the server keeps them, as `rules.add` keeps them.
     if v.get("exceptions").is_some() {
-        rule.exceptions = mailcraft_model::fold_exceptions(condition_list(v, "exceptions", false)?).map_err(|e| bad(e.to_string()))?;
+        rule.exceptions = mailwaraq_model::fold_exceptions(condition_list(v, "exceptions", false)?).map_err(|e| bad(e.to_string()))?;
     }
 
     if let Some(alert) = p::opt_bool(v, "alert")? {
@@ -719,7 +719,7 @@ fn remove(s: &mut Session, v: &Value) -> CmdResult {
     let rule = s.mailbox.rules.remove(i);
     // The server is told at the next look; until then, a download that still has it doesn't bring
     // it back. One the server was making, with no answer, is looked for by what it is.
-    if s.mailbox.rule_gone.len() < mailcraft_model::MAX_RULE_GONE {
+    if s.mailbox.rule_gone.len() < mailwaraq_model::MAX_RULE_GONE {
         match rule.server.as_ref().filter(|s| !s.id.is_empty()) {
             Some(server) => s.mailbox.rule_gone.push(RuleGone { account: rule.account, id: server.id.clone(), made: None }),
             None if rule.unanswered => s.mailbox.rule_gone.push(RuleGone { account: rule.account, id: String::new(), made: Some(Box::new(rule)) }),
@@ -879,7 +879,7 @@ pub(crate) fn rule_from_message(s: &Session, v: &Value) -> Result<(Rule, Id), Cm
         return Err(failed!("the sender's address is longer than a rule looks for ({n} characters)", n = MAX_WORD));
     };
     let mut rule = Rule {
-        name: name.chars().take(mailcraft_model::MAX_NAME).collect(),
+        name: name.chars().take(mailwaraq_model::MAX_NAME).collect(),
         enabled: true,
         conditions: vec![from],
         actions: vec![Action::MoveTo(folder)],
@@ -1063,7 +1063,7 @@ fn edit(s: &mut Session, v: &Value) -> CmdResult {
         id: there.id.clone(),
         made: None,
     });
-    if gone.is_some() && s.mailbox.rule_gone.len() >= mailcraft_model::MAX_RULE_GONE {
+    if gone.is_some() && s.mailbox.rule_gone.len() >= mailwaraq_model::MAX_RULE_GONE {
         return Err(fail("too many deleted rules wait to be deleted from the server: try again after the next Send/Receive"));
     }
     s.mailbox.rule_gone.extend(gone);

@@ -9,8 +9,8 @@
 
 use std::collections::HashMap;
 
-use mailcraft_model::digital_signature::Why;
-use mailcraft_time::Timestamp;
+use mailwaraq_model::digital_signature::Why;
+use mailwaraq_time::Timestamp;
 
 use crate::algorithms::Fault;
 use crate::cert::{Cert, Constraints, dir_within, mail_within};

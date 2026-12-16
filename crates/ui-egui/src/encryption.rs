@@ -5,7 +5,7 @@
 //! unencrypted, Remove, or Cancel; and the same stop when several different keys arrived with mail
 //! for a recipient and none is the owner's (which one is theirs to say).
 //!
-//! The window only asks and shows: the engine decides ([`mailcraft_engine::cmd::encrypting`]) and
+//! The window only asks and shows: the engine decides ([`mailwaraq_engine::cmd::encrypting`]) and
 //! the host encrypts. Sending in the clear is the owner's choice, made here with a click:
 //! Send unencrypted turns Encrypt off for that message (`compose.encrypt`, which an agent can't do)
 //! and sends it. Nothing here is ever a command's params that an agent could send, and input the
@@ -16,8 +16,8 @@
 use std::hash::{Hash, Hasher};
 
 use egui::Ui;
-use mailcraft_engine::cmd::encrypting::{self, KeyConflict, Will};
-use mailcraft_model::digital_signature::SignatureFormat;
+use mailwaraq_engine::cmd::encrypting::{self, KeyConflict, Will};
+use mailwaraq_model::digital_signature::SignatureFormat;
 use serde_json::json;
 
 use crate::MailApp;
@@ -163,7 +163,7 @@ pub struct Stop {
 /// A message's account, sender, To, Cc and Bcc.
 pub(crate) type Shown = (u64, String, String, String, String);
 
-fn goes_to(c: &mailcraft_engine::Compose) -> Shown {
+fn goes_to(c: &mailwaraq_engine::Compose) -> Shown {
     (c.account, c.from.clone(), c.to.clone(), c.cc.clone(), c.bcc.clone())
 }
 
@@ -279,7 +279,7 @@ impl Stop {
                                     &[(
                                         "date",
                                         &crate::dates::medium(
-                                            mailcraft_time::DateTime::from_timestamp(candidate.seen, app.session.offset_at(candidate.seen)).date,
+                                            mailwaraq_time::DateTime::from_timestamp(candidate.seen, app.session.offset_at(candidate.seen)).date,
                                         ),
                                     )],
                                 ))

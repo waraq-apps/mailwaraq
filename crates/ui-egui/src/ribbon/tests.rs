@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use egui_kittest::kittest::Queryable as _;
-use mailcraft_engine::Session;
+use mailwaraq_engine::Session;
 
 use super::*;
 use crate::Services;
@@ -13,7 +13,7 @@ const NOW: i64 = 1_791_993_600;
 type Window = egui_kittest::Harness<'static, MailApp>;
 
 fn app() -> MailApp {
-    let mut app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
+    let mut app = MailApp::new(Session::at(mailwaraq_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
     app.autosave = false;
     app
 }
@@ -96,7 +96,7 @@ fn every_tab() -> Vec<(String, Vec<(&'static str, Value)>)> {
 /// control the extraction missed would stay English in every language.
 #[test]
 fn every_ribbon_text_is_in_the_template() {
-    let template = mailcraft_i18n::po::parse(include_str!("../../../i18n/po/messages.pot"));
+    let template = mailwaraq_i18n::po::parse(include_str!("../../../i18n/po/messages.pot"));
     let known: std::collections::BTreeSet<String> = template.entries.iter().filter(|e| e.context.is_none()).map(|e| e.id.clone()).collect();
     let mut a = app();
     let mut missing = std::collections::BTreeSet::new();
@@ -450,7 +450,7 @@ fn the_row_runs_its_commands_and_so_does_what_is_behind_more() {
     harness.state_mut().execute("view.clearSearch", json!({})).unwrap();
     harness.state_mut().execute("mail.select", json!({"id": focus})).unwrap();
     harness.run_steps(3);
-    let sender = mailcraft_model::search::keyword_value(message(&harness).from.email.trim());
+    let sender = mailwaraq_model::search::keyword_value(message(&harness).from.email.trim());
     click(&mut harness, dots);
     harness.get_by_label("From Sender").click();
     harness.run_steps(3);
@@ -694,7 +694,7 @@ fn folder_row(name: &str) -> FolderRow {
         name: name.to_string(),
         path: name.to_string(),
         depth: 0,
-        fold: mailcraft_model::words::fold(name),
+        fold: mailwaraq_model::words::fold(name),
         account: String::new(),
         heading: None,
     }
@@ -740,7 +740,7 @@ fn folder_search_is_typed_into_and_chosen_by_keyboard() {
     let sent = {
         let mb = &a.session.mailbox;
         let account = mb.default_account().map(|x| x.id).unwrap();
-        mb.folder_of_kind(account, mailcraft_model::FolderKind::Sent).unwrap()
+        mb.folder_of_kind(account, mailwaraq_model::FolderKind::Sent).unwrap()
     };
     let mut h = picker(a);
     assert!(h.query_by_label_contains("Drafts").is_some());

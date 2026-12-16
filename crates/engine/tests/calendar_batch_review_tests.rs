@@ -7,17 +7,17 @@
 //! Synthetic events on `example.org` only, with a fixed clock and zone; no files, servers or
 //! accounts with a real server. These are integration tests of the public engine API.
 
-use mailcraft_engine::time::{Date, DateTime};
-use mailcraft_engine::{CalView, SelectedEvent, Session, cmd::calendar};
-use mailcraft_model::remote::{EventChange, MAX_EVENT_CHANGES};
-use mailcraft_model::{Address, Attendee, Calendar, Event, Freq, Origin, Recurrence, Rgb, Rights};
+use mailwaraq_engine::time::{Date, DateTime};
+use mailwaraq_engine::{CalView, SelectedEvent, Session, cmd::calendar};
+use mailwaraq_model::remote::{EventChange, MAX_EVENT_CHANGES};
+use mailwaraq_model::{Address, Attendee, Calendar, Event, Freq, Origin, Recurrence, Rgb, Rights};
 use serde_json::json;
 
 /// Wednesday 2026-10-14 16:00 UTC: the fixed clock the engine's calendar tests use.
 const NOW: i64 = 1_791_993_600;
 
 fn session() -> Session {
-    Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0)
+    Session::at(mailwaraq_engine::sample::mailbox(NOW, 0), NOW, 0)
 }
 
 /// The sample mailbox with nothing in its calendars: the cases here count what they put there.

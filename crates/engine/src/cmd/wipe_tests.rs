@@ -8,8 +8,8 @@
 
 use std::path::{Path, PathBuf};
 
-use mailcraft_model::{AccountKind, Attachment, Body, Calendar, Contact, Event, FolderKind, Id, Mailbox, Message, Origin, Rights};
-use mailcraft_time::Weekday;
+use mailwaraq_model::{AccountKind, Attachment, Body, Calendar, Contact, Event, FolderKind, Id, Mailbox, Message, Origin, Rights};
+use mailwaraq_time::Weekday;
 use serde_json::json;
 
 use crate::Session;
@@ -20,7 +20,7 @@ struct Scratch(PathBuf);
 
 impl Scratch {
     fn new(name: &str) -> Scratch {
-        let dir = std::env::temp_dir().join(format!("mailcraft-wipe-engine-{name}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("mailwaraq-wipe-engine-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         Scratch(dir)
@@ -54,7 +54,7 @@ fn add(s: &mut Session, account: Id, body: &str, attachment: &[u8]) -> Id {
 #[test]
 fn removing_an_account_removes_its_content_files_and_keeps_what_another_account_names() {
     let tmp = Scratch::new("remove");
-    let path = tmp.0.join("mailbox.mailcraft");
+    let path = tmp.0.join("mailbox.mailwaraq");
     let mut s = Session::at(Mailbox::with_local_account("", ""), 1_800_000_000, 0);
     let keep = s.run("account.add", &json!({"email": "ada@example.org"})).unwrap()["id"].as_u64().unwrap();
     let going = s.run("account.add", &json!({"email": "grace@example.org"})).unwrap()["id"].as_u64().unwrap();
@@ -89,7 +89,7 @@ fn removing_an_account_removes_its_content_files_and_keeps_what_another_account_
 #[test]
 fn removing_the_only_account_leaves_an_empty_mailbox_as_at_a_first_start() {
     let tmp = Scratch::new("only");
-    let path = tmp.0.join("mailbox.mailcraft");
+    let path = tmp.0.join("mailbox.mailwaraq");
     let mut s = Session::at(Mailbox::with_local_account("", ""), 1_800_000_000, 0);
     let going = s.run("account.add", &json!({"email": "grace@example.org"})).unwrap()["id"].as_u64().unwrap();
     assert_eq!(s.mailbox.accounts.len(), 1, "it took the placeholder's place");
@@ -150,7 +150,7 @@ fn the_empty_mailbox_has_no_account_to_remove() {
 #[test]
 fn a_shared_mailbox_closed_wipes_its_content_too() {
     let tmp = Scratch::new("shared");
-    let path = tmp.0.join("mailbox.mailcraft");
+    let path = tmp.0.join("mailbox.mailwaraq");
     let mut s = Session::at(Mailbox::with_local_account("", ""), 1_800_000_000, 0);
     let owner = s.run("account.add", &json!({"email": "owner@example.org", "kind": "microsoft"})).unwrap()["id"].as_u64().unwrap();
     let shared = s.run("account.addSharedMailbox", &json!({"account": owner, "address": "team@example.org"})).unwrap()["id"].as_u64().unwrap();
@@ -183,7 +183,7 @@ fn earlier_undo_steps_go_too_so_nothing_brings_the_mail_back() {
 #[test]
 fn content_past_the_hashing_budget_is_left_to_the_sweep_and_said() {
     let tmp = Scratch::new("budget");
-    let path = tmp.0.join("mailbox.mailcraft");
+    let path = tmp.0.join("mailbox.mailwaraq");
     let mut s = Session::at(Mailbox::with_local_account("", ""), 1_800_000_000, 0);
     s.run("account.add", &json!({"email": "ada@example.org"})).unwrap();
     let going = s.run("account.add", &json!({"email": "grace@example.org"})).unwrap()["id"].as_u64().unwrap();
@@ -200,8 +200,8 @@ fn content_past_the_hashing_budget_is_left_to_the_sweep_and_said() {
 #[test]
 fn names_past_the_waiting_list_are_counted_not_dropped_silently() {
     let tmp = Scratch::new("cap");
-    let path = tmp.0.join("mailbox.mailcraft");
-    let refs: Vec<mailcraft_model::ContentRef> = (0..5u8).map(|i| mailcraft_model::ContentRef { sha256: [i; 32], len: 1 }).collect();
+    let path = tmp.0.join("mailbox.mailwaraq");
+    let refs: Vec<mailwaraq_model::ContentRef> = (0..5u8).map(|i| mailwaraq_model::ContentRef { sha256: [i; 32], len: 1 }).collect();
     assert_eq!(crate::store::forget_with_cap_for_test(&path, 1, refs, 3), 2);
 }
 

@@ -5,7 +5,7 @@
 //! or when none is installed.
 
 use egui::FontFamily;
-use mailcraft_model::rich::{Built, Font, Style};
+use mailwaraq_model::rich::{Built, Font, Style};
 
 use super::editor::text_format;
 use crate::fonts::Chooser;
@@ -21,7 +21,7 @@ fn context(system: &crate::theme::SystemFont) -> egui::Context {
 
 /// A folder holding `files`, each a real font (the bundled Inter standing in).
 fn folder(tag: &str, files: &[&str]) -> std::path::PathBuf {
-    let dir = std::env::temp_dir().join(format!("mailcraft-compose-fonts-{tag}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("mailwaraq-compose-fonts-{tag}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     for name in files {

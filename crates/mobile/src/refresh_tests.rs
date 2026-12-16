@@ -22,12 +22,12 @@ use std::sync::mpsc::{Receiver, channel};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use mailcraft_engine::Session;
-use mailcraft_host::graph::{GraphRequest, GraphResult};
-use mailcraft_host::secrets::secret_key;
-use mailcraft_host::sync::SendReceive;
-use mailcraft_model::sync::{FolderListing, GraphFolder, GraphMailResult, GraphMessage, MessagePage, ServerMessage, Timings};
-use mailcraft_model::{Address, FolderKind, Message};
+use mailwaraq_engine::Session;
+use mailwaraq_host::graph::{GraphRequest, GraphResult};
+use mailwaraq_host::secrets::secret_key;
+use mailwaraq_host::sync::SendReceive;
+use mailwaraq_model::sync::{FolderListing, GraphFolder, GraphMailResult, GraphMessage, MessagePage, ServerMessage, Timings};
+use mailwaraq_model::{Address, FolderKind, Message};
 use serde_json::json;
 
 use crate::fake_tests::{FakePlatform, block_on};
@@ -339,7 +339,7 @@ fn the_pull_is_answered_when_the_mail_is_in_and_the_rounds_end_waits_for_the_cal
             }
             GraphResult { account: req.account.id, ..Default::default() }
         }),
-        tasks: Arc::new(|job| mailcraft_host::tasks::TasksResult { account: job.account.id, ..Default::default() }),
+        tasks: Arc::new(|job| mailwaraq_host::tasks::TasksResult { account: job.account.id, ..Default::default() }),
     });
     let answer = pull(&core, Some(account));
     // Answered while the calendar's job hasn't ended (it waits to be let go of).
@@ -397,8 +397,8 @@ fn a_pull_whose_mail_came_before_its_wait_is_answered_at_once_and_logged() {
 #[test]
 fn a_run_line_is_numbers_and_fixed_words() {
     let mut timings = Timings::default();
-    timings.add(mailcraft_model::sync::SyncPhase::Inbox, 120, 2);
-    timings.add(mailcraft_model::sync::SyncPhase::NewMail, 900, 7);
+    timings.add(mailwaraq_model::sync::SyncPhase::Inbox, 120, 2);
+    timings.add(mailwaraq_model::sync::SyncPhase::NewMail, 900, 7);
     timings.skipped = 4;
     assert_eq!(
         run_line(3, 1500, "done", true, &timings),

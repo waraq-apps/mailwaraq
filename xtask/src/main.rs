@@ -37,7 +37,7 @@ commands:
   affected [--event <name>] [--base <rev>] [--full-ci]
                   the tests a pull request's CI runs: the changed packages and what depends on them,
                   as a nextest filter, or the whole suite (and why); CI passes it to `ci` as XTASK_TEST_FILTER
-  assets          check that every icon/image/font/asset is attributed in ATTRIBUTION.md
+  assets          check that every icon/image/font/asset is attributed in NOTICE-ATTRIBUTION.md
   spdx [--fix]    check that every Rust file starts with its SPDX copyright and licence lines
   test-files      tests live in files of their own: no new inline `#[cfg(test)] mod … { }` (CONTRIBUTING.md)
   text-part       a message's text part is read as it is (`body.text`) only where xtask/text-part-readers.txt
@@ -60,7 +60,7 @@ commands:
   parity          recompute the Outlook feature-parity summary in docs/parity-checklist.md
   ico <out.ico> <in.png>...
                   pack square PNGs (<= 256 px) into a Windows .ico (see packaging/icons.sh)
-  icon            render the app icon (assets/app-icon/source/mailcraft.svg) in every size into assets/app-icon
+  icon            render the app icon (assets/app-icon/source/mailwaraq.svg) in every size into assets/app-icon
   version [...]   show or set the workspace version
   version-code [X.Y.Z[-rc.N]]
                   the Android version code of that version (default: the workspace's)
@@ -73,7 +73,7 @@ commands:
   release-key new <dir>
                   make the two release keys (in use, spare): private keys into <dir>, public keys printed
   release-key sign <file>
-                  sign <file> into <file>.sig with the key in MAILCRAFT_RELEASE_KEY (base64 PKCS#8)
+                  sign <file> into <file>.sig with the key in MAILWARAQ_RELEASE_KEY (base64 PKCS#8)
   play-upload <file.aab>
                   the AAB to Google Play's internal track as a draft, with the service account's JSON
                   key in PLAY_SERVICE_ACCOUNT_JSON (the release workflow; docs/releasing.md)
@@ -228,7 +228,7 @@ fn wasm_set() -> Result<Vec<String>, String> {
         })
         .map(|c| c.name)
         // The browser app itself: its own code is wasm-only, and the release builds it.
-        .chain(std::iter::once("mailcraft-web".to_string()))
+        .chain(std::iter::once("mailwaraq-web".to_string()))
         .collect())
 }
 
@@ -270,7 +270,7 @@ fn cmd_deny() -> Result<(), String> {
 /// by side rather than one after another; without it, `cargo test` runs the lot.
 ///
 /// `XTASK_TEST_FILTER` (CI sets it on a pull request from `cargo xtask affected`) runs only the
-/// tests it selects, a nextest filter such as `rdeps(=mailcraft-model)`; empty or unset, all of
+/// tests it selects, a nextest filter such as `rdeps(=mailwaraq-model)`; empty or unset, all of
 /// them. nextest doesn't run doc-tests, and the workspace has none: `cargo test --doc` runs only
 /// when one appears (`doctests.rs`), so a new one is never silently skipped.
 fn cmd_test() -> Result<(), String> {

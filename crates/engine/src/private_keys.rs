@@ -17,12 +17,12 @@
 //! - [`openpgp_import`]: a file holds one secret key and nothing else, since the whole file is
 //!   what is kept.
 //!
-//! No I/O, nothing kept: the host ([`crate`]'s caller, `apps/mailcraft`) reads the file, calls
+//! No I/O, nothing kept: the host ([`crate`]'s caller, `apps/mailwaraq`) reads the file, calls
 //! these, and keeps the file, still protected by its passphrase, in the system's credential store.
 //! The refusals are words for the owner, in the window's language.
 
-use mailcraft_openpgp::secret::{SecretKeyInfo, SigningKind};
-use mailcraft_smime::pkcs12::{self, KeyKind, Opened};
+use mailwaraq_openpgp::secret::{SecretKeyInfo, SigningKind};
+use mailwaraq_smime::pkcs12::{self, KeyKind, Opened};
 
 use crate::CmdError;
 use crate::cmd::fail;
@@ -88,10 +88,10 @@ pub fn in_process_smime(kind: KeyKind) -> Result<(), CmdError> {
 /// must pass: it reads, it is one key, it can sign, it has a passphrase, it is EdDSA or ECDSA
 /// throughout.
 pub fn openpgp_import(bytes: &[u8]) -> Result<SecretKeyInfo, CmdError> {
-    let info = mailcraft_openpgp::secret::read(bytes).map_err(|e| match e {
-        mailcraft_openpgp::Error::TooLarge => fail("The file is larger than an OpenPGP key can be."),
-        mailcraft_openpgp::Error::Unreadable => fail("The file holds no OpenPGP secret key that can be read."),
-        mailcraft_openpgp::Error::SeveralKeys => {
+    let info = mailwaraq_openpgp::secret::read(bytes).map_err(|e| match e {
+        mailwaraq_openpgp::Error::TooLarge => fail("The file is larger than an OpenPGP key can be."),
+        mailwaraq_openpgp::Error::Unreadable => fail("The file holds no OpenPGP secret key that can be read."),
+        mailwaraq_openpgp::Error::SeveralKeys => {
             fail("The file holds more than one key, or something besides the key: export only the one secret key to import (gpg --armor --export-secret-keys <key>).")
         }
     })?;

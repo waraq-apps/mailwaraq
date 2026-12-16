@@ -39,9 +39,9 @@
 
 use std::collections::HashMap;
 
-use mailcraft_model::sync::{FlagUp, MessageChange, MessageChangeDone, MessageOutcome, SharedRefusal, merge_categories};
-use mailcraft_model::{FlagStatus, Importance};
-use mailcraft_time::{DateTime, Timestamp};
+use mailwaraq_model::sync::{FlagUp, MessageChange, MessageChangeDone, MessageOutcome, SharedRefusal, merge_categories};
+use mailwaraq_model::{FlagStatus, Importance};
+use mailwaraq_time::{DateTime, Timestamp};
 use serde_json::{Map, Value, json};
 
 use super::super::pace::Kind;
@@ -53,7 +53,7 @@ use crate::http;
 
 /// MailWaraq's marker: a named string property of a property set of MailWaraq's own, which
 /// nothing but MailWaraq reads.
-pub(crate) const MARKER: &str = "String {6d1c4e3a-8f2b-4c5d-9e0a-1b2c3d4e5f60} Name MailCraftMarker";
+pub(crate) const MARKER: &str = "String {6d1c4e3a-8f2b-4c5d-9e0a-1b2c3d4e5f60} Name MailWaraqMarker";
 /// Most categories taken from the server's answer, and longest name.
 const MAX_CATEGORIES: usize = 25;
 const MAX_CATEGORY: usize = 255;
@@ -92,7 +92,7 @@ pub(super) fn messages(
     changes: &[MessageChange],
     out: &mut Vec<MessageChangeDone>,
 ) -> Result<usize, NetError> {
-    let changes: Vec<&MessageChange> = changes.iter().take(mailcraft_model::sync::MAX_MESSAGE_CHANGES).collect();
+    let changes: Vec<&MessageChange> = changes.iter().take(mailwaraq_model::sync::MAX_MESSAGE_CHANGES).collect();
     if changes.is_empty() {
         return Ok(0);
     }

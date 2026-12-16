@@ -4,12 +4,12 @@
 
 **Status:** foundation only.
 
-`mailcraft_model::dav` describes a discovered calendar or address book and a resource snapshot.
+`mailwaraq_model::dav` describes a discovered calendar or address book and a resource snapshot.
 Snapshots retain the original document, the parsed contacts or events and the opaque ETag.
 Unknown collection permissions default to read-only. These types are not yet added to the
 mailbox file, account settings, or a sync command, and contain no passwords or tokens.
 
-`mailcraft_dav` currently contains pure document helpers only. Nothing calls a server,
+`mailwaraq_dav` currently contains pure document helpers only. Nothing calls a server,
 opens a socket, reads a file or schedules a job. There is no discovery or upload implementation.
 
 ## Editing a document
@@ -67,7 +67,7 @@ daylight-saving boundary. They use synthetic documents and arbitrary generated i
 server. They exercise preservation, conservative refusals, namespace separation, successful
 and failed propstats, hostile XML and the size/depth/count budgets.
 
-The pure `mailcraft-dav` crate is at layer 3 and builds for WebAssembly. Cargo-fuzz targets
+The pure `mailwaraq-dav` crate is at layer 3 and builds for WebAssembly. Cargo-fuzz targets
 `dav_xml` and `dav_document` exercise both readers, `dav_answers` the typed multistatus answers, addresses and statuses, and `dav_discovery` the discovery state machine fed hostile answers (it checks that a password goes only to a host that challenged for it, and never to a Microsoft or Google host); CI runs them when `crates/dav` changes.
 Structured property tests also mutate valid cards and events (folds, stray CRs, quotes and
 missing END lines).

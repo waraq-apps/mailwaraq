@@ -65,10 +65,10 @@ use std::net::{Ipv4Addr, Ipv6Addr, Shutdown, TcpListener, TcpStream};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
-use mailcraft_charset::base64::URL_SAFE_NO_PAD;
-use mailcraft_model::sync::Tokens;
-use mailcraft_model::{OAuth, OAuthProvider};
-use mailcraft_proto::ProtoError;
+use mailwaraq_charset::base64::URL_SAFE_NO_PAD;
+use mailwaraq_model::sync::Tokens;
+use mailwaraq_model::{OAuth, OAuthProvider};
+use mailwaraq_proto::ProtoError;
 use ring::rand::SecureRandom as _;
 use serde_json::Value;
 
@@ -113,7 +113,7 @@ const GOOGLE_TOKEN: &str = "https://oauth2.googleapis.com/token";
 /// Where Google revokes a refresh token (RFC 7009): the one address a revocation goes to.
 const GOOGLE_REVOKE: &str = "https://oauth2.googleapis.com/revoke";
 const GOOGLE_SCOPE: &str = "https://mail.google.com/ openid email";
-const GOOGLE_DESKTOP_SECRET: &str = match option_env!("MAILCRAFT_GOOGLE_CLIENT_SECRET") {
+const GOOGLE_DESKTOP_SECRET: &str = match option_env!("MAILWARAQ_GOOGLE_CLIENT_SECRET") {
     Some(secret) => secret,
     None => "",
 };
@@ -626,7 +626,7 @@ fn apart(scope: &str) -> Vec<String> {
 fn admin_consent_page(oauth: &OAuth, tenant: &str) -> Result<String, NetError> {
     let named = OAuth { tenant: tenant.trim().to_string(), ..oauth.clone() };
     let tenant = match self::tenant(&named)? {
-        tenant if mailcraft_model::Directory::of_tenant(tenant) == mailcraft_model::Directory::Organisation => tenant,
+        tenant if mailwaraq_model::Directory::of_tenant(tenant) == mailwaraq_model::Directory::Organisation => tenant,
         _ => "organizations",
     };
     Ok(format!("{MICROSOFT_LOGIN}/{tenant}/{MICROSOFT_ADMIN_CONSENT}"))
@@ -1602,7 +1602,7 @@ fn refusal(error: &str, description: &str) -> NetError {
 /// the parts of the form that must not come back in an error.
 fn trade(endpoint: &Url, fields: &[(&str, &str)], earlier_refresh: &str, expected: Expected, secrets: &[&str]) -> Result<Tokens, Refused> {
     let answer = http::post_form(endpoint, fields, TOKEN_TIMEOUT).map_err(|e| e.without_all(secrets))?;
-    tokens_from(&answer, earlier_refresh, expected, mailcraft_time::now(), secrets)
+    tokens_from(&answer, earlier_refresh, expected, mailwaraq_time::now(), secrets)
 }
 
 /// Who an identity token has to be from and for: the provider that signed the owner in, and

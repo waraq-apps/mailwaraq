@@ -14,7 +14,7 @@
 //! file, server, real account or wall clock.
 
 use egui_kittest::kittest::{NodeT as _, Queryable as _};
-use mailcraft_model::{Calendar, Rights};
+use mailwaraq_model::{Calendar, Rights};
 use serde_json::json;
 
 use super::*;
@@ -96,7 +96,7 @@ fn a_shift_click_on_a_cancelled_appointment_keeps_the_selection() {
 /// The sample's calendar with "Behind" laid over it (in front), and "Beside" in a block of its
 /// own, each with an appointment of its own on the sample's Wednesday morning.
 fn two_blocks() -> (Window, Id, Id, Id) {
-    let mut mailbox = mailcraft_engine::sample::mailbox(crate::people_view::testing::now(), 0);
+    let mut mailbox = mailwaraq_engine::sample::mailbox(crate::people_view::testing::now(), 0);
     let (behind, beside) = (911, 912);
     for (id, name) in [(behind, "Behind"), (beside, "Beside")] {
         mailbox.calendars.push(Calendar { id, name: name.into(), visible: true, rights: Rights::Edit, ..Calendar::default() });
@@ -111,7 +111,7 @@ fn two_blocks() -> (Window, Id, Id, Id) {
     let _ = w.state_mut().execute("view.week", json!({}));
     w.state_mut().execute("view.overlay", json!({ "calendar": behind })).expect("Behind is laid over the first calendar");
     w.run_steps(3);
-    let panes = mailcraft_engine::cmd::calendar_settings::panes(&w.state().session);
+    let panes = mailwaraq_engine::cmd::calendar_settings::panes(&w.state().session);
     let home = event(&w, "Design review");
     let first = panes.iter().find(|pane| pane.calendars.contains(&home.calendar)).expect("fixture: the sample's calendar is drawn");
     assert!(first.calendars.contains(&behind) && first.front == behind, "fixture: Behind is over the sample's calendar, in front: {panes:?}");

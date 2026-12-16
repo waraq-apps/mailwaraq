@@ -20,7 +20,7 @@
 //! - [`socket_file`]: the two kinds of file that may stand where the agent's socket is named: a
 //!   redirect, and (on Windows) the loopback port and nonce of Assuan's socket emulation.
 //!
-//! Finding the agent and opening the socket is the program's (`apps/mailcraft`): this crate does
+//! Finding the agent and opening the socket is the program's (`apps/mailwaraq`): this crate does
 //! no I/O of its own and builds for the browser, which never uses it.
 //!
 //! Everything the agent sends is treated as hostile: lines, data, status lines, inquiries and

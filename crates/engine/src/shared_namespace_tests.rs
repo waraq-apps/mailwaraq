@@ -3,9 +3,9 @@
 //! Other users' shared IMAP folders that an earlier version kept side by side at the top of the
 //! account (`INBOX (2)`, `Archiv (2)`) go to their place in the server's tree at the next run:
 //! moved, given back the server's name, never made twice.
-use mailcraft_model::sync::{FolderDelta, ListedFolder, SyncResult};
-use mailcraft_model::{Address, FolderKind, Id, Message};
-use mailcraft_time::{Date, DateTime};
+use mailwaraq_model::sync::{FolderDelta, ListedFolder, SyncResult};
+use mailwaraq_model::{Address, FolderKind, Id, Message};
+use mailwaraq_time::{Date, DateTime};
 use serde_json::json;
 
 use crate::*;
@@ -426,7 +426,7 @@ fn a_folder_that_only_holds_others_takes_no_mail_and_no_new_folder() {
         ];
         for (n, said) in refused.into_iter().enumerate() {
             let said = said.expect_err("refused").to_string();
-            assert!(said.contains(mailcraft_model::HOLDS_ONLY), "{n}: {said}");
+            assert!(said.contains(mailwaraq_model::HOLDS_ONLY), "{n}: {said}");
         }
         assert_eq!(s.mailbox.message(mail).map(|m| m.folder), Some(inbox), "the message is where it was");
         assert_eq!(s.mailbox.folders, folders_before, "no folder made or moved");

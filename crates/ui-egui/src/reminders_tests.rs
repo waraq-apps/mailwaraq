@@ -3,7 +3,7 @@
 //! The Reminders window in a window of the system, while the main window has no passes (#771).
 
 use egui::{RawInput, ViewportCommand, pos2, vec2};
-use mailcraft_engine::Session;
+use mailwaraq_engine::Session;
 
 use super::*;
 
@@ -11,7 +11,7 @@ use super::*;
 const NOW: i64 = 1_791_993_600;
 
 fn app() -> MailApp {
-    let mut app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), crate::Services::default());
+    let mut app = MailApp::new(Session::at(mailwaraq_engine::sample::mailbox(NOW, 0), NOW, 0), crate::Services::default());
     app.autosave = false;
     app
 }
@@ -178,9 +178,9 @@ fn a_message_opened_after_a_reminder_opens_without_asking_about_the_series() {
 
 #[test]
 fn a_dismissed_server_reminder_stays_dismissed_when_a_read_gives_it_a_new_id_here() {
-    use mailcraft_model::{Event, Origin};
-    use mailcraft_time::DateTime;
-    let s = Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0);
+    use mailwaraq_model::{Event, Origin};
+    use mailwaraq_time::DateTime;
+    let s = Session::at(mailwaraq_engine::sample::mailbox(NOW, 0), NOW, 0);
     let start = DateTime::from_timestamp(NOW, 0);
     let event = Event {
         title: "Exchange reminder".into(),
@@ -212,7 +212,7 @@ fn a_dismissed_server_reminder_stays_dismissed_when_a_read_gives_it_a_new_id_her
 }
 
 /// The sample's events taken out, and `events` put in: their ids here.
-fn only(app: &mut MailApp, events: Vec<mailcraft_model::Event>) -> Vec<u64> {
+fn only(app: &mut MailApp, events: Vec<mailwaraq_model::Event>) -> Vec<u64> {
     let old: Vec<u64> = app.session.mailbox.events.keys().copied().collect();
     for id in old {
         app.session.mailbox.remove_event(id).unwrap();
@@ -220,16 +220,16 @@ fn only(app: &mut MailApp, events: Vec<mailcraft_model::Event>) -> Vec<u64> {
     events.into_iter().map(|e| app.session.mailbox.add_event(e).unwrap()).collect()
 }
 
-fn invitation(uid: &str, origin: &str) -> mailcraft_model::Event {
-    use mailcraft_time::DateTime;
+fn invitation(uid: &str, origin: &str) -> mailwaraq_model::Event {
+    use mailwaraq_time::DateTime;
     let start = DateTime::from_timestamp(NOW, 0);
-    mailcraft_model::Event {
+    mailwaraq_model::Event {
         title: "Invited meeting".into(),
         start,
         end: start.add_minutes(30),
         reminder_minutes: Some(15),
         uid: uid.into(),
-        origin: mailcraft_model::Origin { account: if origin.is_empty() { 0 } else { 1 }, id: origin.into(), ..Default::default() },
+        origin: mailwaraq_model::Origin { account: if origin.is_empty() { 0 } else { 1 }, id: origin.into(), ..Default::default() },
         ..Default::default()
     }
 }
@@ -240,7 +240,7 @@ fn a_dismissed_reminder_stays_dismissed_when_its_event_moves_to_another_calendar
     let mut app = app();
     let ids = only(&mut app, vec![invitation("meeting-uid", "remote-1")]);
     let id = ids[0];
-    let start = mailcraft_time::DateTime::from_timestamp(NOW, 0).iso();
+    let start = mailwaraq_time::DateTime::from_timestamp(NOW, 0).iso();
     refresh(&mut app);
     assert_eq!(dismiss(&mut app, Some((id, &start))), 1);
     assert!(app.reminders.showing.is_empty());
@@ -256,7 +256,7 @@ fn a_dismissed_reminder_stays_dismissed_when_its_event_moves_to_another_calendar
 fn local_invitations_sharing_a_uid_are_dismissed_one_by_one() {
     let mut app = app();
     let ids = only(&mut app, vec![invitation("same-uid", ""), invitation("same-uid", "")]);
-    let start = mailcraft_time::DateTime::from_timestamp(NOW, 0).iso();
+    let start = mailwaraq_time::DateTime::from_timestamp(NOW, 0).iso();
     refresh(&mut app);
     assert_eq!(app.reminders.showing.len(), 2);
     assert_eq!(dismiss(&mut app, Some((ids[0], &start))), 1);

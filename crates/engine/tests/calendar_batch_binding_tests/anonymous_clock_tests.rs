@@ -37,8 +37,8 @@ use super::*;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicI32, Ordering};
 
-use mailcraft_engine::model::Mailbox;
-use mailcraft_engine::time::Zone;
+use mailwaraq_engine::model::Mailbox;
+use mailwaraq_engine::time::Zone;
 
 /// A local daily series at 23:30 by `Africa/Abidjan`'s clock, in a mailbox whose calendar names
 /// no zone (what the browser and an offset-only host have until the owner picks a display zone).

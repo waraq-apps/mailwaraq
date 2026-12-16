@@ -179,7 +179,7 @@ impl Form {
     }
 
     /// The appointment, contact or task the form changes, when it is one that exists.
-    pub(crate) fn editing(&self) -> Option<mailcraft_model::Id> {
+    pub(crate) fn editing(&self) -> Option<mailwaraq_model::Id> {
         match self {
             Form::Event(f) => f.editing(),
             Form::Contact(f) => f.editing(),
@@ -255,7 +255,7 @@ pub(crate) enum Verdict {
     /// The window closes: what it was for is done, or given up.
     Close,
     /// The window stays, and is about this event from now on (it was saved).
-    Now(mailcraft_model::Id),
+    Now(mailwaraq_model::Id),
 }
 
 /// What the forms share: labelled rows, text, date and time fields, chips, the buttons at the
@@ -265,9 +265,9 @@ pub(crate) mod kit {
     use std::hash::Hash;
 
     use egui::{Align, Align2, Color32, CornerRadius, Response, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
-    use mailcraft_engine::Session;
-    use mailcraft_model::Category;
-    use mailcraft_time::{Date, Weekday, parse_time, time_short};
+    use mailwaraq_engine::Session;
+    use mailwaraq_model::Category;
+    use mailwaraq_time::{Date, Weekday, parse_time, time_short};
     use serde_json::{Map, Value, json};
 
     use crate::date_picker::{Calendar, Picked};
@@ -798,8 +798,8 @@ pub(crate) mod kit {
     /// A click on the chip `name` in [`category_chips`]: a category the item carries, in any case
     /// of its letters, is taken off it; one it doesn't carry is put on.
     pub fn toggle_chip(chosen: &mut Vec<String>, name: &str) {
-        let on = chosen.iter().any(|c| mailcraft_model::sync::same_category(c, name));
-        chosen.retain(|c| !mailcraft_model::sync::same_category(c, name));
+        let on = chosen.iter().any(|c| mailwaraq_model::sync::same_category(c, name));
+        chosen.retain(|c| !mailwaraq_model::sync::same_category(c, name));
         if !on {
             chosen.push(name.to_string());
         }
@@ -810,7 +810,7 @@ pub(crate) mod kit {
     pub fn chips_of(all: &[Category], chosen: &[String]) -> Vec<(String, Option<Color32>)> {
         let mut chips: Vec<(String, Option<Color32>)> = all.iter().map(|c| (c.name.clone(), Some(c32(c.color)))).collect();
         for name in chosen {
-            if !chips.iter().any(|(n, _)| mailcraft_model::sync::same_category(n, name)) {
+            if !chips.iter().any(|(n, _)| mailwaraq_model::sync::same_category(n, name)) {
                 chips.push((name.clone(), None));
             }
         }
@@ -829,7 +829,7 @@ pub(crate) mod kit {
         ui.horizontal_wrapped(|ui| {
             ui.spacing_mut().item_spacing = vec2(6.0, 6.0);
             for (name, color) in chips {
-                let on = chosen.iter().any(|c| mailcraft_model::sync::same_category(c, &name));
+                let on = chosen.iter().any(|c| mailwaraq_model::sync::same_category(c, &name));
                 if chip(ui, &name, on, color) {
                     toggle_chip(chosen, &name);
                 }
@@ -849,7 +849,7 @@ pub(crate) mod kit {
     /// Text from elsewhere for a label, as a name is shown (#454): one line, without control
     /// characters or characters that show nothing, spaces run together, at most `max` characters,
     /// the last an ellipsis where it was cut.
-    pub use mailcraft_names::shown;
+    pub use mailwaraq_names::shown;
 
     /// Which of the buttons at the bottom was clicked.
     #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -1167,9 +1167,9 @@ pub(crate) mod kit {
 /// The appointment and meeting form.
 mod event {
     use egui::{Ui, vec2};
-    use mailcraft_engine::Session;
-    use mailcraft_model::{Address, Freq, Id, Importance, Recurrence, ResponseOptions, ShowAs, format_list};
-    use mailcraft_time::{Date, DateTime, Weekday, Zone, month_name, time_short};
+    use mailwaraq_engine::Session;
+    use mailwaraq_model::{Address, Freq, Id, Importance, Recurrence, ResponseOptions, ShowAs, format_list};
+    use mailwaraq_time::{Date, DateTime, Weekday, Zone, month_name, time_short};
     use serde_json::{Map, Value, json};
 
     use super::kit::{
@@ -1420,7 +1420,7 @@ mod event {
                 DateTime { hour: s.prefs.work_start.min(23), ..DateTime::at_midnight(day) }
             }
         };
-        let read = |text: Option<&str>| text.and_then(|t| mailcraft_time::parse_iso(t).map(|(at, _)| (at, t.trim().contains(['T', 't', ' ']))));
+        let read = |text: Option<&str>| text.and_then(|t| mailwaraq_time::parse_iso(t).map(|(at, _)| (at, t.trim().contains(['T', 't', ' ']))));
         let timed = match read(start) {
             Some((at, true)) => at,
             Some((at, false)) => clock(at.date),
@@ -2178,7 +2178,7 @@ mod event {
                     Some(Value::Null) => None,
                     Some(v) => v.as_u64().map(|m| u32::try_from(m.min(40_320)).unwrap_or(0)).or(s.prefs.default_reminder),
                     // A whole day reminds the afternoon before, as `calendar.new` has it.
-                    None if all_day => s.prefs.default_reminder.map(|_| mailcraft_engine::cmd::calendar::ALL_DAY_REMINDER),
+                    None if all_day => s.prefs.default_reminder.map(|_| mailwaraq_engine::cmd::calendar::ALL_DAY_REMINDER),
                     None => s.prefs.default_reminder,
                 },
                 reminder_set: p.get("reminder").is_some(),
@@ -2189,7 +2189,7 @@ mod event {
                     .get("calendar")
                     .and_then(Value::as_u64)
                     .filter(|c| s.mailbox.calendar(*c).is_some())
-                    .unwrap_or_else(|| mailcraft_engine::cmd::calendar::current_calendar(s)),
+                    .unwrap_or_else(|| mailwaraq_engine::cmd::calendar::current_calendar(s)),
                 categories: p
                     .get("categories")
                     .and_then(Value::as_array)
@@ -2223,7 +2223,7 @@ mod event {
         /// The form for an existing event: the one `p.id` names, else the selected one.
         pub fn edit(s: &Session, p: &Value) -> Option<EventForm> {
             // As the command reads it (#553): one named wrongly opens nothing, never the selected one.
-            let id = mailcraft_engine::p::id_strict(p, "id").ok()?.or(s.sel.event)?;
+            let id = mailwaraq_engine::p::id_strict(p, "id").ok()?.or(s.sel.event)?;
             let e = s.mailbox.event(id)?;
             let line =
                 |optional: bool| format_list(&e.attendees.iter().filter(|a| a.optional == optional).map(|a| a.address.clone()).collect::<Vec<_>>());
@@ -2232,7 +2232,7 @@ mod event {
                 id: Some(id),
                 meeting: e.is_meeting(),
                 was_meeting: e.is_meeting(),
-                guest: e.origin.guest && mailcraft_engine::cmd::remote::keeper(&s.mailbox, &e.origin).is_some(),
+                guest: e.origin.guest && mailwaraq_engine::cmd::remote::keeper(&s.mailbox, &e.origin).is_some(),
                 title: e.title.clone(),
                 location: e.location.clone(),
                 required: line(false),
@@ -2250,13 +2250,13 @@ mod event {
                 options: e.response_options,
                 online: e.online.is_some(),
                 // (Made by its server: one that is still on its way there can be taken back.)
-                online_made: e.online.is_some() && !e.origin.id.is_empty() && mailcraft_engine::cmd::remote::keeper(&s.mailbox, &e.origin).is_some(),
+                online_made: e.online.is_some() && !e.origin.id.is_empty() && mailwaraq_engine::cmd::remote::keeper(&s.mailbox, &e.origin).is_some(),
                 join_url: e.join_link().unwrap_or_default().to_string(),
                 proposals: e.proposals.len(),
                 shown_zone: s.zone().id(),
                 ..Default::default()
             };
-            let here = |instant: mailcraft_time::Timestamp| s.offset_at(instant);
+            let here = |instant: mailwaraq_time::Timestamp| s.offset_at(instant);
             // Which of a series is meant, when that is said: one occurrence shows on its own day.
             // (The day that is said is the day the occurrence starts on here; the series names
             // it by a day of its own, which is another on some nights for a series that repeats
@@ -2291,13 +2291,13 @@ mod event {
             // Opened to take up another time somebody proposed: that time is in its fields, for
             // the owner to send as an update (or not). Nothing is changed by opening it.
             if let Some(proposed) = p.get("proposed") {
-                let time = |key: &str| proposed.get(key).and_then(Value::as_str).and_then(|text| mailcraft_time::parse_iso(text).map(|(at, _)| at));
+                let time = |key: &str| proposed.get(key).and_then(Value::as_str).and_then(|text| mailwaraq_time::parse_iso(text).map(|(at, _)| at));
                 if let (Some(mut start), Some(mut end)) = (time("start"), time("end")) {
                     // (It is said by the clock here. A form that shows its times by the clocks of
                     // the event's own zones shows that moment by those.)
                     if let (false, Some(zone)) = (e.all_day, e.zone()) {
                         let ends_in = e.zone_of_end().unwrap_or(zone);
-                        let moment = |wall: DateTime| mailcraft_model::zoned::instant_at(wall, &here);
+                        let moment = |wall: DateTime| mailwaraq_model::zoned::instant_at(wall, &here);
                         (start, end) = (zone.wall(moment(start)), ends_in.wall(moment(end)));
                     }
                     f.take_proposal(start, end, s.prefs.twelve_hour);
@@ -2562,7 +2562,7 @@ mod event {
                 }
             }
             if self.id.is_none() && !self.reminder_set {
-                self.reminder = if on { default_reminder.map(|_| mailcraft_engine::cmd::calendar::ALL_DAY_REMINDER) } else { default_reminder };
+                self.reminder = if on { default_reminder.map(|_| mailwaraq_engine::cmd::calendar::ALL_DAY_REMINDER) } else { default_reminder };
             }
             // A new whole-day event shows as Free, a new one with times as Busy, until the
             // owner says otherwise.
@@ -2685,7 +2685,7 @@ mod event {
 
         /// When the fields say the event starts and ends, as instants: each time by the clock
         /// of its own zone. `None` when they don't read, or the zones are not known.
-        fn instants(&self) -> Option<(mailcraft_time::Timestamp, mailcraft_time::Timestamp)> {
+        fn instants(&self) -> Option<(mailwaraq_time::Timestamp, mailwaraq_time::Timestamp)> {
             let (start, end) = (self.start()?, self.end()?);
             Some((self.zone_of(&self.start_zone)?.instant(start), self.zone_of(&self.end_zone)?.instant(end)))
         }
@@ -2744,7 +2744,7 @@ mod event {
                 }
                 // What it opened with reads by the new clock too: it is the same event.
                 let stamp_of = |text: &str| {
-                    mailcraft_time::parse_iso(text).map(|(at, _)| stamp(&was.wall_in(at, now).date.iso(), &was.wall_in(at, now).time_short(twelve)))
+                    mailwaraq_time::parse_iso(text).map(|(at, _)| stamp(&was.wall_in(at, now).date.iso(), &was.wall_in(at, now).time_short(twelve)))
                 };
                 if fresh {
                     self.shown_zone = now.id();
@@ -2979,7 +2979,7 @@ mod event {
             let account = self.category_account(s);
             let listed = s.mailbox.categories_of(account).iter().map(|c| (c.name.clone(), c32(c.color)));
             let off_list = self.categories.iter().filter(|name| s.mailbox.category_of(account, name).is_none());
-            listed.chain(off_list.map(|name| (name.clone(), c32(mailcraft_model::GREY_CATEGORY)))).take(200).collect()
+            listed.chain(off_list.map(|name| (name.clone(), c32(mailwaraq_model::GREY_CATEGORY)))).take(200).collect()
         }
 
         /// The window's own bar. The key of the button that was clicked.
@@ -3009,7 +3009,7 @@ mod event {
                         ui.label(tl!("No categories yet"));
                     }
                     for (name, color) in &categories {
-                        let on = self.categories.iter().any(|c| mailcraft_model::sync::same_category(c, name));
+                        let on = self.categories.iter().any(|c| mailwaraq_model::sync::same_category(c, name));
                         ui.horizontal(|ui| {
                             let (r, _) = ui.allocate_exact_size(vec2(14.0, 14.0), egui::Sense::hover());
                             ui.painter().rect_filled(r.shrink(1.0), 3.0, *color);
@@ -3023,7 +3023,7 @@ mod event {
                                 );
                             }
                             if ui.add(egui::Button::new(kit::shown(name, 60)).selected(on).min_size(vec2(170.0, 0.0))).clicked() {
-                                self.categories.retain(|c| !mailcraft_model::sync::same_category(c, name));
+                                self.categories.retain(|c| !mailwaraq_model::sync::same_category(c, name));
                                 if !on {
                                     self.categories.push(name.clone());
                                 }
@@ -3076,7 +3076,7 @@ mod event {
             // A Teams meeting: the link to join it by, as its server gave it. It is shown as it
             // is (where it really leads), copied on request, and followed only on a click.
             if self.online {
-                row(ui, tl!("Teams meeting"), |ui| match mailcraft_model::OnlineMeeting::clean_link(&self.join_url) {
+                row(ui, tl!("Teams meeting"), |ui| match mailwaraq_model::OnlineMeeting::clean_link(&self.join_url) {
                     Some(link) => {
                         if ui.button(tl!("Join")).on_hover_text(link.as_str()).clicked() {
                             asked = Some("join");
@@ -3338,7 +3338,7 @@ mod event {
                 Some("importanceLow") => self.importance = if self.importance == Importance::Low { Importance::Normal } else { Importance::Low },
                 // A Teams meeting is made by the server of the calendar the meeting is in: where
                 // that can't make one, the button says so and nothing is switched on.
-                Some("teams") => match mailcraft_engine::cmd::calendar::teams_refusal(&app.session, self.calendar).filter(|_| !self.online) {
+                Some("teams") => match mailwaraq_engine::cmd::calendar::teams_refusal(&app.session, self.calendar).filter(|_| !self.online) {
                     Some(why) => self.error = tl!(why.as_str()).to_string(),
                     None => {
                         self.online = !self.online;
@@ -3514,9 +3514,9 @@ mod contact {
     use std::hash::Hash;
 
     use egui::Ui;
-    use mailcraft_engine::Session;
-    use mailcraft_model::{ContactKey, Id, Labeled, PostalAddress};
-    use mailcraft_time::Date;
+    use mailwaraq_engine::Session;
+    use mailwaraq_model::{ContactKey, Id, Labeled, PostalAddress};
+    use mailwaraq_time::Date;
     use serde_json::{Map, Value, json};
 
     use super::kit::{Pass, body, category_chips, changes, date_hint, date_ok, date_value, error, footer, multiline, object, row, shown, tall_row};
@@ -3556,7 +3556,7 @@ mod contact {
     /// Where a new contact goes, `picked` or by itself: the folder (0: On this computer; `None`:
     /// the account's main folder, made when the contact is) and its account (0: none).
     pub(super) fn destination(s: &Session, picked: Option<Id>) -> (Option<Id>, Id) {
-        use mailcraft_engine::cmd::contacts_remote::{default_contact_folder, home};
+        use mailwaraq_engine::cmd::contacts_remote::{default_contact_folder, home};
         let account_of = |f: Id| home(&s.mailbox, f).map_or(0, |f| f.account);
         match picked.map(Ok).unwrap_or_else(|| default_contact_folder(s)) {
             Ok(f) => (Some(f), account_of(f)),
@@ -3587,7 +3587,7 @@ mod contact {
             .map(|_| None)
             .into_iter()
             .chain(
-                mailcraft_engine::cmd::people::contact_accounts(mailbox)
+                mailwaraq_engine::cmd::people::contact_accounts(mailbox)
                     .into_iter()
                     .flat_map(|account| crate::address_book::contact_folders(mailbox, account))
                     .filter(writable)
@@ -3694,7 +3694,7 @@ mod contact {
         /// Add a Public key from a file to the card (Add from file…), when there is room and it
         /// isn't there already.
         pub fn add_key(&mut self, key: ContactKey) -> Result<(), String> {
-            if self.keys.len() >= mailcraft_model::Contact::MAX_KEYS {
+            if self.keys.len() >= mailwaraq_model::Contact::MAX_KEYS {
                 return Err(tl!("A contact's card keeps at most 32 certificates and keys").to_string());
             }
             if self.keys.iter().any(|k| k.key().data == key.data) {
@@ -3751,7 +3751,7 @@ mod contact {
                 notes: c.notes.clone(),
                 categories: c.categories.clone(),
                 favorite: c.favorite,
-                keys: c.keys.iter().take(mailcraft_model::Contact::MAX_KEYS).cloned().enumerate().map(|(i, k)| CardKey::Had(i, k)).collect(),
+                keys: c.keys.iter().take(mailwaraq_model::Contact::MAX_KEYS).cloned().enumerate().map(|(i, k)| CardKey::Had(i, k)).collect(),
                 focus: true,
                 ..Default::default()
             };
@@ -3854,7 +3854,7 @@ mod contact {
             let categories = app.session.mailbox.categories_of(account).to_vec();
             body(ui, |ui| {
                 // Where a new contact goes, where there is more than one place (#1917).
-                if self.id.is_none() && !mailcraft_engine::cmd::people::contact_accounts(&app.session.mailbox).is_empty() {
+                if self.id.is_none() && !mailwaraq_engine::cmd::people::contact_accounts(&app.session.mailbox).is_empty() {
                     row(ui, tl!("Kept in"), |ui| folder_combo(ui, app, &mut self.folder));
                 }
                 row(ui, tl!("First name"), |ui| {
@@ -3976,10 +3976,10 @@ mod contact {
 /// The task form.
 mod task {
     use egui::Ui;
-    use mailcraft_engine::Session;
-    use mailcraft_engine::cmd::{tasks, tasks_remote};
-    use mailcraft_model::{Id, Importance};
-    use mailcraft_time::{Date, time_short};
+    use mailwaraq_engine::Session;
+    use mailwaraq_engine::cmd::{tasks, tasks_remote};
+    use mailwaraq_model::{Id, Importance};
+    use mailwaraq_time::{Date, time_short};
     use serde_json::{Map, Value, json};
 
     use super::kit::{
@@ -3990,7 +3990,7 @@ mod task {
 
     /// The Monday after `today`'s week: where "Next week" puts a date.
     pub fn next_week(today: Date) -> Date {
-        today.start_of_week(mailcraft_time::Weekday::Mon).add_days(7)
+        today.start_of_week(mailwaraq_time::Weekday::Mon).add_days(7)
     }
 
     /// The quick choices after a date field: today, tomorrow, next week, no date.
@@ -4304,8 +4304,8 @@ mod account {
 /// The Categories dialog: recolour, rename, delete, add.
 mod categories {
     use egui::{Ui, vec2};
-    use mailcraft_engine::Session;
-    use mailcraft_model::{AccountKind, Category, Id, Mailbox, Rgb};
+    use mailwaraq_engine::Session;
+    use mailwaraq_model::{AccountKind, Category, Id, Mailbox, Rgb};
     use serde_json::{Value, json};
 
     use super::kit::{ROW_H, body, close_button, error, field_id, shown};
@@ -4324,7 +4324,7 @@ mod categories {
     /// The colours a category of `account`'s list can take: Outlook's 25 for a list kept in step
     /// with a Microsoft account's server (#661), the theme's twelve for any other.
     pub fn palette_of(mailbox: &Mailbox, account: Id) -> &'static [Rgb] {
-        if mailbox.synced_list_owner(account).is_some() { &mailcraft_model::outlook_colors::OUTLOOK_COLORS } else { &PALETTE }
+        if mailbox.synced_list_owner(account).is_some() { &mailwaraq_model::outlook_colors::OUTLOOK_COLORS } else { &PALETTE }
     }
 
     /// A colour swatch that opens `palette`. Returns the colour picked there, if one was.
@@ -4365,7 +4365,7 @@ mod categories {
             let named = match params.get("account") {
                 None | Some(Value::Null) => None,
                 Some(a) if a.as_u64() == Some(0) => Some(0),
-                Some(_) => Some(mailcraft_engine::cmd::category::list_account(s, params).ok()?),
+                Some(_) => Some(mailwaraq_engine::cmd::category::list_account(s, params).ok()?),
             };
             let account = named
                 .or_else(|| s.sel.messages.last().and_then(|m| s.mailbox.message(*m)).map(|m| m.account))
@@ -4425,7 +4425,7 @@ mod categories {
                 .iter()
                 .map(|c| match synced {
                     Some(owner) => app.session.mailbox.category_is_local(owner, &c.name),
-                    None => outlook.is_some_and(|names| !names.iter().any(|o| mailcraft_model::sync::same_category(o, &c.name))),
+                    None => outlook.is_some_and(|names| !names.iter().any(|o| mailwaraq_model::sync::same_category(o, &c.name))),
                 })
                 .collect();
             let read_only = app.categories_read_only_line(self.account);
@@ -4581,10 +4581,10 @@ mod task_place_tests;
 /// The Rules dialog: the rules, Run Rules Now, and a builder for a new rule.
 pub(crate) mod rules {
     use egui::{Sense, Ui, pos2, vec2};
-    use mailcraft_engine::Session;
-    use mailcraft_engine::cmd::rules::{NotOnServer, by_address, server_cannot, server_cannot_draft, server_cannot_edit_draft};
-    use mailcraft_model::time::Date;
-    use mailcraft_model::{Action, Condition, FlagDue, FolderKind, Id, Importance, Keep, MAX_WORD, MAX_WORDS_EACH, Mailbox, Rule, Sensitivity};
+    use mailwaraq_engine::Session;
+    use mailwaraq_engine::cmd::rules::{NotOnServer, by_address, server_cannot, server_cannot_draft, server_cannot_edit_draft};
+    use mailwaraq_model::time::Date;
+    use mailwaraq_model::{Action, Condition, FlagDue, FolderKind, Id, Importance, Keep, MAX_WORD, MAX_WORDS_EACH, Mailbox, Rule, Sensitivity};
     use serde_json::{Value, json};
 
     use super::kit::{Pass, body, close_button, error, row, shown, tall_row};
@@ -4735,11 +4735,11 @@ pub(crate) mod rules {
         }
 
         /// What its words are, as `same_word` compares them.
-        fn words(self) -> mailcraft_model::Words {
+        fn words(self) -> mailwaraq_model::Words {
             match self {
-                When::Person | When::SentTo => mailcraft_model::Words::Addresses,
-                When::Category => mailcraft_model::Words::Categories,
-                _ => mailcraft_model::Words::Text,
+                When::Person | When::SentTo => mailwaraq_model::Words::Addresses,
+                When::Category => mailwaraq_model::Words::Categories,
+                _ => mailwaraq_model::Words::Text,
             }
         }
     }
@@ -4882,8 +4882,8 @@ pub(crate) mod rules {
     impl Cond {
         /// The condition as the builder shows it, for editing; `None` for one it can't show whole
         /// (a word with a semicolon in it, the kind a field can't hold).
-        fn of(c: &mailcraft_model::Condition) -> Option<Cond> {
-            use mailcraft_model::Condition as C;
+        fn of(c: &mailwaraq_model::Condition) -> Option<Cond> {
+            use mailwaraq_model::Condition as C;
             let text =
                 |kind: When, w: &[String]| (!w.iter().any(|w| w.contains(';'))).then(|| Cond { kind, text: w.join("; "), ..Default::default() });
             let plain = |kind: When| Some(Cond { kind, ..Default::default() });
@@ -5013,8 +5013,8 @@ pub(crate) mod rules {
 
     impl Act {
         /// The action as the builder shows it, for editing.
-        fn of(a: &mailcraft_model::Action) -> Act {
-            use mailcraft_model::Action as A;
+        fn of(a: &mailwaraq_model::Action) -> Act {
+            use mailwaraq_model::Action as A;
             let base = Act { kind: Do::Move, folder: 0, category: String::new(), importance: Importance::High, due: None };
             match a {
                 A::MoveTo(folder) => Act { folder: *folder, ..base },
@@ -5100,7 +5100,7 @@ pub(crate) mod rules {
                 egui::ComboBox::from_id_salt((part, "category", i)).width(width).selected_text(current).truncate().show_ui(ui, |ui| {
                     for name in categories {
                         if ui
-                            .selectable_label(mailcraft_model::sync::same_category(name, &c.category), crate::i18n::category_label(&shown(name, 200)))
+                            .selectable_label(mailwaraq_model::sync::same_category(name, &c.category), crate::i18n::category_label(&shown(name, 200)))
                             .clicked()
                         {
                             c.category = name.clone();
@@ -5158,8 +5158,8 @@ pub(crate) mod rules {
 
     /// Whether the dialog shows an account's rules: not a shared mailbox's, nor one of a kind this
     /// version doesn't know.
-    fn has_rules(a: &mailcraft_model::Account) -> bool {
-        !a.is_shared() && a.kind != mailcraft_model::AccountKind::Unknown
+    fn has_rules(a: &mailwaraq_model::Account) -> bool {
+        !a.is_shared() && a.kind != mailwaraq_model::AccountKind::Unknown
     }
 
     /// The account the dialog falls back on when none is in view: the first added that has
@@ -5210,7 +5210,7 @@ pub(crate) mod rules {
     /// agents and logs).
     fn condition_text(c: &Condition, addresses_only: bool) -> String {
         use crate::i18n::fmt;
-        let words = |w: &[String]| w.iter().map(|t| mailcraft_model::said(t)).collect::<Vec<_>>().join(&format!(" {} ", tl!("or")));
+        let words = |w: &[String]| w.iter().map(|t| mailwaraq_model::said(t)).collect::<Vec<_>>().join(&format!(" {} ", tl!("or")));
         let one = |s: &str, w: &[String]| fmt(s, &[("words", &words(w))]);
         match c {
             Condition::FromContains(t) if addresses_only => one(tl!("sender's address contains {words}"), t),
@@ -5252,7 +5252,7 @@ pub(crate) mod rules {
             Condition::Category(c) => one(tl!("category is {words}"), c),
             Condition::Flagged => tl!("is flagged").to_string(),
             Condition::ReceivedBetween { from, to } => {
-                let day = |d: &mailcraft_time::Date| crate::dates::medium(*d);
+                let day = |d: &mailwaraq_time::Date| crate::dates::medium(*d);
                 match (from, to) {
                     (Some(f), Some(t)) => fmt(tl!("received from {from} to {to}"), &[("from", &day(f)), ("to", &day(t))]),
                     (Some(f), None) => fmt(tl!("received on or after {day}"), &[("day", &day(f))]),
@@ -5268,7 +5268,7 @@ pub(crate) mod rules {
         match a {
             Action::MoveTo(_) => tl!("move it to a folder").to_string(),
             Action::CopyTo(_) => tl!("copy it to a folder").to_string(),
-            Action::Categorize(c) => crate::i18n::fmt(tl!("categorize it as {category}"), &[("category", &mailcraft_model::said(c))]),
+            Action::Categorize(c) => crate::i18n::fmt(tl!("categorize it as {category}"), &[("category", &mailwaraq_model::said(c))]),
             Action::Flag => tl!("flag it").to_string(),
             Action::MarkRead => tl!("mark it as read").to_string(),
             Action::SetImportance(i) => {
@@ -5577,7 +5577,7 @@ pub(crate) mod rules {
 
         /// The name Always Move Messages From This Sender gives a rule.
         fn always_move_name(sender: &str, folder: &str) -> String {
-            crate::i18n::fmt(tl!("{sender} to {folder}"), &[("sender", sender), ("folder", folder)]).chars().take(mailcraft_model::MAX_NAME).collect()
+            crate::i18n::fmt(tl!("{sender} to {folder}"), &[("sender", sender), ("folder", folder)]).chars().take(mailwaraq_model::MAX_NAME).collect()
         }
 
         /// Fill the builder in for the mail of message `id`'s sender to go to `folder`, for the
@@ -5739,7 +5739,7 @@ pub(crate) mod rules {
                 };
                 if let Some((_, all)) = kinds.get_mut(at) {
                     for w in c.words() {
-                        if !all.iter().any(|a| mailcraft_model::same_word(c.kind.words(), a, &w)) {
+                        if !all.iter().any(|a| mailwaraq_model::same_word(c.kind.words(), a, &w)) {
                             all.push(w);
                         }
                     }
@@ -5797,7 +5797,7 @@ pub(crate) mod rules {
             let gone = if held { mb.rule_gone.iter().filter(|g| g.account == account && !g.id.is_empty()).count() } else { 0 };
             // Whether the rule being made could be kept on the server, and why not (an account on
             // this computer alone has none).
-            let place = mb.account(account).filter(|a| self.open && a.kind != mailcraft_model::AccountKind::Local).map(|a| {
+            let place = mb.account(account).filter(|a| self.open && a.kind != mailwaraq_model::AccountKind::Local).map(|a| {
                 let draft = self.command().1;
                 let cannot =
                     if self.is_editing() { server_cannot_edit_draft(&app.session, &draft) } else { server_cannot_draft(&app.session, &draft) };
@@ -6016,7 +6016,7 @@ pub(crate) mod rules {
                             let current = if a.category.is_empty() { tl!("Choose a category").to_string() } else { shown(&a.category, 200) };
                             egui::ComboBox::from_id_salt(("do_category", i)).width(width).selected_text(current).truncate().show_ui(ui, |ui| {
                                 for name in categories {
-                                    if ui.selectable_label(mailcraft_model::sync::same_category(name, &a.category), shown(name, 200)).clicked() {
+                                    if ui.selectable_label(mailwaraq_model::sync::same_category(name, &a.category), shown(name, 200)).clicked() {
                                         a.category = name.clone();
                                     }
                                 }

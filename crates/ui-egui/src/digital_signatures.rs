@@ -14,9 +14,9 @@
 use std::sync::mpsc::Receiver;
 
 use egui::Ui;
-use mailcraft_model::Id;
-use mailcraft_model::digital_signature::SignatureFormat;
-use mailcraft_model::signing::SigningKey;
+use mailwaraq_model::Id;
+use mailwaraq_model::digital_signature::SignatureFormat;
+use mailwaraq_model::signing::SigningKey;
 use serde_json::json;
 
 use crate::MailApp;
@@ -67,7 +67,7 @@ pub struct DigitalSignatures {
     /// here by the owner's hand only.
     encrypt_when_possible: bool,
     error: String,
-    /// The mailbox it was opened in ([`mailcraft_engine::Session::openings`]): in another, the
+    /// The mailbox it was opened in ([`mailwaraq_engine::Session::openings`]): in another, the
     /// account's id may be somebody else's account, and the dialog closes.
     opening: u64,
 }
@@ -76,7 +76,7 @@ impl DigitalSignatures {
     /// The dialog for `account`, as it is set now; its keys asked of the host.
     pub(crate) fn open(app: &MailApp, account: Id) -> Option<DigitalSignatures> {
         let a = app.session.mailbox.account(account)?;
-        if !mailcraft_engine::cmd::signing::can_sign(a) {
+        if !mailwaraq_engine::cmd::signing::can_sign(a) {
             return None;
         }
         let waiting = app.services.signing.as_ref().map(|host| host.keys());
@@ -168,7 +168,7 @@ impl DigitalSignatures {
                         if choice.expires > 0 {
                             details.push(crate::i18n::fmt(
                                 tl!("valid until {date}"),
-                                &[("date", &crate::dates::medium(mailcraft_model::time::Date::from_days(choice.expires.div_euclid(86_400))))],
+                                &[("date", &crate::dates::medium(mailwaraq_model::time::Date::from_days(choice.expires.div_euclid(86_400))))],
                             ));
                         }
                         let fingerprint: String = choice.key.fingerprint.chars().take(40).collect();

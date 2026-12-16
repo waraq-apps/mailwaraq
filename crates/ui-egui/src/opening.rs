@@ -29,9 +29,9 @@ use std::sync::mpsc::{Receiver, TryRecvError};
 use std::time::Duration;
 
 use egui::{Rect, Ui, pos2, vec2};
-use mailcraft_engine::io::OpenProgress;
-use mailcraft_engine::{BodyRead, Missing};
-use mailcraft_model::Mailbox;
+use mailwaraq_engine::io::OpenProgress;
+use mailwaraq_engine::{BodyRead, Missing};
+use mailwaraq_model::Mailbox;
 use serde_json::{Value, json};
 
 use crate::theme::{Tokens, regular, semibold};
@@ -81,7 +81,7 @@ pub struct Arrival {
     /// Bodies and attachments that couldn't be read back from the content folder.
     pub unavailable: usize,
     /// The content folder's files left on disk are still to be looked for: those missing aren't
-    /// in `unavailable` yet (`mailcraft_engine::store::check_parts`, which the host runs once the
+    /// in `unavailable` yet (`mailwaraq_engine::store::check_parts`, which the host runs once the
     /// window shows, [`MailApp::check_parts_later`]).
     pub unchecked: bool,
     /// Part of the mailbox file itself was damaged and left out.
@@ -153,7 +153,7 @@ impl MailApp {
     /// settings (`prefs`: the theme, the language and the size of the interface are there from
     /// the first frame) and the system's language (`system_locale`).
     pub fn opening(opening: Opening, prefs: Option<crate::UiState>, system_locale: Option<String>) -> MailApp {
-        let mut app = MailApp::new(mailcraft_engine::Session::new(Mailbox::with_local_account("", "")), crate::Services::default());
+        let mut app = MailApp::new(mailwaraq_engine::Session::new(Mailbox::with_local_account("", "")), crate::Services::default());
         app.services.system_locale = system_locale;
         if let Some(prefs) = prefs {
             app.apply_prefs(prefs);
@@ -202,7 +202,7 @@ pub(crate) fn logic(app: &mut MailApp, ctx: &egui::Context) {
 #[derive(Default)]
 pub(crate) struct Later {
     /// The content files to come that are missing, the bodies and attachments already known to
-    /// be, and which opening of the session it is about ([`mailcraft_engine::Session::openings`]).
+    /// be, and which opening of the session it is about ([`mailwaraq_engine::Session::openings`]).
     parts: Option<(Receiver<Missing>, Said, u64)>,
     /// The bodies the opening left for later, read in batches, and which opening they are of.
     bodies: Option<(Receiver<Vec<BodyRead>>, u64)>,
@@ -224,20 +224,20 @@ impl MailApp {
     /// Say how many bodies and attachments are missing from the mailbox's content folder once
     /// the host's look for them (`rx`) is over, `known` of them having been found while opening
     /// (only when `say`); the bodies among them read as unavailable from then on
-    /// ([`mailcraft_engine::Session::mark_unavailable`]). About the mailbox open now: one that
+    /// ([`mailwaraq_engine::Session::mark_unavailable`]). About the mailbox open now: one that
     /// takes its place before then hears nothing of it.
     pub fn check_parts_later(&mut self, rx: Receiver<Missing>, known: usize, say: bool) {
         self.later.parts = Some((rx, (known, say), self.session.openings()));
     }
 
     /// Take in the bodies the opening left on disk as the host reads them (`rx`, in batches),
-    /// a few batches a frame ([`mailcraft_engine::Session::take_bodies`]). About the mailbox open
+    /// a few batches a frame ([`mailwaraq_engine::Session::take_bodies`]). About the mailbox open
     /// now, as [`MailApp::check_parts_later`].
     pub fn take_bodies_later(&mut self, rx: Receiver<Vec<BodyRead>>) {
         self.later.bodies = Some((rx, self.session.openings()));
     }
 
-    /// Start the word index of the mailbox's file ([`mailcraft_engine::Session::index_words`])
+    /// Start the word index of the mailbox's file ([`mailwaraq_engine::Session::index_words`])
     /// once the window has drawn its first frames with the mailbox.
     pub fn index_words_later(&mut self) {
         self.session.index_words = false;
@@ -314,7 +314,7 @@ pub(crate) fn after(app: &mut MailApp, ctx: &egui::Context) {
         }
         // Every body an opening left for later is in: mail of IMAP accounts kept with U+FFFD in
         // its text alone is looked at now (#650).
-        if done && mailcraft_engine::cmd::imap_again::mark_unreadable(&mut app.session.mailbox) > 0 {
+        if done && mailwaraq_engine::cmd::imap_again::mark_unreadable(&mut app.session.mailbox) > 0 {
             app.session.mailbox_changed();
         }
     }
@@ -659,7 +659,7 @@ pub(crate) fn replace_question(app: &MailApp) -> Option<crate::dialogs::Question
 /// unless the copy was taken, [`crate::Services::stored_swapped`]).
 pub(crate) fn replaces_kept(app: &MailApp, id: &str, params: &Value) -> bool {
     let choosing = id == "file.open" && params.get("path").is_none_or(Value::is_null) && params.get("data").is_none_or(Value::is_null);
-    mailcraft_engine::cmd::compose::REPLACING.contains(&id)
+    mailwaraq_engine::cmd::compose::REPLACING.contains(&id)
         && !choosing
         && app.services.replace_stored.is_some()
         && matches!(stored_state(app), Some(StoredState::Kept | StoredState::Elsewhere | StoredState::Waiting))
@@ -732,7 +732,7 @@ pub(crate) fn after_swap(app: &mut MailApp, copy: Option<Vec<u8>>) {
     }
     let Some(persist) = &app.services.persist else { return };
     let rev = app.session.rev();
-    match mailcraft_engine::io::write_mailbox(&app.session.mailbox).and_then(|bytes| persist(&bytes)) {
+    match mailwaraq_engine::io::write_mailbox(&app.session.mailbox).and_then(|bytes| persist(&bytes)) {
         Ok(()) => app.saved_rev = rev,
         Err(e) => app.status(crate::i18n::fmt(tl!("Couldn't save the mailbox: {error}"), &[("error", &e)])),
     }
@@ -743,13 +743,13 @@ fn flush_pending(app: &mut MailApp) -> Result<(), String> {
     let rev = app.session.rev();
     let keeps = stored_state(app).is_none_or(|state| state == StoredState::Kept);
     let Some(persist) = app.services.persist.as_ref().filter(|_| keeps && app.autosave && rev != app.saved_rev) else { return Ok(()) };
-    mailcraft_engine::io::write_mailbox(&app.session.mailbox).and_then(|bytes| persist(&bytes))?;
+    mailwaraq_engine::io::write_mailbox(&app.session.mailbox).and_then(|bytes| persist(&bytes))?;
     app.saved_rev = rev;
     Ok(())
 }
 
 /// The file name a download of the mailbox kept in the browser is given.
-const STORED_NAME: &str = "stored-mailbox.mailcraft";
+const STORED_NAME: &str = "stored-mailbox.mailwaraq";
 
 /// `ui.replaceStoredMailbox`: the mailbox open now, written over the one kept in the browser's
 /// storage ([`crate::Services::replace_stored`]) while the window is held or behind; from then on
@@ -785,7 +785,7 @@ pub(crate) fn replace_stored(app: &mut MailApp, params: &Value) -> Result<Value,
         return Err(nothing_kept_here_text());
     };
     let rev = app.session.rev();
-    mailcraft_engine::io::write_mailbox(&app.session.mailbox).and_then(|bytes| replace(&bytes, copy.as_deref()))?;
+    mailwaraq_engine::io::write_mailbox(&app.session.mailbox).and_then(|bytes| replace(&bytes, copy.as_deref()))?;
     app.saved_rev = rev;
     app.unkept_said = None;
     app.status(tl!("The mailbox kept in this browser is now this one."));
@@ -901,15 +901,15 @@ pub fn look_around_text() -> String {
 /// MailWaraq's logo, the app icon itself, as a texture made once and kept in the context.
 /// `None` when the picture can't be read (the screen then shows no mark).
 pub(crate) fn logo(ctx: &egui::Context) -> Option<egui::TextureHandle> {
-    /// The 256 px icon every build ships (`assets/app-icon`, attributed in `ATTRIBUTION.md`).
+    /// The 256 px icon every build ships (`assets/app-icon`, attributed in `NOTICE-ATTRIBUTION.md`).
     const PNG: &[u8] = include_bytes!("../../../assets/app-icon/hicolor/256x256/apps/com.waraq.mailwaraq.png");
-    let id = egui::Id::unique("mailcraft-opening-logo");
+    let id = egui::Id::unique("mailwaraq-opening-logo");
     if let Some(texture) = ctx.data(|d| d.get_temp::<egui::TextureHandle>(id)) {
         return Some(texture);
     }
     let rgba = image::load_from_memory_with_format(PNG, image::ImageFormat::Png).ok()?.into_rgba8();
     let size = [usize::try_from(rgba.width()).ok()?, usize::try_from(rgba.height()).ok()?];
-    let texture = ctx.load_texture("mailcraft-logo", egui::ColorImage::from_rgba_unmultiplied(size, rgba.as_raw()), egui::TextureOptions::LINEAR);
+    let texture = ctx.load_texture("mailwaraq-logo", egui::ColorImage::from_rgba_unmultiplied(size, rgba.as_raw()), egui::TextureOptions::LINEAR);
     ctx.data_mut(|d| d.insert_temp(id, texture.clone()));
     Some(texture)
 }
@@ -977,7 +977,7 @@ pub(crate) fn cancel_ahead(app: &mut MailApp) -> bool {
     let Some(ahead) = app.reading_ahead.take() else { return false };
     ahead.progress.cancel();
     #[cfg(not(target_arch = "wasm32"))]
-    mailcraft_engine::store::forget_ahead(&ahead.path);
+    mailwaraq_engine::store::forget_ahead(&ahead.path);
     true
 }
 
@@ -988,7 +988,7 @@ pub(crate) fn forget_unopened(id: &str, params: &Value) {
     if id == "file.open"
         && let Some(path) = params.get("path").and_then(Value::as_str)
     {
-        mailcraft_engine::store::forget_ahead(std::path::Path::new(path));
+        mailwaraq_engine::store::forget_ahead(std::path::Path::new(path));
     }
     #[cfg(target_arch = "wasm32")]
     let _ = (id, params);
@@ -1015,7 +1015,7 @@ pub(crate) fn poll_ahead(app: &mut MailApp, ctx: &egui::Context) {
             // Not opened: what was read of it isn't kept for later.
             if r.is_err() {
                 #[cfg(not(target_arch = "wasm32"))]
-                mailcraft_engine::store::forget_ahead(&ahead.path);
+                mailwaraq_engine::store::forget_ahead(&ahead.path);
             }
         }
         Err(e) => {
@@ -1025,7 +1025,7 @@ pub(crate) fn poll_ahead(app: &mut MailApp, ctx: &egui::Context) {
     }
 }
 
-/// The status bar's word on the mailbox being read in the background: "Opening Archive.mailcraft…
+/// The status bar's word on the mailbox being read in the background: "Opening Archive.mailwaraq…
 /// 45%" and its bar, then without the share once it is all read. `None`: there is none.
 pub(crate) fn ahead_label(app: &MailApp) -> Option<(String, f32)> {
     let ahead = app.reading_ahead.as_ref()?;

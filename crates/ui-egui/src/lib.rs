@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! MailWaraq's egui front end: an Outlook-style window (title bar with Quick Access Toolbar and
 //! search, ribbon, module bar, folder pane, message list, reading pane, calendar, people, tasks,
-//! status bar, Backstage, dialogs) over `mailcraft-engine`.
+//! status bar, Backstage, dialogs) over `mailwaraq-engine`.
 //!
 //! The UI is thin: it reads `Session` state and acts through [`MailApp::run`] (command ids), so
 //! the ribbon, shortcuts, command search, control channel and MCP all reach the same behaviour.
@@ -104,7 +104,9 @@ pub mod compose;
 #[cfg(test)]
 mod confirm_ids_tests;
 pub mod control;
-pub mod credits;
+mod waraq;
+#[cfg(test)]
+mod arabic_tests;
 pub mod data_removal;
 pub mod date_picker;
 pub mod dates;
@@ -396,9 +398,9 @@ mod zones;
 
 use std::sync::mpsc::Receiver;
 
-use mailcraft_engine::Session;
-use mailcraft_model::Id;
-use mailcraft_model::sync::{SyncPhase, SyncRequest, SyncResult, Tokens};
+use mailwaraq_engine::Session;
+use mailwaraq_model::Id;
+use mailwaraq_model::sync::{SyncPhase, SyncRequest, SyncResult, Tokens};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
@@ -489,12 +491,12 @@ pub struct Services {
     /// bring the calendar and the contacts down. Absent in the browser.
     pub graph: Option<Box<dyn Fn(GraphRequest) -> Receiver<GraphResult>>>,
     /// Desktop: fetch messages of a Microsoft account whole on a background thread (R3.2).
-    pub graph_fetch: Option<Box<dyn Fn(graph_fetch::GraphFetchJob) -> Receiver<mailcraft_model::sync::GraphFetchResult>>>,
+    pub graph_fetch: Option<Box<dyn Fn(graph_fetch::GraphFetchJob) -> Receiver<mailwaraq_model::sync::GraphFetchResult>>>,
     /// Desktop: search a Microsoft mailbox on its server, one page, on a background thread
     /// (R6.2: More results on the server, only on the owner's click).
-    pub graph_search: Option<Box<dyn Fn(server_search::GraphSearchJob) -> Receiver<mailcraft_model::sync::GraphSearchResult>>>,
+    pub graph_search: Option<Box<dyn Fn(server_search::GraphSearchJob) -> Receiver<mailwaraq_model::sync::GraphSearchResult>>>,
     /// Obtain a Graph mail token without downloading mail, for an explicit server read.
-    pub graph_mail_access: Option<Box<dyn Fn(mailcraft_host::fetch::Access) -> Receiver<mailcraft_host::fetch::Renewal>>>,
+    pub graph_mail_access: Option<Box<dyn Fn(mailwaraq_host::fetch::Access) -> Receiver<mailwaraq_host::fetch::Renewal>>>,
     /// Keep a Microsoft account's tasks in step with Microsoft To Do (#248; [`task_sync`]).
     pub graph_tasks: Option<Box<dyn Fn(task_sync::TasksJob) -> Receiver<task_sync::TasksResult>>>,
     /// Keep a Microsoft account's rules on its server (#566; [`rule_sync`]).
@@ -509,15 +511,15 @@ pub struct Services {
     /// A host that reaches JMAP servers (over `fetch` in the browser, over HTTPS on a thread of its
     /// own on the desktop): run an account kept in step over JMAP (M6) as the job says: connect to
     /// the account's server with the job's secret, take up, send and read what the request asks for
-    /// (`mailcraft_jmap::sync_mail`) and hand the run back through the channel in pieces as it goes
+    /// (`mailwaraq_jmap::sync_mail`) and hand the run back through the channel in pieces as it goes
     /// (`JmapMailResult::partial` on all but the last), waking the UI for each. Absent where no
     /// host does: a JMAP account then has no Send/Receive ([`jmap_mail`]).
-    pub jmap: Option<Box<dyn Fn(jmap_mail::JmapJob) -> Receiver<mailcraft_model::sync::JmapMailResult>>>,
+    pub jmap: Option<Box<dyn Fn(jmap_mail::JmapJob) -> Receiver<mailwaraq_model::sync::JmapMailResult>>>,
     /// The same host: fetch messages of a JMAP account whole, as `graph_fetch` does for a Microsoft
-    /// account (`mailcraft_jmap::fetch::fetch_messages`).
-    pub jmap_fetch: Option<Box<dyn Fn(jmap_mail::JmapFetchJob) -> Receiver<mailcraft_model::sync::GraphFetchResult>>>,
+    /// account (`mailwaraq_jmap::fetch::fetch_messages`).
+    pub jmap_fetch: Option<Box<dyn Fn(jmap_mail::JmapFetchJob) -> Receiver<mailwaraq_model::sync::GraphFetchResult>>>,
     /// The same host: listen to a JMAP account's event source (RFC 8620 §7.3,
-    /// `mailcraft_jmap::push::watch`) as a task of its own, and say when its server has news, as the
+    /// `mailwaraq_jmap::push::watch`) as a task of its own, and say when its server has news, as the
     /// IDLE watch of an IMAP account does (#1522, [`idle_watch`]). The watch ends when the job's
     /// `cancel` is set, which is the flag of the [`IdleWatch`] handed back. The job's request names the
     /// account, its address, its session and the kind of its secret alone. Absent where no host does
@@ -525,23 +527,23 @@ pub struct Services {
     pub jmap_push: Option<Box<dyn Fn(jmap_mail::JmapJob) -> IdleWatch>>,
     /// Desktop: read an Exchange server account (#252, E6) as the job says, on a background thread:
     /// sign in to the account's server with the job's password (Basic over TLS, the certificate
-    /// trusted as the request says), read what the request asks for (`mailcraft_ews::sync_mail`) and
+    /// trusted as the request says), read what the request asks for (`mailwaraq_ews::sync_mail`) and
     /// hand the run back through the channel in pieces (`EwsMailResult::partial` on all but the
     /// last), waking the UI for each. Absent where no host does (the browser): an Exchange server
     /// account then has no Send/Receive ([`ews_mail`]).
-    pub ews: Option<Box<dyn Fn(ews_mail::EwsJob) -> Receiver<mailcraft_model::sync::EwsMailResult>>>,
+    pub ews: Option<Box<dyn Fn(ews_mail::EwsJob) -> Receiver<mailwaraq_model::sync::EwsMailResult>>>,
     /// The same host: fetch messages of an Exchange server account whole
-    /// (`mailcraft_ews::fetch_messages`), as `graph_fetch` does for a Microsoft account.
-    pub ews_fetch: Option<Box<dyn Fn(ews_mail::EwsFetchJob) -> Receiver<mailcraft_model::sync::GraphFetchResult>>>,
+    /// (`mailwaraq_ews::fetch_messages`), as `graph_fetch` does for a Microsoft account.
+    pub ews_fetch: Option<Box<dyn Fn(ews_mail::EwsFetchJob) -> Receiver<mailwaraq_model::sync::GraphFetchResult>>>,
     /// The same host: look names up in an Exchange server account's address list (#1262,
-    /// `mailcraft_ews::Client::resolve_names`, one `ResolveNames` for each name), on a background
+    /// `mailwaraq_ews::Client::resolve_names`, one `ResolveNames` for each name), on a background
     /// thread, waking the UI with the answer. Absent where no host does (the browser): Check
     /// Names then matches the contacts alone ([`check_names`]).
-    pub ews_resolve: Option<Box<dyn Fn(check_names::EwsResolveJob) -> Receiver<mailcraft_model::sync::EwsResolveResult>>>,
+    pub ews_resolve: Option<Box<dyn Fn(check_names::EwsResolveJob) -> Receiver<mailwaraq_model::sync::EwsResolveResult>>>,
     /// The same host: read an Exchange server account's calendars alone, for the days the owner
-    /// went to (`mailcraft_ews::sync_directory` with a calendar-only request, #1274). Absent where
+    /// went to (`mailwaraq_ews::sync_directory` with a calendar-only request, #1274). Absent where
     /// no host does: the calendar is then read at Send/Receive only ([`ews_calendar`]).
-    pub ews_calendar: Option<Box<dyn Fn(ews_calendar::EwsCalendarJob) -> Receiver<mailcraft_model::sync::EwsDirectoryResult>>>,
+    pub ews_calendar: Option<Box<dyn Fn(ews_calendar::EwsCalendarJob) -> Receiver<mailwaraq_model::sync::EwsDirectoryResult>>>,
     /// Desktop: set an Exchange server account up on a background thread (#252, E7), once the owner
     /// has pressed Connect and not before: find the server unless its address is given, ask the
     /// owner (through the job's answers) before the sign-in goes to a host outside the domain, and
@@ -557,13 +559,13 @@ pub struct Services {
     /// Whether the host holds the credential of this JMAP account itself (a page that signed the
     /// owner in to its server): for such an account the window never asks for a password, and its
     /// jobs go without one. Absent, or false for an account: the owner types it.
-    pub jmap_host_credentials: Option<Box<dyn Fn(&mailcraft_model::Account) -> bool>>,
+    pub jmap_host_credentials: Option<Box<dyn Fn(&mailwaraq_model::Account) -> bool>>,
     /// Desktop: find out about a domain on a background thread, so account setup can tell whose
     /// servers an address at a company's own domain uses: its mail exchangers (best first), and,
     /// when they name no provider this program knows, the servers its own records name (its SRV
     /// records, RFC 6186, #1063; what it publishes for mail programs; Mozilla's ISP database,
     /// #1112), for the owner to confirm. Only the domain is given, never the mailbox name.
-    pub discover: Option<Box<dyn Fn(String) -> Receiver<Result<mailcraft_model::provider::Discovered, String>>>>,
+    pub discover: Option<Box<dyn Fn(String) -> Receiver<Result<mailwaraq_model::provider::Discovered, String>>>>,
     /// Desktop: ask the DNS, on a background thread, for the hosts a domain names for
     /// Autodiscover (its `_autodiscover._tcp` SRV record and the alias of `autodiscover.<domain>`),
     /// so account setup can tell an address on an Exchange server from one on an IMAP server.
@@ -572,7 +574,7 @@ pub struct Services {
     /// Desktop: try signing in to an account's servers with a secret (a password, or an access
     /// token for an account that signs in on its provider's page) on a background thread, before
     /// the account is added.
-    pub test_account: Option<Box<dyn Fn(mailcraft_model::Account, String) -> Receiver<Result<(), mailcraft_i18n::Text>>>>,
+    pub test_account: Option<Box<dyn Fn(mailwaraq_model::Account, String) -> Receiver<Result<(), mailwaraq_i18n::Text>>>>,
     /// Desktop: the operating system's credential store (Windows Credential Manager, the macOS
     /// keychain, the Secret Service on Linux and FreeBSD), where a password or a refresh token is
     /// remembered between runs when the owner wants that. Never the mailbox file, the settings or
@@ -628,29 +630,29 @@ pub struct Services {
     pub stored_swapped: Option<Box<dyn Fn(Option<&[u8]>)>>,
     /// Desktop: write the mailbox file on a background thread, so the window never waits for the
     /// disk. Without one (tests, scripts) the mailbox is saved in place through `file.save`.
-    pub saver: Option<Box<dyn mailcraft_engine::io::BackgroundSave>>,
+    pub saver: Option<Box<dyn mailwaraq_engine::io::BackgroundSave>>,
     /// Desktop: write a copy of the mailbox to a file (as one file that holds everything) on a
     /// background thread: the copy kept before an account switches to Microsoft Graph, which can
     /// take a while for a large mailbox. Without one (tests, scripts) the copy is written in
     /// place by `account.graphSwitch`.
-    pub write_copy: Option<Box<dyn Fn(std::path::PathBuf, mailcraft_model::Mailbox) -> Receiver<Result<(), String>>>>,
+    pub write_copy: Option<Box<dyn Fn(std::path::PathBuf, mailwaraq_model::Mailbox) -> Receiver<Result<(), String>>>>,
     /// Desktop: walk, read and parse a folder of mbox files on a background thread
-    /// (`mailcraft_engine::import_tree::load_path`), so that neither the look at it nor the
+    /// (`mailwaraq_engine::import_tree::load_path`), so that neither the look at it nor the
     /// import holds the window up (#420). The job carries the folder and a shared progress the
     /// window shows and cancels through. Without one (tests, scripts) the window does it in place.
-    pub import_tree: Option<Box<dyn Fn(import_tree::TreeJob) -> Receiver<Result<mailcraft_engine::import_tree::Parsed, String>>>>,
-    /// Desktop: read a .pst file on a background thread (`mailcraft_engine::import_pst::read_path`,
+    pub import_tree: Option<Box<dyn Fn(import_tree::TreeJob) -> Receiver<Result<mailwaraq_engine::import_tree::Parsed, String>>>>,
+    /// Desktop: read a .pst file on a background thread (`mailwaraq_engine::import_pst::read_path`,
     /// #815), sending its mail a batch at a time and then the outcome; the window puts each batch
     /// in as it comes and shows and cancels through the job's progress. Without one (tests,
     /// scripts) the window reads the file in place.
-    pub import_pst: Option<Box<dyn Fn(import_pst::PstJob) -> Receiver<mailcraft_engine::import_pst::Event>>>,
+    pub import_pst: Option<Box<dyn Fn(import_pst::PstJob) -> Receiver<mailwaraq_engine::import_pst::Event>>>,
     /// Desktop: read a mailbox file on a background thread ahead of its taking the place of the
     /// one open (File › Open, a mailbox file dropped or handed over; [`opening`]), counting what
     /// it reads in the progress it is given and stopping when that is cancelled
-    /// (`mailcraft_engine::store::open_ahead`). Whether it could be read arrives through the
+    /// (`mailwaraq_engine::store::open_ahead`). Whether it could be read arrives through the
     /// channel and the host wakes the UI; `file.open` then takes what was read. Absent in the
     /// browser and the tests: `file.open` reads the file there and then.
-    pub read_ahead: Option<Box<dyn Fn(std::path::PathBuf, std::sync::Arc<mailcraft_engine::io::OpenProgress>) -> Receiver<Result<(), String>>>>,
+    pub read_ahead: Option<Box<dyn Fn(std::path::PathBuf, std::sync::Arc<mailwaraq_engine::io::OpenProgress>) -> Receiver<Result<(), String>>>>,
     /// Desktop: take the lock of another mailbox file for this window (#517), before the window
     /// opens it or saves to it, keeping the lock of the one open until that one is let go of (the
     /// host then lets go of whichever the window no longer has open). `false`: another MailWaraq
@@ -660,7 +662,7 @@ pub struct Services {
     /// Desktop: download one picture a message refers to on the web, on a background thread,
     /// once the owner has asked for that message's pictures ([`reading::remote`]). The address
     /// is the message's own choice: the host checks where it leads before going there, takes
-    /// only so much and waits only so long (`mailcraft_net::pictures::fetch`). The bytes, or why
+    /// only so much and waits only so long (`mailwaraq_net::pictures::fetch`). The bytes, or why
     /// there are none, arrive through the channel and the host wakes the UI. Absent in the
     /// browser and the tests: pictures on the web then stay placeholders, and nothing is offered.
     /// The flag says whether the host may look in and keep it in `picture_cache`: never for a
@@ -685,25 +687,25 @@ pub struct Services {
     /// Absent in the browser and the tests: senders keep their initials.
     pub sender_images: Option<Box<dyn Fn(String, std::sync::Weak<()>) -> Receiver<Result<Vec<u8>, String>>>>,
     /// Desktop: RFC 8058's one-click unsubscribe, `POST`ed to the `https:` address a message
-    /// gave, on a background thread, as the owner asked (`mailcraft_net::pictures::unsubscribe`:
+    /// gave, on a background thread, as the owner asked (`mailwaraq_net::pictures::unsubscribe`:
     /// public hosts only, no redirect, size and time capped). The answer, or why there is none,
     /// arrives through the channel. Absent in the browser and the tests: one click isn't offered.
     pub unsubscribe: Option<Box<dyn Fn(String) -> Receiver<Result<(), String>>>>,
     /// Desktop: look at a subscribed calendar's file on the web (#209), on a background thread,
     /// when the calendar is due: HTTPS only, public hosts only, no cookie, no referrer and no
-    /// credentials, size and time capped (`mailcraft_net::subscription::look`). The address is
+    /// credentials, size and time capped (`mailwaraq_net::subscription::look`). The address is
     /// the owner's and may hold a secret: it is never logged. What came back, or why nothing did,
     /// arrives through the channel and the host wakes the UI. Absent in the browser and the
     /// tests: subscribed calendars are then listed with what they held and not updated.
     pub subscription: Option<Box<dyn Fn(SubscriptionJob) -> Receiver<SubscriptionDone>>>,
-    /// Desktop: read an account's calendars from its CalDAV server (#209, `mailcraft_net::dav::look`),
-    /// on a background thread, when `MAILCRAFT_DAV=1` and the account is due. The job holds the
+    /// Desktop: read an account's calendars from its CalDAV server (#209, `mailwaraq_net::dav::look`),
+    /// on a background thread, when `MAILWARAQ_DAV=1` and the account is due. The job holds the
     /// account's passwords by origin; the host sends one only in answer to that origin's own
     /// challenge, over TLS, to the pinned certificate when one is set. Absent in the browser and
     /// the tests.
     pub dav: Option<Box<dyn Fn(DavJob) -> Receiver<DavDone>>>,
     /// Desktop: search for an account's calendar and contacts servers (#209, D7,
-    /// `mailcraft_net::dav_find`), on a thread of its own, once the owner pressed Find in File ›
+    /// `mailwaraq_net::dav_find`), on a thread of its own, once the owner pressed Find in File ›
     /// Info › Calendars and Contacts. It asks before the password may go to a host that isn't the
     /// owner's ([`dav_find::DavFindEvent::Question`]). Absent in the browser and the tests.
     pub dav_find: Option<Box<dyn Fn(dav_find::DavFindJob) -> Receiver<dav_find::DavFindEvent>>>,
@@ -733,7 +735,7 @@ pub struct Services {
     /// the sign-in settings (with the application id filled in), the directory when it is known
     /// (else empty). It names the application, the directory and the permissions and nothing
     /// else; `None` when there is no such address. Nothing is fetched.
-    pub admin_consent_link: Option<Box<dyn Fn(&mailcraft_model::OAuth, &str) -> Option<String>>>,
+    pub admin_consent_link: Option<Box<dyn Fn(&mailwaraq_model::OAuth, &str) -> Option<String>>>,
     /// Desktop: have an administrator approve this program for an organisation, on a background
     /// thread: open that same page of Microsoft's in the system's browser, with a way back to
     /// this machine, and wait for its yes or no ([`approval`]). Only ever on the owner's say-so
@@ -754,32 +756,32 @@ pub struct Services {
     /// ids and quoted text taken out. Never sent anywhere. Absent in the browser and the tests:
     /// the copy then has the version and the platform only.
     pub diagnostics: Option<Box<dyn Fn() -> String>>,
-    /// Desktop, in a build that names the project's report relay (`MAILCRAFT_REPORT_URL`): send
-    /// a problem report on a background thread (`mailcraft_net::report::send`), one `POST` of
+    /// Desktop, in a build that names the project's report relay (`MAILWARAQ_REPORT_URL`): send
+    /// a problem report on a background thread (`mailwaraq_net::report::send`), one `POST` of
     /// what the Report a Problem window showed, and nothing else. Run only by the owner's own
     /// click on Send report ([`report_problem`]), never by a command, an agent or by itself. The
     /// reference the relay filed it under, or why it wasn't sent, arrives through the channel
     /// and the host wakes the UI. Absent in the browser, the tests and a fork's build: the window
     /// then offers Open on GitHub alone.
-    pub report_send: Option<Box<dyn Fn(mailcraft_model::report::ProblemReport) -> Receiver<Result<u64, mailcraft_model::report::NotSent>>>>,
+    pub report_send: Option<Box<dyn Fn(mailwaraq_model::report::ProblemReport) -> Receiver<Result<u64, mailwaraq_model::report::NotSent>>>>,
     /// Desktop: ask, on a background thread, which is the newest release of MailWaraq
     /// ([`updates`]): GitHub alone is asked, about this build's repository, and is told nothing of
-    /// the owner (`mailcraft_net::update::latest`). The argument says whether a pre-release will
+    /// the owner (`mailwaraq_net::update::latest`). The argument says whether a pre-release will
     /// do (the running build is one). The release, or why there is none in words that name no
     /// address, arrives through the channel and the host wakes the UI. Nothing is downloaded or
     /// installed. Absent in the browser and the tests: nothing is asked and nothing is offered.
-    pub update_check: Option<Box<dyn Fn(bool) -> Receiver<Result<mailcraft_model::update::Release, String>>>>,
+    pub update_check: Option<Box<dyn Fn(bool) -> Receiver<Result<mailwaraq_model::update::Release, String>>>>,
     /// A development build (not one of the project's packages): it never asks about the daily
     /// check for new versions and never checks by itself; Check for Updates still works.
     pub development_build: bool,
     /// Desktop, for a copy that updates itself (the Windows `.msi`, the macOS app, a Linux
     /// AppImage): download, on a background thread, this copy's file of a newer release into
     /// the data folder, and check it by the release's own signature ([`updates`];
-    /// `mailcraft_net::update_download`). Where the file is, or why there is none in words that
+    /// `mailwaraq_net::update_download`). Where the file is, or why there is none in words that
     /// name no address, arrives through the channel. Nothing is installed. Absent for every
     /// other copy, in the browser and in the tests: the owner is told of new versions, and that
     /// is all.
-    pub update_download: Option<Box<dyn Fn(mailcraft_model::update::Release) -> Receiver<Result<std::path::PathBuf, String>>>>,
+    pub update_download: Option<Box<dyn Fn(mailwaraq_model::update::Release) -> Receiver<Result<std::path::PathBuf, String>>>>,
     /// The organisation has turned updating MailWaraq by itself off for every user of the
     /// computer (a policy in the registry on Windows, a file on macOS and Linux): Install
     /// updates automatically is off and can't be turned on, and only the notice remains.
@@ -932,7 +934,7 @@ impl Delivered {
     }
 }
 
-pub use mailcraft_host::{SecretError, SecretStore, StoreTrouble};
+pub use mailwaraq_host::{SecretError, SecretStore, StoreTrouble};
 
 /// What the owner is told when the system's credential store couldn't keep or give back a
 /// sign-in: in the status bar once, and under the switch in File › Options.
@@ -966,7 +968,7 @@ pub struct SignInRequest {
     /// The account, or 0 while one is being set up.
     pub account: Id,
     /// The account's sign-in settings; an empty client id means the host's own.
-    pub oauth: mailcraft_model::OAuth,
+    pub oauth: mailwaraq_model::OAuth,
     /// The address, offered to the provider's page so the owner needn't type it.
     pub email: String,
     /// A refresh token from earlier in this session to try first; empty when there is none.
@@ -995,7 +997,7 @@ pub struct SignInRequest {
     /// in step through Microsoft Graph (R3).
     pub mail_write: bool,
     /// With `graph`: the one page for an account that signed in before a sign-in's page asked for
-    /// everything (`mailcraft_net::oauth::sign_in_for_sync`): what keeping the owner's to-dos,
+    /// everything (`mailwaraq_net::oauth::sign_in_for_sync`): what keeping the owner's to-dos,
     /// rules, automatic replies and categories in step with the server takes (`Tasks.ReadWrite`,
     /// `MailboxSettings.ReadWrite`, #661) and, for an account that isn't a personal one, what
     /// reading and sending from shared mailboxes and reading the calendars shared with him take
@@ -1006,8 +1008,8 @@ pub struct SignInRequest {
     pub sync: bool,
 }
 
-pub use mailcraft_host::calendar::{CalendarCheckRequest, CalendarCheckResult, CalendarCheckStep};
-pub use mailcraft_host::graph::{GraphRequest, GraphResult};
+pub use mailwaraq_host::calendar::{CalendarCheckRequest, CalendarCheckResult, CalendarCheckStep};
+pub use mailwaraq_host::graph::{GraphRequest, GraphResult};
 
 /// A sign-in the host is busy with.
 struct SigningIn {
@@ -1020,7 +1022,7 @@ struct SigningIn {
     account: Id,
     /// The saved account at the start of the request. Its credential identity must still match
     /// when the answer arrives; unrelated account preferences may have changed meanwhile.
-    snapshot: Option<mailcraft_model::Account>,
+    snapshot: Option<mailwaraq_model::Account>,
     /// With `sync`: the shared mailbox that is read once it is had (#70: the owner asked for it to
     /// be read, or is adding it).
     shared: Option<Id>,
@@ -1126,10 +1128,10 @@ pub struct UiState {
     /// Engine preferences; the session owns them while running (see [`MailApp::prefs`]). Settings
     /// saved without them (an older install's) are read back on the engine's own, not on a new
     /// install's: an owner who never chose is not moved onto what a new install turns on (#755).
-    #[serde(default = "mailcraft_engine::Prefs::default")]
-    pub options: mailcraft_engine::Prefs,
+    #[serde(default = "mailwaraq_engine::Prefs::default")]
+    pub options: mailwaraq_engine::Prefs,
     /// How the window was arranged; the session owns it while running.
-    pub view: mailcraft_engine::ViewState,
+    pub view: mailwaraq_engine::ViewState,
     /// The address of the account whose tasks the list showed (`view.task_account`): an account's
     /// id is that account in its own mailbox only (#632).
     pub task_account_address: String,
@@ -1268,7 +1270,7 @@ impl Default for UiState {
             // (This crate's own unit tests keep the system's language.)
             language: if cfg!(test) { i18n::AUTO.into() } else { "ar".into() },
             options: fresh_options(),
-            view: mailcraft_engine::ViewState::default(),
+            view: mailwaraq_engine::ViewState::default(),
             task_account_address: String::new(),
             people_account_address: String::new(),
             signature_files: Default::default(),
@@ -1319,11 +1321,11 @@ impl UiState {
 }
 
 /// The engine's preferences in the window's settings for a new install: the engine's own, but
-/// for what the window turns on that a session without its settings (`mailcraft-cli run`,
+/// for what the window turns on that a session without its settings (`mailwaraq-cli run`,
 /// headless `mcp`) leaves off. An answered meeting request goes from the Inbox to Deleted Items,
 /// as in Outlook (#755); a saved choice, on or off, is read back as it was.
-fn fresh_options() -> mailcraft_engine::Prefs {
-    mailcraft_engine::Prefs { delete_answered_requests: true, ..Default::default() }
+fn fresh_options() -> mailwaraq_engine::Prefs {
+    mailwaraq_engine::Prefs { delete_answered_requests: true, ..Default::default() }
 }
 
 /// How long a save runs before the status bar says how far it has got ([`MailApp::saving_text`]).
@@ -1907,7 +1909,7 @@ pub struct MailApp {
     pub(crate) security: security::State,
     /// What Encrypt will do to the message being written, worked out for the lines and keys it
     /// was (`encryption::shown`): the keys aren't read again every frame.
-    pub(crate) encryption_shown: Option<(u64, mailcraft_engine::cmd::encrypting::Will)>,
+    pub(crate) encryption_shown: Option<(u64, mailwaraq_engine::cmd::encrypting::Will)>,
     pub ui: UiState,
     /// Words ignored for this run (Ignore All). Not saved. Capped at the custom dictionary's limit.
     pub(crate) spelling_ignored: std::collections::BTreeSet<String>,
@@ -1916,6 +1918,8 @@ pub struct MailApp {
     pub(crate) spelling_rev: u64,
     pub services: Services,
     pub dialog: Option<dialogs::Dialog>,
+    /// The shared About window ([`waraq`]).
+    pub about: waraq_about::AboutDialog,
     /// The contacts picked together in the People list with Ctrl (⌘ on a Mac) and a click, the
     /// selected one among them; empty when one contact alone is selected. The window's own: a
     /// command is given the ids (Merge Contacts…, #506).
@@ -1947,7 +1951,7 @@ pub struct MailApp {
     signatures_shown: bool,
     /// What File › Signatures last said of a picture (a refusal, or that it was made smaller).
     signature_note: Option<signatures::Note>,
-    pub(crate) signature_file_preview: Option<(String, String, Result<mailcraft_model::Signature, String>)>,
+    pub(crate) signature_file_preview: Option<(String, String, Result<mailwaraq_model::Signature, String>)>,
     pub(crate) signature_file_history: signature_files::History,
     /// File › Signatures › Rename: the name being typed for a signature, until it is kept.
     signature_rename: Option<signatures::Rename>,
@@ -1962,14 +1966,14 @@ pub struct MailApp {
     /// The rows the message list was last drawn from, the selection then (its messages, and those
     /// picked as their conversation) and what the rows drew selected: worked out again only when
     /// one of them changes, not at every frame (#503).
-    pub(crate) drawn: Option<(std::sync::Weak<Vec<mailcraft_engine::list::Row>>, Vec<Id>, Vec<Id>, std::sync::Arc<mailcraft_engine::Drawn>)>,
+    pub(crate) drawn: Option<(std::sync::Weak<Vec<mailwaraq_engine::list::Row>>, Vec<Id>, Vec<Id>, std::sync::Arc<mailwaraq_engine::Drawn>)>,
     /// The rows of the message list that fit in it as last drawn: what Page Up and Page Down move
     /// by (#426).
     pub(crate) list_page_rows: usize,
     /// Passwords typed this session, per account. Never saved.
     passwords: std::collections::HashMap<Id, String>,
     /// The passwords of the calendar and contacts servers of the accounts, in memory for the
-    /// session, by account and **origin** ([`mailcraft_model::origin_of`]): one origin's is never
+    /// session, by account and **origin** ([`mailwaraq_model::origin_of`]): one origin's is never
     /// sent to, or lent to, another's (#209). Dropped with the account's other secrets, and with
     /// an origin's when the server changes.
     /// (A write of one to the credential store asks [`MailApp::dav_forget_pending`] first.)
@@ -1992,7 +1996,7 @@ pub struct MailApp {
     /// The fingerprint of the certificate an Exchange server account's server showed that needs
     /// the owner's say (its last run stopped at it), for File › Info. Not saved.
     pub(crate) ews_certificate: std::collections::HashMap<Id, String>,
-    /// [`mailcraft_engine::Session::openings`] when the secrets in memory were last checked
+    /// [`mailwaraq_engine::Session::openings`] when the secrets in memory were last checked
     /// against the mailbox they belong to.
     secrets_opening: u64,
     /// What the credential store gave back for each key this session, read in the background
@@ -2033,7 +2037,7 @@ pub struct MailApp {
     /// And the mailbox opening it was started under ([`Session::openings`]).
     graph_rx: Option<(Id, bool, bool, u64, Receiver<GraphResult>)>,
     /// The pieces of a Graph mail run as they come (R3.2), and what they had to say.
-    graph_pieces: Option<Receiver<mailcraft_model::sync::GraphMailResult>>,
+    graph_pieces: Option<Receiver<mailwaraq_model::sync::GraphMailResult>>,
     graph_problems: Vec<String>,
     /// Pieces of the Graph mail run under way taken in so far: when there were some, the mail
     /// came that way, and the job's own answer has none of it.
@@ -2084,7 +2088,7 @@ pub struct MailApp {
     /// Shared mailboxes whose server won't let the owner in, and why (no Full Access, no such
     /// mailbox…): shown as No access, and not read again by a Send/Receive that started by
     /// itself, only by one the owner asks for (#70).
-    shared_refused: std::collections::HashMap<Id, mailcraft_model::sync::SharedRefusal>,
+    shared_refused: std::collections::HashMap<Id, mailwaraq_model::sync::SharedRefusal>,
     /// The online archives read this session, each with the folder of its that was on screen at
     /// the last read (0: none): an archive is read when it is first opened, and again each time
     /// one of its folders comes on screen (#1818).
@@ -2116,7 +2120,7 @@ pub struct MailApp {
     /// button, a window they opened), with the bytes each had then: an Encrypted message is
     /// opened only if it is one of these, with the same bytes. Nothing the control channel or an
     /// agent does adds to it (see `MailApp::owner_picks`).
-    owner_chose: Vec<(Id, mailcraft_engine::decrypt::Basis)>,
+    owner_chose: Vec<(Id, mailwaraq_engine::decrypt::Basis)>,
     /// Frames the window has begun; the frame the control channel last did something in.
     epoch: u64,
     control_epoch: Option<u64>,
@@ -2127,7 +2131,7 @@ pub struct MailApp {
     /// Encrypted messages the host is opening, by message, with the job's token (#30 part 6).
     /// Never saved.
     decrypting:
-        std::collections::HashMap<Id, (u64, std::sync::mpsc::Receiver<Result<mailcraft_engine::decrypt::Plain, mailcraft_engine::decrypt::Failure>>)>,
+        std::collections::HashMap<Id, (u64, std::sync::mpsc::Receiver<Result<mailwaraq_engine::decrypt::Plain, mailwaraq_engine::decrypt::Failure>>)>,
     /// What a sign-in for an account that is being set up came to, until its dialog takes it.
     setup_sign_in: Option<Result<Tokens, String>>,
     /// An administrator's approval the host is waiting on, and what the last came to ([`approval`]).
@@ -2135,7 +2139,7 @@ pub struct MailApp {
     /// A synchronisation in flight: an IMAP run, or a JMAP account's ([`MailRun`]).
     sync_rx: Option<MailRun>,
     /// What the run in flight has come to so far, piece by piece.
-    sync_totals: mailcraft_engine::cmd::account::SyncTotals,
+    sync_totals: mailwaraq_engine::cmd::account::SyncTotals,
     /// The run in flight: whose it is, how much was still waiting to go out when it turned to
     /// bringing mail down (unknown until then), whether it was called off to let more out, and
     /// whether nobody asked for it (it comes back as it was).
@@ -2257,7 +2261,7 @@ pub struct MailApp {
     saved_rev: u64,
     /// How far the background saver has got with what it was handed, as of this frame (`None`:
     /// nothing waiting or being written).
-    pub(crate) save_progress: Option<mailcraft_engine::io::SaveProgress>,
+    pub(crate) save_progress: Option<mailwaraq_engine::io::SaveProgress>,
     /// The window was asked to close while a save was still to be written: the state it was
     /// asked to close with (the session's `rev`), which closes it once written
     /// ([`MailApp::close_requested`]). A download that goes on meanwhile changes the mailbox
@@ -2294,7 +2298,7 @@ pub struct MailApp {
     pub(crate) opened_waiting: std::collections::VecDeque<String>,
     /// The time zone the calendar was shown in when the window was last laid out: what the
     /// appointments that stand open were read by ([`MailApp::follow_zone`]).
-    shown_zone: Option<mailcraft_time::Zone>,
+    shown_zone: Option<mailwaraq_time::Zone>,
     /// Where each calendar occurrence was drawn (for clicks injected by tests and agents).
     pub(crate) hit: control::HitMap,
     /// The reminders window: what is due, what was put off.
@@ -2302,7 +2306,7 @@ pub struct MailApp {
     /// What went wrong in each account's last Send/Receive, until a run of it goes through:
     /// the account, its name, when, and the lines, as texts said in the interface's language
     /// when they are shown (#872).
-    sync_problems: Vec<(Id, String, String, Vec<mailcraft_i18n::Text>)>,
+    sync_problems: Vec<(Id, String, String, Vec<mailwaraq_i18n::Text>)>,
     /// The problem texts the log has had from each account's last run (`problem_log`).
     logged_problems: problem_log::ProblemLog,
     /// Send/Receive Progress, when it is open ([`sync_panel`]).
@@ -2313,7 +2317,7 @@ pub struct MailApp {
     pub(crate) by_hand: bool,
     /// The engine's last refusal as it was ([`execute`](Self::execute)), so that the window says
     /// it in the interface language; scripts and agents get its English.
-    last_error: Option<mailcraft_engine::CmdError>,
+    last_error: Option<mailwaraq_engine::CmdError>,
     /// A refusal of what the owner has just done by hand, shown in a message box once the frame
     /// is laid out ([`MailApp::refusal`]).
     pub(crate) refused: Option<String>,
@@ -2368,9 +2372,9 @@ pub(crate) enum MailRun {
     /// An IMAP account's run: the account, and the mailbox opening it was started under.
     Imap { account: Id, opening: u64, rx: Receiver<SyncResult> },
     /// `opening`: the mailbox opening it was started under ([`Session::openings`]).
-    Jmap { account: Id, opening: u64, pieces: Receiver<mailcraft_model::sync::JmapMailResult> },
+    Jmap { account: Id, opening: u64, pieces: Receiver<mailwaraq_model::sync::JmapMailResult> },
     /// An Exchange server account's run ([`ews_mail`]).
-    Ews { account: Id, opening: u64, pieces: Receiver<mailcraft_model::sync::EwsMailResult> },
+    Ews { account: Id, opening: u64, pieces: Receiver<mailwaraq_model::sync::EwsMailResult> },
 }
 
 impl MailApp {
@@ -2583,9 +2587,9 @@ impl MailApp {
     }
 
     /// The address of the account `choice` names, kept beside its id in `ui.json`.
-    fn choice_address(&self, choice: mailcraft_model::AccountChoice) -> String {
+    fn choice_address(&self, choice: mailwaraq_model::AccountChoice) -> String {
         match choice {
-            mailcraft_model::AccountChoice::Account(id) => self.session.mailbox.account(id).map(|a| a.email.trim().to_string()).unwrap_or_default(),
+            mailwaraq_model::AccountChoice::Account(id) => self.session.mailbox.account(id).map(|a| a.email.trim().to_string()).unwrap_or_default(),
             _ => String::new(),
         }
     }
@@ -2596,7 +2600,7 @@ impl MailApp {
         ui.options = self.session.prefs.clone();
         ui.view = self.session.view.clone();
         // All Accounts only while it is what the list shows (#625).
-        ui.view.unified = mailcraft_engine::unified::of(&self.session);
+        ui.view.unified = mailwaraq_engine::unified::of(&self.session);
         ui.task_account_address = self.choice_address(ui.view.task_account);
         ui.people_account_address = self.choice_address(ui.view.people_account);
         // What is searched for and looked at belongs to the run, not to the next one.
@@ -2688,9 +2692,9 @@ impl MailApp {
         (v.overlay, v.overlay_front) = (saved.overlay.iter().copied().take(200).collect(), saved.overlay_front);
         // All Accounts open at quit opens again (#625), where this mailbox still has two mailboxes
         // to put together and a folder of that kind; else the usual folder.
-        if let Some(kind) = saved.unified.filter(|k| mailcraft_engine::unified::KINDS.contains(k))
-            && mailcraft_engine::unified::offered(mailbox)
-            && let Some(anchor) = mailcraft_engine::unified::anchor(mailbox, kind)
+        if let Some(kind) = saved.unified.filter(|k| mailwaraq_engine::unified::KINDS.contains(k))
+            && mailwaraq_engine::unified::offered(mailbox)
+            && let Some(anchor) = mailwaraq_engine::unified::anchor(mailbox, kind)
         {
             (v.folder, v.unified) = (anchor, Some(kind));
         }
@@ -2709,7 +2713,7 @@ impl MailApp {
             // shared mailbox's), as in the folder's menu and the Rules dialog.
             // Empty Folder over every account's Deleted Items (#625): which account's, the window
             // can't say; a folder's own menu names it.
-            Some(_) if id == "folder.empty" && mailcraft_engine::unified::of(&self.session).is_some() => false,
+            Some(_) if id == "folder.empty" && mailwaraq_engine::unified::of(&self.session).is_some() => false,
             Some(s) if id == "rules.run" => {
                 let mb = &self.session.mailbox;
                 (s.enabled)(&self.session).is_none() && mb.folder(self.session.view.folder).is_some_and(|f| mb.rules_reach(f.account))
@@ -3139,7 +3143,7 @@ impl MailApp {
         // Undo and Redo may put an account's servers back as they were before an edit.
         // (The mail sign-in's names and the calendar and contacts server's are compared apart: a
         // change of the one is no reason to forget the other's.)
-        let keys = |a: &mailcraft_model::Account| ["password", "refresh"].map(|k| Self::secret_key(k, a));
+        let keys = |a: &mailwaraq_model::Account| ["password", "refresh"].map(|k| Self::secret_key(k, a));
         let undone = matches!(id, "edit.undo" | "edit.redo")
             .then(|| self.session.mailbox.accounts.iter().map(|a| (a.id, keys(a), a.clone())).collect::<Vec<_>>());
         if let Some(r) = self.through_saver(id, &params) {
@@ -3422,7 +3426,7 @@ impl MailApp {
                 // The New rule filled in from a message: an id that is none is refused, never
                 // taken to mean the selection (#566).
                 if name == "rules"
-                    && let Some(e) = ["folder", "id"].into_iter().find_map(|k| mailcraft_engine::p::id_strict(p, k).err())
+                    && let Some(e) = ["folder", "id"].into_iter().find_map(|k| mailwaraq_engine::p::id_strict(p, k).err())
                 {
                     return Some(Err(e.to_string()));
                 }
@@ -3547,7 +3551,7 @@ impl MailApp {
                 self.search_focus = true;
                 self.ui.backstage = false;
                 // People searches its own contacts; Calendar's and Tasks' box searches the mail (#555).
-                if self.session.view.module != mailcraft_engine::Module::People {
+                if self.session.view.module != mailwaraq_engine::Module::People {
                     let _ = self.session.run("view.mail", &json!({}));
                 }
                 Ok(json!({}))
@@ -3647,12 +3651,12 @@ impl MailApp {
                             .mailbox
                             .accounts
                             .iter()
-                            .find(|a| a.oauth.as_ref().is_some_and(|o| o.provider == mailcraft_model::OAuthProvider::Microsoft))
+                            .find(|a| a.oauth.as_ref().is_some_and(|o| o.provider == mailwaraq_model::OAuthProvider::Microsoft))
                             .map(|a| a.id)
                     })
                     .and_then(|id| self.session.mailbox.account(id).cloned());
                 let Some(account) = account else { return Some(Err(tl!("No account signs in with Microsoft").to_string())) };
-                let Some(oauth) = account.oauth.clone().filter(|o| o.provider == mailcraft_model::OAuthProvider::Microsoft) else {
+                let Some(oauth) = account.oauth.clone().filter(|o| o.provider == mailwaraq_model::OAuthProvider::Microsoft) else {
                     return Some(Err(tl!("This account doesn't sign in with Microsoft").to_string()));
                 };
                 self.begin_sign_in(account.id, oauth, &account.email, String::new(), false, true)
@@ -3660,7 +3664,7 @@ impl MailApp {
             }
             "ui.automaticRepliesSignIn" => {
                 let Some(account) = p.get("account").and_then(Value::as_u64) else { return Some(Err(tl!("`account` is required").to_string())) };
-                if let Err(e) = mailcraft_engine::cmd::auto_replies::can_reply(&self.session.mailbox, account) {
+                if let Err(e) = mailwaraq_engine::cmd::auto_replies::can_reply(&self.session.mailbox, account) {
                     return Some(Err(e.to_string()));
                 }
                 self.auto_replies_sign_in(account)
@@ -3715,7 +3719,7 @@ impl MailApp {
                     .sync_progress
                     .accounts
                     .iter()
-                    .filter(|r| r.state == mailcraft_engine::cmd::sync_progress::RunState::Waiting)
+                    .filter(|r| r.state == mailwaraq_engine::cmd::sync_progress::RunState::Waiting)
                     .map(|r| r.account)
                     .collect();
                 for account in waiting {
@@ -3799,14 +3803,14 @@ impl MailApp {
     /// and Graph are fixed (a shared mailbox is such an account too; one of another kind that a
     /// file calls shared is not, and gets the name of its servers, never the owner's token).
     /// The one place this name is made.
-    pub(crate) fn secret_key(kind: &str, a: &mailcraft_model::Account) -> String {
-        mailcraft_host::secrets::secret_key(kind, a)
+    pub(crate) fn secret_key(kind: &str, a: &mailwaraq_model::Account) -> String {
+        mailwaraq_host::secrets::secret_key(kind, a)
     }
 
     /// Whether a pending sign-in still belongs to the saved account. The storage key binds
     /// its address and endpoints; login, transport security, ownership and OAuth registration
     /// also belong to its credential identity. Names, signatures and download preferences do not.
-    fn same_sign_in_identity(before: &mailcraft_model::Account, after: &mailcraft_model::Account) -> bool {
+    fn same_sign_in_identity(before: &mailwaraq_model::Account, after: &mailwaraq_model::Account) -> bool {
         before.id == after.id
             && before.kind == after.kind
             && before.shared_of == after.shared_of
@@ -3831,10 +3835,10 @@ impl MailApp {
     /// Every name the account's secret of this kind may be kept under: its own, the one from
     /// before a pin was part of an Exchange server account's name, and the one from before
     /// secrets were bound to servers. For forgetting, never for reading.
-    pub(crate) fn secret_keys_of(kind: &str, a: &mailcraft_model::Account) -> Vec<String> {
+    pub(crate) fn secret_keys_of(kind: &str, a: &mailwaraq_model::Account) -> Vec<String> {
         let mut keys = vec![Self::secret_key(kind, a), Self::legacy_secret_key(kind, &a.email)];
         if let Some(e) = a.ews.as_ref().filter(|e| !e.trusted.trim().is_empty()) {
-            let unpinned = mailcraft_model::Account { ews: Some(mailcraft_model::EwsServer { trusted: String::new(), ..e.clone() }), ..a.clone() };
+            let unpinned = mailwaraq_model::Account { ews: Some(mailwaraq_model::EwsServer { trusted: String::new(), ..e.clone() }), ..a.clone() };
             keys.push(Self::secret_key(kind, &unpinned));
         }
         keys
@@ -3843,14 +3847,14 @@ impl MailApp {
     /// The name an account's password for one DAV origin is kept under in the credential store:
     /// its address, the origin, the user name and the pinned certificate. The one place this name
     /// is made. `None` when the account has no DAV settings or `origin` is none.
-    pub(crate) fn dav_secret_key(a: &mailcraft_model::Account, origin: &str) -> Option<String> {
-        mailcraft_host::secrets::dav_secret_key(a, origin)
+    pub(crate) fn dav_secret_key(a: &mailwaraq_model::Account, origin: &str) -> Option<String> {
+        mailwaraq_host::secrets::dav_secret_key(a, origin)
     }
 
     /// Every name the account's DAV passwords are kept under, one for each origin its settings
     /// name. For forgetting, never for reading.
-    pub(crate) fn dav_secret_keys(a: &mailcraft_model::Account) -> Vec<String> {
-        mailcraft_host::secrets::dav_secret_keys(a)
+    pub(crate) fn dav_secret_keys(a: &mailwaraq_model::Account) -> Vec<String> {
+        mailwaraq_host::secrets::dav_secret_keys(a)
     }
 
     /// The names of the passwords the servers have of their own now: what a read of the store
@@ -3863,7 +3867,7 @@ impl MailApp {
     /// certificate, or one gone) is not given to the new: the passwords of the origins the
     /// account's settings no longer name under the same terms are forgotten, in memory and in the
     /// credential store, and the owner is asked again. `before` is the account as it was.
-    pub(crate) fn drop_changed_dav_secrets(&mut self, before: &mailcraft_model::Account) {
+    pub(crate) fn drop_changed_dav_secrets(&mut self, before: &mailwaraq_model::Account) {
         use std::collections::HashSet;
         let now: HashSet<String> = self.session.mailbox.account(before.id).map(Self::dav_secret_keys).unwrap_or_default().into_iter().collect();
         // (A password stays only where the name it was held under is still a name the settings
@@ -4013,7 +4017,7 @@ impl MailApp {
     /// from a file may), since then the address doesn't say which (AU3-03). (For tests: secrets
     /// are read and written by the account itself, never found by an address.)
     #[cfg(test)]
-    pub(crate) fn account_at(&self, address: &str) -> Option<&mailcraft_model::Account> {
+    pub(crate) fn account_at(&self, address: &str) -> Option<&mailwaraq_model::Account> {
         let address = address.trim();
         let mut with = self.session.mailbox.accounts.iter().filter(|a| a.email.trim().eq_ignore_ascii_case(address));
         let first = with.next()?;
@@ -4062,7 +4066,7 @@ impl MailApp {
         }
         let Some(account) = self.session.mailbox.account(account) else { return };
         // (A JMAP account's secret is held in memory alone, M6: whatever asks, it is never kept.)
-        if account.kind == mailcraft_model::AccountKind::Jmap {
+        if account.kind == mailwaraq_model::AccountKind::Jmap {
             return;
         }
         let key = Self::secret_key(kind, account);
@@ -4144,17 +4148,17 @@ impl MailApp {
     /// from `remembered_keys`, so that the settings don't name the account any more (#325). A
     /// name whose entry is still there stays, for the full removal to try again; so does every
     /// name when the store couldn't be used (locked, or not answering), which says nothing then.
-    pub(crate) fn forget_account_secrets(&mut self, a: &mailcraft_model::Account) {
+    pub(crate) fn forget_account_secrets(&mut self, a: &mailwaraq_model::Account) {
         self.forget_secrets(a, true);
     }
 
     /// [`forget_account_secrets`](Self::forget_account_secrets) for the account's mail sign-in
     /// alone: its calendar and contacts server's passwords stay.
-    pub(crate) fn forget_mail_secrets(&mut self, a: &mailcraft_model::Account) {
+    pub(crate) fn forget_mail_secrets(&mut self, a: &mailwaraq_model::Account) {
         self.forget_secrets(a, false);
     }
 
-    fn forget_secrets(&mut self, a: &mailcraft_model::Account, with_dav: bool) {
+    fn forget_secrets(&mut self, a: &mailwaraq_model::Account, with_dav: bool) {
         let Some(store) = &self.services.secrets else { return };
         let mut gone = Vec::new();
         let dav = if with_dav { Self::dav_secret_keys(a) } else { Vec::new() };
@@ -4181,7 +4185,7 @@ impl MailApp {
     }
 
     /// Forget only this account's rejected refresh grant, including the in-memory cache.
-    fn forget_account_refresh(&mut self, account: &mailcraft_model::Account) {
+    fn forget_account_refresh(&mut self, account: &mailwaraq_model::Account) {
         let keys = Self::secret_keys_of("refresh", account);
         for key in &keys {
             self.secret_cache.remove(key);
@@ -4202,10 +4206,10 @@ impl MailApp {
 
     /// The sign-in settings as the host should use them: an account that names no application id
     /// of its own takes this installation's.
-    pub(crate) fn effective_oauth(&self, oauth: mailcraft_model::OAuth) -> mailcraft_model::OAuth {
-        mailcraft_engine::sync_driver::effective_oauth(
+    pub(crate) fn effective_oauth(&self, oauth: mailwaraq_model::OAuth) -> mailwaraq_model::OAuth {
+        mailwaraq_engine::sync_driver::effective_oauth(
             oauth,
-            &mailcraft_engine::sync_driver::ClientIds {
+            &mailwaraq_engine::sync_driver::ClientIds {
                 microsoft_chosen: &self.ui.microsoft_client_id,
                 microsoft_built_in: &self.services.microsoft_client_id,
                 google_chosen: &self.ui.google_client_id,
@@ -4220,7 +4224,7 @@ impl MailApp {
     }
 
     pub(crate) fn google_registration_ready(&self) -> bool {
-        let oauth = self.effective_oauth(mailcraft_model::OAuth { provider: mailcraft_model::OAuthProvider::Google, ..Default::default() });
+        let oauth = self.effective_oauth(mailwaraq_model::OAuth { provider: mailwaraq_model::OAuthProvider::Google, ..Default::default() });
         let (id, secret) = (oauth.client_id.as_str(), self.google_client_secret());
         !id.is_empty()
             && id.len() <= 200
@@ -4235,7 +4239,7 @@ impl MailApp {
     fn begin_sign_in(
         &mut self,
         account: Id,
-        oauth: mailcraft_model::OAuth,
+        oauth: mailwaraq_model::OAuth,
         email: &str,
         refresh: String,
         quiet: bool,
@@ -4258,7 +4262,7 @@ impl MailApp {
         let browser = refresh.is_empty();
         let waiting = if browser { tl!("Sign in on the page that opened in your browser…") } else { tl!("Renewing the sign-in…") };
         let google_client_secret =
-            if oauth.provider == mailcraft_model::OAuthProvider::Google { self.google_client_secret().to_string() } else { String::new() };
+            if oauth.provider == mailwaraq_model::OAuthProvider::Google { self.google_client_secret().to_string() } else { String::new() };
         let request = SignInRequest {
             account,
             oauth: self.effective_oauth(oauth),
@@ -4272,7 +4276,7 @@ impl MailApp {
             favorites,
             // An account kept in step through Graph needs its mail read and changed there too.
             mail_write: graph
-                && (account == 0 || self.session.mailbox.account(account).is_some_and(|a| a.kind == mailcraft_model::AccountKind::Microsoft)),
+                && (account == 0 || self.session.mailbox.account(account).is_some_and(|a| a.kind == mailwaraq_model::AccountKind::Microsoft)),
             sync,
         };
         let snapshot = self.session.mailbox.account(account).cloned();
@@ -4285,13 +4289,13 @@ impl MailApp {
 
     /// Account setup: sign the owner in on the provider's page before the account exists. The
     /// answer is picked up with [`take_setup_sign_in`](Self::take_setup_sign_in).
-    pub(crate) fn begin_setup_sign_in(&mut self, oauth: mailcraft_model::OAuth, email: &str, mail_only: bool) -> Result<(), String> {
+    pub(crate) fn begin_setup_sign_in(&mut self, oauth: mailwaraq_model::OAuth, email: &str, mail_only: bool) -> Result<(), String> {
         self.setup_sign_in = None;
         self.mail_only_next = mail_only;
         // A Microsoft account is kept in step through Graph (R3): its sign-in is for Graph, with
         // its mail, rather than for IMAP and SMTP. (Unless the owner asked for mail only: that
         // is IMAP's until IMAP is turned off for Microsoft accounts.)
-        let graph = oauth.provider == mailcraft_model::OAuthProvider::Microsoft && !mail_only;
+        let graph = oauth.provider == mailwaraq_model::OAuthProvider::Microsoft && !mail_only;
         self.begin_sign_in(0, oauth, email, String::new(), false, graph)
     }
 
@@ -4305,7 +4309,7 @@ impl MailApp {
         let Some(saved) = self.session.mailbox.account(account) else { return };
         // A newly authorized Google account must identify its owner. A refresh grant which
         // legitimately omits identity is handled by poll_sign_in, not by account setup.
-        if saved.oauth.as_ref().is_some_and(|o| o.provider == mailcraft_model::OAuthProvider::Google) && tokens.email.trim().is_empty() {
+        if saved.oauth.as_ref().is_some_and(|o| o.provider == mailwaraq_model::OAuthProvider::Google) && tokens.email.trim().is_empty() {
             return;
         }
         if self.signed_in_as_other(account, &tokens) {
@@ -4322,7 +4326,7 @@ impl MailApp {
     /// who to sign in as. Tokens that name nobody are the account's, as they always were.
     pub(crate) fn signed_in_as_other(&mut self, account: Id, tokens: &Tokens) -> bool {
         let Some(a) = self.session.mailbox.account(account) else { return false };
-        if !mailcraft_engine::sync_driver::signed_in_as_other(a, tokens) {
+        if !mailwaraq_engine::sync_driver::signed_in_as_other(a, tokens) {
             return false;
         }
         // (The sign-in's own progress words go: what is said now takes their place.)
@@ -4443,24 +4447,24 @@ impl MailApp {
             self.status(first);
         }
         // An Exchange server account is kept in step through Exchange Web Services (#252).
-        if self.session.mailbox.account(account).is_some_and(|a| a.kind == mailcraft_model::AccountKind::Exchange) {
+        if self.session.mailbox.account(account).is_some_and(|a| a.kind == mailwaraq_model::AccountKind::Exchange) {
             return self.start_ews_mail(account, quiet, p);
         }
         // Nor has one kept in step over JMAP, where the host runs JMAP (M6).
-        if self.services.jmap.is_some() && self.session.mailbox.account(account).is_some_and(|a| a.kind == mailcraft_model::AccountKind::Jmap) {
+        if self.services.jmap.is_some() && self.session.mailbox.account(account).is_some_and(|a| a.kind == mailwaraq_model::AccountKind::Jmap) {
             return self.start_jmap_mail(account, quiet, p);
         }
         if self.services.sync.is_none() {
             return Err(cant_connect());
         }
         // An account kept in step through Microsoft Graph has no IMAP leg at all (R3).
-        if self.session.mailbox.account(account).is_some_and(|a| a.kind == mailcraft_model::AccountKind::Microsoft) {
+        if self.session.mailbox.account(account).is_some_and(|a| a.kind == mailwaraq_model::AccountKind::Microsoft) {
             let after_sign_in = p.get("afterSignIn").and_then(Value::as_bool).unwrap_or(false);
             let started = self.start_graph_mail(account, quiet);
             self.graph_after_sign_in = (after_sign_in && started.as_ref().is_ok_and(|v| v.get("started").is_some())).then_some(account);
             return started;
         }
-        let mut request = mailcraft_engine::cmd::account::sync_request(&self.session, account).map_err(|e| e.to_string())?;
+        let mut request = mailwaraq_engine::cmd::account::sync_request(&self.session, account).map_err(|e| e.to_string())?;
         // A run that only tells the server what changed here, when that is all it was started for.
         request.push_only = self.session.driver.round.push_only_next.remove(&account) && quiet && request.outbox.is_empty();
         let address = request.account.email.clone();
@@ -4474,7 +4478,7 @@ impl MailApp {
             // Good for the whole run: Microsoft ends an IMAP session the moment its token runs
             // out, folders still to go. ponytail: ten minutes covers a run; a longer first
             // download still meets the end, and the next run renews.
-            match self.tokens.get(&account).filter(|t| t.fresh(mailcraft_time::now() + 600)).map(|t| t.access.clone()) {
+            match self.tokens.get(&account).filter(|t| t.fresh(mailwaraq_time::now() + 600)).map(|t| t.access.clone()) {
                 Some(access) => request.access_token = access,
                 None => {
                     self.begin_sign_in(account, oauth, &address, refresh, quiet, false)?;
@@ -4486,7 +4490,7 @@ impl MailApp {
             // calendar and contacts are not part of it: they come in a job of their own after
             // the round ([`calendar_sync`]), so that they never hold up the mail (#276).
             let after_graph = p.get("afterGraph").and_then(Value::as_bool).unwrap_or(false);
-            let microsoft = oauth.provider == mailcraft_model::OAuthProvider::Microsoft;
+            let microsoft = oauth.provider == mailwaraq_model::OAuthProvider::Microsoft;
             if !after_graph
                 && microsoft
                 && !refresh.is_empty()
@@ -4579,9 +4583,9 @@ impl MailApp {
         if self.session.mailbox.account(account).is_some_and(|a| a.is_shared()) {
             return self.start_shared_mail(account, quiet);
         }
-        use mailcraft_engine::sync_driver::{MailRefusal, MailStart, plan_graph_mail};
+        use mailwaraq_engine::sync_driver::{MailRefusal, MailStart, plan_graph_mail};
         let kept = self.tokens.get(&account).or(self.graph_tokens.get(&account)).map(|t| t.refresh.clone());
-        let refresh = mailcraft_engine::sync_driver::refresh_token(kept.as_deref(), self.remembered("refresh", account));
+        let refresh = mailwaraq_engine::sync_driver::refresh_token(kept.as_deref(), self.remembered("refresh", account));
         let plan = match plan_graph_mail(&self.session, account, quiet, refresh) {
             Ok(MailStart::Run(plan)) => *plan,
             // Nobody asked for this run: no page is put in front of the owner.
@@ -4598,7 +4602,7 @@ impl MailApp {
         let signer = owner.clone();
         // The Outbox goes with the mail run itself (R3.4.2): sent as drafts or with `sendMail`,
         // and a message held there is not sent again by itself.
-        let outbox: Vec<mailcraft_model::Message> = Vec::new();
+        let outbox: Vec<mailwaraq_model::Message> = Vec::new();
         // The mail comes a piece at a time; a busy window holds the run back rather than letting
         // pieces pile up.
         let (pieces, taken) = std::sync::mpsc::sync_channel(8);
@@ -4651,10 +4655,10 @@ impl MailApp {
         // A JMAP account where the host runs JMAP (without, every run of it would end in a
         // refusal); the others where it opens mail connections, or, when it reaches no server
         // at all, to be told so.
-        let runs = |a: &&mailcraft_model::Account| match a.kind {
-            mailcraft_model::AccountKind::Jmap => self.services.jmap.is_some(),
+        let runs = |a: &&mailwaraq_model::Account| match a.kind {
+            mailwaraq_model::AccountKind::Jmap => self.services.jmap.is_some(),
             // (Where the host runs it, #252.)
-            mailcraft_model::AccountKind::Exchange => self.services.ews.is_some(),
+            mailwaraq_model::AccountKind::Exchange => self.services.ews.is_some(),
             kind => kind.has_server() && (self.services.sync.is_some() || self.services.jmap.is_none()),
         };
         self.session.mailbox.accounts.iter().filter(runs).map(|a| a.id).collect()
@@ -4663,7 +4667,7 @@ impl MailApp {
     /// How much of `account` waits to go to its server: mail in the Outbox, and changes made here
     /// that the server hasn't been told.
     pub(crate) fn waiting_to_go(&self, account: Id) -> usize {
-        mailcraft_engine::sync_driver::waiting_to_go(&self.session, account)
+        mailwaraq_engine::sync_driver::waiting_to_go(&self.session, account)
     }
 
     /// A run of `account` is over: what still waits to go to its server, and when that was seen.
@@ -4772,16 +4776,16 @@ impl MailApp {
         }
         // (A JMAP account's secret is in memory only, never with the operating system; and one its
         // server turned down waits for the owner.)
-        if a.kind == mailcraft_model::AccountKind::Jmap {
+        if a.kind == mailwaraq_model::AccountKind::Jmap {
             return !self.jmap_refused.contains(&account) && self.jmap_secret(account).is_some();
         }
         // (An Exchange server account's password is in memory only, for now; and one its server turned
         // down waits for the owner.)
-        if a.kind == mailcraft_model::AccountKind::Exchange {
+        if a.kind == mailwaraq_model::AccountKind::Exchange {
             return !self.jmap_refused.contains(&account) && self.ews_secret(account).is_some();
         }
         if a.oauth.is_some() {
-            let kept = self.tokens.get(&account).is_some_and(|t| t.fresh(mailcraft_time::now()) || !t.refresh.is_empty());
+            let kept = self.tokens.get(&account).is_some_and(|t| t.fresh(mailwaraq_time::now()) || !t.refresh.is_empty());
             self.services.sign_in.is_some() && (kept || self.remembered("refresh", account).is_some())
         } else {
             self.passwords.contains_key(&account) || self.remembered("password", account).is_some()
@@ -4818,7 +4822,7 @@ impl MailApp {
         if self.session.driver.round.inbox_front_blocked(|account| self.calendar_job_for(account)) || self.start_next_inbox_pass().is_some() {
             return;
         }
-        use mailcraft_engine::sync_driver::{Next, Waiting};
+        use mailwaraq_engine::sync_driver::{Next, Waiting};
         let next = {
             // (The line is the engine's; whether an account's calendar job is at work is the window's,
             // and so is whether what was done to it is going up beside the run: it waits for that.)
@@ -4882,7 +4886,7 @@ impl MailApp {
     /// still has accounts running or waiting (a run that ended without its last piece, a sign-in
     /// or a password that came to nothing): the run is over, and what never started is left out.
     fn settle_progress(&mut self) {
-        use mailcraft_engine::cmd::sync_progress::RunState;
+        use mailwaraq_engine::cmd::sync_progress::RunState;
         if !self.session.sync_progress.running() || !self.session.driver.round.queue.is_empty() || self.syncing() || self.graph_rx.is_some() {
             return;
         }
@@ -4952,7 +4956,7 @@ impl MailApp {
                 // The Inbox checked by itself leaves Send/Receive Progress and the status as
                 // they were: it is quiet (#276).
                 let kept = self.inbox_check.under_way().then(|| (self.session.sync_progress.clone(), self.session.sync_status.clone()));
-                match mailcraft_engine::cmd::graph_mail::apply_graph_mail(&mut self.session, piece) {
+                match mailwaraq_engine::cmd::graph_mail::apply_graph_mail(&mut self.session, piece) {
                     Ok(said) => {
                         crate::alerts::downloaded(self, &said);
                         let errors =
@@ -5008,14 +5012,14 @@ impl MailApp {
         // What was handed to Microsoft and whose answer was lost may have gone: held for the
         // owner, never sent again by itself (AU3-26).
         let (mut said, mut unsigned) = (Vec::new(), Vec::new());
-        if mailcraft_engine::cmd::graph_send::hold_lost(
+        if mailwaraq_engine::cmd::graph_send::hold_lost(
             &mut self.session.mailbox,
             account,
             &result.unsure,
             "Microsoft",
             self.session.interface_language,
             &mut said,
-        ) | mailcraft_engine::cmd::signing::hold_unsigned(
+        ) | mailwaraq_engine::cmd::signing::hold_unsigned(
             &mut self.session.mailbox,
             account,
             &result.unsigned,
@@ -5029,7 +5033,7 @@ impl MailApp {
         }
         let mut noted = false;
         for (id, addresses) in &result.blind_sent {
-            noted |= mailcraft_engine::cmd::graph_send::note_blind_sent(&mut self.session.mailbox, account, *id, addresses);
+            noted |= mailwaraq_engine::cmd::graph_send::note_blind_sent(&mut self.session.mailbox, account, *id, addresses);
         }
         if noted {
             self.session.mailbox_changed();
@@ -5077,9 +5081,9 @@ impl MailApp {
                     mail.refresh = tokens.refresh.clone();
                 }
             }
-            self.graph_tokens.insert(account, mailcraft_engine::sync_driver::kept_for_session(tokens, mailcraft_time::now()));
+            self.graph_tokens.insert(account, mailwaraq_engine::sync_driver::kept_for_session(tokens, mailwaraq_time::now()));
         }
-        let kept_in_step = self.session.mailbox.account(account).is_some_and(|a| a.kind == mailcraft_model::AccountKind::Microsoft);
+        let kept_in_step = self.session.mailbox.account(account).is_some_and(|a| a.kind == mailwaraq_model::AccountKind::Microsoft);
         if result.consent_needed {
             // (An account kept in step through Graph is asked below, for its mail.)
             if self.session.driver.calendar.consent_needed.insert(account) && !quiet && !kept_in_step {
@@ -5089,7 +5093,7 @@ impl MailApp {
             self.session.driver.calendar.consent_needed.remove(&account);
         }
         // What the server said to the calendar changes it was told, then what it has now.
-        let came = mailcraft_engine::sync_driver::CalendarCame {
+        let came = mailwaraq_engine::sync_driver::CalendarCame {
             uploaded: result.uploaded.as_ref(),
             events: result.events.as_ref(),
             more_events: &result.more_events,
@@ -5101,7 +5105,7 @@ impl MailApp {
         let calendar_ok = self.take_in_calendar_of_sync(account, &came, &mut errors);
         let mut contacts_ok = false;
         if let Some(contacts) = &result.contacts {
-            match mailcraft_engine::cmd::remote::apply_contacts(&mut self.session, contacts) {
+            match mailwaraq_engine::cmd::remote::apply_contacts(&mut self.session, contacts) {
                 Ok(_) => contacts_ok = true,
                 Err(e) => errors.push(i18n::fmt(tl!("The contacts couldn't be taken in: {error}"), &[("error", &e.to_string())])),
             }
@@ -5112,14 +5116,14 @@ impl MailApp {
         if !result.sent.is_empty() {
             // (A piece of the run, not the end of it: the mail server's leg comes next, and
             // Send/Receive Progress counts what was sent with what that brings.)
-            let sent = mailcraft_model::sync::SyncResult {
+            let sent = mailwaraq_model::sync::SyncResult {
                 account,
                 sent: result.sent.clone(),
                 filed: result.sent.clone(),
                 partial: !kept_in_step,
                 ..Default::default()
             };
-            if let Err(e) = mailcraft_engine::cmd::account::apply_sync(&mut self.session, sent) {
+            if let Err(e) = mailwaraq_engine::cmd::account::apply_sync(&mut self.session, sent) {
                 errors.push(e.to_string());
             }
         }
@@ -5137,7 +5141,7 @@ impl MailApp {
             }
             let status = self.session.sync_status.clone();
             match result.mail.take() {
-                Some(mail) => match mailcraft_engine::cmd::graph_mail::apply_graph_mail(&mut self.session, mail) {
+                Some(mail) => match mailwaraq_engine::cmd::graph_mail::apply_graph_mail(&mut self.session, mail) {
                     Ok(taken) => {
                         crate::alerts::downloaded(self, &taken);
                         let said = taken["errors"].as_array().map(|all| all.iter().filter_map(Value::as_str).map(str::to_string).collect::<Vec<_>>());
@@ -5255,7 +5259,7 @@ impl MailApp {
             return;
         }
         // A day at most, whatever the provider said; a sign-in is asked for again after.
-        let now = mailcraft_time::now();
+        let now = mailwaraq_time::now();
         let answer = answer.and_then(|tokens| {
             if tokens.access.is_empty() {
                 Err(tl!("Signing in brought nothing back").to_string())
@@ -5357,7 +5361,7 @@ impl MailApp {
                 // old key and in-memory tokens; a later owner-initiated sync opens the browser.
                 if e == approval::GOOGLE_REAUTH_REQUIRED
                     && let Some(saved) = self.session.mailbox.account(account).cloned()
-                    && saved.oauth.as_ref().is_some_and(|oauth| oauth.provider == mailcraft_model::OAuthProvider::Google)
+                    && saved.oauth.as_ref().is_some_and(|oauth| oauth.provider == mailwaraq_model::OAuthProvider::Google)
                 {
                     self.forget_account_refresh(&saved);
                     self.tokens.remove(&account);
@@ -5425,7 +5429,7 @@ impl MailApp {
 
     /// [`MailApp::note_sync_problems`] for a job of its own (`source`: calendar, tasks, rules, categories, shared
     /// mailboxes): each keeps its own memory of what the log has said. `logged` is what goes in the
-    /// log for `errors`, line for line: only texts told as [`mailcraft_i18n::Text`] have any (with
+    /// log for `errors`, line for line: only texts told as [`mailwaraq_i18n::Text`] have any (with
     /// their values put aside); a free text names subjects and folders in quotes that nothing
     /// here can be sure of, so of those the log has the count alone.
     fn note_problems_from(&mut self, source: &'static str, account: Id, errors: &[String], logged: Option<&[String]>, finished: bool) {
@@ -5458,7 +5462,7 @@ impl MailApp {
     /// interface's language (#872). It goes through that, which logs and keeps them in English,
     /// and then puts the texts in place of the lines it kept. What is logged has every value of
     /// the texts put aside.
-    fn note_said_problems(&mut self, account: Id, errors: Vec<mailcraft_i18n::Text>, finished: bool) {
+    fn note_said_problems(&mut self, account: Id, errors: Vec<mailwaraq_i18n::Text>, finished: bool) {
         let english: Vec<String> = errors.iter().map(ToString::to_string).collect();
         let logged: Vec<String> = errors.iter().map(problem_log::masked).collect();
         self.note_problems_from("mail", account, &english, Some(&logged), finished);
@@ -5475,17 +5479,17 @@ impl MailApp {
     /// names an item (a line about an appointment, with its title) is for the owner to read,
     /// and whoever wrote it has logged what kind of thing happened.
     pub(crate) fn keep_sync_problems(&mut self, account: Id, errors: &[String]) {
-        self.keep_said_problems(account, errors.iter().map(|e| mailcraft_i18n::Text::verbatim(e.clone())).collect());
+        self.keep_said_problems(account, errors.iter().map(|e| mailwaraq_i18n::Text::verbatim(e.clone())).collect());
     }
 
     /// [`MailApp::keep_sync_problems`] for problems a host told as texts.
-    fn keep_said_problems(&mut self, account: Id, problems: Vec<mailcraft_i18n::Text>) {
+    fn keep_said_problems(&mut self, account: Id, problems: Vec<mailwaraq_i18n::Text>) {
         if problems.is_empty() {
             return;
         }
         let name = self.session.mailbox.account(account).map(crate::nav::account_title).unwrap_or_default();
         let at = crate::dates::clock(self.session.local_now(), self.session.prefs.twelve_hour);
-        let problems: Vec<mailcraft_i18n::Text> = problems.into_iter().map(bounded_problem).collect();
+        let problems: Vec<mailwaraq_i18n::Text> = problems.into_iter().map(bounded_problem).collect();
         match self.sync_problems.iter_mut().find(|(a, ..)| *a == account) {
             Some((_, _, when, lines)) => {
                 *when = at;
@@ -5527,7 +5531,7 @@ impl MailApp {
 
     /// Skip: leave an account that waits its turn out of the run under way.
     fn skip_sync(&mut self, p: &Value) -> Result<Value, String> {
-        use mailcraft_engine::cmd::sync_progress::RunState;
+        use mailwaraq_engine::cmd::sync_progress::RunState;
         let account = p.get("account").and_then(Value::as_u64).ok_or_else(|| tl!("Say which account to skip").to_string())?;
         let name = self.session.mailbox.account(account).map(crate::nav::account_title).ok_or_else(|| tl!("There is no such account").to_string())?;
         let row = self.session.sync_progress.accounts.iter().find(|r| r.account == account).map(|r| r.state);
@@ -5583,7 +5587,7 @@ impl MailApp {
         // What is waiting, taken in together, for as long as a frame can spare (#991): each time
         // reads the whole account and has the lists made again, whatever the pieces bring, and a
         // run with thousands of folders hands over a piece or more for each.
-        let started = mailcraft_time::Stopwatch::start();
+        let started = mailwaraq_time::Stopwatch::start();
         let mut first = true;
         while std::mem::take(&mut first) || started.so_far() < SYNC_FRAME_BUDGET {
             // (The runs beside the first have their own pieces: [`ews_push_lane`].)
@@ -5624,7 +5628,7 @@ impl MailApp {
             // taking in what came is what takes the time.
             let mut new = piece.new_count();
             let mut pieces = vec![piece];
-            while pieces.len() < mailcraft_engine::cmd::account::MAX_PIECES_TOGETHER
+            while pieces.len() < mailwaraq_engine::cmd::account::MAX_PIECES_TOGETHER
                 && new < SYNC_BATCH_MESSAGES
                 && pieces.last().is_some_and(|piece| piece.partial)
                 && let Ok(piece) = rx.try_recv()
@@ -5652,7 +5656,7 @@ impl MailApp {
             for piece in &pieces {
                 self.note_said_problems(account, piece.problems(), false);
             }
-            match mailcraft_engine::cmd::account::apply_sync_parts(&mut self.session, &mut self.sync_totals, pieces) {
+            match mailwaraq_engine::cmd::account::apply_sync_parts(&mut self.session, &mut self.sync_totals, pieces) {
                 // New mail doesn't ask the taskbar for attention: KDE and Windows keep the button lit
                 // until the window is clicked, and a first download lit it all day. System
                 // notifications (R7.1) are how new mail is announced; reminders still ask.
@@ -5795,7 +5799,7 @@ impl MailApp {
 
     /// The name of what is in view, for the window title.
     pub fn title_stem(&self) -> String {
-        use mailcraft_engine::Module;
+        use mailwaraq_engine::Module;
         let account = self
             .session
             .mailbox
@@ -5805,7 +5809,7 @@ impl MailApp {
         match self.session.view.module {
             Module::Mail => {
                 // Every account's Inbox and the like (#625): no one account's.
-                if let Some(kind) = mailcraft_engine::unified::of(&self.session) {
+                if let Some(kind) = mailwaraq_engine::unified::of(&self.session) {
                     return crate::nav::unified_name(kind).to_string();
                 }
                 let folder = self.session.mailbox.folder(self.session.view.folder).map_or(tl!("Mail"), crate::nav::folder_name);
@@ -5829,7 +5833,7 @@ impl MailApp {
     /// region, and the clock and first day of the week the owner never chose theirs (#978).
     fn apply_language(&mut self) {
         let lang = self.language();
-        let region = self.services.system_time_locale.as_deref().and_then(mailcraft_i18n::date::region_of);
+        let region = self.services.system_time_locale.as_deref().and_then(mailwaraq_i18n::date::region_of);
         i18n::set_current(lang);
         i18n::set_region(region);
         self.session.interface_language = lang;
@@ -5886,7 +5890,7 @@ impl MailApp {
         // A .pst import whose window went while it read (closed, or another dialog put in its
         // place) has stopped: what came in is one step to undo, and Undo is free again.
         if self.session.importing_pst() && !matches!(&self.dialog, Some(dialogs::Dialog::ImportPst(d)) if d.is_importing()) {
-            mailcraft_engine::import_pst::end_staged(&mut self.session);
+            mailwaraq_engine::import_pst::end_staged(&mut self.session);
         }
         // A .pst import takes in what its reader has sent here, in the logic and not in the
         // dialog's frame: the toolkit runs the logic when the window is hidden or minimised and
@@ -5907,7 +5911,7 @@ impl MailApp {
             // Mod with -, = and 0 would also scale the whole window; interface size is in Options.
             ctx.options_mut(|o| o.zoom_with_keyboard = false);
             // egui closes the window on Mod+Q by itself; here that is Mark as Read. A Mac quits
-            // from its app menu (craft-quit).
+            // from its app menu (the quit library).
             ctx.options_mut(|o| o.quit_shortcuts.clear());
             // A wheel notch arrives as one line, which egui makes 40 points on the desktop: not
             // two lines of text, half a message row (#1513). Three lines, as other programs
@@ -5958,7 +5962,7 @@ impl MailApp {
         // The conversations (#795), which the message list and the reading pane look a message's
         // up in: worked out on the first frame over the mailbox, rather than at the first click
         // or the first list in conversation view, and kept through the changes that don't
-        // regroup them (`mailcraft_engine::conversations`).
+        // regroup them (`mailwaraq_engine::conversations`).
         if self.session.prepare_conversations() {
             ctx.request_repaint();
         }
@@ -6261,7 +6265,7 @@ impl MailApp {
         self.last_autosave = now;
         let rev = self.session.rev();
         let result = if let Some(persist) = &self.services.persist {
-            mailcraft_engine::io::write_mailbox(&self.session.mailbox).and_then(|bytes| persist(&bytes))
+            mailwaraq_engine::io::write_mailbox(&self.session.mailbox).and_then(|bytes| persist(&bytes))
         } else if let (Some(saver), Some(path)) = (&self.services.saver, &self.session.path) {
             // A snapshot costs next to nothing (the items are shared), and is only taken of a
             // state not already on its way. Writing it is the saver's business, all of it on its
@@ -6380,7 +6384,7 @@ impl MailApp {
     /// being written), whether closing waits for it, the command that waits for it (`file.new`,
     /// `file.open`), and what became of the last one that did.
     pub fn saving_inspect(&self) -> Value {
-        use mailcraft_engine::io::SaveStage;
+        use mailwaraq_engine::io::SaveStage;
         let progress = self.save_progress.map(|p| {
             let stage = match p.stage {
                 SaveStage::Waiting => "waiting",
@@ -6402,7 +6406,7 @@ impl MailApp {
     /// download): how far it has got. Nothing for a save of a moment, unless something waits
     /// for it (closing the window, File › Open).
     pub fn saving_text(&self) -> Option<String> {
-        use mailcraft_engine::io::SaveStage;
+        use mailwaraq_engine::io::SaveStage;
         let p = self.save_progress?;
         let waited_for = self.closing_after_save.is_some() || self.after_save.is_some();
         // Tidying the content folder is nothing to tell, unless something waits for it.
@@ -6474,7 +6478,7 @@ impl MailApp {
     }
 
     /// Have the mailbox, and the appointments that stand open, read by the clock of the zone the
-    /// calendar is shown in now ([`Session::settle_zone`](mailcraft_engine::Session::settle_zone)):
+    /// calendar is shown in now ([`Session::settle_zone`](mailwaraq_engine::Session::settle_zone)):
     /// nothing to do but when that zone has changed. Called with every frame, and by whatever
     /// changes the zone.
     pub fn follow_zone(&mut self) {
@@ -6557,10 +6561,10 @@ impl MailApp {
             nav::module_bar(self, ui);
             ribbon::show(self, ui);
             egui::CentralPanel::default().frame(egui::Frame::NONE.fill(t.canvas)).show(ui, |ui| match self.session.view.module {
-                mailcraft_engine::Module::Mail => mail_view::show(self, ui),
-                mailcraft_engine::Module::Calendar => calendar_view::show(self, ui),
-                mailcraft_engine::Module::People => people_view::show(self, ui),
-                mailcraft_engine::Module::Tasks => tasks_view::show(self, ui),
+                mailwaraq_engine::Module::Mail => mail_view::show(self, ui),
+                mailwaraq_engine::Module::Calendar => calendar_view::show(self, ui),
+                mailwaraq_engine::Module::People => people_view::show(self, ui),
+                mailwaraq_engine::Module::Tasks => tasks_view::show(self, ui),
             });
         }
         windows::compose_window::back(self, fronted);
@@ -6568,6 +6572,7 @@ impl MailApp {
         // (Unless a window of the system has drawn it over itself.)
         if !std::mem::take(&mut self.windows.dialog_shown) {
             dialogs::show(self, &ctx);
+        waraq::show_about(&mut self.about, &ctx);
         }
         close_to_tray::show(&ctx, self);
         reminders::show(self, &ctx);
@@ -6647,7 +6652,7 @@ impl MailApp {
             }
             // (A sweep of the content folder writes nothing of the mailbox: it isn't waited for,
             // #586, and is left where it got to.)
-            let writing = saver.progress().is_some_and(|p| p.stage != mailcraft_engine::io::SaveStage::Sweeping);
+            let writing = saver.progress().is_some_and(|p| p.stage != mailwaraq_engine::io::SaveStage::Sweeping);
             if unsaved || writing {
                 self.closing_after_save = Some(rev);
                 self.quit_requested = false;
@@ -6800,13 +6805,13 @@ impl MailApp {
 
 /// A list's saved choice of account, when `address` says it is the same account in `mailbox`;
 /// else All accounts (a file from before the address was kept says nothing, so All too).
-fn restored_choice(mailbox: &mailcraft_model::Mailbox, choice: mailcraft_model::AccountChoice, address: &str) -> mailcraft_model::AccountChoice {
+fn restored_choice(mailbox: &mailwaraq_model::Mailbox, choice: mailwaraq_model::AccountChoice, address: &str) -> mailwaraq_model::AccountChoice {
     let address = address.trim();
     match choice {
-        mailcraft_model::AccountChoice::Account(id)
+        mailwaraq_model::AccountChoice::Account(id)
             if address.is_empty() || !mailbox.account(id).is_some_and(|a| a.email.trim().eq_ignore_ascii_case(address)) =>
         {
-            mailcraft_model::AccountChoice::All
+            mailwaraq_model::AccountChoice::All
         }
         choice => choice,
     }
@@ -6818,7 +6823,7 @@ pub fn damaged_mailbox_notice() -> String {
 }
 
 /// What the owner is told of the messages a mailbox just opened marked to be fetched again
-/// (`mailcraft_engine::cmd::file::after_opening`): those kept with characters that couldn't be
+/// (`mailwaraq_engine::cmd::file::after_opening`): those kept with characters that couldn't be
 /// read (#185, #650), and those an earlier version put back empty after a refused delete for
 /// good (#793). Nothing for none.
 pub fn fetched_again_notices(unreadable: usize, hollow: usize) -> Vec<String> {
@@ -6859,14 +6864,14 @@ fn owner_input(ctx: &egui::Context) -> bool {
 /// refusal: those stay in the status bar.
 /// A problem of a Send/Receive as it is shown: in the interface's language, where it is
 /// MailWaraq's own words, and not too long.
-fn problem_line(said: &mailcraft_i18n::Text) -> String {
+fn problem_line(said: &mailwaraq_i18n::Text) -> String {
     said.in_lang(i18n::current()).chars().take(MAX_PROBLEM).collect()
 }
 
 /// A problem not too long to keep: each value said as it is (a server's reason, a folder's name)
 /// is cut to what is ever shown, and the line is still said in the interface's language
 /// ([`problem_line`] cuts the whole of it).
-fn bounded_problem(said: mailcraft_i18n::Text) -> mailcraft_i18n::Text {
+fn bounded_problem(said: mailwaraq_i18n::Text) -> mailwaraq_i18n::Text {
     said.map_plain(&|value: String| if value.chars().count() > MAX_PROBLEM { value.chars().take(MAX_PROBLEM).collect() } else { value })
 }
 

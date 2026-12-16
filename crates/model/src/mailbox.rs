@@ -341,7 +341,7 @@ pub struct ImapStatus {
     pub unseen: u32,
     /// How many of the folder's newest messages were to be had here (0: all of them).
     pub limit: u32,
-    /// When the reading this was kept with ended ([`mailcraft_time::Timestamp`]); set when it is
+    /// When the reading this was kept with ended ([`mailwaraq_time::Timestamp`]); set when it is
     /// taken in, 0 in what a run says.
     pub at: i64,
 }
@@ -496,7 +496,7 @@ impl AccountKind {
         matches!(self, AccountKind::Imap | AccountKind::Microsoft | AccountKind::Jmap | AccountKind::Exchange)
     }
 
-    /// Whether the kind is kept in step only while its feature switch is on (`MAILCRAFT_ZIMBRA=1`:
+    /// Whether the kind is kept in step only while its feature switch is on (`MAILWARAQ_ZIMBRA=1`:
     /// `Session::zimbra` in the engine). Switched off, an account of the kind opens and shows its
     /// mail, and nothing is synchronised or sent for it.
     pub fn needs_switch(self) -> bool {
@@ -1747,7 +1747,7 @@ impl Mailbox {
         // never by design (collision-resistant, not collision-free).
         if self.draft_tag.len() != 16 || !self.draft_tag.bytes().all(|b| b.is_ascii_hexdigit()) {
             use std::hash::BuildHasher;
-            let seed = std::collections::hash_map::RandomState::new().hash_one((self.accounts.len(), self.messages.len(), mailcraft_time::now()));
+            let seed = std::collections::hash_map::RandomState::new().hash_one((self.accounts.len(), self.messages.len(), mailwaraq_time::now()));
             self.draft_tag = format!("{seed:016x}");
         }
         self.draft_tag.clone()
@@ -3162,7 +3162,7 @@ impl Mailbox {
         // Keyed by the system's random bits, which each `RandomState` steps on from.
         let mut unknown = std::collections::hash_map::RandomState::new().build_hasher();
         unknown.write_u64(n);
-        format!("mailcraft-place-{id:x}-{n:x}-{source:016x}-{:016x}", unknown.finish())
+        format!("mailwaraq-place-{id:x}-{n:x}-{source:016x}-{:016x}", unknown.finish())
     }
 
     /// `id` is no longer to be made on any server for where it lay (it goes into account `to`
@@ -3452,7 +3452,7 @@ impl Mailbox {
             let to = self.folder(folder).and_then(|f| f.server.as_ref()).map(|s| s.id.clone()).unwrap_or_default();
             // Of the source's id: copies of different messages never share a marker.
             let source = crate::sync::fingerprint(server.id.as_bytes());
-            let marker = format!("mailcraft-{stamp:x}-{new:x}-{source:016x}");
+            let marker = format!("mailwaraq-{stamp:x}-{new:x}-{source:016x}");
             self.queued.push(Queued::CopyMessage { account: from_account, id: server.id, to, copy: new, marker });
         }
         Ok(new)
@@ -3990,12 +3990,12 @@ impl Mailbox {
 
     /// Whether what message `id`'s body shows may be worked out for the rules now: the first body
     /// of a period whatever it costs, else one whose most it can cost (its HTML read in every look
-    /// there can be, `mailcraft_html::MAX_MEDIA_ENVS`) fits in what is left. Its HTML may be kept
+    /// there can be, `mailwaraq_html::MAX_MEDIA_ENVS`) fits in what is left. Its HTML may be kept
     /// on disk: the bytes it has there count.
     pub fn rules_may_read(&self, id: Id) -> bool {
         let (Some(work), Some(m)) = (self.rule_work, self.message(id)) else { return true };
         let html = m.body.html.as_ref().map(|h| h.len() as u64).or_else(|| m.kept.as_deref().and_then(|k| k.html).map(|r| r.len)).unwrap_or(0);
-        let most = html.min(mailcraft_html::MAX_INPUT_WITH_PICTURES as u64).saturating_mul(mailcraft_html::MAX_MEDIA_ENVS as u64);
+        let most = html.min(mailwaraq_html::MAX_INPUT_WITH_PICTURES as u64).saturating_mul(mailwaraq_html::MAX_MEDIA_ENVS as u64);
         work.fresh || most <= work.left
     }
 

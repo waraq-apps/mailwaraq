@@ -5,11 +5,11 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
-use mailcraft_mime_model::rich::{Img, to_html_with};
-use mailcraft_model::rich::RichText;
-use mailcraft_model::signature::Picture;
-use mailcraft_model::sync::{DirectoryKind, DirectoryPerson, DraftKind, DraftOf, DraftState, MAX_CHECK_NAMES, MAX_RESOLVE_PEOPLE, ServerDraft};
-use mailcraft_model::{
+use mailwaraq_mime_model::rich::{Img, to_html_with};
+use mailwaraq_model::rich::RichText;
+use mailwaraq_model::signature::Picture;
+use mailwaraq_model::sync::{DirectoryKind, DirectoryPerson, DraftKind, DraftOf, DraftState, MAX_CHECK_NAMES, MAX_RESOLVE_PEOPLE, ServerDraft};
+use mailwaraq_model::{
     AccountKind, Address, Answers, Attachment, Body, FlagStatus, FolderKind, FollowUp, Id, Importance, MAX_FOLLOW_UP_AHEAD, Message, NOT_DOWNLOADED,
     NOT_DOWNLOADED_NOTE, RichBody, Signature, format_list, is_valid_email,
 };
@@ -324,8 +324,8 @@ fn new(s: &mut Session, v: &Value) -> CmdResult {
     // A link clicked somewhere else says who the message is for and how it starts; what the
     // caller names itself comes first.
     let link = match p::str(v, "mailto") {
-        Some(link) => mailcraft_mime::parse_mailto(link).ok_or_else(|| bad("`mailto` is a mailto: link"))?,
-        None => mailcraft_mime::Mailto::default(),
+        Some(link) => mailwaraq_mime::parse_mailto(link).ok_or_else(|| bad("`mailto` is a mailto: link"))?,
+        None => mailwaraq_mime::Mailto::default(),
     };
     let text = |key: &str, linked: String| p::str(v, key).map_or(linked, str::to_string);
     let body = text("body", link.body);
@@ -388,7 +388,7 @@ const ORIGINAL: &str = "-----Original Message-----";
 /// original is not in the body, so this is only for a quote written into the text.
 pub(super) fn plain_quote_start(text: &str) -> Option<usize> {
     let mut best: Option<usize> = None;
-    for lang in mailcraft_i18n::Lang::ALL {
+    for lang in mailwaraq_i18n::Lang::ALL {
         let marker = format!("\n\n{}", lang.t(ORIGINAL));
         let Some(byte) = text.find(&marker) else { continue };
         let chars = text.get(..byte).map_or(0, |head| head.chars().count());
@@ -416,7 +416,7 @@ const QUOTED_NAMES: usize = 100;
 
 /// A recipient line for the quote under a reply or forward, cut after [`QUOTED_NAMES`] with a count.
 fn quoted_list(list: &[Address]) -> String {
-    let (mut line, more) = mailcraft_model::format_list_capped(list, QUOTED_NAMES);
+    let (mut line, more) = mailwaraq_model::format_list_capped(list, QUOTED_NAMES);
     if more > 0 {
         line.push_str(&format!("; … (+{more})"));
     }
@@ -459,7 +459,7 @@ fn quoted(s: &Session, m: &Message) -> String {
 /// its HTML reads as, under the opening line. Never the text alternative its sender wrote beside
 /// it (the owner never saw that one, and it can say something else).
 fn quote_text(marker: &str, quoted_html: &str) -> String {
-    let text = mailcraft_html::quote_to_text(quoted_html);
+    let text = mailwaraq_html::quote_to_text(quoted_html);
     // (The rule above the header lines is for the eye.)
     let text = text.trim_start_matches('-').trim();
     format!("\n\n{marker}\n{text}\n")
@@ -467,15 +467,15 @@ fn quote_text(marker: &str, quoted_html: &str) -> String {
 
 /// Where the quoted original starts in the HTML MailWaraq writes; what is above it is the
 /// owner's (a draft reopens on it).
-pub(crate) const QUOTE_MARK: &str = "<div id=\"mailcraft-quote\">";
+pub(crate) const QUOTE_MARK: &str = "<div id=\"mailwaraq-quote\">";
 
 /// The original under a reply or forward, in HTML: Outlook's header lines (written here, every
 /// value escaped) and the original's look, without anything in it that runs, embeds or tracks
-/// (`mailcraft_html::quotable`): it goes to other people, whose programs might run what ours never
+/// (`mailwaraq_html::quotable`): it goes to other people, whose programs might run what ours never
 /// would. With it, the pictures written into the original (`data:`) that it shows, each to go
 /// as a part of its own ([`Written`]).
-fn quoted_html(s: &Session, m: &Message, html: &str, envs: &[mailcraft_html::Env]) -> (String, Vec<Attachment>) {
-    let e = mailcraft_html::escape;
+fn quoted_html(s: &Session, m: &Message, html: &str, envs: &[mailwaraq_html::Env]) -> (String, Vec<Attachment>) {
+    let e = mailwaraq_html::escape;
     let [from, sent, to, cc, subject] = header_names(s).map(e);
     let mut out = String::from(QUOTE_MARK);
     out.push_str("<hr style=\"border:none;border-top:solid #E1E1E1 1.0pt\"><div>");
@@ -489,14 +489,14 @@ fn quoted_html(s: &Session, m: &Message, html: &str, envs: &[mailcraft_html::Env
     }
     out.push_str(&format!("<b>{subject}</b> {}</div><br>\r\n", e(&m.subject)));
     let mut written = Written::of(m);
-    out.push_str(&mailcraft_html::quotable_with_pictures(html, &mut |mime, picture| written.add(mime, picture), envs));
+    out.push_str(&mailwaraq_html::quotable_with_pictures(html, &mut |mime, picture| written.add(mime, picture), envs));
     out.push_str("\r\n</div>");
     // (One the quote left out after all, before a `<body>` that came later, doesn't go: only
     // those a picture of the quote refers to. The Content-ID is no secret, so the sender may
     // refer to one from before the `<body>` with a picture of his own in it: what goes then is
     // still a picture of his own message, within the caps.)
     let mut pictures = written.pictures;
-    pictures.retain(|a: &Attachment| out.contains(&format!("src=\"cid:{}\"", mailcraft_html::escape(&a.content_id))));
+    pictures.retain(|a: &Attachment| out.contains(&format!("src=\"cid:{}\"", mailwaraq_html::escape(&a.content_id))));
     (out, pictures)
 }
 
@@ -519,8 +519,8 @@ impl Written {
     /// The Content-ID `picture` goes out under: unique to the picture, naming nothing of the
     /// owner, and never one the original's parts have; `None` when no such one is left, and the
     /// picture is left out. Its type is what its own bytes say, else what its address said.
-    fn add(&mut self, mime: &str, picture: &mailcraft_html::Picture) -> Option<String> {
-        let hash = mailcraft_model::sync::fingerprint(picture);
+    fn add(&mut self, mime: &str, picture: &mailwaraq_html::Picture) -> Option<String> {
+        let hash = mailwaraq_model::sync::fingerprint(picture);
         let same = self.hashes.iter().zip(&self.pictures).find(|(h, a)| **h == hash && a.data.as_slice() == &picture[..]);
         if let Some((_, same)) = same {
             return Some(same.content_id.clone());
@@ -529,8 +529,8 @@ impl Written {
         // (Ours differ from each other by `n`; only the original's can be in the way.)
         let cid = (0..=self.taken.len())
             .map(|again| match again {
-                0 => format!("quote-{n}.{hash:016x}@mailcraft.invalid"),
-                _ => format!("quote-{n}-{again}.{hash:016x}@mailcraft.invalid"),
+                0 => format!("quote-{n}.{hash:016x}@mailwaraq.invalid"),
+                _ => format!("quote-{n}-{again}.{hash:016x}@mailwaraq.invalid"),
             })
             .find(|cid| !self.taken.contains(cid))?;
         let mime = sniffed(picture).unwrap_or(mime);
@@ -568,20 +568,20 @@ fn sniffed(bytes: &[u8]) -> Option<&'static str> {
     }
 }
 
-/// The original's pictures that its HTML shows in place ([`mailcraft_model::shown`]): what an
+/// The original's pictures that its HTML shows in place ([`mailwaraq_model::shown`]): what an
 /// `<img>` asks for by `cid:` and is a picture by its bytes.
 /// The original's HTML for a message no pane has said how it showed ([`Session::read_at`]): its
 /// text part only when the HTML reads to no text and no picture at all, in every pane its `@media`
 /// tells apart (when they can all be told: else the HTML, which is then quoted as nothing), beside
 /// a text part that says something. (Never the text part when the HTML shows
 /// something a pane might show: that at worst quotes less than was shown, never words that
-/// weren't. Stricter than the pane's own choice, `mailcraft_html::shows_html`, on purpose: what
+/// weren't. Stricter than the pane's own choice, `mailwaraq_html::shows_html`, on purpose: what
 /// is written from it goes to other people.)
 /// How message `m` was shown to the owner asking in `place`: its HTML (`None`: its text part),
-/// and the panes it was read in, as [`mailcraft_html::quotable_with_pictures`] takes them. As it
+/// and the panes it was read in, as [`mailwaraq_html::quotable_with_pictures`] takes them. As it
 /// was read there; else as every other place it was read in read it (the owner saw those); else
 /// as every pane would.
-pub(super) fn as_shown<'m>(s: &Session, m: &'m Message, place: crate::ReadIn) -> (Option<&'m str>, Vec<mailcraft_html::Env>) {
+pub(super) fn as_shown<'m>(s: &Session, m: &'m Message, place: crate::ReadIn) -> (Option<&'m str>, Vec<mailwaraq_html::Env>) {
     let read = match s.read_as(m.id, place) {
         Some(read) => vec![read],
         None => s.read_elsewhere(m.id),
@@ -602,27 +602,27 @@ fn shown_html(m: &Message) -> Option<&str> {
     if m.body.text.trim().is_empty() {
         return Some(html);
     }
-    let (envs, every) = mailcraft_html::media_envs(&mailcraft_html::media_lists(html));
+    let (envs, every) = mailwaraq_html::media_envs(&mailwaraq_html::media_lists(html));
     if !every {
         return Some(html);
     }
-    let shows = |env: &mailcraft_html::Env| {
-        let blocks = mailcraft_html::parse_in(html, env).blocks;
-        mailcraft_html::has_text(&blocks) || !mailcraft_html::images(&blocks).is_empty()
+    let shows = |env: &mailwaraq_html::Env| {
+        let blocks = mailwaraq_html::parse_in(html, env).blocks;
+        mailwaraq_html::has_text(&blocks) || !mailwaraq_html::images(&blocks).is_empty()
     };
     envs.iter().any(shows).then_some(html)
 }
 
 fn shown_pictures(m: &Message, html: &str) -> Vec<Attachment> {
-    let ids = mailcraft_model::shown::shown_ids(html);
-    m.attachments.iter().filter(|a| mailcraft_model::shown::shown_in_place(&ids, a)).cloned().collect()
+    let ids = mailwaraq_model::shown::shown_ids(html);
+    m.attachments.iter().filter(|a| mailwaraq_model::shown::shown_in_place(&ids, a)).cloned().collect()
 }
 
 /// Partition a quoted original once, while opening it: only the actual parts the HTML
 /// draws belong to its pictures. Ordinary files keep their order and original metadata.
 /// Selecting by part index preserves the reader's priority when Content-IDs are repeated.
 fn quoted_parts(m: &Message, html: &str) -> (Vec<Attachment>, Vec<Attachment>) {
-    let drawn = mailcraft_mime_model::drawn_parts(html, &m.attachments);
+    let drawn = mailwaraq_mime_model::drawn_parts(html, &m.attachments);
     let mut pictures = Vec::new();
     let mut files = Vec::new();
     for (index, part) in m.attachments.iter().enumerate() {
@@ -693,7 +693,7 @@ fn respond(s: &mut Session, v: &Value, mode: ComposeMode) -> CmdResult {
             // Each address once, and no more of them than a message may carry: a message's
             // lines are the sender's to write, as long as he likes.
             let add = |list: &mut Vec<Address>, others: &[Address], a: &Address| {
-                if list.len() < mailcraft_mime::MAX_RECIPIENTS && !list.iter().chain(others).any(|x| x.same_mailbox(a)) {
+                if list.len() < mailwaraq_mime::MAX_RECIPIENTS && !list.iter().chain(others).any(|x| x.same_mailbox(a)) {
                     list.push(a.clone());
                 }
             };
@@ -807,7 +807,7 @@ fn reply_and_delete(s: &mut Session, v: &Value) -> CmdResult {
         && let Some(bin) = s.mailbox.folder_of_kind(m.account, FolderKind::Deleted).filter(|bin| !s.mailbox.subtree(*bin).contains(&m.folder))
         && s.mailbox.stays_out_of(id, bin)
     {
-        return Err(fail(mailcraft_model::ONLY_SERVER_FOLDERS));
+        return Err(fail(mailwaraq_model::ONLY_SERVER_FOLDERS));
     }
     let before = s.rows();
     let mut out = respond(s, &with_window(id, v), ComposeMode::Reply)?;
@@ -1002,14 +1002,14 @@ fn too_large_to_download(m: &Message) -> CmdError {
 }
 
 /// A message as a refusal names it: its subject on one line, at most 80 characters of it.
-pub(crate) fn subject_of(m: &Message) -> mailcraft_i18n::Arg {
+pub(crate) fn subject_of(m: &Message) -> mailwaraq_i18n::Arg {
     let line = m.subject.split(char::is_control).flat_map(str::split_whitespace).collect::<Vec<_>>().join(" ");
     if line.is_empty() {
-        return mailcraft_i18n::Arg::words("(no subject)");
+        return mailwaraq_i18n::Arg::words("(no subject)");
     }
     match line.char_indices().nth(80) {
-        Some((at, _)) => mailcraft_i18n::Arg::Plain(format!("{}…", line.get(..at).unwrap_or(""))),
-        None => mailcraft_i18n::Arg::Plain(line),
+        Some((at, _)) => mailwaraq_i18n::Arg::Plain(format!("{}…", line.get(..at).unwrap_or(""))),
+        None => mailwaraq_i18n::Arg::Plain(line),
     }
 }
 
@@ -1048,17 +1048,17 @@ fn eml_attachment(s: &Session, id: Id) -> Result<Attachment, CmdError> {
     // What is attached goes to other people: a draft's Bcc, the owner's own marks on the
     // message (read, answered, flagged, categorised), and every header kept with it but those
     // known to come from the sender or the servers on the way, stay here.
-    let opts = mailcraft_mime_model::WriteOptions { include_bcc: false, offset_minutes: s.offset_at(m.date) };
+    let opts = mailwaraq_mime_model::WriteOptions { include_bcc: false, offset_minutes: s.offset_at(m.date) };
     let unmarked = Message {
         read: false,
         answered: false,
         flag: FlagStatus::None,
         categories: Vec::new(),
         headers: m.all_headers().into_iter().filter(|(name, _)| goes_along(name)).collect(),
-        header_block: mailcraft_model::HeaderBlock::default(),
+        header_block: mailwaraq_model::HeaderBlock::default(),
         ..Message::clone(&m)
     };
-    let bytes = mailcraft_mime_model::write(&unmarked, &opts);
+    let bytes = mailwaraq_mime_model::write(&unmarked, &opts);
     Ok(Attachment::new(super::file::eml_name(&m), "message/rfc822", bytes))
 }
 
@@ -1072,7 +1072,7 @@ mod attach_item_tests;
 mod check_names_tests;
 
 /// Whether `m` is what is kept of an IMAP message too large to download: its header and, in
-/// place of its text, a note that says so, with the mark `mailcraft-net` gives it. A sender can
+/// place of its text, a note that says so, with the mark `mailwaraq-net` gives it. A sender can
 /// write that mark into a message of their own; only plain text that opens as the note does,
 /// with no file, is taken for it.
 pub(crate) fn not_downloaded(m: &Message) -> bool {
@@ -1248,10 +1248,10 @@ fn reopened(s: &Session, m: &Message) -> Compose {
     let (own_html, quote) = match m.body.html.as_deref().and_then(|h| h.find(QUOTE_MARK).map(|at| (h, at))) {
         Some((html, at)) => {
             let end = html.rfind("</body>").filter(|end| *end >= at).unwrap_or(html.len());
-            let quoted = mailcraft_html::quotable(html.get(at..end).unwrap_or("")).trim_end().to_string();
+            let quoted = mailwaraq_html::quotable(html.get(at..end).unwrap_or("")).trim_end().to_string();
             // (Its text part is what the HTML reads as: the text part the draft file carries is
             // only asked which language the opening line is in.)
-            let marker = mailcraft_i18n::Lang::ALL
+            let marker = mailwaraq_i18n::Lang::ALL
                 .iter()
                 .map(|l| l.t(ORIGINAL))
                 .find(|marker| m.body.text.contains(&format!("\n\n{marker}")))
@@ -1281,7 +1281,7 @@ fn reopened(s: &Session, m: &Message) -> Compose {
         inline.entry(a.content_id.as_str()).or_insert(a);
     }
     let rich = own_html.as_deref().map(|html| {
-        mailcraft_mime_model::rich::from_html_with_pictures(html, &mut |img| {
+        mailwaraq_mime_model::rich::from_html_with_pictures(html, &mut |img| {
             if let Some(at) = taken.iter().position(|cid| *cid == img.cid) {
                 return pictures.get(at).map(|p| p.id);
             }
@@ -1302,9 +1302,9 @@ fn reopened(s: &Session, m: &Message) -> Compose {
                         .filter_map(|a| a.content_id.strip_prefix(PICTURE_CID)?.split('.').next()?.parse::<u32>().ok())
                         .chain(pictures.iter().map(|p| p.id))
                         .max();
-                    highest.map_or(Some(mailcraft_model::pictures::FIRST_ID), |id| id.checked_add(1))?
+                    highest.map_or(Some(mailwaraq_model::pictures::FIRST_ID), |id| id.checked_add(1))?
                 };
-                mailcraft_model::pictures::take(&pictures, id, &a.name, a.data.to_vec(), &img.alt, img.width)
+                mailwaraq_model::pictures::take(&pictures, id, &a.name, a.data.to_vec(), &img.alt, img.width)
             })();
             let Some(picture) = picture else {
                 refused.insert(img.cid.clone());
@@ -1316,7 +1316,7 @@ fn reopened(s: &Session, m: &Message) -> Compose {
             Some(id)
         })
     });
-    let picture_seq = pictures.iter().map(|p| p.id.saturating_sub(mailcraft_model::pictures::FIRST_ID).saturating_add(1)).max().unwrap_or(0);
+    let picture_seq = pictures.iter().map(|p| p.id.saturating_sub(mailwaraq_model::pictures::FIRST_ID).saturating_add(1)).max().unwrap_or(0);
     let attachments = quoted_files.unwrap_or_else(|| m.attachments.clone());
     let attachments: Vec<Attachment> = attachments.into_iter().filter(|a| !taken.contains(&a.content_id)).collect();
     Compose {
@@ -1712,7 +1712,7 @@ fn attach(s: &mut Session, v: &Value) -> CmdResult {
     // Only the file's own name travels, never the folders it was in.
     let name = name.rsplit(['/', '\\']).next().unwrap_or("").trim().to_string();
     let name = if name.is_empty() { "attachment".to_string() } else { name };
-    let mime = p::str(v, "mime").map(str::to_string).unwrap_or_else(|| mailcraft_mime::media_type_for(&name).to_string());
+    let mime = p::str(v, "mime").map(str::to_string).unwrap_or_else(|| mailwaraq_mime::media_type_for(&name).to_string());
     let c = compose_mut(s)?;
     if c.attachments.len() >= MAX_ATTACHMENTS {
         return Err(fail("this message already has as many attachments as it can carry"));
@@ -1847,7 +1847,7 @@ fn as_typed(a: &Address) -> String {
 
 /// A name as it is matched with what was looked up: one line, as it was sent, in any letter case.
 fn text_key(text: &str) -> String {
-    mailcraft_model::sync::one_line(text, mailcraft_model::sync::MAX_RESOLVE_TEXT).to_lowercase()
+    mailwaraq_model::sync::one_line(text, mailwaraq_model::sync::MAX_RESOLVE_TEXT).to_lowercase()
 }
 
 /// One person a name could stand for, as `choices` lists them.
@@ -1934,7 +1934,7 @@ fn build_as(s: &Session, c: &Compose, strict: bool, message_id: Option<&str>) ->
             return Err(failed!(
                 "\"{address}\" on the {what} line isn't an e-mail address",
                 address = bad_one.email,
-                what = mailcraft_i18n::Arg::words(what)
+                what = mailwaraq_i18n::Arg::words(what)
             ));
         }
         Ok(list)
@@ -1956,7 +1956,7 @@ fn build_as(s: &Session, c: &Compose, strict: bool, message_id: Option<&str>) ->
     let domain = from.email.rsplit_once('@').map_or("", |(_, d)| d);
     let message_id = match message_id {
         Some(id) => id.to_string(),
-        None => mailcraft_mime::new_message_id(
+        None => mailwaraq_mime::new_message_id(
             domain,
             now,
             s.rev().wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ c.body.text().len() as u64 ^ (c.subject.len() as u64) << 32,
@@ -2009,12 +2009,12 @@ fn body_of(c: &Compose, message_id: &str) -> Body {
         c.pictures
             .iter()
             .find(|p| p.id == id)
-            .map(|p| if p.alt.is_empty() { mailcraft_model::pictures::PLACEHOLDER.to_string() } else { p.alt.clone() })
+            .map(|p| if p.alt.is_empty() { mailwaraq_model::pictures::PLACEHOLDER.to_string() } else { p.alt.clone() })
     };
     let Some((before, sig, after)) = sent_signature(c) else {
         let plain = format!("{}{quote_text}", text.to_plain_with(say));
         return match c.format {
-            BodyFormat::Html => Body { text: plain, html: Some(mailcraft_mime_model::rich::document(&to_html_with(text, &img), quote_html)) },
+            BodyFormat::Html => Body { text: plain, html: Some(mailwaraq_mime_model::rich::document(&to_html_with(text, &img), quote_html)) },
             BodyFormat::Plain => Body { text: plain, html: None },
         };
     };
@@ -2028,10 +2028,10 @@ fn body_of(c: &Compose, message_id: &str) -> Body {
             let own = c.signature_html();
             let html = [
                 before.as_ref().map(|t| to_html_with(t, &img)),
-                Some(own.map_or_else(|| mailcraft_mime_model::rich::signature_html(&sig, &cid), mailcraft_html::quotable)),
+                Some(own.map_or_else(|| mailwaraq_mime_model::rich::signature_html(&sig, &cid), mailwaraq_html::quotable)),
                 after.as_ref().map(|t| to_html_with(t, &img)),
             ];
-            Body { text: plain, html: Some(mailcraft_mime_model::rich::document(&html.into_iter().flatten().collect::<String>(), quote_html)) }
+            Body { text: plain, html: Some(mailwaraq_mime_model::rich::document(&html.into_iter().flatten().collect::<String>(), quote_html)) }
         }
         BodyFormat::Plain => Body { text: plain, html: None },
     }
@@ -2048,14 +2048,14 @@ fn sent_signature(c: &Compose) -> Option<(Option<RichText>, Signature, Option<Ri
 /// A signature picture's Content-ID: unique to the message, and naming nothing of the owner.
 fn signature_cid(p: &Picture, message_id: &str) -> String {
     let local = message_id.split('@').next().unwrap_or("");
-    format!("sig-{}.{local}@mailcraft.invalid", p.id)
+    format!("sig-{}.{local}@mailwaraq.invalid", p.id)
 }
 
 /// A picture the owner put in the text: its Content-ID, unique to the message and naming nothing
 /// of the owner. (A draft reads it back by the `pic-<id>.` it starts with.)
 fn picture_cid(p: &Picture, message_id: &str) -> String {
     let local = message_id.split('@').next().unwrap_or("");
-    format!("{PICTURE_CID}{}.{local}@mailcraft.invalid", p.id)
+    format!("{PICTURE_CID}{}.{local}@mailwaraq.invalid", p.id)
 }
 
 /// What a Content-ID of a picture the owner put in the text starts with.
@@ -2195,7 +2195,7 @@ pub(super) fn send_now(s: &mut Session) -> CmdResult {
     if account.kind == AccountKind::Zimbra {
         return Err(failed!(
             "{why}: send this message from another account, or save it as a draft",
-            why = mailcraft_i18n::Arg::words(SENDING_NOT_BUILT)
+            why = mailwaraq_i18n::Arg::words(SENDING_NOT_BUILT)
         ));
     }
     // What it will be is decided now, from the account's setting as it stands and the owner's
@@ -2238,7 +2238,7 @@ pub(super) fn send_now(s: &mut Session) -> CmdResult {
     m.folder = s
         .mailbox
         .folder_of_kind(account.id, kind)
-        .ok_or_else(|| failed!("this account has no {folder} folder", folder = mailcraft_i18n::Arg::folder(kind.default_name())))?;
+        .ok_or_else(|| failed!("this account has no {folder} folder", folder = mailwaraq_i18n::Arg::folder(kind.default_name())))?;
     // The original is marked replied or forwarded once this has gone (#154): from the Outbox when
     // the server has taken it, at once for a local account, which files it as sent.
     m.answers = answers_of(s, &c).or_else(|| c.draft.and_then(|d| s.mailbox.message(d)).and_then(|d| d.answers.clone()));
@@ -2247,7 +2247,7 @@ pub(super) fn send_now(s: &mut Session) -> CmdResult {
     // saved here does, so that it is the owner's to send and never taken for mail the server
     // itself put in the Outbox (`graph_send::from_server`).
     if let Some(marker) = retired {
-        let until = s.now().saturating_add(mailcraft_model::sync::LATE_SAVE);
+        let until = s.now().saturating_add(mailwaraq_model::sync::LATE_SAVE);
         super::graph_drafts::add_marker(&mut s.mailbox, m.account, marker, until);
     }
     let now = u64::try_from(s.now()).unwrap_or_default();
@@ -2348,7 +2348,7 @@ fn save_draft(s: &mut Session, _: &Value) -> CmdResult {
             .server_draft
             .take()
             .filter(|sd| !away_from_server && m.server.is_none() && !sd.marker.is_empty())
-            .map(|sd| mailcraft_model::sync::ServerDraft { pending: false, ..sd });
+            .map(|sd| mailwaraq_model::sync::ServerDraft { pending: false, ..sd });
         (m.server_draft, m.sealed_draft) = (leftover, false);
         if away_from_server {
             (m.server, m.uid, m.synced) = (None, 0, None);
@@ -2380,12 +2380,12 @@ fn save_draft(s: &mut Session, _: &Value) -> CmdResult {
                 &mut s.mailbox,
                 m.account,
                 std::mem::take(&mut sd.marker),
-                now.saturating_add(mailcraft_model::sync::LATE_SAVE),
+                now.saturating_add(mailwaraq_model::sync::LATE_SAVE),
             );
             // (Made from the time, which may be the same second: never one still looked for.)
             let (tag, seed) = (s.mailbox.draft_tag(), u64::try_from(now).unwrap_or_default());
             let listed = |marker: &String| s.mailbox.clear_markers.iter().any(|c| c.marker == *marker);
-            sd.marker = (1..=mailcraft_model::sync::MAX_CLEAR_MARKERS as u64 + 1)
+            sd.marker = (1..=mailwaraq_model::sync::MAX_CLEAR_MARKERS as u64 + 1)
                 .map(|n| super::graph_drafts::marker(&tag, was, seed.wrapping_add(n)))
                 .find(|marker| !listed(marker))
                 .unwrap_or_default();
@@ -2497,7 +2497,7 @@ impl Typed {
         if q.is_empty() || q.chars().count() > 200 {
             return None;
         }
-        let wanted = if q.contains('@') { Vec::new() } else { mailcraft_model::words::words(&q) };
+        let wanted = if q.contains('@') { Vec::new() } else { mailwaraq_model::words::words(&q) };
         Some(Typed { wanted, q })
     }
 
@@ -2507,7 +2507,7 @@ impl Typed {
     pub(crate) fn fits(&self, name: &str, email: &str) -> bool {
         email.to_lowercase().starts_with(&self.q)
             || name.to_lowercase().starts_with(&self.q)
-            || (!self.wanted.is_empty() && mailcraft_model::words::starts_in(name, &self.wanted))
+            || (!self.wanted.is_empty() && mailwaraq_model::words::starts_in(name, &self.wanted))
     }
 }
 
@@ -2697,7 +2697,7 @@ struct Ranked {
 }
 
 fn seed_candidates(s: &Session, typed: &Typed) -> (HashMap<String, ContactFact>, HashMap<String, String>, HashMap<String, Candidate>) {
-    let mut contacts: Vec<&mailcraft_model::Contact> = s.mailbox.contacts.values().map(std::sync::Arc::as_ref).collect();
+    let mut contacts: Vec<&mailwaraq_model::Contact> = s.mailbox.contacts.values().map(std::sync::Arc::as_ref).collect();
     contacts.sort_by_cached_key(|c| (!c.favorite, c.name().to_lowercase()));
     let mut facts: HashMap<String, ContactFact> = HashMap::new();
     let mut account_names: HashMap<String, String> = HashMap::new();
@@ -2890,10 +2890,10 @@ fn recall<'a>(matched: &mut HashMap<(&'a str, &'a str), Pair>, typed: &Typed, na
     (fits, false)
 }
 
-/// `email` in lower case, on the stack when it is ASCII and not over [`mailcraft_model::MAX_ADDRESS`].
+/// `email` in lower case, on the stack when it is ASCII and not over [`mailwaraq_model::MAX_ADDRESS`].
 fn with_lower(email: &str, mut f: impl FnMut(&str)) {
-    if email.is_ascii() && email.len() <= mailcraft_model::MAX_ADDRESS {
-        let mut buf = [0u8; mailcraft_model::MAX_ADDRESS];
+    if email.is_ascii() && email.len() <= mailwaraq_model::MAX_ADDRESS {
+        let mut buf = [0u8; mailwaraq_model::MAX_ADDRESS];
         for (slot, b) in buf.iter_mut().zip(email.bytes()) {
             *slot = b.to_ascii_lowercase();
         }

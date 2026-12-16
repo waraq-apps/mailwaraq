@@ -23,11 +23,11 @@
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::time::Instant;
 
-use mailcraft_model::contact_sync::{
+use mailwaraq_model::contact_sync::{
     ContactChangeKind, ContactField, ContactFolder, ContactOp, ContactOutcome, ContactResult, ContactsUpload, ContactsUploaded, FolderOwner,
     MAIN_FOLDER_NAME, MAX_CONTACT_FOLDERS, MAX_CONTACT_OPS, RemoteContactFolder,
 };
-use mailcraft_model::remote::{ContactsDownload, RemoteContact};
+use mailwaraq_model::remote::{ContactsDownload, RemoteContact};
 use serde_json::{Map, Value, json};
 
 use super::{
@@ -150,7 +150,7 @@ pub(super) fn read_contacts_at(base: &str, token: &str, known: &[ContactFolder],
             let delta = saved(&folder.id).map_or("", |f| f.delta.as_str());
             // (When the reading started, before anything is asked: a new contact answered before
             // it and not in it wasn't made.)
-            let read_at = mailcraft_time::now();
+            let read_at = mailwaraq_time::now();
             match read_folder(&graph, &prefix, &folder.id, delta) {
                 Ok(mut download) => {
                     download.read_at = read_at;
@@ -445,7 +445,7 @@ fn push_one(graph: &Graph<'_>, token: &str, op: &ContactOp) -> Option<ContactOut
 fn answered(op: &ContactOp, (status, retry_after): (u16, Option<&str>), body: &[u8], sent: &str, token: &str) -> Option<ContactOutcome> {
     let result = ContactResult::of_status(op.kind, status)?;
     let mut outcome =
-        ContactOutcome { op: op.clone(), result, status, retry_after: wait_of(retry_after, mailcraft_time::now()), ..Default::default() };
+        ContactOutcome { op: op.clone(), result, status, retry_after: wait_of(retry_after, mailwaraq_time::now()), ..Default::default() };
     let json = serde_json::from_slice::<Value>(body).unwrap_or(Value::Null);
     let change_key = match text(&json, "changeKey") {
         "" => text(&json, "@odata.etag"),
@@ -505,8 +505,8 @@ fn contact_body(values: &RemoteContact, fields: &[ContactField], names: &HashMap
         body.insert(name.to_string(), value);
     };
     // (What has no place there isn't sent, and stays here: `keep_graph_overflow`.)
-    let places = mailcraft_model::contact_sync::graph_places(&values.emails, &values.phones, &values.addresses, &values.websites);
-    let address = |a: Option<&mailcraft_model::PostalAddress>| {
+    let places = mailwaraq_model::contact_sync::graph_places(&values.emails, &values.phones, &values.addresses, &values.websites);
+    let address = |a: Option<&mailwaraq_model::PostalAddress>| {
         let a = a.cloned().unwrap_or_default();
         json!({"street": a.street, "city": a.city, "state": a.region, "postalCode": a.postal_code, "countryOrRegion": a.country})
     };

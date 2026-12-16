@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Asking for the password of an account's calendar servers (#209, D7).
 
-use mailcraft_engine::Session;
-use mailcraft_model::Id;
+use mailwaraq_engine::Session;
+use mailwaraq_model::Id;
 use serde_json::json;
 
 use crate::dav_password_ask::DavPasswordAsk;
@@ -14,7 +14,7 @@ const CAL: &str = "https://dav.example.org";
 const CARD: &str = "https://cards.example.org";
 
 fn app(separate: bool, contacts: &str) -> (MailApp, Id) {
-    let session = Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0);
+    let session = Session::at(mailwaraq_engine::sample::mailbox(NOW, 0), NOW, 0);
     let mut a = MailApp::new(session, Services::default());
     a.autosave = false;
     a.session.dav_enabled = true;
@@ -95,7 +95,7 @@ fn the_dialog_goes_when_another_mailbox_takes_the_place_of_this_one() {
     a.execute("ui.dialog", json!({"name": "davPassword", "id": id})).unwrap();
     assert!(matches!(a.dialog, Some(crate::dialogs::Dialog::DavPassword(_))));
     // Another file, whose account may have the same id: what is typed would be held for it.
-    let other = Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0).mailbox;
+    let other = Session::at(mailwaraq_engine::sample::mailbox(NOW, 0), NOW, 0).mailbox;
     a.session.replace_mailbox(other, None);
     a.drop_secrets_if_replaced();
     assert!(a.dialog.is_none());
@@ -106,7 +106,7 @@ fn the_dialog_goes_when_another_mailbox_takes_the_place_of_this_one() {
 #[test]
 fn nothing_is_asked_for_an_account_that_may_have_no_calendar_server() {
     let (mut a, id) = app(true, CAL);
-    a.session.mailbox.account_mut(id).unwrap().kind = mailcraft_model::AccountKind::Microsoft;
+    a.session.mailbox.account_mut(id).unwrap().kind = mailwaraq_model::AccountKind::Microsoft;
     assert!(a.session.mailbox.account(id).unwrap().dav.is_some());
     assert!(a.dav_origins_wanting_password(id).is_empty());
     assert!(DavPasswordAsk::open(&a, id).is_none());

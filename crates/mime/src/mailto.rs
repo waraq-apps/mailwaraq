@@ -184,7 +184,7 @@ mod tests {
     #[test]
     fn knows_a_link_from_anything_else() {
         assert!(is_mailto("  MailTo:someone@example.org "));
-        assert!(!is_mailto("mailbox.mailcraft"));
+        assert!(!is_mailto("mailbox.mailwaraq"));
         assert!(!is_mailto("mail"));
         assert!(!is_mailto("https://example.org/?mailto:x"));
         assert_eq!(parse_mailto("C:\\mail\\mailto.eml"), None);

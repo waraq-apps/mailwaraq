@@ -22,8 +22,8 @@ struct Cache {
     until: f64,
 }
 
-const CHECKS: &str = "mailcraft-subject-spelling-checks";
-const MARKS: &str = "mailcraft-subject-spelling-marks";
+const CHECKS: &str = "mailwaraq-subject-spelling-checks";
+const MARKS: &str = "mailwaraq-subject-spelling-marks";
 
 /// How many times the Subject was sent to the spelling host in this context, for tests.
 #[cfg(test)]
@@ -53,7 +53,7 @@ pub(crate) fn cached_issues(ctx: &Context, app: &MailApp, slot: Id, locale: &str
     let Some(host) = app.services.spelling.as_deref() else {
         return Vec::new();
     };
-    let report = mailcraft_engine::spelling::check_plain(host, locale, text, &spelling::filter_of(app));
+    let report = mailwaraq_engine::spelling::check_plain(host, locale, text, &spelling::filter_of(app));
     let issues = report.issues.into_iter().map(|issue| Issue::at(issue.span, issue.word)).collect::<Vec<_>>();
     let until = if report.available { 0.0 } else { now + 5.0 };
     if !report.available {

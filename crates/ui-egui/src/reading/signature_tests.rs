@@ -5,8 +5,8 @@
 //! OpenSSL; the text is invented.
 
 use egui_kittest::kittest::Queryable as _;
-use mailcraft_engine::Session;
-use mailcraft_model::Mailbox;
+use mailwaraq_engine::Session;
+use mailwaraq_model::Mailbox;
 use serde_json::json;
 
 use crate::{MailApp, Services};
@@ -27,7 +27,7 @@ fn window(messages: &[Vec<u8>], trusted: bool) -> (Window, Vec<u64>) {
     let inbox = mb.inbox().unwrap();
     let mut ids = Vec::new();
     for bytes in messages {
-        let mut m = mailcraft_mime_model::parse_fetched(bytes);
+        let mut m = mailwaraq_mime_model::parse_fetched(bytes);
         m.folder = inbox;
         ids.push(mb.add_message(m).unwrap());
     }
@@ -158,7 +158,7 @@ fn a_message_signed_only_in_part_is_never_verified() {
     assert!(says(&harness, "Part of this message is Digitally signed by alice@smime.example, and verified; the rest isn't signed."));
     assert!(!says(&harness, "Digitally signed by alice@smime.example, and verified."));
     let d = harness.state_mut().session.digital_signature(ids[0]).unwrap();
-    assert_eq!(d.verdict, mailcraft_model::digital_signature::Verdict::NotVerified);
+    assert_eq!(d.verdict, mailwaraq_model::digital_signature::Verdict::NotVerified);
 }
 
 #[test]
@@ -182,7 +182,7 @@ fn in_columns_the_row_wears_the_seal_after_the_warning() {
     harness.run_steps(6);
     let state = harness.state();
     for &id in &ids {
-        let from = state.hit.rect("messageColumn", id * 16 + mailcraft_engine::columns::Column::From as u64).expect("laid out in columns");
+        let from = state.hit.rect("messageColumn", id * 16 + mailwaraq_engine::columns::Column::From as u64).expect("laid out in columns");
         let seal = state.hit.rect("messageSignature", id).expect("the row wears the seal");
         assert!(from.contains_rect(seal), "{from:?} {seal:?}");
     }

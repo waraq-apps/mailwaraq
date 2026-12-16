@@ -3,10 +3,10 @@
 //! Move to Contacts Folder… (#1144): what opens the dialog, the folders it offers, and the
 //! question about somebody in the folder already.
 
-use mailcraft_engine::Session;
-use mailcraft_model::contact_sync::{FolderOwner, RemoteContactFolder};
-use mailcraft_model::remote::{ContactsDownload, RemoteContact};
-use mailcraft_model::{Contact, Id, Labeled};
+use mailwaraq_engine::Session;
+use mailwaraq_model::contact_sync::{FolderOwner, RemoteContactFolder};
+use mailwaraq_model::remote::{ContactsDownload, RemoteContact};
+use mailwaraq_model::{Contact, Id, Labeled};
 use serde_json::json;
 
 use super::{MoveContacts, targets};
@@ -19,7 +19,7 @@ const ADA: &str = "ada@example.org";
 /// The sample mailbox with a Microsoft account whose main folder has Bo, and a "Sales" folder
 /// that may only be read; and Rowan on this computer, with Bo's address.
 fn app() -> (MailApp, Id) {
-    let mut app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
+    let mut app = MailApp::new(Session::at(mailwaraq_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
     app.autosave = false;
     app.session.driver.set_auto_sync(false);
     let params = json!({"email": ADA, "incoming": {"host": "outlook.example.org"}, "auth": "oauth2"});

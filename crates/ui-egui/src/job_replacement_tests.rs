@@ -15,18 +15,18 @@
 use std::sync::mpsc;
 use std::sync::{Arc, Mutex};
 
-use mailcraft_engine::Session;
-use mailcraft_engine::cmd::graph_mail::apply_graph_mail;
-use mailcraft_engine::cmd::graph_send::MAY_HAVE_GONE;
-use mailcraft_model::outlook_colors::OUTLOOK_COLORS;
-use mailcraft_model::remote::{CategoriesDownload, EventsDownload};
-use mailcraft_model::remote_rules::RulesDownload;
-use mailcraft_model::remote_tasks::{RemoteTask, RemoteTaskList, TasksDownload};
-use mailcraft_model::sync::{
+use mailwaraq_engine::Session;
+use mailwaraq_engine::cmd::graph_mail::apply_graph_mail;
+use mailwaraq_engine::cmd::graph_send::MAY_HAVE_GONE;
+use mailwaraq_model::outlook_colors::OUTLOOK_COLORS;
+use mailwaraq_model::remote::{CategoriesDownload, EventsDownload};
+use mailwaraq_model::remote_rules::RulesDownload;
+use mailwaraq_model::remote_tasks::{RemoteTask, RemoteTaskList, TasksDownload};
+use mailwaraq_model::sync::{
     EwsMailResult, FolderListing, GraphFolder, GraphMailResult, GraphMessage, JmapMailResult, MessagePage, SendDone, SendOutcome, ServerMessage,
     SyncRequest, SyncResult, Tokens,
 };
-use mailcraft_model::{Address, Category, FolderKind, Id, Mailbox, Message};
+use mailwaraq_model::{Address, Category, FolderKind, Id, Mailbox, Message};
 use serde_json::json;
 
 use crate::auto_replies::{AutoRepliesJob, AutoRepliesResult};
@@ -89,7 +89,7 @@ impl SecretStore for Store {
     fn get(&self, _: &str) -> Option<String> {
         None
     }
-    fn set(&self, _: &str, _: &str) -> Result<(), mailcraft_host::SecretError> {
+    fn set(&self, _: &str, _: &str) -> Result<(), mailwaraq_host::SecretError> {
         *self.0.lock().unwrap() += 1;
         Ok(())
     }
@@ -103,7 +103,7 @@ impl Store {
 }
 
 fn tokens(access: &str, refresh: &str) -> Tokens {
-    Tokens { access: access.into(), refresh: refresh.into(), expires_at: mailcraft_time::now() + 3_600, ..Default::default() }
+    Tokens { access: access.into(), refresh: refresh.into(), expires_at: mailwaraq_time::now() + 3_600, ..Default::default() }
 }
 
 /// What every stale answer says of its sign-in: a refresh token and nobody's address (H6).
@@ -227,7 +227,7 @@ fn sent(message: Id) -> SendDone {
 
 /// The open mailbox, as its file has it.
 fn bytes(app: &MailApp) -> Vec<u8> {
-    mailcraft_engine::io::write_mailbox(&app.session.mailbox).unwrap()
+    mailwaraq_engine::io::write_mailbox(&app.session.mailbox).unwrap()
 }
 
 /// How a row's answer is let in: the job's own poll straight after the replacement (before any
@@ -277,7 +277,7 @@ fn row(kind: JobKind, way: Way) {
             app.execute("ui.checkCalendar", json!({"account": ids.microsoft, "confirmed": true})).unwrap();
         }
         JobKind::FreeBusy => {
-            let day = mailcraft_time::Date::new(2026, 10, 14).unwrap();
+            let day = mailwaraq_time::Date::new(2026, 10, 14).unwrap();
             assert!(app.free_busy_at(calendar, &["kit@example.net".to_string()], day, crate::now_ms()).pending);
         }
         JobKind::Tasks => assert!(app.tasks_tick_at(0.0)),
@@ -424,22 +424,22 @@ fn categories_read(app: &mut MailApp, account: Id, name: &str) {
     let email = app.session.mailbox.account(account).unwrap().email.clone();
     let categories = vec![Category { name: name.into(), color: OUTLOOK_COLORS[0] }];
     let download = CategoriesDownload { account, email, categories, complete: true };
-    mailcraft_engine::cmd::remote::apply_categories(&mut app.session, &download).unwrap();
+    mailwaraq_engine::cmd::remote::apply_categories(&mut app.session, &download).unwrap();
 }
 
 /// A calendar of `account`'s server, as its first job brought it.
 fn free_busy_calendar(app: &mut MailApp, account: Id) -> Id {
-    mailcraft_engine::cmd::remote::ensure_shared_calendars(&mut app.session);
+    mailwaraq_engine::cmd::remote::ensure_shared_calendars(&mut app.session);
     let mb = &mut app.session.mailbox;
     if let Some(c) = mb.calendars.iter().find(|c| c.origin.account == account) {
         return c.id;
     }
     let id = mb.calendars.iter().map(|c| c.id).chain(mb.messages.keys().copied()).max().unwrap_or(0) + 1_000;
-    let calendar = mailcraft_model::Calendar {
+    let calendar = mailwaraq_model::Calendar {
         id,
         name: "Calendar".into(),
         visible: true,
-        origin: mailcraft_model::remote::Origin { account, ..Default::default() },
+        origin: mailwaraq_model::remote::Origin { account, ..Default::default() },
         ..Default::default()
     };
     mb.calendars.push(calendar);
@@ -599,7 +599,7 @@ fn send_row(protocol: Sends, lost: Lost) {
     assert_eq!(going, [message], "{protocol:?}: the message goes with the run");
     // Marked as being sent, on disk, before the run was handed to the host.
     let saved = written.lock().unwrap().last().cloned().expect("the mailbox was saved before the send left");
-    let on_disk = mailcraft_engine::io::read_mailbox(&saved).unwrap();
+    let on_disk = mailwaraq_engine::io::read_mailbox(&saved).unwrap();
     assert!(on_disk.message(message).is_some_and(|m| m.sending), "{protocol:?}: the mark is on disk");
     let (mut app, hosts) = match lost {
         Lost::Replaced => {
@@ -691,7 +691,7 @@ fn a_send_taken_in_before_the_run_was_lost_is_not_held() {
     poll_run(&mut app);
     // Killed here, with what was taken in on disk.
     drop(tx);
-    let on_disk = mailcraft_engine::io::read_mailbox(&bytes(&app)).unwrap();
+    let on_disk = mailwaraq_engine::io::read_mailbox(&bytes(&app)).unwrap();
     let (mut app, _hosts, _) = hosted(on_disk);
     sign_in(&mut app, ids);
     let _ = app.run("ui.sync", json!({"account": ids.imap}));
@@ -792,7 +792,7 @@ fn graph_sends_of_imap_and_shared_mailboxes_are_marked_and_held() {
         };
         assert_eq!(going, [message], "shared: {shared}: it goes through Graph");
         let saved = written.lock().unwrap().last().cloned().expect("saved before the send left");
-        let on_disk = mailcraft_engine::io::read_mailbox(&saved).unwrap();
+        let on_disk = mailwaraq_engine::io::read_mailbox(&saved).unwrap();
         assert!(on_disk.message(message).is_some_and(|m| m.sending), "shared: {shared}: the mark is on disk");
         // Killed mid-send.
         drop((request, tx));
@@ -888,16 +888,16 @@ struct Saver {
     fails: Arc<Mutex<bool>>,
 }
 
-impl mailcraft_engine::io::BackgroundSave for Saver {
+impl mailwaraq_engine::io::BackgroundSave for Saver {
     fn follow(&self, _: &std::path::Path) {}
     fn submit(&self, path: &std::path::Path, _: &Mailbox, rev: u64) {
         self.handed.lock().unwrap().push((path.to_path_buf(), rev));
     }
-    fn reports(&self) -> Vec<mailcraft_engine::io::SaveReport> {
+    fn reports(&self) -> Vec<mailwaraq_engine::io::SaveReport> {
         let failed = *self.fails.lock().unwrap();
         std::mem::take(&mut *self.handed.lock().unwrap())
             .into_iter()
-            .map(|(path, rev)| mailcraft_engine::io::SaveReport { path, rev, result: if failed { Err("the disk is full".into()) } else { Ok(()) } })
+            .map(|(path, rev)| mailwaraq_engine::io::SaveReport { path, rev, result: if failed { Err("the disk is full".into()) } else { Ok(()) } })
             .collect()
     }
     fn flush(&self) {}
@@ -912,7 +912,7 @@ fn a_send_waits_for_the_saver_to_write_its_mark() {
         let saver = Saver::default();
         *saver.fails.lock().unwrap() = fails;
         app.services.saver = Some(Box::new(saver.clone()));
-        app.session.path = Some(std::path::PathBuf::from("kept.mailcraft"));
+        app.session.path = Some(std::path::PathBuf::from("kept.mailwaraq"));
         app.autosave = true;
         let message = queued(&mut app, ids.imap, "Invoice");
         assert_eq!(app.run("ui.sync", json!({"account": ids.imap})).unwrap()["started"], true);

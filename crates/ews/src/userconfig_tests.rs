@@ -4,7 +4,7 @@
 //! it, the reader over answers made by hand (the shape Exchange Server 2019 answered with, and
 //! hostile ones), and the whole round trip against the strict stand-in.
 
-use mailcraft_model::sync::{EwsSignature, MAX_SIGNATURE_HTML, MAX_SIGNATURE_TEXT};
+use mailwaraq_model::sync::{EwsSignature, MAX_SIGNATURE_HTML, MAX_SIGNATURE_TEXT};
 
 use crate::standin::{AUTHORIZATION, StandIn, block_on, error_message, response};
 use crate::standin_mail::ok_message;

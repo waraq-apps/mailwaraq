@@ -20,7 +20,7 @@ impl crate::RichClipboard for SpreadsheetClipboard {
 
 #[test]
 fn a_pasted_table_fits_the_composer_and_has_one_position() {
-    let fragment = mailcraft_mime_model::rich::from_html_for_compose(RANGE);
+    let fragment = mailwaraq_mime_model::rich::from_html_for_compose(RANGE);
     let paragraph = fragment.paragraphs().first().unwrap();
     let mut layout = Layout::default();
     let ctx = egui::Context::default();
@@ -51,7 +51,7 @@ fn a_pasted_table_fits_the_composer_and_has_one_position() {
 
 #[test]
 fn a_table_in_a_centred_or_right_paragraph_moves_with_its_row_and_the_caret_and_a_click_follow_it() {
-    let fragment = mailcraft_mime_model::rich::from_html_for_compose(RANGE);
+    let fragment = mailwaraq_mime_model::rich::from_html_for_compose(RANGE);
     let room = 600.0;
     let lay = |align: Align| {
         let mut paragraph = fragment.paragraphs().first().unwrap().clone();
@@ -91,7 +91,7 @@ fn a_table_in_a_centred_or_right_paragraph_moves_with_its_row_and_the_caret_and_
 #[test]
 fn centered_and_right_aligned_text_stay_inside_their_cells() {
     let fragment =
-        mailcraft_mime_model::rich::from_html_for_compose(r#"<table><tr><td align="center">Centered</td><td align="right">123,45</td></tr></table>"#);
+        mailwaraq_mime_model::rich::from_html_for_compose(r#"<table><tr><td align="center">Centered</td><td align="right">123,45</td></tr></table>"#);
     let source = fragment.paragraphs()[0].runs[0].table.as_deref().unwrap();
     let ctx = egui::Context::default();
     let mut frame = ctx.run_ui(egui::RawInput::default(), |ui| {
@@ -118,7 +118,7 @@ fn centered_and_right_aligned_text_stay_inside_their_cells() {
 
 #[test]
 fn a_right_aligned_token_stays_whole_when_marks_are_on() {
-    let fragment = mailcraft_mime_model::rich::from_html_for_compose(r#"<table><tr><td align="right">1234567890</td></tr></table>"#);
+    let fragment = mailwaraq_mime_model::rich::from_html_for_compose(r#"<table><tr><td align="right">1234567890</td></tr></table>"#);
     let source = fragment.paragraphs()[0].runs[0].table.as_deref().unwrap();
     let ctx = egui::Context::default();
     let mut frame = ctx.run_ui(egui::RawInput::default(), |ui| {
@@ -167,7 +167,7 @@ fn paste_save_reopen_copy_remove_and_undo_keep_the_grid() {
 
 #[test]
 fn plain_mode_draws_the_actual_table_text_in_one_object() {
-    let fragment = mailcraft_mime_model::rich::from_html_for_compose(RANGE);
+    let fragment = mailwaraq_mime_model::rich::from_html_for_compose(RANGE);
     let paragraph = fragment.paragraphs().first().unwrap();
     let ctx = egui::Context::default();
     let mut chars = 0;

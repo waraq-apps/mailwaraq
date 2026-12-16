@@ -5,10 +5,10 @@
 
 use std::collections::{BTreeSet, HashMap, HashSet};
 
-use mailcraft_model::search::Query;
-use mailcraft_model::shown::ShownBudget;
-use mailcraft_model::{FlagStatus, FolderKind, Id, Importance, Message, ThreadIndex, ThreadKey};
-use mailcraft_time::{Date, DateGroup, Timestamp};
+use mailwaraq_model::search::Query;
+use mailwaraq_model::shown::ShownBudget;
+use mailwaraq_model::{FlagStatus, FolderKind, Id, Importance, Message, ThreadIndex, ThreadKey};
+use mailwaraq_time::{Date, DateGroup, Timestamp};
 use serde::Serialize;
 
 use crate::{Filter, Scope, Session, SortBy};
@@ -97,7 +97,7 @@ pub fn when(m: &Message) -> Timestamp {
 /// It is what the message says to someone reading it: taken from the HTML when there is HTML
 /// (the opening line a sender hid for message lists included), otherwise from the text, with
 /// markup, character references, invisible padding, rules, quoted text and web addresses left out
-/// ([`mailcraft_html::preview`], [`mailcraft_html::text_preview`]). It is worked out from the
+/// ([`mailwaraq_html::preview`], [`mailwaraq_html::text_preview`]). It is worked out from the
 /// message each time and stored nowhere, so it costs a short read of the body's first words: a
 /// list that draws the same rows again and again keeps what it was given.
 ///
@@ -107,14 +107,14 @@ pub fn preview(m: &Message, max_chars: usize) -> String {
     if m.html_kept() {
         return String::new();
     }
-    let Some(html) = m.body.html.as_deref() else { return mailcraft_html::text_preview(&m.body.text, max_chars) };
-    let said = mailcraft_html::preview(html, max_chars);
+    let Some(html) = m.body.html.as_deref() else { return mailwaraq_html::text_preview(&m.body.text, max_chars) };
+    let said = mailwaraq_html::preview(html, max_chars);
     // HTML without a word: its text part, when that is what the reading pane shows (not beside a
     // picture the pane shows instead, `Message::shown_text`). A row asks of every message it
     // shows, so not of one whose HTML costs more than PREVIEW_WORK to read and that isn't
     // remembered: no line rather than one the pane may not show.
     let text_shown = || m.shown_within(&mut ShownBudget::of(PREVIEW_WORK)).is_some_and(|shown| matches!(shown.text, std::borrow::Cow::Borrowed(_)));
-    if said.is_empty() && text_shown() { mailcraft_html::text_preview(&m.body.text, max_chars) } else { said }
+    if said.is_empty() && text_shown() { mailwaraq_html::text_preview(&m.body.text, max_chars) } else { said }
 }
 
 /// Most HTML read for a row's preview to learn whether the pane shows the text part ([`preview`]):
@@ -152,7 +152,7 @@ pub fn shown_preview(s: &crate::Session, m: &Message, max_chars: usize) -> Strin
 /// [`shown_preview`] within `budget` (a list of many messages, `mail.list`): the bytes of a body
 /// brought in count too. `None` when it didn't fit: no words, never the text part instead.
 pub fn shown_preview_within(s: &crate::Session, m: &Message, max_chars: usize, budget: &mut ShownBudget<'_>) -> Option<String> {
-    let of = |m: &Message, budget: &mut ShownBudget<'_>| m.shown_within(budget).map(|shown| mailcraft_html::text_preview(&shown.text, max_chars));
+    let of = |m: &Message, budget: &mut ShownBudget<'_>| m.shown_within(budget).map(|shown| mailwaraq_html::text_preview(&shown.text, max_chars));
     if !m.body_is_kept() {
         return of(m, budget);
     }
@@ -357,7 +357,7 @@ fn looked_at<'a>(s: &'a Session, everywhere: bool, folders: &HashSet<Id>) -> Vec
 /// no way to build one without.
 pub fn rows_within(s: &Session) -> (Vec<Row>, usize) {
     let out_of_time = s.search_clock();
-    let _pass = mailcraft_model::shown::remembered::pass();
+    let _pass = mailwaraq_model::shown::remembered::pass();
     let mut budget = ShownBudget { work: s.search_work, out_of_time: &out_of_time };
     let (rows, _, _, unsearched) = listing(s, &HashMap::new(), &s.search_hits(), &mut budget);
     (rows, unsearched)
@@ -625,7 +625,7 @@ fn folded(s: &Session, rows: Vec<Row>, no_heading: &HashSet<usize>) -> Vec<Row> 
 /// Attachments, Flag): pinned first, ids breaking ties. What a comparison needs that costs more
 /// than reading a field (a sender's or a subject's name folded, who a sent message is to, whether
 /// a message has files) is worked out once for each message, not at each comparison.
-fn sort_by_words(mb: &mailcraft_model::Mailbox, shown: &mut Vec<&Message>, sort: SortBy, desc: bool) {
+fn sort_by_words(mb: &mailwaraq_model::Mailbox, shown: &mut Vec<&Message>, sort: SortBy, desc: bool) {
     let name = |m: &Message| match sort {
         // In Sent Items, Drafts and the Outbox, by who the mail is to, as the rows name them.
         SortBy::From => crate::columns::person_key(mb, m),
@@ -688,7 +688,7 @@ fn sort_by_dates(shown: &mut Vec<&Message>, sort: SortBy, desc: bool) {
 /// For a list without a search, all of whose rows are of the folder in view; `index` is where
 /// each conversation's row is, by its account and its key.
 ///
-/// [`Mailbox::conversation_skips`]: mailcraft_model::Mailbox::conversation_skips
+/// [`Mailbox::conversation_skips`]: mailwaraq_model::Mailbox::conversation_skips
 fn elsewhere(
     s: &Session,
     me: &[&str],

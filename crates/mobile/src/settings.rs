@@ -17,7 +17,7 @@
 //!   app keeps them in its own picture preferences store, which the reading pane and the lists read.
 //! - [`offline_estimate`] is a rough size for a window, for a question asked before work that big.
 
-use mailcraft_model::KeepOffline;
+use mailwaraq_model::KeepOffline;
 use serde_json::{Value, json};
 
 use crate::text;
@@ -208,7 +208,7 @@ impl Core {
             if !a.kind.has_offline_window() || a.is_shared() {
                 return Ok(OfflineFreed { messages: 0, bytes: 0 });
             }
-            let (messages, bytes) = mailcraft_engine::cmd::offline::would_free(s, account, wanted);
+            let (messages, bytes) = mailwaraq_engine::cmd::offline::would_free(s, account, wanted);
             Ok(OfflineFreed { messages: count(messages), bytes })
         })
         .await
@@ -293,11 +293,11 @@ impl Core {
 }
 
 /// Whether an account other than `but` starts new messages or replies with the signature `name`.
-fn used_by_others(mailbox: &mailcraft_model::Mailbox, name: &str, but: u64) -> bool {
+fn used_by_others(mailbox: &mailwaraq_model::Mailbox, name: &str, but: u64) -> bool {
     mailbox.accounts.iter().any(|o| o.id != but && (o.signature.eq_ignore_ascii_case(name) || o.reply_signature().eq_ignore_ascii_case(name)))
 }
 
 /// Whether a signature is only plain text, which is all the phone's editor can keep.
-fn is_plain(sig: &mailcraft_model::Signature) -> bool {
+fn is_plain(sig: &mailwaraq_model::Signature) -> bool {
     sig.html().is_none() && sig.pictures().is_empty() && !sig.body().has_formatting()
 }

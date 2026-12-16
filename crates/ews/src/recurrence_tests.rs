@@ -4,8 +4,8 @@
 //! makes comes back as the same days; one the schema can't say as it is is refused, never sent as
 //! another series; and one read that the model can't keep whole is not kept as a rule at all.
 
-use mailcraft_model::{Freq, Recurrence};
-use mailcraft_time::{Date, Weekday};
+use mailwaraq_model::{Freq, Recurrence};
+use mailwaraq_time::{Date, Weekday};
 
 use super::*;
 use crate::reply::Reply;
@@ -144,8 +144,8 @@ fn a_rule_the_schema_cant_say_as_it_is_is_refused() {
         assert!(!repeat_kept(&rule, Some(monday)), "{rule:?}");
         let event = RemoteEvent { recurrence: Some(rule.clone()), series_day: Some(monday), ..RemoteEvent::default() };
         assert!(calendar_item(&event, "", None).is_none(), "{rule:?}");
-        let fields = mailcraft_model::remote::EventFields {
-            repeat: Some(mailcraft_model::remote::EventRepeat { rule: Some(rule.clone()), first: monday }),
+        let fields = mailwaraq_model::remote::EventFields {
+            repeat: Some(mailwaraq_model::remote::EventRepeat { rule: Some(rule.clone()), first: monday }),
             ..Default::default()
         };
         assert!(update_event(&fields, "e-1", "k-1", false, "").is_none(), "{rule:?}");

@@ -8,9 +8,9 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex};
 
-use mailcraft_engine::Session;
-use mailcraft_engine::decrypt::{DecryptJob, Failure, Plain};
-use mailcraft_model::{Id, Mailbox};
+use mailwaraq_engine::Session;
+use mailwaraq_engine::decrypt::{DecryptJob, Failure, Plain};
+use mailwaraq_model::{Id, Mailbox};
 use serde_json::json;
 use zeroize::Zeroizing;
 
@@ -59,7 +59,7 @@ fn app_with(count: usize) -> (MailApp, Vec<Id>, Arc<Stand>) {
     let inbox = mb.inbox().unwrap();
     let mut ids = Vec::new();
     for i in 0..count {
-        let mut m = mailcraft_mime_model::parse_fetched(&smime(&format!("Vault {i}")));
+        let mut m = mailwaraq_mime_model::parse_fetched(&smime(&format!("Vault {i}")));
         m.folder = inbox;
         ids.push(mb.add_message(m).unwrap());
     }
@@ -345,7 +345,7 @@ fn the_layout_kept_of_a_message_goes_when_the_message_does() {
     let view = app.session.decrypted_message(ids[0]).unwrap();
     // The window laid it out.
     let place = super::Place::Pane;
-    let doc = super::view::doc_shown(&ctx, &view, place, false, mailcraft_html::Env::for_pane(600.0, false));
+    let doc = super::view::doc_shown(&ctx, &view, place, false, mailwaraq_html::Env::for_pane(600.0, false));
     assert!(!doc.blocks.is_empty());
     app.forget_unopened_layouts(&ctx);
     // The engine lets it go (Try Again, a mailbox opened): the layout is dropped with it.
@@ -655,7 +655,7 @@ fn an_injected_click_on_try_again_does_nothing_and_the_owners_opens_it_again() {
     }
     harness.run_steps(6);
     let failed = |harness: &mut egui_kittest::Harness<'static, MailApp>| {
-        matches!(harness.state_mut().session.decryption(id), mailcraft_engine::decrypt::Decryption::Failed(_, Failure::Cancelled))
+        matches!(harness.state_mut().session.decryption(id), mailwaraq_engine::decrypt::Decryption::Failed(_, Failure::Cancelled))
     };
     assert!(failed(&mut harness));
     let at = harness.state().hit.rect("decryptAgain", id).expect("no Try Again").center();
@@ -686,7 +686,7 @@ fn save_picture_on_an_encrypted_message_sends_the_bytes_shown() {
         Content-Type: image/png\r\nContent-ID: <x>\r\nContent-Disposition: inline\r\nContent-Transfer-Encoding: base64\r\n\r\nAAAA\r\n--b--\r\n";
     let mut mb = Mailbox::with_local_account("Bob", "bob@smime.example");
     let inbox = mb.inbox().unwrap();
-    let mut m = mailcraft_mime_model::parse_fetched(raw.as_bytes());
+    let mut m = mailwaraq_mime_model::parse_fetched(raw.as_bytes());
     m.folder = inbox;
     let id = mb.add_message(m).unwrap();
     let session = Session::at(mb, NOW, 0);
@@ -698,7 +698,7 @@ fn save_picture_on_an_encrypted_message_sends_the_bytes_shown() {
         cid: Some("cid:x".into()),
     };
     let params = super::select::Pick::new(id, &shown).params(&session);
-    assert_eq!(params, json!({"data": mailcraft_engine::cmd::base64_encode(&[1, 2, 3])}));
+    assert_eq!(params, json!({"data": mailwaraq_engine::cmd::base64_encode(&[1, 2, 3])}));
 }
 
 /// A meeting invitation beside what was encrypted is listed among the files that weren't, as the
@@ -719,7 +719,7 @@ fn a_clear_invitation_beside_an_encrypted_message_is_listed_and_hides_no_file() 
     );
     let (mut app, _, host) = app_with(0);
     let inbox = app.session.mailbox.inbox().unwrap();
-    let mut m = mailcraft_mime_model::parse_fetched(raw.as_bytes());
+    let mut m = mailwaraq_mime_model::parse_fetched(raw.as_bytes());
     m.folder = inbox;
     let id = app.session.mailbox.add_message(m).unwrap();
     app.run("mail.select", json!({"id": id})).unwrap();

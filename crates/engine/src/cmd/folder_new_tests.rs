@@ -4,7 +4,7 @@
 //! and checks to be there, and a `parent` of another account's is refused rather than quietly
 //! taking the folder in view's account.
 
-use mailcraft_model::{FolderKind, Id};
+use mailwaraq_model::{FolderKind, Id};
 use serde_json::{Value, json};
 
 use crate::{Session, sample};

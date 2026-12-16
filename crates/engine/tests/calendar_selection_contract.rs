@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Calendar item identity must include which visible occurrence was selected.
 
-use mailcraft_engine::Selection;
-use mailcraft_time::Date;
+use mailwaraq_engine::Selection;
+use mailwaraq_time::Date;
 use serde_json::json;
 
 #[test]

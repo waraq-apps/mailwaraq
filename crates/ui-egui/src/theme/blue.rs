@@ -17,7 +17,7 @@ fn hex(v: u32) -> Color32 {
 /// Which greys the dark theme is drawn in. The light theme is the same for both.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum DarkStyle {
-    /// Neutral greys, as in the other Craft programs.
+    /// Neutral greys, as in the other Waraq programs.
     #[default]
     Neutral,
     /// Greys with a cool, blue tint.

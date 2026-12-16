@@ -6,9 +6,9 @@
 //! message whose body didn't fit has all its rules wait, unrun, kept with it in the file, and run
 //! in order at a later turn. Counted in bodies worked out, not in time.
 
-use mailcraft_model::shown::remembered;
-use mailcraft_model::sync::{FolderDelta, SyncResult};
-use mailcraft_model::{Address, Body, FlagStatus, FolderKind, Id, Message};
+use mailwaraq_model::shown::remembered;
+use mailwaraq_model::sync::{FolderDelta, SyncResult};
+use mailwaraq_model::{Address, Body, FlagStatus, FolderKind, Id, Message};
 use serde_json::json;
 
 use crate::Session;
@@ -44,7 +44,7 @@ fn cost(tag: &str) -> u64 {
 
 fn cost_of(html: String) -> u64 {
     let m = Message { body: Body { text: String::new(), html: Some(html) }, ..Default::default() };
-    let mut budget = mailcraft_model::shown::ShownBudget::of(u64::MAX);
+    let mut budget = mailwaraq_model::shown::ShownBudget::of(u64::MAX);
     let _ = m.shown_within(&mut budget);
     u64::MAX - budget.work
 }
@@ -78,7 +78,7 @@ fn rules_read_arriving_mail_within_a_budget_and_the_rest_waits_its_turn() {
     let each = cost("budget-r");
     // Given again at every answer here: the first body of each, whatever it costs, and one more
     // (the most one can cost: its HTML in every look there can be).
-    let most = html("budget-r", 2).len() as u64 * mailcraft_html::MAX_MEDIA_ENVS as u64;
+    let most = html("budget-r", 2).len() as u64 * mailwaraq_html::MAX_MEDIA_ENVS as u64;
     (s.rule_work, s.rule_period) = (each + most, std::time::Duration::ZERO);
     let before = remembered::worked();
     apply_sync(&mut s, arriving(a, "budget-r", 2..=7)).unwrap();
@@ -133,12 +133,12 @@ fn a_rule_that_waits_reads_the_message_as_it_came() {
         // (The first body of a period is read whatever it costs: the second is the one that waits.)
         apply_sync(&mut s, arriving(a, tag, 2..=3)).unwrap();
         let waited = s.mailbox.messages.values().any(|m| m.subject == "Statement 3" && m.rules_waiting.is_some());
-        s.rule_work = mailcraft_model::RULE_WORK;
+        s.rule_work = mailwaraq_model::RULE_WORK;
         apply_sync(&mut s, SyncResult { account: a, ..Default::default() }).unwrap();
         let m = s.mailbox.messages.values().find(|m| m.subject == "Statement 3").unwrap();
         (waited, m.folder == archive, m.categories.clone(), m.rules_waiting.is_some())
     };
-    assert_eq!(outcome(mailcraft_model::RULE_WORK, "budget-t"), (false, true, Vec::<String>::new(), false));
+    assert_eq!(outcome(mailwaraq_model::RULE_WORK, "budget-t"), (false, true, Vec::<String>::new(), false));
     assert_eq!(outcome(1, "budget-u"), (true, true, Vec::<String>::new(), false));
 }
 
@@ -160,12 +160,12 @@ fn a_rule_after_a_move_into_another_account_still_reads_the_text() {
         s.run("rules.add", &flag).unwrap();
         (s.rule_work, s.rule_period) = (work, std::time::Duration::ZERO);
         apply_sync(&mut s, arriving(a, tag, 2..=3)).unwrap();
-        s.rule_work = mailcraft_model::RULE_WORK;
+        s.rule_work = mailwaraq_model::RULE_WORK;
         apply_sync(&mut s, SyncResult { account: a, ..Default::default() }).unwrap();
         let m = s.mailbox.messages.values().find(|m| m.subject == "Statement 3").unwrap();
         (m.folder == theirs, m.flag, m.rules_waiting.is_some())
     };
-    let at_once = outcome(mailcraft_model::RULE_WORK, "budget-v");
+    let at_once = outcome(mailwaraq_model::RULE_WORK, "budget-v");
     assert_eq!(at_once, (true, FlagStatus::Flagged, false));
     assert_eq!(outcome(1, "budget-w"), at_once);
 }
@@ -235,7 +235,7 @@ fn costly_mail_waits_and_cheaper_mail_after_it_is_read_and_the_rest_runs_without
         m.body.html = m.body.html.take().map(|h| h.repeat(4));
     }
     let costly = cost_of(html("budget-k-probe", 0).repeat(4));
-    let ordinary_most = html("budget-k", 22).len() as u64 * mailcraft_html::MAX_MEDIA_ENVS as u64;
+    let ordinary_most = html("budget-k", 22).len() as u64 * mailwaraq_html::MAX_MEDIA_ENVS as u64;
     (s.rule_work, s.rule_period) = (costly + ordinary_most, std::time::Duration::from_secs(3600));
     let before = remembered::worked();
     apply_sync(&mut s, result).unwrap();
@@ -257,7 +257,7 @@ fn costly_mail_waits_and_cheaper_mail_after_it_is_read_and_the_rest_runs_without
     assert!(!s.rules_still_waiting);
 }
 
-/// Rough timings (`cargo test -p mailcraft-engine --release rules_budget_cost -- --ignored --nocapture`):
+/// Rough timings (`cargo test -p mailwaraq-engine --release rules_budget_cost -- --ignored --nocapture`):
 /// 100 hostile messages (1 MB of HTML in 14 looks) come in four answers at one frame to a rule that
 /// reads the text; with `UNBOUNDED=1`, as rules with no bound would read them.
 #[test]
@@ -293,7 +293,7 @@ fn rules_budget_cost() {
         apply_sync(&mut s, SyncResult { account: a, ..Default::default() }).unwrap();
     }
     println!("next frame, same period: {:?}, {:?}", t.elapsed(), filed(&s, a));
-    std::thread::sleep(mailcraft_model::RULE_PERIOD);
+    std::thread::sleep(mailwaraq_model::RULE_PERIOD);
     let t = Instant::now();
     apply_sync(&mut s, SyncResult { account: a, ..Default::default() }).unwrap();
     println!("next period: {:?}, {:?}", t.elapsed(), filed(&s, a));

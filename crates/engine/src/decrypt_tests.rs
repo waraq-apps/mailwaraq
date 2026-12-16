@@ -3,10 +3,10 @@
 //! Encrypted messages opened where they are read (#30 part 6): what they open to is held in
 //! memory only, never in the mailbox file, a search, an undo step or what an agent reads. The host
 //! (the key holders) is played by the tests, which hand back the plaintext; the cryptography is
-//! tested in `mailcraft-smime` and `mailcraft-openpgp`, and with a real key holder in the app.
+//! tested in `mailwaraq-smime` and `mailwaraq-openpgp`, and with a real key holder in the app.
 
-use mailcraft_model::digital_signature::{SignatureFormat, Verdict};
-use mailcraft_model::{Id, Mailbox};
+use mailwaraq_model::digital_signature::{SignatureFormat, Verdict};
+use mailwaraq_model::{Id, Mailbox};
 use serde_json::json;
 use zeroize::Zeroizing;
 
@@ -41,7 +41,7 @@ fn session_with(messages: &[&[u8]]) -> (Session, Vec<Id>) {
     let inbox = mb.inbox().unwrap();
     let mut ids = Vec::new();
     for bytes in messages {
-        let mut m = mailcraft_mime_model::parse_fetched(bytes);
+        let mut m = mailwaraq_mime_model::parse_fetched(bytes);
         m.folder = inbox;
         ids.push(mb.add_message(m).unwrap());
     }
@@ -312,7 +312,7 @@ fn an_inline_message_is_read_in_the_charset_its_mail_names() {
     open(&mut s, ids[0], inline_plain("café au lait".as_bytes()));
     assert!(s.decrypted_message(ids[0]).unwrap().body.text.contains("café au lait"));
     // Read as the header says, never more.
-    let named = |charset: &str| mailcraft_openpgp::encrypted_message(&inline_pgp("", "", charset)).and_then(|m| m.charset);
+    let named = |charset: &str| mailwaraq_openpgp::encrypted_message(&inline_pgp("", "", charset)).and_then(|m| m.charset);
     assert_eq!(named("\"ISO-8859-2\"").as_deref(), Some("ISO-8859-2"));
     assert_eq!(named("\"u t f\""), None);
 }
@@ -320,8 +320,8 @@ fn an_inline_message_is_read_in_the_charset_its_mail_names() {
 #[test]
 fn the_encrypted_part_is_told_by_its_place_and_never_by_its_name() {
     use crate::decrypt::{outside_files, outside_of};
-    let part = |name: &str, mime: &str| mailcraft_model::Attachment { name: name.into(), mime: mime.into(), ..Default::default() };
-    let mut m = mailcraft_model::Message::default();
+    let part = |name: &str, mime: &str| mailwaraq_model::Attachment { name: name.into(), mime: mime.into(), ..Default::default() };
+    let mut m = mailwaraq_model::Message::default();
     assert!(!outside_of(&m, false).any());
     // As mutt and KMail write it (`msg.asc`), as some senders do (no name), as most do (`encrypted.asc`).
     for name in ["msg.asc", "", "encrypted.asc", "whatever.bin"] {
@@ -349,7 +349,7 @@ fn the_encrypted_part_is_told_by_its_place_and_never_by_its_name() {
 fn files_beside_an_encrypted_part_are_listed_first_and_the_view_says_how_many() {
     let (mut s, ids) = session_with(&[&smime("alice@smime.example", "Vault")]);
     let id = ids[0];
-    let mut extra = mailcraft_model::Attachment { name: "price list.pdf".into(), mime: "application/pdf".into(), ..Default::default() };
+    let mut extra = mailwaraq_model::Attachment { name: "price list.pdf".into(), mime: "application/pdf".into(), ..Default::default() };
     extra.data = std::sync::Arc::new(b"%PDF".to_vec());
     std::sync::Arc::make_mut(s.mailbox.messages.get_mut(&id).unwrap()).attachments.push(extra);
     open(&mut s, id, plain(SECRET));
@@ -377,7 +377,7 @@ fn an_opened_message_whose_bytes_were_replaced_is_not_shown_as_opened() {
     let id = ids[0];
     open(&mut s, id, plain(SECRET));
     assert!(s.decrypted_message(id).is_some());
-    let mut again = mailcraft_mime_model::parse_fetched(&smime("alice@smime.example", "Vault, sent again"));
+    let mut again = mailwaraq_mime_model::parse_fetched(&smime("alice@smime.example", "Vault, sent again"));
     again.id = id;
     again.folder = s.mailbox.message(id).unwrap().folder;
     *s.mailbox.messages.get_mut(&id).unwrap() = std::sync::Arc::new(again);
@@ -404,10 +404,10 @@ fn what_an_opened_message_shows_of_the_mailbox_stays_as_the_mailbox_has_it() {
     let (mut s, ids) = session_with(&[&smime("alice@smime.example", "Vault")]);
     let id = ids[0];
     open(&mut s, id, plain(SECRET));
-    assert_eq!(s.decrypted_message(id).unwrap().flag, mailcraft_model::FlagStatus::None);
+    assert_eq!(s.decrypted_message(id).unwrap().flag, mailwaraq_model::FlagStatus::None);
     // Flagged, or put in a category, after it was opened: the view says so.
     s.run("mail.flag", &json!({"id": id})).unwrap();
-    assert_eq!(s.decrypted_message(id).unwrap().flag, mailcraft_model::FlagStatus::Flagged);
+    assert_eq!(s.decrypted_message(id).unwrap().flag, mailwaraq_model::FlagStatus::Flagged);
     assert!(s.decrypted_message(id).unwrap().body.text.contains(SECRET));
     assert!(s.is_decrypted_view(&s.decrypted_message(id).unwrap()));
     // The same view while nothing changes (the window doesn't lay it out again).
@@ -424,7 +424,7 @@ fn a_failure_is_for_the_bytes_it_was_for() {
     s.finish_decrypt(id, t, Err(Failure::Failed));
     assert_eq!(s.decryption(id), Decryption::Failed(SignatureFormat::Smime, Failure::Failed));
     // The bytes came again (Check Again, a resync): asked again, not still "damaged".
-    let mut again = mailcraft_mime_model::parse_fetched(&smime("alice@smime.example", "Vault, resent"));
+    let mut again = mailwaraq_mime_model::parse_fetched(&smime("alice@smime.example", "Vault, resent"));
     again.id = id;
     again.folder = s.mailbox.message(id).unwrap().folder;
     *s.mailbox.messages.get_mut(&id).unwrap() = std::sync::Arc::new(again);
@@ -477,7 +477,7 @@ fn a_messages_with_hostile_plaintext_is_read_with_the_usual_caps_and_never_panic
 fn a_file_sent_beside_the_encryption_is_never_a_picture_for_the_encrypted_text() {
     let (mut s, ids) = session_with(&[&smime("alice@smime.example", "Vault")]);
     let id = ids[0];
-    let mut extra = mailcraft_model::Attachment::new("logo.png", "image/png", b"ATTACKER".to_vec());
+    let mut extra = mailwaraq_model::Attachment::new("logo.png", "image/png", b"ATTACKER".to_vec());
     extra.content_id = "logo@x".into();
     extra.inline = true;
     std::sync::Arc::make_mut(s.mailbox.messages.get_mut(&id).unwrap()).attachments.push(extra);
@@ -496,7 +496,7 @@ fn a_save_does_not_make_an_opened_message_ask_again_but_other_bytes_do_and_are_l
     // The bytes were written to the content folder: the same bytes, now hashed and out of memory.
     let size = s.mailbox.message(id).unwrap().original.as_ref().unwrap().size();
     let real = crate::words::sha256(&s.mailbox.message(id).unwrap().original.as_ref().unwrap().data);
-    let kept = |sha256: [u8; 32]| mailcraft_model::ContentRef { sha256, len: size };
+    let kept = |sha256: [u8; 32]| mailwaraq_model::ContentRef { sha256, len: size };
     {
         let m = std::sync::Arc::make_mut(s.mailbox.messages.get_mut(&id).unwrap());
         let o = m.original.as_mut().unwrap();
@@ -581,7 +581,7 @@ fn where_the_bytes_are_kept_besides_memory_doesnt_change_what_an_opened_message_
     {
         let m = std::sync::Arc::make_mut(s.mailbox.messages.get_mut(&id).unwrap());
         let o = m.original.as_mut().unwrap();
-        o.kept = Some(mailcraft_model::ContentRef { sha256: [9; 32], len: o.data.len() as u64 });
+        o.kept = Some(mailwaraq_model::ContentRef { sha256: [9; 32], len: o.data.len() as u64 });
     }
     assert!(s.decrypted_message(id).is_some());
     assert_eq!(s.decryption(id), Decryption::Opened(SignatureFormat::Smime));
@@ -593,11 +593,11 @@ fn bytes_that_couldnt_be_read_are_asked_for_again_and_not_taken_as_unencrypted()
     let (mut s, ids) = session_with(&[&bytes]);
     let id = ids[0];
     let data = s.mailbox.message(id).unwrap().original.as_ref().unwrap().data.clone();
-    let kept = mailcraft_model::ContentRef { sha256: crate::words::sha256(&data), len: data.len() as u64 };
+    let kept = mailwaraq_model::ContentRef { sha256: crate::words::sha256(&data), len: data.len() as u64 };
     // Kept outside, and not there to read (no content folder).
     {
         let m = std::sync::Arc::make_mut(s.mailbox.messages.get_mut(&id).unwrap());
-        m.original = Some(mailcraft_model::Original { data: std::sync::Arc::new(Vec::new()), kept: Some(kept) });
+        m.original = Some(mailwaraq_model::Original { data: std::sync::Arc::new(Vec::new()), kept: Some(kept) });
     }
     assert_eq!(s.encryption_of(id), None);
     assert_eq!(s.decryption(id), Decryption::NoOriginal);
@@ -616,7 +616,7 @@ fn an_opened_message_replaced_by_one_that_isnt_encrypted_is_let_go_of_at_once() 
     let id = ids[0];
     open(&mut s, id, plain(SECRET));
     let gone = s.decryptions_let_go();
-    let mut plain_mail = mailcraft_mime_model::parse_fetched(b"From: alice@smime.example\r\nSubject: Vault\r\n\r\nHello.\r\n");
+    let mut plain_mail = mailwaraq_mime_model::parse_fetched(b"From: alice@smime.example\r\nSubject: Vault\r\n\r\nHello.\r\n");
     plain_mail.id = id;
     plain_mail.folder = s.mailbox.message(id).unwrap().folder;
     *s.mailbox.messages.get_mut(&id).unwrap() = std::sync::Arc::new(plain_mail);
@@ -670,7 +670,7 @@ fn a_signature_verdict_inside_is_not_kept_past_the_trust_it_rested_on() {
 
 /// A file in the clear beside the encrypted part of message `id`.
 fn add_clear_file(s: &mut Session, id: Id) {
-    let mut extra = mailcraft_model::Attachment { name: "price list.pdf".into(), mime: "application/pdf".into(), ..Default::default() };
+    let mut extra = mailwaraq_model::Attachment { name: "price list.pdf".into(), mime: "application/pdf".into(), ..Default::default() };
     extra.data = std::sync::Arc::new(b"%PDF".to_vec());
     std::sync::Arc::make_mut(s.mailbox.messages.get_mut(&id).unwrap()).attachments.push(extra);
 }
@@ -684,7 +684,7 @@ fn an_smime_signature_inside_with_a_clear_file_beside_is_only_partly_signed() {
     add_clear_file(&mut s, ids[0]);
     open(&mut s, ids[0], Plain { data: Zeroizing::new(DETACHED.to_vec()), inline: false, signatures: Vec::new(), authenticated: true });
     let d = s.digital_signature(ids[0]).expect("the signature inside");
-    assert_eq!((d.verdict, d.why), (Verdict::NotVerified, Some(mailcraft_model::digital_signature::Why::PartlySigned)), "{d:?}");
+    assert_eq!((d.verdict, d.why), (Verdict::NotVerified, Some(mailwaraq_model::digital_signature::Why::PartlySigned)), "{d:?}");
 }
 
 /// The same for a PGP/MIME signed message inside an OpenPGP one.
@@ -695,7 +695,7 @@ fn an_openpgp_signature_inside_with_a_clear_file_beside_is_only_partly_signed() 
     let check = |clear_file: bool| {
         let (mut s, ids) = session_with(&[&pgp_mime("Alice <alice@example.org>")]);
         s.clock.now = Some(1_794_400_000);
-        s.run("keys.import", &json!({"data": mailcraft_charset::base64::STANDARD.encode(ALICE_ASC)})).unwrap();
+        s.run("keys.import", &json!({"data": mailwaraq_charset::base64::STANDARD.encode(ALICE_ASC)})).unwrap();
         s.set_key_verified("alice@example.org", ALICE_FPR, true).unwrap();
         if clear_file {
             add_clear_file(&mut s, ids[0]);
@@ -705,7 +705,7 @@ fn an_openpgp_signature_inside_with_a_clear_file_beside_is_only_partly_signed() 
         (d.verdict, d.why)
     };
     assert_eq!(check(false).0, Verdict::Verified);
-    assert_eq!(check(true), (Verdict::NotVerified, Some(mailcraft_model::digital_signature::Why::PartlySigned)));
+    assert_eq!(check(true), (Verdict::NotVerified, Some(mailwaraq_model::digital_signature::Why::PartlySigned)));
 }
 
 /// `bytes` with the header fields `drop` names left out and `add` put first: what an entity
@@ -759,7 +759,7 @@ fn an_openpgp_signature_inside_is_for_the_messages_own_sender() {
     let check = |outer_from: &str, inner: Vec<u8>| {
         let (mut s, ids) = session_with(&[&pgp_mime(outer_from)]);
         s.clock.now = Some(1_794_400_000);
-        s.run("keys.import", &json!({"data": mailcraft_charset::base64::STANDARD.encode(ALICE_ASC)})).unwrap();
+        s.run("keys.import", &json!({"data": mailwaraq_charset::base64::STANDARD.encode(ALICE_ASC)})).unwrap();
         s.set_key_verified("alice@example.org", ALICE_FPR, true).unwrap();
         open(&mut s, ids[0], Plain { data: Zeroizing::new(inner), inline: false, signatures: Vec::new(), authenticated: true });
         s.digital_signature(ids[0]).expect("the signature inside").verdict

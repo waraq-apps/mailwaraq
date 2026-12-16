@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Basic tests for rules.edit command.
 
-use mailcraft_model::{Action, Condition, FolderKind, Keep, Rule, ServerRule};
+use mailwaraq_model::{Action, Condition, FolderKind, Keep, Rule, ServerRule};
 use serde_json::json;
 
 use crate::Session;
@@ -18,7 +18,7 @@ fn session_with_microsoft_account() -> (Session, u64) {
 
 fn mark_folder_on_server(s: &mut Session, folder_id: u64, server_id: &str) {
     s.mailbox.folder_mut(folder_id).unwrap().server =
-        Some(mailcraft_model::ServerFolder { id: server_id.into(), name: server_id.into(), ..Default::default() });
+        Some(mailwaraq_model::ServerFolder { id: server_id.into(), name: server_id.into(), ..Default::default() });
 }
 
 #[test]
@@ -206,7 +206,7 @@ fn rules_edit_server_false_deletes_from_server() {
         server: Some(ServerRule {
             id: "rule-1".to_string(),
             sequence: 1,
-            synced_conditions: vec![mailcraft_model::Condition::HasAttachment],
+            synced_conditions: vec![mailwaraq_model::Condition::HasAttachment],
             ..Default::default()
         }),
         ..Default::default()
@@ -292,7 +292,7 @@ fn server_rule(s: &mut Session, account: u64) -> u64 {
         server: Some(ServerRule {
             id: "rule-1".to_string(),
             sequence: 1,
-            synced_conditions: vec![mailcraft_model::Condition::HasAttachment],
+            synced_conditions: vec![mailwaraq_model::Condition::HasAttachment],
             ..Default::default()
         }),
         ..Default::default()
@@ -304,8 +304,8 @@ fn server_rule(s: &mut Session, account: u64) -> u64 {
 fn taking_a_rule_off_its_server_is_refused_whole_when_its_deletion_cant_be_remembered() {
     let (mut s, account) = session_with_microsoft_account();
     let id = server_rule(&mut s, account);
-    for i in 0..mailcraft_model::MAX_RULE_GONE {
-        s.mailbox.rule_gone.push(mailcraft_model::RuleGone { account, id: format!("g{i}"), made: None });
+    for i in 0..mailwaraq_model::MAX_RULE_GONE {
+        s.mailbox.rule_gone.push(mailwaraq_model::RuleGone { account, id: format!("g{i}"), made: None });
     }
     let before = s.mailbox.clone();
     assert!(s.run("rules.edit", &json!({"id": id, "name": "Here", "server": false})).is_err());
@@ -371,7 +371,7 @@ fn an_edit_that_adds_what_the_server_cant_do_to_a_rule_kept_there_is_refused() {
 }
 
 #[test]
-fn a_server_rule_with_a_part_mailcraft_would_keep_here_can_still_be_renamed() {
+fn a_server_rule_with_a_part_mailwaraq_would_keep_here_can_still_be_renamed() {
     let (mut s, account) = session_with_microsoft_account();
     let id = server_rule(&mut s, account);
     // As the server gave it: a name looked for in the sender, which it looks for in addresses.
@@ -439,7 +439,7 @@ fn an_edit_that_adds_a_second_of_a_kind_to_a_server_rule_is_refused() {
     let other = s.run("folder.new", &json!({"name": "Other", "parent": inbox})).unwrap()["id"].as_u64().unwrap();
     mark_folder_on_server(&mut s, other, "other");
     let id = server_rule(&mut s, account);
-    s.mailbox.rules[0].conditions = vec![Condition::Importance(mailcraft_model::Importance::High)];
+    s.mailbox.rules[0].conditions = vec![Condition::Importance(mailwaraq_model::Importance::High)];
     s.mailbox.rules[0].actions = vec![Action::MoveTo(inbox)];
     let before = s.mailbox.rules.clone();
     let high = json!({"type": "importance", "value": "high"});
@@ -449,7 +449,7 @@ fn an_edit_that_adds_a_second_of_a_kind_to_a_server_rule_is_refused() {
     assert!(s.run("rules.edit", &json!({"id": id, "actions": moves})).is_err());
     assert_eq!(s.mailbox.rules, before);
     // One it came with (from a saved mailbox) doesn't let another kind through.
-    s.mailbox.rules[0].conditions.push(Condition::Importance(mailcraft_model::Importance::Low));
+    s.mailbox.rules[0].conditions.push(Condition::Importance(mailwaraq_model::Importance::Low));
     let before = s.mailbox.rules.clone();
     assert!(s.run("rules.edit", &json!({"id": id, "actions": moves})).is_err());
     assert_eq!(s.mailbox.rules, before);

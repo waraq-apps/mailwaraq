@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! The owner's text in a message being written, drawn as it will be sent: bold, italic,
 //! underline, a font size, links, bulleted and numbered lists, paragraphs aligned left, centred
-//! or right, and a signature's pictures (`mailcraft_model::rich`). The same editor edits a
+//! or right, and a signature's pictures (`mailwaraq_model::rich`). The same editor edits a
 //! signature in File › Signatures ([`Which`]); while one is open there, the message's body is
 //! only drawn.
 //!
@@ -30,9 +30,9 @@ use std::sync::{Arc, Mutex};
 use egui::epaint::text::CharIndex;
 use egui::text::{CCursor, LayoutJob, TextFormat};
 use egui::{Align2, Event, FontId, Galley, Key, Modifiers, Rect, Sense, Stroke, Ui, Vec2, pos2, vec2};
-use mailcraft_model::RichBody;
-use mailcraft_model::rich::{Align, LINE_BREAK, ListKind, OBJECT, Paragraph, Selection, Style, numbers};
-use mailcraft_model::signature::Picture;
+use mailwaraq_model::RichBody;
+use mailwaraq_model::rich::{Align, LINE_BREAK, ListKind, OBJECT, Paragraph, Selection, Style, numbers};
+use mailwaraq_model::signature::Picture;
 use serde_json::{Value, json};
 
 #[path = "table.rs"]
@@ -84,7 +84,7 @@ impl Which {
     fn id(self, app: &MailApp) -> egui::Id {
         match self {
             Which::Message => id(app),
-            Which::Signature => egui::Id::unique("mailcraft-signature-body"),
+            Which::Signature => egui::Id::unique("mailwaraq-signature-body"),
         }
     }
 }
@@ -92,7 +92,7 @@ impl Which {
 /// The id of the body of the message being written `compose`: what has the keyboard when it
 /// does. Each message has its own (#286), so that two never share a caret, a layout or the keyboard.
 pub fn id_of(compose: u64) -> egui::Id {
-    egui::Id::unique("mailcraft-compose-body").with(compose)
+    egui::Id::unique("mailwaraq-compose-body").with(compose)
 }
 
 /// The body's id of the current message being written.
@@ -101,7 +101,7 @@ pub fn id(app: &MailApp) -> egui::Id {
 }
 
 /// What marks the id of a body drawn (of any message being written, or of a signature).
-const BODY: &str = "mailcraft-body";
+const BODY: &str = "mailwaraq-body";
 
 /// Whether `id` is the body of a message being written, or of a signature being edited.
 pub fn is_body(ctx: &egui::Context, id: egui::Id) -> bool {
@@ -173,7 +173,7 @@ fn focused_can_align(app: &MailApp, ctx: &egui::Context) -> bool {
         .iter()
         .chain(session.composing.iter())
         .find(|c| id_of(c.id) == focused)
-        .is_some_and(|c| c.format != mailcraft_engine::BodyFormat::Plain)
+        .is_some_and(|c| c.format != mailwaraq_engine::BodyFormat::Plain)
 }
 
 /// A size in points as the screen draws it (as the reading pane draws `font-size: Npt`).
@@ -732,7 +732,7 @@ fn align_rows(galley: &mut Arc<Galley>, align: Align, room: f32, ppp: f32, reach
     for (i, row) in g.rows.iter_mut().enumerate() {
         // A row that wraps ends with the space it was broken at, which is not counted. The last
         // row's spaces are counted on purpose: a paragraph's last space, and a space after
-        // another, are sent as `&nbsp;` (`mailcraft_mime_model::rich`), which a reader's
+        // another, are sent as `&nbsp;` (`mailwaraq_mime_model::rich`), which a reader's
         // `text-align` counts, so the line is drawn where the recipient will see it.
         let last = row.glyphs.iter().rev().find(|c| !c.chr.is_whitespace());
         let glyphs = match last {
@@ -816,8 +816,8 @@ pub(super) fn own_size(ctx: &egui::Context, p: &Picture) -> [f32; 2] {
 /// corner there: a signature's pictures are sized in File › Signatures, even in a message.
 fn widest(which: Which, id: u32, room: f32) -> Option<f32> {
     match which {
-        Which::Signature => Some(f32::from(mailcraft_model::signature::MAX_WIDTH)),
-        Which::Message => (id >= mailcraft_model::pictures::FIRST_ID).then(|| room.min(f32::from(mailcraft_model::pictures::MAX_SHOWN_WIDTH))),
+        Which::Signature => Some(f32::from(mailwaraq_model::signature::MAX_WIDTH)),
+        Which::Message => (id >= mailwaraq_model::pictures::FIRST_ID).then(|| room.min(f32::from(mailwaraq_model::pictures::MAX_SHOWN_WIDTH))),
     }
 }
 
@@ -998,7 +998,7 @@ fn select(anchor: usize, head: usize) -> Option<Ask> {
 /// The text `which` names, and whether it is plain.
 fn body(app: &MailApp, which: Which) -> Option<(&RichBody, bool)> {
     match which {
-        Which::Message => app.session.compose.as_ref().map(|c| (&c.body, c.format == mailcraft_engine::BodyFormat::Plain)),
+        Which::Message => app.session.compose.as_ref().map(|c| (&c.body, c.format == mailwaraq_engine::BodyFormat::Plain)),
         Which::Signature => app.session.signature_edit.as_ref().map(|e| (&e.body, false)),
     }
 }
@@ -1037,7 +1037,7 @@ pub(crate) fn unedited_html_signature(app: &MailApp) -> Option<&str> {
     let html = c.signature.as_ref()?.html.as_deref()?;
     let paragraphs = c.body.text().paragraphs();
     let ends = paragraphs.first().is_some_and(|p| !p.signature) && paragraphs.last().is_some_and(|p| p.signature);
-    (c.format == mailcraft_engine::BodyFormat::Html && ends && c.signature_unedited()).then_some(html)
+    (c.format == mailwaraq_engine::BodyFormat::Html && ends && c.signature_unedited()).then_some(html)
 }
 
 /// The selection, the caret and whether the text is plain.
@@ -1953,8 +1953,8 @@ mod formatting_marks_tests;
 /// or a rule (whose words `Block::text` doesn't hold) or a second picture is more than the one
 /// picture the clipboard has beside it.
 fn pictures_only(html: &str) -> bool {
-    use mailcraft_html::BlockKind;
-    let blocks = mailcraft_html::parse_text(html);
+    use mailwaraq_html::BlockKind;
+    let blocks = mailwaraq_html::parse_text(html);
     let pictures = blocks.iter().filter(|b| matches!(b.kind, BlockKind::Image { .. })).count();
     pictures == 1
         && blocks.iter().all(|b| match b.kind {

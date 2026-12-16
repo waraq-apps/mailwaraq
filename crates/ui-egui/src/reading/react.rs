@@ -5,8 +5,8 @@
 //! written in a message window. The emoji are drawn with the window's own fonts (#832).
 
 use egui::{Button, Ui, vec2};
-use mailcraft_engine::cmd::react::{REACTIONS, recipient, refusal, text};
-use mailcraft_model::Message;
+use mailwaraq_engine::cmd::react::{REACTIONS, recipient, refusal, text};
+use mailwaraq_model::Message;
 use serde_json::json;
 
 use crate::MailApp;
@@ -24,7 +24,7 @@ pub(crate) fn drawn(emoji: &str) -> &str {
 const NAME_LIMIT: usize = 40;
 
 /// `Name <address>` as the row shows it: the name cut at [`NAME_LIMIT`] characters, the address whole.
-pub(crate) fn shown(a: &mailcraft_model::Address) -> String {
+pub(crate) fn shown(a: &mailwaraq_model::Address) -> String {
     let name = a.name.trim();
     if name.is_empty() {
         return a.email.clone();

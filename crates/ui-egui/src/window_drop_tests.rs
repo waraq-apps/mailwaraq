@@ -10,8 +10,8 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::Arc;
 
-use mailcraft_engine::Session;
-use mailcraft_model::rich::OBJECT;
+use mailwaraq_engine::Session;
+use mailwaraq_model::rich::OBJECT;
 use serde_json::json;
 
 use crate::{MailApp, Services};
@@ -69,7 +69,7 @@ fn frame(ctx: &egui::Context, app: &mut MailApp, drops: Vec<PathBuf>) {
 
 /// The window, past the frames its fonts take to settle.
 fn app(ctx: &egui::Context) -> MailApp {
-    let mut app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
+    let mut app = MailApp::new(Session::at(mailwaraq_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
     app.autosave = false;
     app.session.driver.set_auto_sync(false);
     settle(ctx, &mut app);
@@ -96,7 +96,7 @@ fn new_window(ctx: &egui::Context, app: &mut MailApp) -> u64 {
 
 /// A folder of its own for the files of `test`, with a picture and a text file in it.
 fn files(test: &str) -> (PathBuf, PathBuf, PathBuf) {
-    let dir = std::env::temp_dir().join(format!("mailcraft-drop-{test}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("mailwaraq-drop-{test}-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let mut png = b"\x89PNG\r\n\x1a\nIHDR....".to_vec();
     png.resize(64, 7);

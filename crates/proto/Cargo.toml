@@ -1,16 +1,16 @@
 [package]
-name = "mailcraft-proto"
+name = "mailwaraq-proto"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "MailCraft mail protocols without sockets: IMAP4rev1 and SMTP clients over any Read + Write stream"
+description = "MailWaraq mail protocols without sockets: IMAP4rev1 and SMTP clients over any Read + Write stream"
 
 [lints]
 workspace = true
 
 [dependencies]
-mailcraft-charset = { workspace = true }
-mailcraft-i18n = { workspace = true }
+mailwaraq-charset = { workspace = true }
+mailwaraq-i18n = { workspace = true }
 log = { workspace = true }
 
 [dev-dependencies]

@@ -9,8 +9,8 @@
 
 use std::collections::{HashMap, HashSet};
 
-use mailcraft_model::remote::FavoritesOutcome;
-use mailcraft_model::{Directory, Id};
+use mailwaraq_model::remote::FavoritesOutcome;
+use mailwaraq_model::{Directory, Id};
 
 use crate::Session;
 
@@ -303,7 +303,7 @@ impl FavoritesDriver {
 impl Session {
     /// Whether `account` signs in with Microsoft.
     pub fn is_microsoft(&self, account: Id) -> bool {
-        let microsoft = |a: &mailcraft_model::Account| a.oauth.as_ref().is_some_and(|o| o.provider == mailcraft_model::OAuthProvider::Microsoft);
+        let microsoft = |a: &mailwaraq_model::Account| a.oauth.as_ref().is_some_and(|o| o.provider == mailwaraq_model::OAuthProvider::Microsoft);
         self.mailbox.account(account).is_some_and(microsoft)
     }
 
@@ -330,7 +330,7 @@ impl Session {
             named => return named,
         }
         let domain = owner.email.rsplit_once('@').map_or("", |(_, domain)| domain);
-        let personal = mailcraft_model::provider::by_domain(domain).is_some_and(|preset| preset.service == "Outlook.com");
+        let personal = mailwaraq_model::provider::by_domain(domain).is_some_and(|preset| preset.service == "Outlook.com");
         if personal { Directory::Personal } else { Directory::Unknown }
     }
 

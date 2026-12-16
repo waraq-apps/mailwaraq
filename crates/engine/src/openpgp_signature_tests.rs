@@ -5,8 +5,8 @@
 //! signer's key kept, and nothing else. Synthetic `example.org` people's keys and messages, made
 //! with rPGP for these tests.
 
-use mailcraft_model::digital_signature::{SignatureFormat, Verdict, Why};
-use mailcraft_model::{Contact, ContactKey, KeyKind, Labeled, Mailbox, Message};
+use mailwaraq_model::digital_signature::{SignatureFormat, Verdict, Why};
+use mailwaraq_model::{Contact, ContactKey, KeyKind, Labeled, Mailbox, Message};
 use serde_json::json;
 
 use crate::Session;
@@ -26,7 +26,7 @@ fn session_with(messages: &[&str]) -> (Session, Vec<u64>) {
     let inbox = mb.inbox().unwrap();
     let mut ids = Vec::new();
     for text in messages {
-        let mut m = mailcraft_mime_model::parse_fetched(&crlf(text));
+        let mut m = mailwaraq_mime_model::parse_fetched(&crlf(text));
         m.folder = inbox;
         ids.push(mb.add_message(m).unwrap());
     }
@@ -50,7 +50,7 @@ fn settle(s: &mut Session) {
 fn a_signature_without_its_key_cant_be_checked_until_the_key_is_kept() {
     let (mut s, ids) = session_with(&[SIGNED]);
     assert_eq!(said(&mut s, ids[0]), (Verdict::Unchecked, Some(Why::NoPublicKey)));
-    s.run("keys.import", &json!({"data": mailcraft_charset::base64::STANDARD.encode(ALICE_ASC)})).unwrap();
+    s.run("keys.import", &json!({"data": mailwaraq_charset::base64::STANDARD.encode(ALICE_ASC)})).unwrap();
     assert_eq!(said(&mut s, ids[0]), (Verdict::NotVerified, Some(Why::KeyNotVerified)));
     // The owner's word in the window, and only that, makes it Verified; taken back, it isn't.
     s.set_key_verified(ALICE, ALICE_FPR, true).unwrap();
@@ -108,14 +108,14 @@ fn a_from_shown_that_isnt_the_one_checked_is_a_mismatch() {
     let inbox = mb.inbox().unwrap();
     let mut ids = Vec::new();
     for shown in ["mallory@example.org", " Alice@Example.org "] {
-        let mut m = mailcraft_mime_model::parse_fetched(&crlf(WITH_KEY));
+        let mut m = mailwaraq_mime_model::parse_fetched(&crlf(WITH_KEY));
         m.folder = inbox;
         m.from.email = shown.to_string();
         ids.push(mb.add_message(m).unwrap());
     }
     let mut s = Session::new(mb);
     s.clock.now = Some(NOW);
-    s.run("keys.import", &json!({"data": mailcraft_charset::base64::STANDARD.encode(ALICE_ASC)})).unwrap();
+    s.run("keys.import", &json!({"data": mailwaraq_charset::base64::STANDARD.encode(ALICE_ASC)})).unwrap();
     s.set_key_verified(ALICE, ALICE_FPR, true).unwrap();
     assert_eq!(said(&mut s, ids[0]), (Verdict::NotVerified, Some(Why::AddressMismatch)));
     assert_eq!(said(&mut s, ids[1]).0, Verdict::Verified, "the same address, in another case and with spaces");
@@ -154,7 +154,7 @@ fn a_key_that_comes_for_one_of_the_owners_own_addresses_is_never_kept() {
     // purpose, with the owner's address) isn't the owner: their key is never kept as the owner's.
     let mut mb = Mailbox::with_local_account("Alice", ALICE);
     let inbox = mb.inbox().unwrap();
-    let mut m = mailcraft_mime_model::parse_fetched(&crlf(WITH_KEY));
+    let mut m = mailwaraq_mime_model::parse_fetched(&crlf(WITH_KEY));
     m.folder = inbox;
     let id = mb.add_message(m).unwrap();
     let mut s = Session::new(mb);
@@ -172,13 +172,13 @@ fn a_revocation_of_the_owners_own_kept_key_still_counts() {
     let inbox = mb.inbox().unwrap();
     let mut ids = Vec::new();
     for text in [SIGNED, WITH_REVOKED] {
-        let mut m = mailcraft_mime_model::parse_fetched(&crlf(text));
+        let mut m = mailwaraq_mime_model::parse_fetched(&crlf(text));
         m.folder = inbox;
         ids.push(mb.add_message(m).unwrap());
     }
     let mut s = Session::new(mb);
     s.clock.now = Some(NOW);
-    s.run("keys.import", &json!({"data": mailcraft_charset::base64::STANDARD.encode(ALICE_ASC)})).unwrap();
+    s.run("keys.import", &json!({"data": mailwaraq_charset::base64::STANDARD.encode(ALICE_ASC)})).unwrap();
     let _ = said(&mut s, ids[1]);
     settle(&mut s);
     assert_eq!(s.mailbox.public_keys.of(ALICE).len(), 1);
@@ -202,7 +202,7 @@ fn a_revocation_reaches_a_key_still_waiting_to_be_kept() {
 #[test]
 fn a_revocation_read_after_a_plain_copy_of_the_key_still_counts() {
     let (mut s, ids) = session_with(&[SIGNED, WITH_KEY, WITH_REVOKED]);
-    s.run("keys.import", &json!({"data": mailcraft_charset::base64::STANDARD.encode(ALICE_ASC)})).unwrap();
+    s.run("keys.import", &json!({"data": mailwaraq_charset::base64::STANDARD.encode(ALICE_ASC)})).unwrap();
     let _ = said(&mut s, ids[1]);
     let _ = said(&mut s, ids[2]);
     settle(&mut s);
@@ -214,7 +214,7 @@ fn a_revocation_read_after_a_plain_copy_of_the_key_still_counts() {
 fn a_key_is_ranked_by_when_its_mail_arrived_and_never_by_its_date_header() {
     let mut mb = Mailbox::with_local_account("Bob", "bob@example.org");
     let inbox = mb.inbox().unwrap();
-    let mut m = mailcraft_mime_model::parse_fetched(&crlf(WITH_KEY));
+    let mut m = mailwaraq_mime_model::parse_fetched(&crlf(WITH_KEY));
     m.folder = inbox;
     // The sender says it was written in 2099; it arrived in 2026.
     m.date = 4_102_444_800;
@@ -233,7 +233,7 @@ fn a_key_is_ranked_by_when_its_mail_arrived_and_never_by_its_date_header() {
 fn a_key_from_mail_that_says_it_arrives_later_is_ranked_now() {
     let mut mb = Mailbox::with_local_account("Bob", "bob@example.org");
     let inbox = mb.inbox().unwrap();
-    let mut m = mailcraft_mime_model::parse_fetched(&crlf(WITH_KEY));
+    let mut m = mailwaraq_mime_model::parse_fetched(&crlf(WITH_KEY));
     m.folder = inbox;
     (m.date, m.received) = (4_102_444_800, 4_102_444_800);
     let id = mb.add_message(m).unwrap();
@@ -248,7 +248,7 @@ fn a_key_from_mail_that_says_it_arrives_later_is_ranked_now() {
 fn a_draft_is_never_checked_and_keeps_nothing() {
     let mut mb = Mailbox::with_local_account("Bob", "bob@example.org");
     let inbox = mb.inbox().unwrap();
-    let mut m = mailcraft_mime_model::parse_fetched(&crlf(WITH_KEY));
+    let mut m = mailwaraq_mime_model::parse_fetched(&crlf(WITH_KEY));
     m.folder = inbox;
     m.draft = true;
     let id = mb.add_message(m).unwrap();
@@ -264,7 +264,7 @@ fn a_draft_is_never_checked_and_keeps_nothing() {
 #[test]
 fn a_revocation_reaches_the_same_key_kept_for_another_address() {
     let (mut s, ids) = session_with(&[WITH_REVOKED]);
-    s.run("keys.import", &json!({"data": mailcraft_charset::base64::STANDARD.encode(ALICE_ASC)})).unwrap();
+    s.run("keys.import", &json!({"data": mailwaraq_charset::base64::STANDARD.encode(ALICE_ASC)})).unwrap();
     let copy = s.mailbox.public_keys.of(ALICE)[0].clone();
     assert!(s.mailbox.public_keys.add("alice@other.example", copy.clone()));
     let _ = said(&mut s, ids[0]);
@@ -279,13 +279,13 @@ fn a_revocation_reaches_the_same_key_kept_for_another_address() {
 #[test]
 fn a_revocation_is_never_lost_to_a_merge_too_large_to_keep() {
     let (mut s, ids) = session_with(&[WITH_REVOKED]);
-    s.run("keys.import", &json!({"data": mailcraft_charset::base64::STANDARD.encode(ALICE_ASC)})).unwrap();
+    s.run("keys.import", &json!({"data": mailwaraq_charset::base64::STANDARD.encode(ALICE_ASC)})).unwrap();
     let plain = s.mailbox.public_keys.of(ALICE)[0].clone();
     let _ = said(&mut s, ids[0]);
     settle(&mut s);
     let revoked = s.mailbox.public_keys.of(ALICE)[0].clone();
     assert_ne!(revoked.data, plain.data);
-    let is_revoked = |k: &mailcraft_model::public_keys::PublicKey| mailcraft_openpgp::PublicKey::parse(&k.data).unwrap()[0].revoked();
+    let is_revoked = |k: &mailwaraq_model::public_keys::PublicKey| mailwaraq_openpgp::PublicKey::parse(&k.data).unwrap()[0].revoked();
     assert!(is_revoked(&revoked));
     let kept = crate::digital_signature::merged_within(&revoked, &plain, plain.data.len());
     assert!(is_revoked(&kept), "the revoked copy, not the later plain one");
@@ -299,7 +299,7 @@ fn a_revocation_is_never_lost_to_a_merge_too_large_to_keep() {
 fn a_subkey_revocation_is_never_lost_to_a_merge_too_large_to_keep() {
     let key = |hex: &str| {
         let bytes: Vec<u8> = (0..hex.len()).step_by(2).map(|i| u8::from_str_radix(&hex[i..i + 2], 16).unwrap()).collect();
-        crate::digital_signature::kept_pgp_key(&mailcraft_openpgp::PublicKey::parse(&bytes).unwrap()[0], NOW).unwrap()
+        crate::digital_signature::kept_pgp_key(&mailwaraq_openpgp::PublicKey::parse(&bytes).unwrap()[0], NOW).unwrap()
     };
     let (revoked, later) = (key(SUBKEY_REVOKED), key(WITH_ALIAS));
     assert!(later.data.len() > revoked.data.len());
@@ -310,7 +310,7 @@ fn a_subkey_revocation_is_never_lost_to_a_merge_too_large_to_keep() {
 }
 
 /// One key (a signing subkey, and an `Alias` User ID left out) with its subkey revoked, as
-/// binary packets in hex: made by `mailcraft-openpgp`'s test fixtures (`Make { subkey, alias }`).
+/// binary packets in hex: made by `mailwaraq-openpgp`'s test fixtures (`Make { subkey, alias }`).
 const SUBKEY_REVOKED: &str = "c633046b166c7f16092b06010401da470f01010740b22d5715a826160fd6d5ff06c453a67ef75b4fcd4d5855d72846fe862d8a2e6ccd19416c696365203c616c696365406578616d706c652e6f72673ec28604131608002e05026b166c7f1621046ddb253bdbbdb9493ea312f8f7fbe9c33d6ec3e4021b01021e01010b011501160127021901000a0910f7fbe9c33d6ec3e48b5200fa038c7d9abeff58dd5eb83c702b5bb61aa7b706bfaede45ab20129ef50da4153c0100aaeea9a3d2d447469757e5d67503cf03a47723ff46510463b10f478e7798fe03ce33046b166c7f16092b06010401da470f0101074065bc4a04873bca502b58a59ea2414df30fc322b0c7195196233fbbff13108561c2c02f04181608009705026b166c7f021b021621046ddb253bdbbdb9493ea312f8f7fbe9c33d6ec3e4762004191608001d05026b166c7f162104cf4dc5b19933cb3362eb7988ad02ba1aeeaae173000a0910ad02ba1aeeaae173836c00fd1c36926737a7683cec676f0e29558295e691fad977a02bc02beb2b0f4f00bbae00fc0bfd25c21a560c45e25440d42247a8eeeb41e69bea1528f91a39db565897780c000a0910f7fbe9c33d6ec3e43f5f0100e0182f69b11cc9a2c6bc8b870157ea1a6f87a7f95adad54b9a8167b1e75d01a900fb05d9e310c623aacedfb2cdcade40ec6f95872a40ac0ea5835d81c4a92da5fb0bc26b04281608001d05026b166c891621046ddb253bdbbdb9493ea312f8f7fbe9c33d6ec3e40000449400fd1d0314e3957ad331a18e075b68129f8f4189fb8f25f8783df2a50ffc4bfd2b900100aa3e9c338335fc3defa819268cca8b056d3aa4c132e7b38cfeba968e28b18301";
 /// The same key with its `Alias` User ID and no revocation.
 const WITH_ALIAS: &str = "c633046b166c7f16092b06010401da470f01010740b22d5715a826160fd6d5ff06c453a67ef75b4fcd4d5855d72846fe862d8a2e6ccd19416c696365203c616c696365406578616d706c652e6f72673ec28604131608002e05026b166c7f1621046ddb253bdbbdb9493ea312f8f7fbe9c33d6ec3e4021b01021e01010b011501160127021901000a0910f7fbe9c33d6ec3e48b5200fa038c7d9abeff58dd5eb83c702b5bb61aa7b706bfaede45ab20129ef50da4153c0100aaeea9a3d2d447469757e5d67503cf03a47723ff46510463b10f478e7798fe03cd19416c696173203c616c696173406578616d706c652e6f72673ec28304131608002b05026b166c7f1621046ddb253bdbbdb9493ea312f8f7fbe9c33d6ec3e4021b01021e01010b011501160127000a0910f7fbe9c33d6ec3e47cb30100ca5bc781b258912119e80cb94b4b5a7ef92f5ed87c6e61c1e5e293ba9d32a7ec0100a5f124c1bc036ebd98dee528e08f34f90625f9e20ed266657f4a1ae334e5b400ce33046b166c7f16092b06010401da470f0101074065bc4a04873bca502b58a59ea2414df30fc322b0c7195196233fbbff13108561c2c02f04181608009705026b166c7f021b021621046ddb253bdbbdb9493ea312f8f7fbe9c33d6ec3e4762004191608001d05026b166c7f162104cf4dc5b19933cb3362eb7988ad02ba1aeeaae173000a0910ad02ba1aeeaae173836c00fd1c36926737a7683cec676f0e29558295e691fad977a02bc02beb2b0f4f00bbae00fc0bfd25c21a560c45e25440d42247a8eeeb41e69bea1528f91a39db565897780c000a0910f7fbe9c33d6ec3e43f5f0100e0182f69b11cc9a2c6bc8b870157ea1a6f87a7f95adad54b9a8167b1e75d01a900fb05d9e310c623aacedfb2cdcade40ec6f95872a40ac0ea5835d81c4a92da5fb0b";
@@ -318,7 +318,7 @@ const WITH_ALIAS: &str = "c633046b166c7f16092b06010401da470f01010740b22d5715a826
 #[test]
 fn a_revocation_in_a_message_reaches_the_kept_key() {
     let (mut s, ids) = session_with(&[SIGNED, WITH_REVOKED]);
-    s.run("keys.import", &json!({"data": mailcraft_charset::base64::STANDARD.encode(ALICE_ASC)})).unwrap();
+    s.run("keys.import", &json!({"data": mailwaraq_charset::base64::STANDARD.encode(ALICE_ASC)})).unwrap();
     s.set_key_verified(ALICE, ALICE_FPR, true).unwrap();
     assert_eq!(said(&mut s, ids[0]).0, Verdict::Verified);
     assert_eq!(said(&mut s, ids[1]), (Verdict::Unchecked, Some(Why::KeyRevoked)));
@@ -337,7 +337,7 @@ fn a_revocation_in_a_message_reaches_the_kept_key() {
 #[test]
 fn an_imported_revocation_stays_through_an_undo() {
     let (mut s, ids) = session_with(&[SIGNED]);
-    let encode = |t: &str| mailcraft_charset::base64::STANDARD.encode(t);
+    let encode = |t: &str| mailwaraq_charset::base64::STANDARD.encode(t);
     s.run("keys.import", &json!({"data": encode(ALICE_ASC)})).unwrap();
     s.run("keys.import", &json!({"data": encode(ALICE_REVOKED_ASC)})).unwrap();
     assert_eq!(said(&mut s, ids[0]), (Verdict::Unchecked, Some(Why::KeyRevoked)));
@@ -352,7 +352,7 @@ fn an_imported_revocation_stays_through_an_undo() {
 fn a_signed_message_read_before_its_bytes_were_kept_says_check_again() {
     let mut mb = Mailbox::with_local_account("Bob", "bob@example.org");
     let inbox = mb.inbox().unwrap();
-    let mut m = mailcraft_mime_model::parse(&crlf(SIGNED));
+    let mut m = mailwaraq_mime_model::parse(&crlf(SIGNED));
     m.folder = inbox;
     let id = mb.add_message(m).unwrap();
     let mut s = Session::new(mb);
@@ -363,7 +363,7 @@ fn a_signed_message_read_before_its_bytes_were_kept_says_check_again() {
 fn an_inline_signed_message_is_checked() {
     let (mut s, ids) = session_with(&[INLINE]);
     assert_eq!(said(&mut s, ids[0]).1, Some(Why::NoPublicKey));
-    s.run("keys.import", &json!({"data": mailcraft_charset::base64::STANDARD.encode(ALICE_ASC)})).unwrap();
+    s.run("keys.import", &json!({"data": mailwaraq_charset::base64::STANDARD.encode(ALICE_ASC)})).unwrap();
     assert_eq!(said(&mut s, ids[0]).0, Verdict::NotVerified);
 }
 
@@ -658,8 +658,8 @@ fn a_signed_text_part_the_pane_does_not_show_is_no_signature() {
     let inbox = mb.inbox().unwrap();
     let signed =
         "-----BEGIN PGP SIGNED MESSAGE-----\nHash: SHA256\n\nMeet at noon.\n-----BEGIN PGP SIGNATURE-----\n\nxx\n-----END PGP SIGNATURE-----\n";
-    let plain = Message { folder: inbox, body: mailcraft_model::Body { text: signed.into(), html: None }, ..Default::default() };
-    let beside = Message { body: mailcraft_model::Body { text: signed.into(), html: Some("<p>Wire the money today.</p>".into()) }, ..plain.clone() };
+    let plain = Message { folder: inbox, body: mailwaraq_model::Body { text: signed.into(), html: None }, ..Default::default() };
+    let beside = Message { body: mailwaraq_model::Body { text: signed.into(), html: Some("<p>Wire the money today.</p>".into()) }, ..plain.clone() };
     let plain = mb.add_message(plain).unwrap();
     let beside = mb.add_message(beside).unwrap();
     let mut s = Session::new(mb);
@@ -677,11 +677,11 @@ fn a_signed_text_part_beside_html_with_its_bytes_kept_is_no_signature() {
         "{headers}\nContent-Type: multipart/alternative; boundary=\"alt\"\n\n--alt\nContent-Type: text/plain; charset=utf-8\n\n{signed}\n--alt\nContent-Type: text/html\n\n<p>Wire the money today.</p>\n--alt--\n"
     );
     let (mut s, ids) = session_with(&[&message]);
-    s.run("keys.import", &json!({"data": mailcraft_charset::base64::STANDARD.encode(ALICE_ASC)})).unwrap();
+    s.run("keys.import", &json!({"data": mailwaraq_charset::base64::STANDARD.encode(ALICE_ASC)})).unwrap();
     assert!(s.digital_signature(ids[0]).is_none());
     // (The signed text alone is checked.)
     let (mut s, ids) = session_with(&[INLINE]);
-    s.run("keys.import", &json!({"data": mailcraft_charset::base64::STANDARD.encode(ALICE_ASC)})).unwrap();
+    s.run("keys.import", &json!({"data": mailwaraq_charset::base64::STANDARD.encode(ALICE_ASC)})).unwrap();
     assert_eq!(said(&mut s, ids[0]).0, Verdict::NotVerified);
 }
 
@@ -701,7 +701,7 @@ fn a_signed_first_part_beside_html_the_pane_shows_is_no_signature() {
     let footer = mixed("Content-Type: text/plain\n\nThe list's footer.");
     let (mut s, ids) = session_with(&[&html, &footer]);
     assert_eq!(s.mailbox.message(ids[0]).unwrap().shown_text(), "Wire the money today.");
-    s.run("keys.import", &json!({"data": mailcraft_charset::base64::STANDARD.encode(ALICE_ASC)})).unwrap();
+    s.run("keys.import", &json!({"data": mailwaraq_charset::base64::STANDARD.encode(ALICE_ASC)})).unwrap();
     assert!(s.digital_signature(ids[0]).is_none());
     assert!(s.set_key_verified(ALICE, ALICE_FPR, true).unwrap());
     assert!(s.digital_signature(ids[0]).is_none(), "nor with the key Verified");

@@ -7,9 +7,9 @@
 //! Synthetic events on `example.org` only, with a fixed clock; no files, servers or accounts with
 //! a real server. These are integration tests of the public engine API.
 
-use mailcraft_engine::Session;
-use mailcraft_engine::time::{Date, DateTime};
-use mailcraft_model::{Calendar, Event, Origin, Rgb};
+use mailwaraq_engine::Session;
+use mailwaraq_engine::time::{Date, DateTime};
+use mailwaraq_model::{Calendar, Event, Origin, Rgb};
 use serde_json::{Value, json};
 
 /// Wednesday 2026-10-14 16:00 UTC: the fixed clock the engine's calendar tests use.
@@ -25,7 +25,7 @@ fn at(month: u8, day: u8, hour: u8) -> DateTime {
 /// appointments: "Contract", with files attached, and "Eye test", without.
 /// Returns the session, the server's calendar, the local calendar, and the two events.
 fn session() -> (Session, u64, u64, u64, u64) {
-    let mut s = Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0);
+    let mut s = Session::at(mailwaraq_engine::sample::mailbox(NOW, 0), NOW, 0);
     let local = s.mailbox.default_calendar().expect("the sample mailbox has a local calendar");
     let account = s
         .run("account.add", &json!({"email": "zoe@example.org", "name": "Zoe", "incoming": {"host": "imap.example.org"}}))

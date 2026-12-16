@@ -10,10 +10,10 @@ use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 use std::time::Duration;
 
-use mailcraft_model::digital_signature::SignatureFormat;
-use mailcraft_model::encrypting::{BlindCopy, EncryptTo, Encryption};
-use mailcraft_model::sync::{ClearCopies, DraftUp, GraphMailRequest, GraphMailResult, SendOutcome, SendUp};
-use mailcraft_model::{Address, Message, Original};
+use mailwaraq_model::digital_signature::SignatureFormat;
+use mailwaraq_model::encrypting::{BlindCopy, EncryptTo, Encryption};
+use mailwaraq_model::sync::{ClearCopies, DraftUp, GraphMailRequest, GraphMailResult, SendOutcome, SendUp};
+use mailwaraq_model::{Address, Message, Original};
 
 use super::whole_run;
 use crate::graph::pace::{Gate, Retry};
@@ -21,7 +21,7 @@ use crate::graph::standin::{StandIn, TOKEN};
 
 const QUICK: Retry = Retry { tries: 2, first_wait: Duration::from_millis(5), longest_wait: Duration::from_millis(20) };
 const NOW: i64 = 1_790_000_000;
-const MARKER: &str = "mailcraft-draft-5-1";
+const MARKER: &str = "mailwaraq-draft-5-1";
 
 fn run(server: &StandIn, request: GraphMailRequest) -> GraphMailResult {
     let request = GraphMailRequest { account: 3, email: "owner@example.org".into(), ..request };
@@ -38,7 +38,7 @@ fn run(server: &StandIn, request: GraphMailRequest) -> GraphMailResult {
 }
 
 fn body(tag: u8) -> Original {
-    Original::new(mailcraft_mime::smime_enveloped(&[0x30, 0x03, 0x02, 0x01, tag]).unwrap()).unwrap()
+    Original::new(mailwaraq_mime::smime_enveloped(&[0x30, 0x03, 0x02, 0x01, tag]).unwrap()).unwrap()
 }
 
 fn people(all: &[&str]) -> Vec<Address> {
@@ -218,7 +218,7 @@ fn bcc_draft(server: &StandIn, internet_id: &str, draft: bool) -> String {
     server.state().mailbox.update(&id, |m| {
         m.draft = draft;
         m.internet_id = internet_id.into();
-        m.extended = vec![(property, "mailcraft-bcc-copy".into())];
+        m.extended = vec![(property, "mailwaraq-bcc-copy".into())];
     });
     id
 }
@@ -264,8 +264,8 @@ fn a_draft_moved_out_of_drafts_since_it_was_listed_is_left_alone() {
 fn a_clear_copy_is_found_by_its_marker_and_taken_away() {
     let server = StandIn::start().unwrap();
     let id = clear_draft(&server);
-    let other = run(&server, GraphMailRequest { clear_copies: vec!["mailcraft-draft-ff-1".into()], ..Default::default() });
-    assert_eq!(other.cleared, [ClearCopies { marker: "mailcraft-draft-ff-1".into(), ..Default::default() }]);
+    let other = run(&server, GraphMailRequest { clear_copies: vec!["mailwaraq-draft-ff-1".into()], ..Default::default() });
+    assert_eq!(other.cleared, [ClearCopies { marker: "mailwaraq-draft-ff-1".into(), ..Default::default() }]);
     assert!(server.state().mailbox.messages.contains_key(&id), "another marker's draft stays");
     // A marker of no shape this program makes isn't looked for, and is answered as looked for.
     let all = run(&server, GraphMailRequest { clear_copies: vec![MARKER.into(), "it's 'odd'".into()], ..Default::default() });
@@ -330,7 +330,7 @@ fn a_bcc_copys_draft_made_a_moment_ago_is_not_taken_for_one_left_behind() {
     let server = StandIn::start().unwrap();
     let fresh = bcc_draft(&server, "<rota.1-b2@example.org>", true);
     // (As this instant: the stand-in's clock is set to the present for it.)
-    let now = mailcraft_time::now();
+    let now = mailwaraq_time::now();
     server.state().mailbox.update(&fresh, |m| m.received = now);
     sweep(&server, Vec::new());
     assert!(server.state().mailbox.messages.contains_key(&fresh));
@@ -353,12 +353,12 @@ fn a_failed_look_for_one_clear_copy_leaves_the_others_looked_for() {
     let server = StandIn::start().unwrap();
     let id = clear_draft(&server);
     server.state().fail_next.push(("GET /v1.0/me/mailFolders/drafts/messages".into(), 400, "ErrorInvalidRequest".into()));
-    let all = run(&server, GraphMailRequest { clear_copies: vec!["mailcraft-draft-ff-1".into(), MARKER.into()], ..Default::default() });
+    let all = run(&server, GraphMailRequest { clear_copies: vec!["mailwaraq-draft-ff-1".into(), MARKER.into()], ..Default::default() });
     // (The one that failed is said as a look not finished, so that it waits behind the others, #2222.)
     assert_eq!(
         all.cleared,
         [
-            ClearCopies { marker: "mailcraft-draft-ff-1".into(), unfinished: true, ..Default::default() },
+            ClearCopies { marker: "mailwaraq-draft-ff-1".into(), unfinished: true, ..Default::default() },
             ClearCopies { marker: MARKER.into(), taken: vec![id.clone()], ..Default::default() }
         ],
         "{:?}",

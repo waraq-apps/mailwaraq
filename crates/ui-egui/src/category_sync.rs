@@ -9,7 +9,7 @@
 //! whether the list may be changed (`sync.categoryWrites`), what the server made of the changes
 //! (`sync.applyCategoryChanges`) and what it has (`sync.applyCategories`). The calendar's job
 //! reads the list too, every quarter of an hour, so Outlook's changes show here with it. The
-//! merge is the engine's ([`mailcraft_engine::cmd::categories_remote`]).
+//! merge is the engine's ([`mailwaraq_engine::cmd::categories_remote`]).
 //!
 //! **The permission.** Changing the list takes `MailboxSettings.ReadWrite`, as the rules and the
 //! automatic replies do. Without it the list is read-only here, and the Categories window says so
@@ -20,10 +20,10 @@ use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 use std::sync::mpsc::Receiver;
 
-use mailcraft_engine::cmd::categories_remote;
-use mailcraft_engine::sync_driver::Start;
-use mailcraft_model::remote::{CategoriesDownload, CategoriesUpload, CategoriesUploaded};
-use mailcraft_model::{Account, AccountKind, Id, Mailbox};
+use mailwaraq_engine::cmd::categories_remote;
+use mailwaraq_engine::sync_driver::Start;
+use mailwaraq_model::remote::{CategoriesDownload, CategoriesUpload, CategoriesUploaded};
+use mailwaraq_model::{Account, AccountKind, Id, Mailbox};
 
 use crate::task_sync::{Permission, fingerprint};
 use crate::{MailApp, Tokens, now_ms};
@@ -44,7 +44,7 @@ const SETTLING_TRIES: u32 = 3;
 pub struct CategoriesJob {
     pub account: Account,
     /// The account's sign-in settings, with the application id filled in.
-    pub oauth: mailcraft_model::OAuth,
+    pub oauth: mailwaraq_model::OAuth,
     /// The account's refresh token: the job gets its own token for changing the list with it.
     pub refresh: String,
     /// What the server is to be told first.
@@ -75,7 +75,7 @@ pub struct CategorySync {
     /// The job under way: for which account, since when, the [`fingerprint`] of the refresh
     /// token it was given, and the answer to come.
     pub(crate) rx: Option<(Id, f64, u64, Receiver<CategoriesResult>)>,
-    /// Which mailbox the job under way is for ([`mailcraft_engine::Session::openings`]), and the
+    /// Which mailbox the job under way is for ([`mailwaraq_engine::Session::openings`]), and the
     /// account's address then: its answer is for that mailbox and that address alone.
     opening: u64,
     address: String,
@@ -343,7 +343,7 @@ impl MailApp {
         if let Some(uploaded) = &result.uploaded {
             // A change the server couldn't take now (busy, or changed there meanwhile) goes again
             // after the wait, as a job that came to nothing does.
-            if uploaded.outcomes.iter().any(|o| o.result == mailcraft_model::remote::CategoryResult::Failed) {
+            if uploaded.outcomes.iter().any(|o| o.result == mailwaraq_model::remote::CategoryResult::Failed) {
                 worked = false;
             }
             match self.session.mailbox.account(account).cloned() {
@@ -365,7 +365,7 @@ impl MailApp {
             }
         }
         if let Some(download) = &result.download
-            && let Err(e) = mailcraft_engine::cmd::remote::apply_categories(&mut self.session, download)
+            && let Err(e) = mailwaraq_engine::cmd::remote::apply_categories(&mut self.session, download)
         {
             errors.push(crate::i18n::fmt(tl!("The categories couldn't be taken in: {error}"), &[("error", &e.to_string())]));
             worked = false;

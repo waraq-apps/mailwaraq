@@ -3,7 +3,7 @@
 //! A message dropped on Calendar, Tasks or People (#873): what the new item starts with, made
 //! safe, and nothing changed by asking.
 
-use mailcraft_model::{Address, Body, FolderKind, Id, Message};
+use mailwaraq_model::{Address, Body, FolderKind, Id, Message};
 use serde_json::{Value, json};
 
 use super::item_from_message::{MAX_TEXT, clean_text};
@@ -138,7 +138,7 @@ fn an_items_text_is_what_the_pane_showed_of_the_message() {
         let mut s = session();
         let id = message(&mut s, "Plan", Body { text: "the sender's other text".into(), html: Some(html.into()) });
         if let Some(width) = read {
-            s.read_at(id, crate::ReadIn::Pane, mailcraft_html::Env::for_pane(width, false), false);
+            s.read_at(id, crate::ReadIn::Pane, mailwaraq_html::Env::for_pane(width, false), false);
         }
         for (kind, field) in [("appointment", "description"), ("task", "notes")] {
             let got = run(&mut s, json!({"id": id, "as": kind}));

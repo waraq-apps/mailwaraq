@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Send later and Undo Send (#950). Invented people and servers.
 
-use mailcraft_model::{FolderKind, Id, Mailbox};
+use mailwaraq_model::{FolderKind, Id, Mailbox};
 use serde_json::json;
 
 use super::*;
@@ -149,7 +149,7 @@ fn a_delayed_message_survives_a_restart_and_goes_late_at_the_next_run() {
     // Saved to disk and opened again, as a restart does.
     let dir = std::env::temp_dir().join(format!("mc-send-later-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("mail.mailcraft");
+    let path = dir.join("mail.mailwaraq");
     crate::store::save(&path, &s.mailbox).unwrap();
     let opened = crate::store::open(&path).unwrap();
     let _ = std::fs::remove_dir_all(&dir);
@@ -434,7 +434,7 @@ fn apply_sync_sends_nothing_that_waits() {
     // A run that brings nothing back leaves a delayed message where it is.
     let (mut s, a) = imap();
     let id = send_after(&mut s, a, "Stays", 600);
-    let result = mailcraft_model::sync::SyncResult { account: a, ..Default::default() };
+    let result = mailwaraq_model::sync::SyncResult { account: a, ..Default::default() };
     apply_sync(&mut s, result).unwrap();
     assert_eq!(s.mailbox.message(id).unwrap().send_at, Some(T0 + 600));
 }
@@ -443,7 +443,7 @@ fn apply_sync_sends_nothing_that_waits() {
 /// requests until its time: Microsoft Graph, an Exchange server, JMAP (and IMAP above).
 #[test]
 fn a_delayed_message_is_in_no_kind_of_runs_request_before_its_time() {
-    use mailcraft_model::{Account, AccountKind, JmapServer};
+    use mailwaraq_model::{Account, AccountKind, JmapServer};
     let mut s = Session::at(Mailbox::with_local_account("", ""), T0, 0);
     let microsoft = s.run("account.add", &json!({"email": "owner@example.org", "kind": "microsoft"})).unwrap()["id"].as_u64().unwrap();
     let exchange = s

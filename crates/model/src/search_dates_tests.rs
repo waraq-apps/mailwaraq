@@ -4,7 +4,7 @@
 //! (`received:A..B`), or one side of one (`>=`, `<=`, `>`, `<`); a date without a year and the days
 //! Outlook names in words, in a search made on a day.
 
-use mailcraft_time::{Date, DateTime, Weekday};
+use mailwaraq_time::{Date, DateTime, Weekday};
 
 use crate::Message;
 use crate::search::{Query, keyword_pills, keyword_spans};
@@ -365,7 +365,7 @@ proptest::proptest! {
 
 #[test]
 fn received_period_uses_the_offset_at_each_midnight() {
-    use mailcraft_time::{Zone, iso_to_timestamp};
+    use mailwaraq_time::{Zone, iso_to_timestamp};
 
     let zone = Zone::named("America/New_York").unwrap();
     let period = |q: &str| Query::parse(q).received_period(zone);
@@ -381,7 +381,7 @@ fn received_period_uses_the_offset_at_each_midnight() {
 
 #[test]
 fn a_received_day_that_crosses_midnight_twice_stays_local() {
-    let zone = mailcraft_time::Zone::named("America/St_Johns").unwrap();
+    let zone = mailwaraq_time::Zone::named("America/St_Johns").unwrap();
     for query in ["received:2009-10-31", "received:2009-11-01"] {
         assert_eq!(Query::parse(query).received_period(zone), None, "{query}");
     }

@@ -69,7 +69,7 @@ pub const WORKING: &[&str] = &[
 /// download, the copy put on a server): all read by name, all on the message.
 pub const OWN_PREFIX: &str = "X-MailWaraq-";
 
-/// Most lines of a header block (as many as `mailcraft-mime` keeps of a message's header). Lines
+/// Most lines of a header block (as many as `mailwaraq-mime` keeps of a message's header). Lines
 /// past it stay on the message ([`split`]): none is ever left out.
 pub const MAX_BLOCK_LINES: usize = 2000;
 

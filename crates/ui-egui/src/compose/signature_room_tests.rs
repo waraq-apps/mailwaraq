@@ -61,7 +61,7 @@ fn a_forward_of_an_html_original_starts_it_right_under_a_short_signature() {
     let mut h = window(a);
     h.run_steps(3);
     let c = h.state().session.compose.as_ref().unwrap();
-    assert_eq!(c.mode, mailcraft_engine::ComposeMode::Forward);
+    assert_eq!(c.mode, mailwaraq_engine::ComposeMode::Forward);
     assert!(c.body.text().paragraphs().iter().any(|p| p.signature));
     assert!(rect(&h, "composeBody").height() < ROOM, "{:?}", rect(&h, "composeBody"));
     assert!((0.0..=LINE).contains(&gap(&h)), "the original is within a line of the signature: {}", gap(&h));

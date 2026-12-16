@@ -10,7 +10,7 @@
 //!   inherit`, `azure/login`, a keychain import, or the `release` environment) also runs cargo,
 //!   rustup, rustc, trunk or cross, sets up a Rust toolchain, restores a cache, uses a local action
 //!   (this check can't see into one; a reusable workflow under `.github/workflows/` is checked
-//!   itself), runs a program built here (`target/…`, xtask, the MailCraft programs; the one
+//!   itself), runs a program built here (`target/…`, xtask, the MailWaraq programs; the one
 //!   exception is the Google Play uploader handed on by digest, run where the Play key is the only
 //!   secret: [`UPLOADER_RUNS`]), calls a
 //!   packaging script without the flags that keep it from building and from running what was
@@ -24,7 +24,7 @@ use std::path::Path;
 
 /// Secrets that aren't signing material: the token every job has, and the Google desktop client,
 /// which is compiled into the programs anyway (`.github/workflows/package.yml`).
-const NOT_SIGNING: &[&str] = &["GITHUB_TOKEN", "MAILCRAFT_GOOGLE_CLIENT_ID", "MAILCRAFT_GOOGLE_CLIENT_SECRET"];
+const NOT_SIGNING: &[&str] = &["GITHUB_TOKEN", "MAILWARAQ_GOOGLE_CLIENT_ID", "MAILWARAQ_GOOGLE_CLIENT_SECRET"];
 
 /// What gives a job signing material, besides a secret and the `release` environment.
 const KEYED: &[(&str, &str)] = &[
@@ -58,10 +58,10 @@ const BUILT: &[&str] = &[
     "target/",
     "target\\",
     "xtask",
-    "mailcraft-cli",
-    "mailcraft.exe",
-    "/release/mailcraft",
-    "MacOS/MailCraft",
+    "mailwaraq-cli",
+    "mailwaraq.exe",
+    "/release/mailwaraq",
+    "MacOS/MailWaraq",
     "xvfb-run",
     "actions/cache",
 ];

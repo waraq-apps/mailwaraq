@@ -1,21 +1,21 @@
-# Releasing MailCraft
+# Releasing MailWaraq
 
-> **Last reviewed:** 2026-10-18 · **Last updated:** 2026-11-29 · **Change:** minor · **Status:** releases v0.1.0 to v0.15.0 were built and published by `release.yml` and `package.yml` on GitHub's runners, for every platform in the table below; v0.5.0 is the first with MailCraft's own release signature (`SHA256SUMS.txt.sig`, verified by the in-use key), and none is signed by the operating systems' signatures yet (gap #18).
+> **Last reviewed:** 2026-10-18 · **Last updated:** 2026-11-29 · **Change:** minor · **Status:** releases v0.1.0 to v0.15.0 were built and published by `release.yml` and `package.yml` on GitHub's runners, for every platform in the table below; v0.5.0 is the first with MailWaraq's own release signature (`SHA256SUMS.txt.sig`, verified by the in-use key), and none is signed by the operating systems' signatures yet (gap #18).
 
-This file is MailCraft's release recipe. The scripts in `packaging/` are WordCraft's with MailCraft's
+This file is MailWaraq's release recipe. The scripts in `packaging/` are WriteWaraq's with MailWaraq's
 names, and differ from them only where the program does (what it opens, its description, its
-permissions, its own installer identity), so a release has exactly the files a Craft app's has,
+permissions, its own installer identity), so a release has exactly the files a Waraq app's has,
 under the same names.
 
-MailCraft lives outside the storytold organisation, so it cannot use the organisation's shared
+MailWaraq lives outside the storytold organisation, so it cannot use the organisation's shared
 release workflow (that one needs the organisation's runners and its `release` environment).
-`.github/workflows/release.yml` and `package.yml` are MailCraft's own and run on GitHub's
+`.github/workflows/release.yml` and `package.yml` are MailWaraq's own and run on GitHub's
 standard runners in any public repository, a fork included. If the repository moves into the
-organisation, call `storytold/craft-common-actions/.github/workflows/release.yml` instead, as
-WordCraft does.
+organisation, call `waraq-apps/shared-actions/.github/workflows/release.yml` instead, as
+WriteWaraq does.
 
 1. Release notes: `packaging/release-notes.md` is the release's text on GitHub and on the
-   website's changelog, which shows it as written. It opens with **MailCraft <version> in short**:
+   website's changelog, which shows it as written. It opens with **MailWaraq <version> in short**:
    a headline list of six to ten lines, a few words each, of what a tester would notice (the main
    new features, then safety and sturdiness in a line each, then a line pointing to the fixes), each with
    its issue linked where there is one. **What's new** then says what each feature does. Under
@@ -49,19 +49,19 @@ WordCraft does.
    them. Pull requests don't touch status lines, so this is the only place they change.
 2. Bump the version: `cargo xtask version set 0.2.0` (the one source of truth is
    `[workspace.package] version`; the app shows it in `--version` and About, with the commit from
-   `MAILCRAFT_BUILD_SHA`), commit, and get `cargo xtask ci` green.
+   `MAILWARAQ_BUILD_SHA`), commit, and get `cargo xtask ci` green.
 3. Tag that commit `v0.2.0` and push the tag. The workflow refuses a tag that isn't the version in
    `Cargo.toml`, then builds:
 
 | Platform | Artifacts | Signing |
 |---|---|---|
-| macOS | universal `MailCraft.app` in a `.dmg`, universal CLI zip | Developer ID + notarization (`APPLE_*` secrets) |
+| macOS | universal `MailWaraq.app` in a `.dmg`, universal CLI zip | Developer ID + notarization (`APPLE_*` secrets) |
 | Windows | x64, x86 and arm64 `.msi` + portable `.zip` | Azure Artifact Signing (`AZURE_*` secrets, OIDC sign-in) or a certificate (`WINDOWS_CERTIFICATE*`) |
 | Linux | x86_64 and aarch64 `.AppImage` (+ `.zsync` for AppImageUpdate), `.flatpak` bundle, `.deb`, `.rpm`, `.tar.gz` | checksums |
 | FreeBSD | x86_64 `.tar.gz` (built in a FreeBSD VM; on a tag always, on a dry run only when asked for) | checksums |
-| Web | `mailcraft-web-<version>.zip` (static site: `index.html`, wasm, glue) | none |
+| Web | `mailwaraq-web-<version>.zip` (static site: `index.html`, wasm, glue) | none |
 
-4. The run makes ONE **draft** GitHub release, `MailCraft v<version>` on that tag, with every file
+4. The run makes ONE **draft** GitHub release, `MailWaraq v<version>` on that tag, with every file
    and a `SHA256SUMS.txt` (`sha256sum` format; `packaging/release-notes.md` is its text). Running
    the same tag again replaces the files of that draft; a release that is already published is
    never changed by the workflow (the run fails instead). A version with a suffix
@@ -69,8 +69,8 @@ WordCraft does.
 5. A maintainer checks the draft (files, names, checksums, notes) and publishes it by hand:
    Releases › the draft › Edit › Publish release, or `gh release edit v0.2.0 --draft=false`.
    Nothing is public until then.
-6. Announce it to the testers: a comment on [#11](https://github.com/UCSLabs/mailcraft/issues/11)
-   headed `## MailCraft v<version> is out`, with the download link and the release's headlines
+6. Announce it to the testers: a comment on [#11](https://github.com/waraq-apps/mailwaraq/issues/11)
+   headed `## MailWaraq v<version> is out`, with the download link and the release's headlines
    (the tester welcome promises it): the notes' **in short** list. Add anyone who signed up since to #11's Testers table.
 
 A pushed tag builds and signs only if its commit is on `main` and `ci-ok` passed on it: the first
@@ -98,8 +98,8 @@ fails when a job with a signing secret, an Azure sign-in, a keychain import or t
 environment runs cargo, rustup or a built program. Its one exception is the Google Play
 uploader (below): built in a job without secrets and handed on by digest, it may run in a job
 whose only secret is the Play key, and nothing else built may run there. Release builds use no build cache
-(`Swatinem/rust-cache` is for CI only). The Google desktop client (`MAILCRAFT_GOOGLE_CLIENT_ID`,
-`MAILCRAFT_GOOGLE_CLIENT_SECRET`) is read by the build jobs, which name no environment, so it is
+(`Swatinem/rust-cache` is for CI only). The Google desktop client (`MAILWARAQ_GOOGLE_CLIENT_ID`,
+`MAILWARAQ_GOOGLE_CLIENT_SECRET`) is read by the build jobs, which name no environment, so it is
 a secret of the repository, not of the `release` environment.
 
 Signing secrets (`APPLE_*`, `WINDOWS_CERTIFICATE*` and `AZURE_*`) are secrets of the `release`
@@ -157,9 +157,9 @@ interoperability limits remain in [gaps](gaps.md) and [Google acceptance scope](
 
 ## The release signature (`SHA256SUMS.txt.sig`)
 
-Besides the operating systems' signatures, every release is signed by MailCraft itself: the job
+Besides the operating systems' signatures, every release is signed by MailWaraq itself: the job
 that makes the draft signs `SHA256SUMS.txt` with an ed25519 key and puts the signature beside it
-as `SHA256SUMS.txt.sig` (64 bytes in base64, one line). A copy of MailCraft that updates itself
+as `SHA256SUMS.txt.sig` (64 bytes in base64, one line). A copy of MailWaraq that updates itself
 takes a downloaded file only when that signature verifies by one of the two public keys it carries
 (`RELEASE_KEYS` in `crates/net/src/update.rs`: the key in use and a spare), the file's SHA-256 is
 the one the signed list gives for its name, and its version is newer than the running one. Until
@@ -167,12 +167,12 @@ the program carries real keys, it downloads nothing.
 
 Such a file is installed when the owner presses Restart to update or quits: on Windows by Windows
 Installer (`msiexec /i <file> /passive /norestart`, from a copy of the program in the data folder
-once MailCraft has gone), on macOS by attaching the disk image read-only and swapping the app (it
+once MailWaraq has gone), on macOS by attaching the disk image read-only and swapping the app (it
 must pass `codesign --verify` when the running app is signed), and for an AppImage by renaming the
 new file over the old. Windows Installer and `hdiutil` are given a copy of the file in a folder
 made for it alone, checked against the signed list's SHA-256 as it is opened, never the download
 itself. So a release's packages must keep their names
-(`mailcraft-<version>-<os>-<arch>.<ext>`), the `.dmg` must hold the app at its top, and the `.msi`
+(`mailwaraq-<version>-<os>-<arch>.<ext>`), the `.dmg` must hold the app at its top, and the `.msi`
 must keep its `UpgradeCode` and `AllowDowngrades` (going back installs the older `.msi` over the
 newer). An organisation installs the `.msi` with `DISABLEAUTOMATICUPDATES=1` to turn updating by
 itself off for every user of the computer.
@@ -183,19 +183,19 @@ ad hoc and not notarized (the project has no Apple Team ID yet), and an app swap
 the program, in a folder it may not fully control, is what macOS's checks then judge; one update
 that went wrong (0.8.1) left an app that wouldn't start. The code that installs from the disk
 image is still built and tested, and comes back on with one switch, `MAC_SELF_INSTALL` in
-`apps/mailcraft/src/install.rs`, once releases are signed with a Developer ID and notarized and
+`apps/mailwaraq/src/install.rs`, once releases are signed with a Developer ID and notarized and
 `mac_swap` requires the project's Team ID of the new app. On every system, a copy whose folder
 (the one holding the app or the AppImage) it can't write to is told of new versions and installs
 nothing; the `.msi`, installed by Windows Installer, isn't affected.
 
 - **Making the keys (once):** `cargo xtask release-key new <folder>` writes two private keys,
-  `mailcraft-release-key-in-use.pkcs8.b64` and `mailcraft-release-key-spare.pkcs8.b64` (base64
+  `mailwaraq-release-key-in-use.pkcs8.b64` and `mailwaraq-release-key-spare.pkcs8.b64` (base64
   PKCS#8, readable by their owner only), and prints the two public keys. It never writes over
   keys that are there. Keep both private keys offline, in two places; the spare is never used
   until the key in use is lost or stolen.
-- **The secret:** the key in use goes into the `release` environment as `MAILCRAFT_RELEASE_KEY`
+- **The secret:** the key in use goes into the `release` environment as `MAILWARAQ_RELEASE_KEY`
   (Settings › Environments › release › Environment secrets, or
-  `gh secret set MAILCRAFT_RELEASE_KEY --env release < mailcraft-release-key-in-use.pkcs8.b64`),
+  `gh secret set MAILWARAQ_RELEASE_KEY --env release < mailwaraq-release-key-in-use.pkcs8.b64`),
   and nowhere else. The public keys go into `RELEASE_KEYS`; they are not secret.
 - **Signing:** `packaging/sign-sums.sh <folder>` signs `<folder>/SHA256SUMS.txt` with the key
   from the environment, using OpenSSL 3 (`openssl pkeyutl -sign -rawin`, the same signature
@@ -207,14 +207,14 @@ nothing; the `.msi`, installed by Windows Installer, isn't affected.
   script's signature is byte for byte the one `cargo xtask release-key sign` makes with it (that
   job holds no secret, so it may build). The key is never printed or written to a file; the step names the public key
   it signed with. Without the secret (a fork, a dry run) it says "unsigned" and the run goes on:
-  such a release has no `.sig`, and no copy of MailCraft installs it by itself.
+  such a release has no `.sig`, and no copy of MailWaraq installs it by itself.
 - **Checking by hand:** the signature is a plain ed25519 signature over the bytes of
   `SHA256SUMS.txt`; any ed25519 tool verifies it with the public key from `RELEASE_KEYS`.
 - **A lost or stolen key:** there is no way to take a key back from copies already out. Every
   copy shipped trusts both keys in its `RELEASE_KEYS` for good, and asks nobody whether one of
   them has been withdrawn, so whoever holds a leaked key can sign a release those copies will
   install, for as long as they run. When the key in use leaks (or may have):
-  1. Take `MAILCRAFT_RELEASE_KEY` out of the `release` environment at once, and put the spare in
+  1. Take `MAILWARAQ_RELEASE_KEY` out of the `release` environment at once, and put the spare in
      its place; the leaked key never signs again.
   2. Make a new spare (`cargo xtask release-key new <another folder>`; keep its private half
      offline as before), and set `RELEASE_KEYS` to the old spare and the new one, dropping the
@@ -234,10 +234,10 @@ nothing; the `.msi`, installed by Windows Installer, isn't affected.
 
 Every file of a release also gets a build provenance attestation (`actions/attest-build-provenance`):
 a signed statement, kept by GitHub outside the release, of the workflow run and commit that made
-it. Check a download with `gh attestation verify <file> -R UCSLabs/mailcraft`.
+it. Check a download with `gh attestation verify <file> -R waraq-apps/mailwaraq`.
 
 What the build fetches is pinned: every action by full commit SHA (Dependabot moves them, a week
-after their release), the shared workflows of `storytold/craft-common-actions` by full commit SHA
+after their release), the shared workflows of `waraq-apps/shared-actions` by full commit SHA
 (moved by hand), and every tool downloaded by URL by exact version and
 sha256, checked before it is used: nfpm (`package.yml`), appimagetool and the AppImage runtime
 (`packaging/linux/package.sh`), the Artifact Signing client (`packaging/windows/sign.ps1`),
@@ -257,9 +257,9 @@ the job that made it, and checks that OpenSSL and xtask sign alike with a throwa
 no environment, is given no secrets and publishes nothing.
 
 
-Each release also carries `mailcraft-<version>.intoto.jsonl`: the build provenance GitHub attests
+Each release also carries `mailwaraq-<version>.intoto.jsonl`: the build provenance GitHub attests
 (which workflow run, at which commit, made each file), as a file, so it can be checked without
-GitHub's command line (`gh attestation verify <file> -R UCSLabs/mailcraft` does the same
+GitHub's command line (`gh attestation verify <file> -R waraq-apps/mailwaraq` does the same
 online).
 ## The Android release
 
@@ -285,7 +285,7 @@ The same version tag builds the Android app (`.github/workflows/android.yml`, ca
    environment by the tools and are never on a command line or in a log. No Gradle, cargo or built
    program runs in this job, so the signing configuration is not in the Gradle build at all
    (`cargo xtask workflows` checks the shape).
-3. **Release.** The signed APK is `mailcraft-<version>-android.apk` in the GitHub release, in
+3. **Release.** The signed APK is `mailwaraq-<version>-android.apk` in the GitHub release, in
    `SHA256SUMS.txt` and the provenance like every other file. `release.yml`'s `publish` takes it
    only when the Android run succeeded: an Android failure never blocks the desktop release.
 4. **Google Play.** The signed AAB goes to the **internal** testing track as a draft with our own
@@ -326,40 +326,40 @@ not uploaded. A run by hand (workflow_dispatch) builds unsigned and holds no sec
 `**Android:**` (or `**iOS:**`) after each line's dash; a fragment without a marker is the
 desktop's (or everyone's) and is joined as written. An unknown marker fails `cargo xtask ci`.
 
-## ArtCraft Launcher
+## Waraq Launcher
 
-The launcher installs a Craft app from its GitHub releases, finding the right file by name
+The launcher installs a Waraq app from its GitHub releases, finding the right file by name
 (`<app>-<version>-<os>-<arch>.<ext>`) and checking it against `SHA256SUMS.txt`. What it needs of
-MailCraft, and where each part stands:
+MailWaraq, and where each part stands:
 
 | Needs | State |
 |---|---|
-| One release per version with Craft file names and `SHA256SUMS.txt` | The workflow above produces it; twenty-four have been published, v0.1.0 to v0.15.0 |
-| An icon in the Craft style: an engraved animal in black ink and cream on one flat app colour, in the rounded tile (`rx` 112 of 512, the figure clipped 6 units in) | MailCraft's icon is its own instead (an envelope that is also a calendar page, on a blue tile): `cargo xtask icon` builds every size from `assets/app-icon/source/mailcraft.svg`. The launcher takes its 128 px PNG as it is |
-| A row in the launcher's catalog (`crates/core/src/catalog.rs` in `storytold/craft-launcher`): id, name, tagline, what it is like, colours, `owner/repo`; for an app outside the organisation also its own reverse-DNS id and publisher (the "community apps" group) | A pull request on that repository, after the first release; the 128 px icon goes with it |
+| One release per version with Waraq file names and `SHA256SUMS.txt` | The workflow above produces it; twenty-four have been published, v0.1.0 to v0.15.0 |
+| An icon in the Waraq style: an engraved animal in black ink and cream on one flat app colour, in the rounded tile (`rx` 112 of 512, the figure clipped 6 units in) | MailWaraq's icon is its own instead (an envelope that is also a calendar page, on a blue tile): `cargo xtask icon` builds every size from `assets/app-icon/source/mailwaraq.svg`. The launcher takes its 128 px PNG as it is |
+| A row in the launcher's catalog (`crates/core/src/catalog.rs` in `waraq-apps/waraq-hub`): id, name, tagline, what it is like, colours, `owner/repo`; for an app outside the organisation also its own reverse-DNS id and publisher (the "community apps" group) | A pull request on that repository, after the first release; the 128 px icon goes with it |
 
 ## What the installers do
 
 - **Windows (`.msi`, WiX 5):** per-machine install into Program Files, a Start Menu shortcut, an
-  App Paths entry, and the registrations that let the owner choose MailCraft in Settings › Default
+  App Paths entry, and the registrations that let the owner choose MailWaraq in Settings › Default
   apps for `mailto:` links and `.eml`, `.ics` and `.vcf` files ("Open with" for `.mbox`). It never
-  takes a type over from another program; only MailCraft's own `.mailcraft` opens with it by
-  default. `mailcraft.exe` is a Windows program with no console window; `mailcraft-cli.exe` is the
+  takes a type over from another program; only MailWaraq's own `.mailwaraq` opens with it by
+  default. `mailwaraq.exe` is a Windows program with no console window; `mailwaraq-cli.exe` is the
   console program. The portable `.zip` holds the same two files and registers nothing.
-- **Linux (`.deb`, `.rpm`, `.AppImage`, `.tar.gz`):** `/usr/bin/mailcraft` and `mailcraft-cli`, a
-  desktop entry that offers MailCraft for `mailto:` links, messages, calendar files and contact
+- **Linux (`.deb`, `.rpm`, `.AppImage`, `.tar.gz`):** `/usr/bin/mailwaraq` and `mailwaraq-cli`, a
+  desktop entry that offers MailWaraq for `mailto:` links, messages, calendar files and contact
   cards, AppStream metadata and the icons. The binaries need glibc 2.35 or later.
 - **macOS (the app in a disk image):** `Info.plist` declares messages, calendar files and contact
-  cards, each as an alternative (`LSHandlerRank` Alternate), so MailCraft is offered in Open With
+  cards, each as an alternative (`LSHandlerRank` Alternate), so MailWaraq is offered in Open With
   and never takes a type over. There is no `mailto:` declaration yet: a link would arrive as an
   Apple event the app can't receive (#505).
 - **One window per mailbox:** started a second time (the shortcut again, a link, a file from the
-  file manager), MailCraft hands what it was started with to the window already open, which comes
-  to the front, and exits (`apps/mailcraft/src/single_instance.rs`), so two windows never save
-  over each other. No installer makes MailCraft the default for anything but its own
-  `.mailcraft`: the owner chooses it in the system's settings.
-- **Product identity:** the MSI's UpgradeCode and component GUIDs are MailCraft's own. Never copy
-  them from or into a sibling Craft app (Windows would treat the two as one product).
+  file manager), MailWaraq hands what it was started with to the window already open, which comes
+  to the front, and exits (`apps/mailwaraq/src/single_instance.rs`), so two windows never save
+  over each other. No installer makes MailWaraq the default for anything but its own
+  `.mailwaraq`: the owner chooses it in the system's settings.
+- **Product identity:** the MSI's UpgradeCode and component GUIDs are MailWaraq's own. Never copy
+  them from or into a sibling Waraq app (Windows would treat the two as one product).
 
 ## Building the packages on your own machine
 
@@ -386,7 +386,7 @@ Both write to `dist/release/`. Also: `packaging/macos/package.sh --arch universa
 
 ## The Rust toolchain
 
-Every workflow that builds MailCraft (CI, the packages, the release, FreeBSD) uses one pinned Rust
+Every workflow that builds MailWaraq (CI, the packages, the release, FreeBSD) uses one pinned Rust
 version, **1.98.1**, not whatever `stable` is that day, so a release built again from its tag uses
 the same compiler, with `Cargo.lock` pinning the crates and the actions pinned by commit. Fuzzing
 alone uses nightly, as cargo-fuzz needs, and a dated one (`NIGHTLY` at the top of
@@ -420,13 +420,13 @@ the programs inside them that compare.
 
 Checked on 2026-10-12, on a Windows 11 machine and an Ubuntu 22.04 WSL distribution:
 
-- `package.ps1 -Arch x64` builds `mailcraft-<version>-windows-x64.msi` and the portable zip; the
+- `package.ps1 -Arch x64` builds `mailwaraq-<version>-windows-x64.msi` and the portable zip; the
   MSI was read back (identity, files, shortcut, registrations) and unpacked; the program in it is
   a GUI program and the CLI answers `--version`.
 - `package.sh` builds the AppImage (with `.zsync`), `.deb`, `.rpm` and `.tar.gz`; the `.deb` was
   installed on a bare system, the CLI ran on the sample mailbox, the window started under a
   virtual X server, answered the control channel and drew itself, and the package uninstalled.
-- Found and fixed on the way: the MSI carried WordCraft's UpgradeCode and component GUID; on X11
+- Found and fixed on the way: the MSI carried WriteWaraq's UpgradeCode and component GUID; on X11
   the window needs `libxkbcommon-x11`, which the packages did not ask for; the desktop entry
   could not receive a `mailto:` link (`%F`) and named two main categories.
 
@@ -459,25 +459,25 @@ and in the Flatpak (which is granted `org.freedesktop.secrets` for it).
 | 2026-11-03 | #232: reconcile Google desktop setup, explicit conversion, credential boundaries and verified acceptance scope with current main; retain public release requirements |
 | 2026-11-02 | The merge commit of an up-to-date pull request is tagged at once, on its pull request's `ci-ok`, without waiting for CI on `main` |
 | 2026-11-01 | The dead link to the shared release playbook is gone: this file is the recipe |
-| 2026-10-31 | The launcher's icon row: MailCraft's own icon, rendered from `assets/app-icon/source/mailcraft.svg` |
+| 2026-10-31 | The launcher's icon row: MailWaraq's own icon, rendered from `assets/app-icon/source/mailwaraq.svg` |
 | 2026-10-26 | #497: macOS copies don't install updates by themselves until the builds are signed with a Developer ID and notarized (`MAC_SELF_INSTALL`); a copy that can't write to its own folder is told of new versions only |
 | 2026-10-26 | #505: the macOS bundle's file types, one per kind and never the default; the hand-over brings the window to the front |
 | 2026-10-26 | #464: Fixes and What's new lines are fragments, `packaging/release-notes.d/{fixes,new}/<issue>.md`, joined into the notes by `cargo xtask release-notes --write` before tagging, so pull requests don't conflict over the notes; `cargo xtask ci` checks they join |
-| 2026-10-24 | Release notes open with **MailCraft <version> in short**, a headline list, before What's new and Fixes; the announcement in #11 uses it |
+| 2026-10-24 | Release notes open with **MailWaraq <version> in short**, a headline list, before What's new and Fixes; the announcement in #11 uses it |
 | 2026-10-23 | A tag builds and signs only from `main` with a passing `ci-ok`; compile and sign in separate steps; WiX checked by hash; no build cache in release builds; `--locked` everywhere; a daily cargo-deny run and Dependabot for crates |
 | 2026-10-21 | Step 6: each release announced to the testers in #11, and new sign-ups added to its table |
 | 2026-10-21 | Release notes: a Fixes section, each fix's issue linked in full for the website's changelog; checked against what merged since the last tag |
-| 2026-10-20 | Build provenance attached to each release as `mailcraft-<version>.intoto.jsonl` |
+| 2026-10-20 | Build provenance attached to each release as `mailwaraq-<version>.intoto.jsonl` |
 | 2026-10-20 | Reproducible builds: the Linux app and CLI built twice in different folders and compared, weekly |
 | 2026-10-20 | One pinned Rust version, 1.98.1, for CI, the packages and the release |
-| 2026-10-19 | v0.5.0, the first release signed with MailCraft's own release key |
+| 2026-10-19 | v0.5.0, the first release signed with MailWaraq's own release key |
 | 2026-10-19 | A leaked release key: copies already out trust both keys for good; moving to the spare, a release that drops the leaked key, owners told to update by hand and check what they download |
 | 2026-10-18 | How a copy that updates itself installs a release (Windows Installer, the disk image, the AppImage), what the packages must keep for it, and `DISABLEAUTOMATICUPDATES=1` |
-| 2026-10-18 | MailCraft's own release signature: `SHA256SUMS.txt.sig` made in the `release` environment with `MAILCRAFT_RELEASE_KEY`, `cargo xtask release-key new` and `sign`, `packaging/sign-sums.sh`; the dry run's checksums |
+| 2026-10-18 | MailWaraq's own release signature: `SHA256SUMS.txt.sig` made in the `release` environment with `MAILWARAQ_RELEASE_KEY`, `cargo xtask release-key new` and `sign`, `packaging/sign-sums.sh`; the dry run's checksums |
 | 2026-10-16 | Status as it is: v0.1.0 to v0.4.1 published by `release.yml` and `package.yml`, unsigned; riscv64 and the Flathub manifest out of the table (neither is built); what the runners check on every release |
 | 2026-10-16 | Signing secrets in the protected `release` environment, used only for a pushed version tag; dry runs unsigned with no secrets; the workflow makes a draft that a maintainer publishes |
 | 2026-10-16 | Pinned build tools (version and sha256) and build provenance for every release file |
 | 2026-10-15 | Linux packages: the Secret Service for remembered sign-ins (the Flatpak may talk to `org.freedesktop.secrets`; the .deb and .rpm suggest a keyring); what is still to be checked |
 | 2026-10-12 | First local builds of the Windows and Linux packages; installer identity, file types and `mailto:`, one window per mailbox, X11 dependency; what is and is not checked |
-| 2026-10-12 | A release workflow of MailCraft's own (tag-triggered, standard runners), FreeBSD script, release notes; what ArtCraft Launcher needs |
+| 2026-10-12 | A release workflow of MailWaraq's own (tag-triggered, standard runners), FreeBSD script, release notes; what Waraq Launcher needs |
 | 2026-10-11 | First version |

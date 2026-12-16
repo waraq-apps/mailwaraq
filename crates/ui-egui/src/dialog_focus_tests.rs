@@ -30,7 +30,7 @@ fn click_and_type(h: &mut Harness<'_, MailApp>, field: Rect, text: &str) {
 
 #[test]
 fn the_name_can_be_typed_into_after_the_address() {
-    let mut h = testing::window_on(mailcraft_engine::sample::mailbox(testing::now(), 0), "view.calendar");
+    let mut h = testing::window_on(mailwaraq_engine::sample::mailbox(testing::now(), 0), "view.calendar");
     h.state_mut().run("ui.dialog", json!({"name": "subscribe"})).unwrap();
     h.run_steps(3);
     h.event(Event::Text("webcal://calendar.example/f1.ics".into()));
@@ -70,7 +70,7 @@ fn a_time(v: &str) -> bool {
 
 #[test]
 fn the_time_of_a_reminder_can_be_typed_into_after_the_date() {
-    let mut h = testing::window_on(mailcraft_engine::sample::mailbox(testing::now(), 0), "view.mail");
+    let mut h = testing::window_on(mailwaraq_engine::sample::mailbox(testing::now(), 0), "view.mail");
     let one = h.state().session.mailbox.messages.values().find(|m| !m.from.email.is_empty()).map(|m| m.id).unwrap();
     h.state_mut().run("mail.select", json!({"id": one})).unwrap();
     h.state_mut().run("ui.dialog", json!({"name": "addReminder"})).unwrap();
@@ -94,7 +94,7 @@ fn the_time_of_a_reminder_can_be_typed_into_after_the_date() {
 /// passed before the fix too: it guards what the fix relies on.
 #[test]
 fn a_dialog_takes_the_keyboard_back_from_a_field_behind_it() {
-    let mut h = testing::window_on(mailcraft_engine::sample::mailbox(testing::now(), 0), "view.mail");
+    let mut h = testing::window_on(mailwaraq_engine::sample::mailbox(testing::now(), 0), "view.mail");
     h.state_mut().run("ui.dialog", json!({"name": "goToDate"})).unwrap();
     h.run_steps(3);
     let before = match &h.state().dialog {

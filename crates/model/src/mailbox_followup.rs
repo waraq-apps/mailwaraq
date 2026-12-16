@@ -17,7 +17,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use mailcraft_time::Timestamp;
+use mailwaraq_time::Timestamp;
 use serde::{Deserialize, Serialize};
 
 use super::{Mailbox, invalid, not_found};

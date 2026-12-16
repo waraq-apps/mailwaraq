@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 use std::sync::{Arc, Mutex};
 
-use mailcraft_engine::Session;
-use mailcraft_engine::arrivals::Arrival;
-use mailcraft_model::sync::{FolderDelta, SyncResult};
-use mailcraft_model::{Address, FolderKind, Id, Message};
+use mailwaraq_engine::Session;
+use mailwaraq_engine::arrivals::Arrival;
+use mailwaraq_model::sync::{FolderDelta, SyncResult};
+use mailwaraq_model::{Address, FolderKind, Id, Message};
 use serde_json::json;
 
 use super::*;
@@ -116,7 +116,7 @@ fn up_to_three_get_an_alert_each_and_more_are_counted_in_one() {
 }
 
 fn reminder(title: &str, location: &str) -> Reminder {
-    let start = mailcraft_time::DateTime::new(mailcraft_time::Date::parse_iso("2026-10-14").unwrap(), 16, 30, 0).unwrap();
+    let start = mailwaraq_time::DateTime::new(mailwaraq_time::Date::parse_iso("2026-10-14").unwrap(), 16, 30, 0).unwrap();
     Reminder { event: 7, start, end: start, all_day: false, title: title.into(), location: location.into(), minutes: 15 }
 }
 
@@ -187,7 +187,7 @@ fn deliver(app: &mut MailApp, account: Id, inbox: Id, messages: &[(u32, &str, &s
     let uid_seen = messages.iter().map(|m| m.0).max().unwrap_or(0);
     let delta =
         FolderDelta { id: Some(inbox), remote: "INBOX".into(), kind: FolderKind::Inbox, uid_validity: 5, uid_seen, new, ..Default::default() };
-    mailcraft_engine::cmd::account::apply_sync(&mut app.session, SyncResult { account, folders: vec![delta], ..Default::default() }).unwrap();
+    mailwaraq_engine::cmd::account::apply_sync(&mut app.session, SyncResult { account, folders: vec![delta], ..Default::default() }).unwrap();
 }
 
 /// One frame of the window's alerts, with the window in front or not.
@@ -281,7 +281,7 @@ fn a_mailbox_opened_during_a_run_is_not_compared_with_the_one_before() {
     app.sync_rx = Some(crate::MailRun::Imap { account: 0, opening: app.session.openings(), rx });
     frame(&mut app, &ctx, false);
     deliver(&mut app, account, inbox, &[(2, "A", "B")]);
-    app.session.path = Some(std::path::PathBuf::from("another.mailcraft"));
+    app.session.path = Some(std::path::PathBuf::from("another.mailwaraq"));
     app.sync_rx = None;
     frame(&mut app, &ctx, false);
     assert!(recorder.shown.lock().unwrap().is_empty());
@@ -379,7 +379,7 @@ fn why_alerts_cant_be_shown_is_one_heading_and_a_reason() {
 
 #[test]
 fn reminders_falling_due_show_an_alert_each_once_and_again_after_a_snooze() {
-    let mut app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(1_791_993_600, 0), 1_791_993_600, 0), Services::default());
+    let mut app = MailApp::new(Session::at(mailwaraq_engine::sample::mailbox(1_791_993_600, 0), 1_791_993_600, 0), Services::default());
     app.autosave = false;
     let recorder = Recorder::default();
     app.services.alert = Some(Box::new(recorder.clone()));
@@ -419,7 +419,7 @@ fn pass(ctx: &egui::Context, raw: egui::RawInput, f: impl FnOnce(&egui::Context)
 
 // ---- a rule's alert once the message is downloaded (#566) ----
 
-type Jobs = Arc<Mutex<Vec<(crate::graph_fetch::GraphFetchJob, std::sync::mpsc::Sender<mailcraft_model::sync::GraphFetchResult>)>>>;
+type Jobs = Arc<Mutex<Vec<(crate::graph_fetch::GraphFetchJob, std::sync::mpsc::Sender<mailwaraq_model::sync::GraphFetchResult>)>>>;
 
 /// A window with a Microsoft account whose Inbox was read before; a rule of this computer that
 /// shows a desktop alert, and does nothing else, for mail whose text says "invoice"; a stand-in
@@ -428,7 +428,7 @@ fn microsoft() -> (MailApp, Recorder, Id, Jobs) {
     let mut session = Session::empty();
     let account = session.run("account.add", &json!({"email": "ada@example.org", "kind": "microsoft"})).unwrap()["id"].as_u64().unwrap();
     let inbox = session.mailbox.folder_of_kind(account, FolderKind::Inbox).unwrap();
-    let server = mailcraft_model::ServerFolder { id: "F-in".into(), caught_up: true, ..Default::default() };
+    let server = mailwaraq_model::ServerFolder { id: "F-in".into(), caught_up: true, ..Default::default() };
     session.mailbox.folder_mut(inbox).unwrap().server = Some(server);
     let rule =
         json!({"name": "Invoices", "server": false, "conditions": [{"type": "bodyContains", "value": "invoice"}], "actions": [], "alert": true});
@@ -444,10 +444,10 @@ fn microsoft() -> (MailApp, Recorder, Id, Jobs) {
     let services = Services { alert: Some(Box::new(recorder.clone())), graph_fetch: Some(Box::new(fetch)), ..Default::default() };
     let mut app = MailApp::new(session, services);
     app.autosave = false;
-    let tokens = mailcraft_model::sync::Tokens {
+    let tokens = mailwaraq_model::sync::Tokens {
         access: "stand-in".into(),
         refresh: "r".into(),
-        expires_at: mailcraft_time::now() + 3_600,
+        expires_at: mailwaraq_time::now() + 3_600,
         ..Default::default()
     };
     app.seed_graph_token(account, tokens);
@@ -467,18 +467,18 @@ fn arrive(app: &mut MailApp, ctx: &egui::Context, account: Id, id: &str, subject
 
 /// What a Send/Receive brings of `id`: its headers and a preview alone.
 fn bring(app: &mut MailApp, account: Id, id: &str, subject: &str) {
-    let listed = mailcraft_model::sync::GraphMessage {
-        server: mailcraft_model::sync::ServerMessage { id: id.into(), folder: "F-in".into(), size: 1_200, ..Default::default() },
+    let listed = mailwaraq_model::sync::GraphMessage {
+        server: mailwaraq_model::sync::ServerMessage { id: id.into(), folder: "F-in".into(), size: 1_200, ..Default::default() },
         message_id: format!("{id}@example.org"),
         subject: subject.into(),
         from: Address::new("Zoe Park", "zoe@example.org"),
-        received: mailcraft_time::now(),
+        received: mailwaraq_time::now(),
         ..Default::default()
     };
-    let page = mailcraft_model::sync::MessagePage { folder: "F-in".into(), messages: vec![listed], ..Default::default() };
+    let page = mailwaraq_model::sync::MessagePage { folder: "F-in".into(), messages: vec![listed], ..Default::default() };
     let result =
-        mailcraft_model::sync::GraphMailResult { account, email: "ada@example.org".into(), pages: vec![page], partial: true, ..Default::default() };
-    mailcraft_engine::cmd::graph_mail::apply_graph_mail(&mut app.session, result).unwrap();
+        mailwaraq_model::sync::GraphMailResult { account, email: "ada@example.org".into(), pages: vec![page], partial: true, ..Default::default() };
+    mailwaraq_engine::cmd::graph_mail::apply_graph_mail(&mut app.session, result).unwrap();
 }
 
 /// The background downloads `id` whole, with `subject` and `text`.
@@ -489,8 +489,8 @@ fn download(app: &mut MailApp, jobs: &Jobs, id: &str, subject: &str, text: &str)
         assert!(job.request.ids.contains(&id.to_string()), "{:?}", job.request.ids);
         let mime =
             format!("From: Zoe Park <zoe@example.org>\r\nTo: ada@example.org\r\nSubject: {subject}\r\nContent-Type: text/plain\r\n\r\n{text}\r\n");
-        let fetched = vec![mailcraft_model::sync::GraphFetched { id: id.into(), mime: mime.into_bytes() }];
-        tx.send(mailcraft_model::sync::GraphFetchResult {
+        let fetched = vec![mailwaraq_model::sync::GraphFetched { id: id.into(), mime: mime.into_bytes() }];
+        tx.send(mailwaraq_model::sync::GraphFetchResult {
             account: job.request.account,
             email: job.request.email.clone(),
             fetched,
@@ -567,10 +567,10 @@ fn a_rule_alert_comes_once_from_the_download_of_the_message_the_owner_opened() {
     app.session.sel.messages = vec![id];
     app.drive_fetch();
     let mime = "From: Zoe Park <zoe@example.org>\r\nTo: ada@example.org\r\nSubject: May\r\nContent-Type: text/plain\r\n\r\nThe invoice for May.\r\n";
-    let answer = |job: &crate::graph_fetch::GraphFetchJob| mailcraft_model::sync::GraphFetchResult {
+    let answer = |job: &crate::graph_fetch::GraphFetchJob| mailwaraq_model::sync::GraphFetchResult {
         account: job.request.account,
         email: job.request.email.clone(),
-        fetched: vec![mailcraft_model::sync::GraphFetched { id: "N1".into(), mime: mime.as_bytes().to_vec() }],
+        fetched: vec![mailwaraq_model::sync::GraphFetched { id: "N1".into(), mime: mime.as_bytes().to_vec() }],
         ..Default::default()
     };
     // Only the owner's download answers first; the background's waits.

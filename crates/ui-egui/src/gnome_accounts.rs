@@ -28,7 +28,7 @@ pub struct Account {
     pub provider_name: String,
     pub provider: Provider,
     /// A mail configuration that GOA can manage through its public mail interfaces.
-    pub linked: Option<mailcraft_model::Account>,
+    pub linked: Option<mailwaraq_model::Account>,
 }
 
 /// Discovery never exposes D-Bus error text, which may contain account details.
@@ -85,7 +85,7 @@ impl Import {
         Self::can_select(app, account).then(|| AccountSetup::from_gnome(app, account))
     }
 
-    fn link(&self, app: &mut MailApp) -> Result<mailcraft_model::Id, String> {
+    fn link(&self, app: &mut MailApp) -> Result<mailwaraq_model::Id, String> {
         let selected = self
             .selected
             .and_then(|i| self.accounts.get(i))

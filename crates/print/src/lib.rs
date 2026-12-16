@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Printing (#32): messages laid out on pages and written as a PDF, which the host prints or
-//! saves. A message's display blocks (`mailcraft-html`) are laid out as the reading pane shows
+//! saves. A message's display blocks (`mailwaraq-html`) are laid out as the reading pane shows
 //! them, in the light colours they were written in, under a header with its subject, sender,
 //! recipients and date. Text is drawn in the faces given ([`Fonts`]), each embedded as the subset
 //! of glyphs the document uses; a character none of them has prints as the face's missing glyph.
@@ -21,10 +21,10 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 pub use font::{Face, Fonts, MAX_FACE_BYTES, MAX_FACES};
-pub use mailcraft_html::Block;
+pub use mailwaraq_html::Block;
 pub use picture::MAX_PICTURE_BYTES;
 
-/// The faces MailWaraq bundles (`assets/fonts`, ATTRIBUTION.md): Inter, regular and semibold,
+/// The faces MailWaraq bundles (`assets/fonts`, NOTICE-ATTRIBUTION.md): Inter, regular and semibold,
 /// and JetBrains Mono. The window draws its own text in the same bytes.
 pub static INTER_REGULAR: &[u8] = include_bytes!("../../../assets/fonts/Inter-Regular.ttf");
 pub static INTER_MEDIUM: &[u8] = include_bytes!("../../../assets/fonts/Inter-Medium.ttf");

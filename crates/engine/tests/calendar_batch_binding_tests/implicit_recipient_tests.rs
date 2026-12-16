@@ -56,14 +56,14 @@ fn an_implicit_typed_delete_that_writes_to_people_names_every_recipient() {
         assert_eq!(event.attendees.len(), 1, "one distinct recipient per kept meeting");
     }
     assert_eq!(
-        mailcraft_engine::cmd::calendar::mail_of(
+        mailwaraq_engine::cmd::calendar::mail_of(
             &f.s,
             "calendar.delete",
             &json!({
                 "items": [{"id": f.kickoff}, {"id": f.review}]
             })
         ),
-        Some(mailcraft_engine::cmd::calendar::Mail::Cancellation(2)),
+        Some(mailwaraq_engine::cmd::calendar::Mail::Cancellation(2)),
         "fixture: both selected meetings really require cancellation mail"
     );
     f.s.run("calendar.select", &json!({"items": [{"id": f.kickoff}, {"id": f.review}]})).expect("two typed meetings are selected");

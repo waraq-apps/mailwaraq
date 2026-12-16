@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
 use super::*;
-use mailcraft_time::{Date, Weekday};
+use mailwaraq_time::{Date, Weekday};
 
 fn session() -> Session {
     let now = 1_791_993_600;

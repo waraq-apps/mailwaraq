@@ -7,7 +7,7 @@
 
 use std::sync::atomic::AtomicBool;
 
-use mailcraft_model::sync::{EwsMailRequest, EwsMailResult};
+use mailwaraq_model::sync::{EwsMailRequest, EwsMailResult};
 
 use crate::standin::{AUTHORIZATION, StandIn, block_on};
 use crate::*;

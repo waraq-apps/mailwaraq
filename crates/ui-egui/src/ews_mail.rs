@@ -34,9 +34,9 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::TryRecvError;
 
-use mailcraft_engine::cmd::ews_mail::apply_ews_mail;
-use mailcraft_model::Id;
-use mailcraft_model::sync::{EwsFetchRequest, EwsMailRequest, SyncPhase};
+use mailwaraq_engine::cmd::ews_mail::apply_ews_mail;
+use mailwaraq_model::Id;
+use mailwaraq_model::sync::{EwsFetchRequest, EwsMailRequest, SyncPhase};
 use serde_json::{Value, json};
 
 use crate::{MailApp, MailRun, dialogs};
@@ -107,7 +107,7 @@ impl MailApp {
     /// each archive, so that coming back to one reads it again. Nothing is read when no folder of
     /// an archive is on screen.
     pub(crate) fn archive_tick(&mut self) {
-        if self.archive_reads.is_empty() && !self.session.mailbox.accounts.iter().any(mailcraft_model::Account::is_archive) {
+        if self.archive_reads.is_empty() && !self.session.mailbox.accounts.iter().any(mailwaraq_model::Account::is_archive) {
             return;
         }
         let on_screen = self.archive_folder_on_screen().map(|(_, account)| account);
@@ -117,7 +117,7 @@ impl MailApp {
             }
         }
         let Some(account) = on_screen else { return };
-        if self.offline() || !self.session.mailbox.account(account).is_some_and(mailcraft_model::Account::is_archive) {
+        if self.offline() || !self.session.mailbox.account(account).is_some_and(mailwaraq_model::Account::is_archive) {
             return;
         }
         self.read_archive(account);
@@ -127,7 +127,7 @@ impl MailApp {
     /// the folder pane may be hidden). Another module, or File, shows no folder, so leaving an
     /// archive's folder that way is noted and nothing of it is read meanwhile.
     fn archive_folder_on_screen(&self) -> Option<(Id, Id)> {
-        if self.session.view.module != mailcraft_engine::Module::Mail || self.ui.backstage {
+        if self.session.view.module != mailwaraq_engine::Module::Mail || self.ui.backstage {
             return None;
         }
         self.session.mailbox.folder(self.session.view.folder).map(|f| (f.id, f.account))
@@ -396,7 +396,7 @@ impl MailApp {
     /// something (a change the server refused, say): for an online archive, whether it is read
     /// again by itself (#1818). One that failed waits for the owner to ask.
     pub(crate) fn archive_run_ended(&mut self, account: Id, read: bool, said: bool) {
-        if !self.session.mailbox.account(account).is_some_and(mailcraft_model::Account::is_archive) {
+        if !self.session.mailbox.account(account).is_some_and(mailwaraq_model::Account::is_archive) {
             return;
         }
         if read {

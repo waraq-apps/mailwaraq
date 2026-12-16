@@ -8,12 +8,12 @@ use std::sync::{Arc, Mutex};
 use std::task::{Context, Poll, Waker};
 use std::time::{Duration, Instant};
 
-use mailcraft_engine::Session;
-use mailcraft_host::graph::{GraphRequest, GraphResult};
-use mailcraft_host::secrets::secret_key;
-use mailcraft_host::sync::SendReceive;
-use mailcraft_model::sync::{FolderListing, GraphFolder, GraphMailResult, GraphMessage, MessagePage, ServerMessage, Tokens};
-use mailcraft_model::{Address, FolderKind};
+use mailwaraq_engine::Session;
+use mailwaraq_host::graph::{GraphRequest, GraphResult};
+use mailwaraq_host::secrets::secret_key;
+use mailwaraq_host::sync::SendReceive;
+use mailwaraq_model::sync::{FolderListing, GraphFolder, GraphMailResult, GraphMessage, MessagePage, ServerMessage, Tokens};
+use mailwaraq_model::{Address, FolderKind};
 use serde_json::json;
 
 use crate::fake_tests::{FakePlatform, block_on};
@@ -246,7 +246,7 @@ fn the_primary_switch_drops_the_arrivals_gmail_put_in_other_categories() {
         let ids: Vec<_> = s.mailbox.messages.keys().copied().collect();
         let found: Vec<_> = ids
             .iter()
-            .map(|id| mailcraft_engine::arrivals::Arrival {
+            .map(|id| mailwaraq_engine::arrivals::Arrival {
                 message: *id,
                 account: 0,
                 folder: 0,
@@ -257,11 +257,11 @@ fn the_primary_switch_drops_the_arrivals_gmail_put_in_other_categories() {
             .collect();
         assert_eq!(crate::sync::primary_only(&s.mailbox, &found).len(), found.len(), "no category: kept");
         for m in s.mailbox.messages.values_mut() {
-            std::sync::Arc::make_mut(m).gmail_category = Some(mailcraft_model::GmailCategory::Promotions);
+            std::sync::Arc::make_mut(m).gmail_category = Some(mailwaraq_model::GmailCategory::Promotions);
         }
         let other = crate::sync::primary_only(&s.mailbox, &found).len();
         for m in s.mailbox.messages.values_mut() {
-            std::sync::Arc::make_mut(m).gmail_category = Some(mailcraft_model::GmailCategory::Primary);
+            std::sync::Arc::make_mut(m).gmail_category = Some(mailwaraq_model::GmailCategory::Primary);
         }
         Ok((other, crate::sync::primary_only(&s.mailbox, &found).len(), found.len()))
     }))
@@ -504,7 +504,7 @@ fn tokens_handed_over_by_the_app_are_kept_and_remembered_and_forgotten_on_reques
     // Kept in the platform's store, and the name is in the index that "remove my data" reads.
     let store = platform.secrets.kept.lock().unwrap().clone();
     assert!(store.contains(&(key.clone(), "fresh-refresh".to_string())), "{}", store.len());
-    let index = store.iter().find(|(k, _)| k == "mailcraft:index").map(|(_, v)| v.clone()).unwrap_or_default();
+    let index = store.iter().find(|(k, _)| k == "mailwaraq:index").map(|(_, v)| v.clone()).unwrap_or_default();
     assert!(index.contains(&key) && !index.contains("fresh-refresh"), "{index}");
     // The run begins with it.
     assert!(block_on(core.background_sync(10_000)).unwrap().ran);

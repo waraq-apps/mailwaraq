@@ -3,7 +3,7 @@
 //! An Encrypted message's body as it is sent (#30 part 7): S/MIME's `application/pkcs7-mime;
 //! smime-type=enveloped-data` (RFC 8551 §3.3, the CMS EnvelopedData in base64) or PGP/MIME's
 //! `multipart/encrypted` (RFC 3156 §4: a control part and the armoured OpenPGP message). The
-//! encryption itself is made elsewhere (`mailcraft-smime`, `mailcraft-openpgp`): this is only the
+//! encryption itself is made elsewhere (`mailwaraq-smime`, `mailwaraq-openpgp`): this is only the
 //! MIME around it, and the entity that is encrypted ([`entity_to_encrypt`]).
 //!
 //! What comes out is the content fields of the message (`MIME-Version`, `Content-Type`, ...) and
@@ -17,7 +17,7 @@ use crate::signing::{LayoutError, boundary};
 use crate::transfer;
 
 /// Why a message that was to go Encrypted isn't, said by every path that sends it before
-/// anything goes (#30 part 7): it is never sent in the clear (`mailcraft_mime_model::encryption_missing`).
+/// anything goes (#30 part 7): it is never sent in the clear (`mailwaraq_mime_model::encryption_missing`).
 pub const NOT_ENCRYPTED: &str = "it was to be Encrypted and wasn't, so it wasn't sent";
 
 /// Whether the message `bytes` is an Encrypted message: PGP/MIME's
@@ -81,7 +81,7 @@ pub fn entity_to_encrypt(message: &Message) -> Vec<u8> {
 }
 
 /// The content fields and body of S/MIME's enveloped data: the CMS ContentInfo `der` (from
-/// `mailcraft_smime::encrypt`) in base64.
+/// `mailwaraq_smime::encrypt`) in base64.
 pub fn smime_enveloped(der: &[u8]) -> Result<Vec<u8>, LayoutError> {
     if der.is_empty() {
         return Err(LayoutError::Empty);
@@ -98,7 +98,7 @@ Content-Description: S/MIME Encrypted Message\r\n\r\n"
 }
 
 /// The content fields and body of PGP/MIME's Encrypted message: the armoured OpenPGP message
-/// (`-----BEGIN PGP MESSAGE-----`, from `mailcraft_openpgp::encrypt`) as the second part of a
+/// (`-----BEGIN PGP MESSAGE-----`, from `mailwaraq_openpgp::encrypt`) as the second part of a
 /// `multipart/encrypted`, with the control part `Version: 1` before it. The boundary is made from
 /// the content and occurs in neither part.
 pub fn multipart_encrypted(armoured: &[u8]) -> Result<Vec<u8>, LayoutError> {

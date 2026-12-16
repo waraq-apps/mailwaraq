@@ -366,7 +366,7 @@ proptest! {
 
 /// Writes the certificates other crates' tests encrypt to (`testdata/*.enc.der`: RSA, key
 /// encipherment, valid until 2060, for example.org-style addresses). Run on purpose:
-/// `cargo test -p mailcraft-smime -- --ignored make_the_testdata`.
+/// `cargo test -p mailwaraq-smime -- --ignored make_the_testdata`.
 #[test]
 #[ignore = "writes files: run on purpose"]
 fn make_the_testdata() {

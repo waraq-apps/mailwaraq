@@ -156,7 +156,7 @@ fn an_extra_word_keeps_its_stored_spelling() {
     let dict = Dictionary::parse("SET UTF-8\nTRY t\n", "0\n").expect("parse");
     let got = dict.suggest("mailcraf", &["MailWaraq"]);
     assert!(got.iter().any(|word| word == "MailWaraq"), "{got:?}");
-    assert!(got.iter().all(|word| word != "mailcraft"), "{got:?}");
+    assert!(got.iter().all(|word| word != "mailwaraq"), "{got:?}");
 }
 
 #[test]
@@ -181,7 +181,7 @@ fn custom_word_past_256_is_still_a_candidate() {
 fn release_timings() {
     let started = std::time::Instant::now();
     let built =
-        Dictionary::parse(include_str!("../../../assets/dictionaries/en_US/en_US.aff"), include_str!("../../../assets/dictionaries/en_US/en_US.dic"))
+        Dictionary::parse(include_str!("../../../assets/dictionaries/en_US/en_US.aff"), &crate::en_us_dic())
             .expect("parse");
     let build_ms = started.elapsed().as_secs_f64() * 1000.0;
     let bytes = built.estimate_bytes();

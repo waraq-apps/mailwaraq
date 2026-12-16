@@ -2,13 +2,13 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! A search saved from Advanced Search sits at the top of Favorites and comes back out.
 
-use mailcraft_model::MAX_SEARCH_FAVORITES;
+use mailwaraq_model::MAX_SEARCH_FAVORITES;
 use serde_json::json;
 
 use crate::{Session, sample};
 
 fn session() -> Session {
-    let now = mailcraft_time::DateTime::new(mailcraft_time::Date::new(2026, 10, 14).unwrap(), 16, 0, 0).unwrap().to_timestamp(0);
+    let now = mailwaraq_time::DateTime::new(mailwaraq_time::Date::new(2026, 10, 14).unwrap(), 16, 0, 0).unwrap().to_timestamp(0);
     Session::at(sample::mailbox(now, 0), now, 0)
 }
 
@@ -36,7 +36,7 @@ fn a_saved_search_keeps_the_folder_and_is_kept_once() {
     let mut s = session();
     let inbox = s.view.folder;
     let account = s.mailbox.folder(inbox).unwrap().account;
-    let sent = s.mailbox.folder_of_kind(account, mailcraft_model::FolderKind::Sent).unwrap();
+    let sent = s.mailbox.folder_of_kind(account, mailwaraq_model::FolderKind::Sent).unwrap();
     let saved = s.run("search.favorite", &json!({"name": "Ada in Inbox", "query": "from:ada"})).unwrap();
     assert_eq!(saved["folder"], json!(inbox));
     s.run("folder.select", &json!({"id": sent})).unwrap();

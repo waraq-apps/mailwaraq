@@ -131,7 +131,7 @@ fn whole_result() -> EwsMailResult {
 }
 
 fn cleared() -> crate::sync::ClearCopies {
-    crate::sync::ClearCopies { marker: "mailcraft-draft-ab12cd34-7-9".into(), taken: vec!["AAMk-1".into()], ..Default::default() }
+    crate::sync::ClearCopies { marker: "mailwaraq-draft-ab12cd34-7-9".into(), taken: vec!["AAMk-1".into()], ..Default::default() }
 }
 
 /// The caps are checked, one at a time: each of these results is refused, and the sound one is not.

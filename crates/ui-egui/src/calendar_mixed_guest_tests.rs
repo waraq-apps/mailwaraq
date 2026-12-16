@@ -35,9 +35,9 @@
 //! question itself and are pressed through the existing helper.
 
 use egui::{Modifiers, PointerButton};
-use mailcraft_engine::cmd::calendar::{Mail, mail_of};
-use mailcraft_model::Event;
-use mailcraft_model::remote::EventChangeKind;
+use mailwaraq_engine::cmd::calendar::{Mail, mail_of};
+use mailwaraq_model::Event;
+use mailwaraq_model::remote::EventChangeKind;
 use serde_json::{Value, json};
 
 use super::super::{chord, click, drawn, selected};

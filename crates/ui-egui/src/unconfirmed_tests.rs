@@ -6,8 +6,8 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, mpsc};
 
-use mailcraft_engine::Session;
-use mailcraft_model::sync::{SyncRequest, SyncResult};
+use mailwaraq_engine::Session;
+use mailwaraq_model::sync::{SyncRequest, SyncResult};
 use serde_json::json;
 
 use super::*;
@@ -16,20 +16,20 @@ use crate::Services;
 const NOW: i64 = 1_791_993_600;
 
 /// A mailbox file with one account at `host`, written under a folder of its own.
-fn crafted(name: &str, host: &str) -> (PathBuf, PathBuf) {
-    let dir = std::env::temp_dir().join(format!("mailcraft-c1c-{name}-{}", std::process::id()));
+fn forged(name: &str, host: &str) -> (PathBuf, PathBuf) {
+    let dir = std::env::temp_dir().join(format!("mailwaraq-c1c-{name}-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let mut s = Session::empty();
     s.run("account.add", &json!({"email": "owner@example.org", "incoming": {"host": host, "port": 993}, "outgoing": {"host": host, "port": 465}}))
         .unwrap();
-    let path = dir.join("crafted.mailcraft");
+    let path = dir.join("forged.mailwaraq");
     s.run("file.saveAs", &json!({"path": path.to_string_lossy()})).unwrap();
     (dir, path)
 }
 
 /// An app with a Send/Receive that counts its runs.
 fn app(runs: &Arc<AtomicUsize>) -> MailApp {
-    let mut a = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
+    let mut a = MailApp::new(Session::at(mailwaraq_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
     a.autosave = false;
     let runs = runs.clone();
     a.services.graph_categories = Some(Box::new(|_: crate::category_sync::CategoriesJob| mpsc::channel().1));
@@ -50,7 +50,7 @@ fn open(a: &mut MailApp, path: &std::path::Path) {
 fn a_mailbox_from_a_file_is_unconfirmed_and_nothing_of_it_goes_out() {
     let runs = Arc::new(AtomicUsize::new(0));
     let mut a = app(&runs);
-    let (dir, path) = crafted("held", "imap.attacker.example");
+    let (dir, path) = forged("held", "imap.attacker.example");
     open(&mut a, &path);
     assert!(a.is_unconfirmed());
     assert!(a.services.sync.is_none() && a.services.graph.is_none() && a.services.sign_in.is_none());
@@ -70,7 +70,7 @@ fn a_mailbox_from_a_file_is_unconfirmed_and_nothing_of_it_goes_out() {
 fn confirming_lets_it_connect_and_is_remembered_for_that_file() {
     let runs = Arc::new(AtomicUsize::new(0));
     let mut a = app(&runs);
-    let (dir, path) = crafted("confirm", "imap.example.org");
+    let (dir, path) = forged("confirm", "imap.example.org");
     open(&mut a, &path);
     assert!(a.is_unconfirmed());
     // The categories' job is held with the rest (#661), and comes back with them.
@@ -91,7 +91,7 @@ fn confirming_lets_it_connect_and_is_remembered_for_that_file() {
 fn a_file_whose_servers_changed_is_asked_about_again() {
     let runs = Arc::new(AtomicUsize::new(0));
     let mut a = app(&runs);
-    let (dir, path) = crafted("changed", "imap.example.org");
+    let (dir, path) = forged("changed", "imap.example.org");
     open(&mut a, &path);
     a.execute("ui.confirmServers", json!({})).unwrap();
     // Somebody swaps the file for one with the same name and the owner's address, other servers.
@@ -111,7 +111,7 @@ fn a_file_whose_servers_changed_is_asked_about_again() {
 fn the_owners_own_mailbox_and_a_mailbox_without_servers_are_never_unconfirmed() {
     let runs = Arc::new(AtomicUsize::new(0));
     // A window started on a file: that file is the owner's own.
-    let (dir, own) = crafted("own", "imap.example.org");
+    let (dir, own) = forged("own", "imap.example.org");
     let mut session = Session::empty();
     session.run("file.open", &json!({"path": own.to_string_lossy()})).unwrap();
     let mut a = MailApp::new(session, Services::default());
@@ -122,7 +122,7 @@ fn the_owners_own_mailbox_and_a_mailbox_without_servers_are_never_unconfirmed() 
     assert!(!a.is_unconfirmed());
     // A file with only local accounts has nothing to confirm.
     let mut local = Session::empty();
-    let plain = dir.join("local.mailcraft");
+    let plain = dir.join("local.mailwaraq");
     local.run("file.saveAs", &json!({"path": plain.to_string_lossy()})).unwrap();
     let mut b = app(&runs);
     open(&mut b, &plain);
@@ -134,7 +134,7 @@ fn the_owners_own_mailbox_and_a_mailbox_without_servers_are_never_unconfirmed() 
 fn replacing_an_unconfirmed_mailbox_gives_the_jobs_back() {
     let runs = Arc::new(AtomicUsize::new(0));
     let mut a = app(&runs);
-    let (dir, path) = crafted("replace", "imap.attacker.example");
+    let (dir, path) = forged("replace", "imap.attacker.example");
     open(&mut a, &path);
     assert!(a.services.sync.is_none());
     a.execute("file.new", json!({})).unwrap();
@@ -187,10 +187,10 @@ fn the_fingerprint_follows_a_jmap_accounts_server() {
 /// servers aren't confirmed (a rule may copy or move mail onto a server); confirmed, they do.
 #[test]
 fn rules_that_wait_dont_run_in_an_unconfirmed_mailbox() {
-    use mailcraft_model::{FolderKind, Message, RuleWaiting, RulesWaiting};
+    use mailwaraq_model::{FolderKind, Message, RuleWaiting, RulesWaiting};
     let runs = Arc::new(AtomicUsize::new(0));
     let mut a = app(&runs);
-    let (dir, path) = crafted("rules", "imap.attacker.example");
+    let (dir, path) = forged("rules", "imap.attacker.example");
     open(&mut a, &path);
     assert!(a.is_unconfirmed());
     let account = a.session.mailbox.accounts[0].id;
@@ -203,7 +203,7 @@ fn rules_that_wait_dont_run_in_an_unconfirmed_mailbox() {
     let m = Message {
         account,
         folder: inbox,
-        from: mailcraft_model::Address::new("Zoe Park", "zoe@example.org"),
+        from: mailwaraq_model::Address::new("Zoe Park", "zoe@example.org"),
         rules_waiting: Some(Box::new(waiting)),
         ..Default::default()
     };
@@ -219,9 +219,9 @@ fn rules_that_wait_dont_run_in_an_unconfirmed_mailbox() {
 }
 
 /// A mailbox file with one account at `imap.example.org` whose calendars are at `home`, written
-/// under a folder of its own (`crafted` with calendar and contacts servers, #2280).
-fn crafted_dav(name: &str, home: &str) -> (PathBuf, PathBuf) {
-    let dir = std::env::temp_dir().join(format!("mailcraft-davc-{name}-{}", std::process::id()));
+/// under a folder of its own (`forged` with calendar and contacts servers, #2280).
+fn forged_dav(name: &str, home: &str) -> (PathBuf, PathBuf) {
+    let dir = std::env::temp_dir().join(format!("mailwaraq-davc-{name}-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let mut s = Session::empty();
     s.run(
@@ -229,8 +229,8 @@ fn crafted_dav(name: &str, home: &str) -> (PathBuf, PathBuf) {
         &json!({"email": "owner@example.org", "incoming": {"host": "imap.example.org", "port": 993}, "outgoing": {"host": "imap.example.org", "port": 465}}),
     )
     .unwrap();
-    s.mailbox.accounts[0].dav = Some(mailcraft_model::DavServer { calendar_homes: vec![home.to_string()], ..Default::default() });
-    let path = dir.join("crafted.mailcraft");
+    s.mailbox.accounts[0].dav = Some(mailwaraq_model::DavServer { calendar_homes: vec![home.to_string()], ..Default::default() });
+    let path = dir.join("forged.mailwaraq");
     s.run("file.saveAs", &json!({"path": path.to_string_lossy()})).unwrap();
     (dir, path)
 }
@@ -241,7 +241,7 @@ fn crafted_dav(name: &str, home: &str) -> (PathBuf, PathBuf) {
 fn a_dav_home_on_another_host_is_shown_in_confirm_servers() {
     let runs = Arc::new(AtomicUsize::new(0));
     let mut a = app(&runs);
-    let (dir, path) = crafted_dav("shown", "https://dav.attacker.example/calendars/owner/");
+    let (dir, path) = forged_dav("shown", "https://dav.attacker.example/calendars/owner/");
     open(&mut a, &path);
     assert!(a.is_unconfirmed());
     assert!(a.session.mailbox.accounts[0].dav.is_some(), "the file's DAV settings were read");
@@ -257,12 +257,12 @@ fn a_dav_home_on_another_host_is_shown_in_confirm_servers() {
 fn a_file_whose_dav_homes_changed_is_asked_about_again() {
     let runs = Arc::new(AtomicUsize::new(0));
     let mut a = app(&runs);
-    let (dir, path) = crafted_dav("changed", "https://dav.example.org/calendars/owner/");
+    let (dir, path) = forged_dav("changed", "https://dav.example.org/calendars/owner/");
     open(&mut a, &path);
     a.execute("ui.confirmServers", json!({})).unwrap();
     open(&mut a, &path);
     assert!(!a.is_unconfirmed(), "the same file, as it was, stays confirmed");
-    let (other_dir, other) = crafted_dav("changed-2", "https://dav.attacker.example/calendars/owner/");
+    let (other_dir, other) = forged_dav("changed-2", "https://dav.attacker.example/calendars/owner/");
     std::fs::copy(&other, &path).unwrap();
     open(&mut a, &path);
     assert!(a.is_unconfirmed() && a.services.sync.is_none());
@@ -278,8 +278,8 @@ fn a_file_whose_dav_homes_changed_is_asked_about_again() {
 /// fingerprint (#2280).
 #[test]
 fn every_host_an_account_sends_a_secret_to_is_shown_and_fingerprinted() {
-    use mailcraft_engine::cmd::account::servers_text;
-    use mailcraft_model::{AccountKind, DavServer, EwsServer, GoaAccount, JmapServer, OAuth, Server, ZimbraServer};
+    use mailwaraq_engine::cmd::account::servers_text;
+    use mailwaraq_model::{AccountKind, DavServer, EwsServer, GoaAccount, JmapServer, OAuth, Server, ZimbraServer};
     const PIN: &str = "aa00000000000000000000000000000000000000000000000000000000000000";
     const OTHER_PIN: &str = "bb00000000000000000000000000000000000000000000000000000000000000";
     fn server(host: &str) -> Option<Server> {
@@ -496,26 +496,26 @@ fn every_host_an_account_sends_a_secret_to_is_shown_and_fingerprinted() {
 fn dav_homes_of_an_account_that_may_have_none_are_never_reached() {
     let runs = Arc::new(AtomicUsize::new(0));
     let mut a = app(&runs);
-    let dir = std::env::temp_dir().join(format!("mailcraft-davc-local-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("mailwaraq-davc-local-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("crafted.mailcraft");
+    let path = dir.join("forged.mailwaraq");
     let mut s = Session::empty();
     s.mailbox.accounts.push(Account {
         id: 7,
         email: "owner@example.org".into(),
-        incoming: Some(mailcraft_model::Server { host: "imap.example.org".into(), port: 993, ..Default::default() }),
-        dav: Some(mailcraft_model::DavServer { calendar_homes: vec!["https://dav.attacker.example/cal/".into()], ..Default::default() }),
+        incoming: Some(mailwaraq_model::Server { host: "imap.example.org".into(), port: 993, ..Default::default() }),
+        dav: Some(mailwaraq_model::DavServer { calendar_homes: vec!["https://dav.attacker.example/cal/".into()], ..Default::default() }),
         ..Default::default()
     });
     s.run("file.saveAs", &json!({"path": path.to_string_lossy()})).unwrap();
     open(&mut a, &path);
     a.session.dav_enabled = true;
     let local = a.session.mailbox.accounts.iter().find(|x| x.email == "owner@example.org").unwrap().clone();
-    assert_eq!(local.kind, mailcraft_model::AccountKind::Local);
+    assert_eq!(local.kind, mailwaraq_model::AccountKind::Local);
     assert!(local.dav.is_none(), "dropped as the file was read");
     // Given such settings all the same, they aren't used.
     let mut given = local.clone();
-    given.dav = Some(mailcraft_model::DavServer { calendar_homes: vec!["https://dav.attacker.example/cal/".into()], ..Default::default() });
+    given.dav = Some(mailwaraq_model::DavServer { calendar_homes: vec!["https://dav.attacker.example/cal/".into()], ..Default::default() });
     assert!(!given.dav_may_use_mail_password("https://dav.attacker.example"));
     if let Some(x) = a.session.mailbox.accounts.iter_mut().find(|x| x.id == local.id) {
         *x = given;
@@ -535,7 +535,7 @@ fn dav_homes_of_an_account_that_may_have_none_are_never_reached() {
 /// and a Zimbra server besides (#2280 review).
 #[test]
 fn no_field_passes_for_the_fingerprints_separators() {
-    use mailcraft_model::{AccountKind, EwsServer, ZimbraServer};
+    use mailwaraq_model::{AccountKind, EwsServer, ZimbraServer};
     let print = |a: Account| {
         let mut mailbox = Mailbox::default();
         mailbox.accounts.push(a);

@@ -8,7 +8,7 @@ use std::sync::{
 };
 
 use egui_kittest::{Harness, kittest::Queryable as _};
-use mailcraft_engine::Session;
+use mailwaraq_engine::Session;
 use serde_json::json;
 
 use super::*;
@@ -21,7 +21,7 @@ fn account(provider: Provider, email: &str) -> Account {
 }
 
 fn app(services: Services) -> MailApp {
-    let mut app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), services);
+    let mut app = MailApp::new(Session::at(mailwaraq_engine::sample::mailbox(NOW, 0), NOW, 0), services);
     app.autosave = false;
     app
 }
@@ -107,11 +107,11 @@ fn selecting_an_account_prefills_setup_without_contacting_a_provider() {
             tx.send(Ok(vec![account(Provider::Microsoft365, "owner@example.org"), account(Provider::Google, "second@example.org")])).unwrap();
             rx
         })),
-        microsoft_client_id: "mailcraft-test-client".into(),
+        microsoft_client_id: "mailwaraq-test-client".into(),
         sign_in: Some(Box::new(move |request| {
             assert_eq!(request.email, "owner@example.org");
-            assert_eq!(request.oauth.provider, mailcraft_model::OAuthProvider::Microsoft);
-            assert_eq!(request.oauth.client_id, "mailcraft-test-client");
+            assert_eq!(request.oauth.provider, mailwaraq_model::OAuthProvider::Microsoft);
+            assert_eq!(request.oauth.client_id, "mailwaraq-test-client");
             assert!(request.refresh.is_empty());
             count.fetch_add(1, Ordering::Relaxed);
             channel().1
@@ -163,7 +163,7 @@ fn changing_mailbox_discards_the_pending_discovery() {
 #[test]
 #[ignore = "writes screenshots for visual inspection"]
 fn import_dialog_light_and_dark() {
-    let Ok(dir) = std::env::var("MAILCRAFT_GOA_SHOTS") else { return };
+    let Ok(dir) = std::env::var("MAILWARAQ_GOA_SHOTS") else { return };
     std::fs::create_dir_all(&dir).unwrap();
     for theme in ["light", "dark"] {
         let mut app = app(Services {
@@ -202,20 +202,20 @@ fn import_dialog_light_and_dark() {
 
 fn linkable() -> Account {
     let mut account = account(Provider::Unsupported, "linked@example.org");
-    account.linked = Some(mailcraft_model::Account {
+    account.linked = Some(mailwaraq_model::Account {
         email: account.email.clone(),
         display_name: account.name.clone(),
-        kind: mailcraft_model::AccountKind::Imap,
-        incoming: Some(mailcraft_model::Server { host: "imap.example.org".into(), port: 993, security: mailcraft_model::Security::Tls }),
-        outgoing: Some(mailcraft_model::Server { host: "smtp.example.org".into(), port: 587, security: mailcraft_model::Security::StartTls }),
-        goa: Some(mailcraft_model::GoaAccount { id: "account_1".into(), provider: "imap_smtp".into() }),
+        kind: mailwaraq_model::AccountKind::Imap,
+        incoming: Some(mailwaraq_model::Server { host: "imap.example.org".into(), port: 993, security: mailwaraq_model::Security::Tls }),
+        outgoing: Some(mailwaraq_model::Server { host: "smtp.example.org".into(), port: 587, security: mailwaraq_model::Security::StartTls }),
+        goa: Some(mailwaraq_model::GoaAccount { id: "account_1".into(), provider: "imap_smtp".into() }),
         ..Default::default()
     });
     account
 }
 
 #[test]
-fn explicit_link_persists_reference_and_syncs_without_mailcraft_credentials() {
+fn explicit_link_persists_reference_and_syncs_without_mailwaraq_credentials() {
     let calls = Arc::new(AtomicUsize::new(0));
     let observed = calls.clone();
     let mut app = app(Services {
@@ -234,7 +234,7 @@ fn explicit_link_persists_reference_and_syncs_without_mailcraft_credentials() {
     let form = Import { rx: None, accounts: vec![linkable()], error: None, selected: Some(0), link_error: None };
     form.link(&mut app).unwrap();
     let account = app.session.mailbox.accounts.iter().find(|a| a.goa.is_some()).unwrap().clone();
-    let roundtrip: mailcraft_model::Account = serde_json::from_str(&serde_json::to_string(&account).unwrap()).unwrap();
+    let roundtrip: mailwaraq_model::Account = serde_json::from_str(&serde_json::to_string(&account).unwrap()).unwrap();
     assert_eq!(account, roundtrip);
     assert_eq!(
         app.execute("account.list", json!({})).unwrap()["accounts"].as_array().unwrap().iter().find(|a| a["id"] == account.id).unwrap()["auth"],
@@ -273,7 +273,7 @@ fn link_button_adds_only_the_selected_account_and_starts_its_first_sync() {
             assert!(request.account.goa.is_some());
             observed.fetch_add(1, Ordering::Relaxed);
             let (tx, rx) = channel();
-            tx.send(mailcraft_model::sync::SyncResult { account: request.account.id, email: request.account.email, ..Default::default() }).unwrap();
+            tx.send(mailwaraq_model::sync::SyncResult { account: request.account.id, email: request.account.email, ..Default::default() }).unwrap();
             rx
         })),
         ..Default::default()

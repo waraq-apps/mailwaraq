@@ -7,9 +7,9 @@
 //!
 //! The people and domains are invented.
 
-use mailcraft_engine::Session;
-use mailcraft_engine::agent::Class;
-use mailcraft_model::FolderKind;
+use mailwaraq_engine::Session;
+use mailwaraq_engine::agent::Class;
+use mailwaraq_model::FolderKind;
 use serde_json::{Value, json};
 
 use crate::MailApp;
@@ -35,7 +35,7 @@ fn write(app: &mut MailApp, to: &str) {
     app.execute("mail.new", json!({"to": to, "subject": "Plans"})).unwrap();
 }
 
-fn sent(app: &MailApp) -> Vec<mailcraft_model::Message> {
+fn sent(app: &MailApp) -> Vec<mailwaraq_model::Message> {
     let mb = &app.session.mailbox;
     let out: Vec<u64> = mb.folders.iter().filter(|f| matches!(f.kind, FolderKind::Sent | FolderKind::Outbox)).map(|f| f.id).collect();
     mb.messages.values().filter(|m| out.contains(&m.folder) && m.subject == "Plans").map(|m| (**m).clone()).collect()
@@ -137,16 +137,16 @@ fn a_warning_the_question_didnt_show_is_asked_about_though_the_recipients_are_th
     let mut a = app();
     let inbox = a.session.mailbox.folders.iter().find(|f| f.kind == FolderKind::Inbox).unwrap().id;
     let account = a.session.mailbox.accounts[0].id;
-    let list = mailcraft_model::Address::parse_list(FIVE_AT_TWO);
-    let original = mailcraft_model::Message {
+    let list = mailwaraq_model::Address::parse_list(FIVE_AT_TWO);
+    let original = mailwaraq_model::Message {
         account,
         folder: inbox,
         from: list[0].clone(),
-        to: vec![mailcraft_model::Address::new("Avery Quinn", "avery@lumen.example")],
+        to: vec![mailwaraq_model::Address::new("Avery Quinn", "avery@lumen.example")],
         cc: list[1..].to_vec(),
         subject: "Kick-off".into(),
         message_id: "kick-off@brightfield.example".into(),
-        ..mailcraft_model::Message::default()
+        ..mailwaraq_model::Message::default()
     };
     let original = a.session.mailbox.add_message(original).unwrap();
     a.execute("mail.replyAll", json!({"id": original})).unwrap();
@@ -192,7 +192,7 @@ fn escape_cancels_and_enter_never_sends() {
 #[test]
 fn too_many_recipients_to_check_are_asked_about() {
     let mut a = app();
-    let many: Vec<String> = (0..=mailcraft_model::send_warnings::MAX_RECIPIENTS).map(|i| format!("p{i}@lumen.example")).collect();
+    let many: Vec<String> = (0..=mailwaraq_model::send_warnings::MAX_RECIPIENTS).map(|i| format!("p{i}@lumen.example")).collect();
     write(&mut a, &many.join("; "));
     a.run("compose.send", json!({})).unwrap();
     let (command, params, ask) = question(&a);
@@ -205,7 +205,7 @@ fn too_many_recipients_to_check_are_asked_about() {
 
 #[test]
 fn one_recipient_looked_at_is_said_in_the_singular() {
-    use mailcraft_model::send_warnings::SendWarning;
+    use mailwaraq_model::send_warnings::SendWarning;
     let lines = crate::send_warnings::lines(&[SendWarning::TooManyRecipients { checked: 1 }, SendWarning::TooManyRecipients { checked: 2 }]);
     assert_eq!(
         lines,

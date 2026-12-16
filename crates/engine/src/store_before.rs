@@ -6,7 +6,7 @@
 //! Before [`crate::store`] first writes a mailbox file in a newer format than the one on disk
 //! (from this one, format 3, on: the JSON file of the forms before is kept as `.format1` or
 //! `.format2` by the store itself, and every MailWaraq that updates itself reads format 3), the
-//! file is kept beside it as `<file>.before-<version>` (`mailbox.mailcraft.before-0.6.0`, the
+//! file is kept beside it as `<file>.before-<version>` (`mailbox.mailwaraq.before-0.6.0`, the
 //! version of the program that changed the format): a second name for the same bytes where the
 //! system has them, a copy otherwise. One is kept: an earlier one goes when a later one is made.
 //! Only the mailbox file is kept; its content folder is shared by both, and what the kept file
@@ -143,13 +143,13 @@ pub fn put_back(path: &Path, version: &str) -> io::Result<bool> {
 
 #[cfg(test)]
 mod tests {
-    use mailcraft_model::Mailbox;
+    use mailwaraq_model::Mailbox;
 
     use super::*;
     use crate::store::{self, INDEX_VERSION};
 
     fn scratch(name: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("mailcraft-before-{name}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("mailwaraq-before-{name}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
         dir
@@ -170,7 +170,7 @@ mod tests {
     #[test]
     fn a_file_in_this_format_is_never_kept_and_one_of_the_forms_before_is_kept_as_it_always_was() {
         let dir = scratch("this");
-        let path = dir.join("mailbox.mailcraft");
+        let path = dir.join("mailbox.mailwaraq");
         store::save(&path, &mailbox()).unwrap();
         assert_eq!(format_on_disk(&path), Some(INDEX_VERSION));
         let mut opened = store::open(&path).unwrap();
@@ -178,13 +178,13 @@ mod tests {
         store::save(&path, &opened.mailbox).unwrap();
         assert!(kept_beside(&path, BEFORE).is_empty());
         // The JSON file of the forms before: kept as `.format1` by the store, and only so.
-        let json = dir.join("old.mailcraft");
+        let json = dir.join("old.mailwaraq");
         fs::write(&json, crate::io::write_mailbox(&mailbox()).unwrap()).unwrap();
         assert_eq!(format_on_disk(&json), Some(SPLIT_VERSION));
         let mut opened = store::open(&json).unwrap();
         opened.mailbox.messages.pop_first();
         store::save(&json, &opened.mailbox).unwrap();
-        assert!(dir.join("old.mailcraft.format1").is_file());
+        assert!(dir.join("old.mailwaraq.format1").is_file());
         assert!(kept_beside(&json, BEFORE).is_empty());
         // And the new file opens.
         assert_eq!(store::open(&json).unwrap().mailbox.messages.len(), opened.mailbox.messages.len());
@@ -202,13 +202,13 @@ mod tests {
     #[test]
     fn an_older_format_is_kept_once_and_one_is_kept() {
         let dir = scratch("one");
-        let path = dir.join("m.mailcraft");
+        let path = dir.join("m.mailwaraq");
         assert_eq!(keep_before_newer_format(&path, 4, "0.6.0").unwrap(), None, "no file");
         put(&path, &index_of(3));
         assert_eq!(format_on_disk(&path), Some(3));
         assert_eq!(keep_before_newer_format(&path, 3, "0.6.0").unwrap(), None, "the same format");
         let first = keep_before_newer_format(&path, 4, "0.6.0").unwrap().unwrap();
-        assert_eq!(first, dir.join("m.mailcraft.before-0.6.0"));
+        assert_eq!(first, dir.join("m.mailwaraq.before-0.6.0"));
         // The newer program writes its form; then, a save that failed, it tries again: the file
         // kept stays the one from before its first write.
         put(&path, &index_of(4));
@@ -228,14 +228,14 @@ mod tests {
     #[test]
     fn going_back_puts_the_file_from_before_in_its_place() {
         let dir = scratch("back");
-        let path = dir.join("m.mailcraft");
+        let path = dir.join("m.mailwaraq");
         fs::write(&path, b"old").unwrap();
         keep_before_newer_format(&path, 99, "0.6.0").unwrap().unwrap();
         put(&path, b"new");
         assert!(!put_back(&path, "0.5.0").unwrap(), "nothing kept by that version");
         assert!(put_back(&path, "0.6.0").unwrap());
         assert_eq!(fs::read(&path).unwrap(), b"old");
-        assert_eq!(fs::read(dir.join("m.mailcraft.after-0.6.0")).unwrap(), b"new");
+        assert_eq!(fs::read(dir.join("m.mailwaraq.after-0.6.0")).unwrap(), b"new");
         assert!(!put_back(&path, "0.6.0").unwrap(), "once");
         let _ = fs::remove_dir_all(&dir);
     }
@@ -243,7 +243,7 @@ mod tests {
     #[test]
     fn what_the_kept_file_names_is_never_swept() {
         let dir = scratch("sweep");
-        let path = dir.join("mailbox.mailcraft");
+        let path = dir.join("mailbox.mailwaraq");
         let mut big = mailbox();
         let text = "a body long enough to be kept in the content folder ".repeat(200);
         for m in big.messages.values_mut() {
@@ -251,7 +251,7 @@ mod tests {
         }
         store::save(&path, &big).unwrap();
         // As a newer program would have kept it before it changed the format.
-        fs::copy(&path, dir.join("mailbox.mailcraft.before-9.0.0")).unwrap();
+        fs::copy(&path, dir.join("mailbox.mailwaraq.before-9.0.0")).unwrap();
         // Every message gone: the file names no content any more, the kept one does.
         let mut empty = store::open(&path).unwrap().mailbox;
         empty.messages.clear();

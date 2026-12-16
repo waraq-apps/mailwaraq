@@ -7,12 +7,12 @@
 //! Synthetic events on `example.org` and `example.net` only, with a fixed clock; no files and no
 //! real server. These are integration tests of the public engine API.
 
-use mailcraft_engine::Session;
-use mailcraft_engine::agent::{self, Class, Verdict};
-use mailcraft_engine::cmd::calendar::{Mail, mail_of};
-use mailcraft_engine::time::{Date, DateTime};
-use mailcraft_model::remote::{EventChange, EventChangeKind};
-use mailcraft_model::{Address, Attendee, Calendar, Event, Freq, Id, Origin, Recurrence, Rgb};
+use mailwaraq_engine::Session;
+use mailwaraq_engine::agent::{self, Class, Verdict};
+use mailwaraq_engine::cmd::calendar::{Mail, mail_of};
+use mailwaraq_engine::time::{Date, DateTime};
+use mailwaraq_model::remote::{EventChange, EventChangeKind};
+use mailwaraq_model::{Address, Attendee, Calendar, Event, Freq, Id, Origin, Recurrence, Rgb};
 use serde_json::{Value, json};
 
 /// Wednesday 2026-10-14 16:00 UTC: the fixed clock the engine's calendar tests use.
@@ -42,7 +42,7 @@ struct Fixture {
 }
 
 fn fixture() -> Fixture {
-    let mut s = Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0);
+    let mut s = Session::at(mailwaraq_engine::sample::mailbox(NOW, 0), NOW, 0);
     let local = s.mailbox.default_calendar().expect("the sample mailbox has a local calendar");
     let account = s
         .run("account.add", &json!({"email": "zoe@example.org", "name": "Zoe", "incoming": {"host": "imap.example.org"}}))
@@ -334,7 +334,7 @@ fn gone_refusal(id: &str) -> String {
 /// away" stays for what really goes (benandez on #1665). Nothing is changed either way.
 #[test]
 fn an_agents_move_of_an_appointment_open_with_unsaved_changes_is_refused_in_the_words_of_a_move() {
-    let mut s = Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0);
+    let mut s = Session::at(mailwaraq_engine::sample::mailbox(NOW, 0), NOW, 0);
     let calendar = s.mailbox.default_calendar().expect("the sample has a calendar");
     let start = at(10, 20, 9, 0);
     let mut add = |title: &str, recurrence: Option<Recurrence>| {
@@ -370,7 +370,7 @@ fn an_agents_move_of_an_appointment_open_with_unsaved_changes_is_refused_in_the_
 /// #1665). Nothing is changed, whichever order they come in.
 #[test]
 fn the_worse_of_two_is_what_the_refusal_says() {
-    let mut s = Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0);
+    let mut s = Session::at(mailwaraq_engine::sample::mailbox(NOW, 0), NOW, 0);
     let calendar = s.mailbox.default_calendar().expect("the sample has a calendar");
     let start = at(10, 20, 9, 0);
     let mut add = |title: &str, recurrence: Option<Recurrence>| {

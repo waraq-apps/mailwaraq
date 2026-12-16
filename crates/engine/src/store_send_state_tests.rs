@@ -7,10 +7,10 @@
 
 use std::fs;
 
-use mailcraft_model::Message;
-use mailcraft_model::digital_signature::SignatureFormat;
-use mailcraft_model::encrypting::{EncryptTo, Encryption};
-use mailcraft_model::signing::SigningKey;
+use mailwaraq_model::Message;
+use mailwaraq_model::digital_signature::SignatureFormat;
+use mailwaraq_model::encrypting::{EncryptTo, Encryption};
+use mailwaraq_model::signing::SigningKey;
 
 use super::*;
 

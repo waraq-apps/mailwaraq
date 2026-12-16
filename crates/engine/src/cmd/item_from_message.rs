@@ -9,8 +9,8 @@
 //! text alternative its sender wrote beside it), without control or direction-changing
 //! characters, and cut at [`MAX_TEXT`] characters.
 
-use mailcraft_model::Message;
-use mailcraft_time::DateTime;
+use mailwaraq_model::Message;
+use mailwaraq_time::DateTime;
 use serde_json::{Value, json};
 
 use super::{bad, fail};
@@ -48,7 +48,7 @@ fn item_from_message(s: &mut Session, v: &Value) -> CmdResult {
     if s.mailbox.message(mid).is_none() {
         return Err(failed!("no message with id {id}", id = mid));
     }
-    let title = mailcraft_names::incoming(&s.mailbox.message(mid).map(Message::topic).unwrap_or_default(), MAX_TITLE).unwrap_or_default();
+    let title = mailwaraq_names::incoming(&s.mailbox.message(mid).map(Message::topic).unwrap_or_default(), MAX_TITLE).unwrap_or_default();
     Ok(match kind {
         Kind::Appointment => {
             // Its text, from where the mailbox keeps it when it isn't in memory.
@@ -71,14 +71,14 @@ fn item_from_message(s: &mut Session, v: &Value) -> CmdResult {
             }
             // "First Last" splits at the last space; a single word is a first name (as
             // `people.fromMessage` has it).
-            let name = mailcraft_names::incoming(&from.name, 200).unwrap_or_default();
+            let name = mailwaraq_names::incoming(&from.name, 200).unwrap_or_default();
             let (first, last) = match name.rsplit_once(' ') {
                 Some((f, l)) => (f.trim().to_string(), l.trim().to_string()),
                 None => (name, String::new()),
             };
             // An address cleaning would change is not the sender's: refused, never altered.
             let email = from.email.trim();
-            if email.chars().count() > 254 || mailcraft_names::incoming(email, 254).as_deref() != Some(email) {
+            if email.chars().count() > 254 || mailwaraq_names::incoming(email, 254).as_deref() != Some(email) {
                 return Err(fail("the sender has no usable e-mail address"));
             }
             json!({"first": first, "last": last, "email": email})
@@ -101,8 +101,8 @@ pub fn text_of(s: &Session, m: &Message) -> String {
         (Some(html), envs) => {
             // (What every look shows, when the message has more than are told apart, may be
             // nothing: then nothing, never the text part instead.)
-            let shown = mailcraft_html::quotable_in(html, &envs);
-            clean_text(&mailcraft_html::quote_to_text(&shown), MAX_TEXT)
+            let shown = mailwaraq_html::quotable_in(html, &envs);
+            clean_text(&mailwaraq_html::quote_to_text(&shown), MAX_TEXT)
         }
         (None, _) => clean_text(&m.body.text, MAX_TEXT),
     }
@@ -128,8 +128,8 @@ pub fn clean_text(text: &str, max: usize) -> String {
             '\n' | '\t' => c,
             '\u{2028}' | '\u{2029}' => '\n',
             c if c.is_control() => continue,
-            c if mailcraft_names::is_format(c) && !mailcraft_names::is_joiner(c) => continue,
-            c if mailcraft_names::is_ignorable(c) => continue,
+            c if mailwaraq_names::is_format(c) && !mailwaraq_names::is_joiner(c) => continue,
+            c if mailwaraq_names::is_ignorable(c) => continue,
             c => c,
         };
         out.push(c);

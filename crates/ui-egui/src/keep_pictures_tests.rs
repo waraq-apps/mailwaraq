@@ -5,8 +5,8 @@
 
 use std::sync::atomic::Ordering;
 
-use mailcraft_engine::Session;
-use mailcraft_model::Mailbox;
+use mailwaraq_engine::Session;
+use mailwaraq_model::Mailbox;
 
 use super::*;
 

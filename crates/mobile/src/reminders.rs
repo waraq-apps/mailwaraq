@@ -10,8 +10,8 @@
 use std::collections::HashSet;
 use std::hash::{DefaultHasher, Hash, Hasher};
 
-use mailcraft_engine::Session;
-use mailcraft_engine::cmd::view::{Upcoming, UpcomingFor, upcoming_reminders};
+use mailwaraq_engine::Session;
+use mailwaraq_engine::cmd::view::{Upcoming, UpcomingFor, upcoming_reminders};
 
 use crate::text::{self, MAX_LOCATION, MAX_TITLE};
 use crate::{Core, CoreError};

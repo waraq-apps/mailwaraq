@@ -8,9 +8,9 @@ use std::sync::atomic::Ordering;
 use std::sync::mpsc::{self, Sender};
 use std::sync::{Arc, Mutex};
 
-use mailcraft_engine::Session;
-use mailcraft_model::Id;
-use mailcraft_model::sync::{IdleEnd, IdleNote, JmapMailRequest, SyncRequest};
+use mailwaraq_engine::Session;
+use mailwaraq_model::Id;
+use mailwaraq_model::sync::{IdleEnd, IdleNote, JmapMailRequest, SyncRequest};
 use serde_json::json;
 
 use super::*;

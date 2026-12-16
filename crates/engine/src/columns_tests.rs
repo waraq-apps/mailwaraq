@@ -3,7 +3,7 @@
 //! #344: column commands, saved settings and metadata-only sort keys.
 use super::*;
 use crate::{Prefs, sample};
-use mailcraft_model::{Attachment, FlagStatus};
+use mailwaraq_model::{Attachment, FlagStatus};
 
 const NOW: i64 = 1_791_993_600;
 fn session() -> Session {
@@ -92,7 +92,7 @@ fn attachment_and_flag_sorts_reverse_and_keep_pins_on_top() {
 
 #[test]
 fn an_invitations_calendar_part_is_not_a_file() {
-    use mailcraft_model::Message;
+    use mailwaraq_model::Message;
     let mut m = Message::default();
     assert!(!has_files(&m));
     // A calendar exported to a file, or one that can't be read, is a file as any other.
@@ -134,7 +134,7 @@ fn arranged_by_attachments_an_invitation_counts_as_without() {
 
 #[test]
 fn in_sent_items_from_arranges_by_who_the_mail_is_to() {
-    use mailcraft_model::{Address, FolderKind, Message};
+    use mailwaraq_model::{Address, FolderKind, Message};
     let mut s = session();
     let account = s.mailbox.default_account().unwrap().id;
     let sent = s.mailbox.folder_of_kind(account, FolderKind::Sent).unwrap();

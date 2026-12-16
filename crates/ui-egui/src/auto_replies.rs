@@ -7,8 +7,8 @@
 //! **Jobs.** The engine says what to ask (`account.automaticReplies`, `account.setAutomaticReplies`)
 //! and takes what came back in (`sync.applyAutomaticReplies`); the host does the asking on a
 //! background thread ([`crate::Services::graph_auto_replies`]): a token of its own (the
-//! calendar's to read them, `mailcraft_net::oauth::refresh_graph`; one for changing the
-//! mailbox's settings to change them, `mailcraft_net::oauth::refresh_graph_replies`), then
+//! calendar's to read them, `mailwaraq_net::oauth::refresh_graph`; one for changing the
+//! mailbox's settings to change them, `mailwaraq_net::oauth::refresh_graph_replies`), then
 //! Graph's `GET` and `PATCH` of the mailbox settings' automatic replies. They are read when the dialog opens, when File › Info
 //! is shown, and every so often while the window is open, so that the status bar can say they
 //! are on; never while working offline, and never while something else of the account's is
@@ -34,10 +34,10 @@ use std::sync::atomic::AtomicBool;
 use std::sync::mpsc::Receiver;
 
 use egui::{RichText, Ui, vec2};
-use mailcraft_engine::cmd::auto_replies::{Known, reply_accounts};
-use mailcraft_engine::sync_driver::{RepliesCame, RepliesFacts, auto_replies::Change as AutoChange};
-use mailcraft_model::auto_replies::{AutoReplies, AutoReplyStatus, ExternalAudience};
-use mailcraft_model::{Account, Id};
+use mailwaraq_engine::cmd::auto_replies::{Known, reply_accounts};
+use mailwaraq_engine::sync_driver::{RepliesCame, RepliesFacts, auto_replies::Change as AutoChange};
+use mailwaraq_model::auto_replies::{AutoReplies, AutoReplyStatus, ExternalAudience};
+use mailwaraq_model::{Account, Id};
 use serde_json::{Value, json};
 
 use crate::forms::kit;
@@ -54,7 +54,7 @@ const REPLY_ROWS: usize = 7;
 pub struct AutoRepliesJob {
     pub account: Account,
     /// The account's sign-in settings, with the application id filled in.
-    pub oauth: mailcraft_model::OAuth,
+    pub oauth: mailwaraq_model::OAuth,
     /// The account's refresh token: the job gets its own token with it.
     pub refresh: String,
     /// What to change first, in Graph's names (`account.setAutomaticReplies`' answer); `None`
@@ -90,17 +90,17 @@ pub struct AutoRepliesResult {
 
 /// The job under way, in the window. What is remembered between looks (when each account was
 /// last asked, the change that waits, where the permission stands, what is the matter) is the
-/// engine's ([`mailcraft_engine::sync_driver::AutoRepliesDriver`]).
+/// engine's ([`mailwaraq_engine::sync_driver::AutoRepliesDriver`]).
 #[derive(Default)]
 pub struct AutoRepliesSync {
     /// The job under way: for which account, the change it makes, the [`fingerprint`] of the
     /// refresh token it was given, and the answer to come.
     rx: Option<(Id, Option<AutoReplies>, u64, Receiver<AutoRepliesResult>)>,
-    /// The mailbox opening all of this is about ([`mailcraft_engine::Session::openings`]).
+    /// The mailbox opening all of this is about ([`mailwaraq_engine::Session::openings`]).
     opening: u64,
 }
 
-pub(crate) use mailcraft_engine::sync_driver::{Permission, RepliesTrouble as Trouble};
+pub(crate) use mailwaraq_engine::sync_driver::{Permission, RepliesTrouble as Trouble};
 
 /// The way back that File › Info offers under an account.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -179,7 +179,7 @@ impl MailApp {
 
     /// Read every account's automatic replies when they are due, and start a change the owner
     /// made. Called every frame. (Public for a host's tests.) What is due is the engine's to say
-    /// ([`mailcraft_engine::Session::auto_replies_due`]); this starts the job on the host.
+    /// ([`mailwaraq_engine::Session::auto_replies_due`]); this starts the job on the host.
     pub fn auto_replies_tick_at(&mut self, now: f64) -> bool {
         self.auto_replies_forget_if_replaced();
         self.auto_replies_ask_tick();
@@ -549,7 +549,7 @@ impl MailApp {
 
 /// One line of what is known: off, on, or on between two times.
 fn summary(app: &MailApp, known: &Known) -> String {
-    let when = |at: mailcraft_time::Timestamp| {
+    let when = |at: mailwaraq_time::Timestamp| {
         let wall = app.session.zone().wall(at);
         format!("{} {}", crate::dates::medium(wall.date), wall.time_short(app.session.prefs.twelve_hour))
     };
@@ -855,7 +855,7 @@ impl Draft {
 }
 
 /// A date and a time of day as the dialog's fields show them.
-fn wall(app: &MailApp, zone: mailcraft_time::Zone, at: mailcraft_time::Timestamp) -> (String, String) {
+fn wall(app: &MailApp, zone: mailwaraq_time::Zone, at: mailwaraq_time::Timestamp) -> (String, String) {
     let wall = zone.wall(at);
     (wall.date.iso(), wall.time_short(app.session.prefs.twelve_hour))
 }

@@ -10,9 +10,9 @@ use std::sync::mpsc::Receiver;
 use egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable as _;
-use mailcraft_engine::Session;
-use mailcraft_model::digital_signature::SignatureFormat;
-use mailcraft_model::signing::SigningKey;
+use mailwaraq_engine::Session;
+use mailwaraq_model::digital_signature::SignatureFormat;
+use mailwaraq_model::signing::SigningKey;
 use serde_json::json;
 
 use super::{SigningChoice, SigningHost};
@@ -45,7 +45,7 @@ impl SigningHost for OneKey {
 
 /// The window with Digital Signatures open for an IMAP account of owner@example.org; its id.
 fn opened() -> (Harness<'static, MailApp>, u64) {
-    let mut app = MailApp::new(Session::at(mailcraft_model::Mailbox::with_local_account("", ""), NOW, 0), Services::default());
+    let mut app = MailApp::new(Session::at(mailwaraq_model::Mailbox::with_local_account("", ""), NOW, 0), Services::default());
     app.autosave = false;
     app.session.driver.set_auto_sync(false);
     app.services.signing = Some(Arc::new(OneKey));
@@ -155,7 +155,7 @@ fn pin_open(h: &Harness<'static, MailApp>) -> bool {
 #[test]
 fn the_pin_question_ignores_input_the_control_channel_injected() {
     let host = Arc::new(PinHost::default());
-    let mut app = MailApp::new(Session::at(mailcraft_model::Mailbox::with_local_account("", ""), NOW, 0), Services::default());
+    let mut app = MailApp::new(Session::at(mailwaraq_model::Mailbox::with_local_account("", ""), NOW, 0), Services::default());
     app.autosave = false;
     app.session.driver.set_auto_sync(false);
     app.services.signing = Some(host.clone());
@@ -215,7 +215,7 @@ fn digital_signatures_closes_with_its_mailbox_and_offers_no_key() {
     assert_eq!(chosen(&h).0, Some("9C".repeat(20)));
     click(&mut h, "No certificate or key");
     assert_eq!(chosen(&h), (None, false), "no key, and so no Always");
-    h.state_mut().session.replace_mailbox(mailcraft_model::Mailbox::with_local_account("", ""), None);
+    h.state_mut().session.replace_mailbox(mailwaraq_model::Mailbox::with_local_account("", ""), None);
     h.run_steps(4);
     assert!(!open(&h), "closed with its mailbox");
     let _ = id;
@@ -228,7 +228,7 @@ fn digital_signatures_closes_with_its_mailbox_and_offers_no_key() {
 fn a_pin_question_put_aside_tells_the_host() {
     for replace in [json!({"name": "about"}), json!(null)] {
         let host = Arc::new(PinHost::default());
-        let mut app = MailApp::new(Session::at(mailcraft_model::Mailbox::with_local_account("", ""), NOW, 0), Services::default());
+        let mut app = MailApp::new(Session::at(mailwaraq_model::Mailbox::with_local_account("", ""), NOW, 0), Services::default());
         app.autosave = false;
         app.services.signing = Some(host.clone());
         app.ask_for_signing_pin();
@@ -259,7 +259,7 @@ fn a_listed_key_under_another_name_isnt_said_again() {
 #[test]
 fn an_injected_cancel_leaves_the_pin_question_open() {
     let host = Arc::new(PinHost::default());
-    let mut app = MailApp::new(Session::at(mailcraft_model::Mailbox::with_local_account("", ""), NOW, 0), Services::default());
+    let mut app = MailApp::new(Session::at(mailwaraq_model::Mailbox::with_local_account("", ""), NOW, 0), Services::default());
     app.autosave = false;
     app.session.driver.set_auto_sync(false);
     app.services.signing = Some(host.clone());

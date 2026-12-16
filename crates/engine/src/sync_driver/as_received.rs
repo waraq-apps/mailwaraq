@@ -19,8 +19,8 @@
 //! this computer keeps, and the save says so ([`Rebuilt`]): never as if it were the message that
 //! came. A message only part of which is here is never saved at all ([`partial`]).
 
-use mailcraft_model::sync::GraphFetchResult;
-use mailcraft_model::{AccountKind, Id, Message};
+use mailwaraq_model::sync::GraphFetchResult;
+use mailwaraq_model::{AccountKind, Id, Message};
 
 use crate::cmd::graph_down;
 use crate::{CmdError, Session};

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! A manual line break stays inside its paragraph and goes out as a line break, never as a mark.
 
-use mailcraft_model::rich::{LINE_BREAK, ListKind, Paragraph, RichText, Run};
+use mailwaraq_model::rich::{LINE_BREAK, ListKind, Paragraph, RichText, Run};
 
 use super::{from_html, from_html_with_pictures, to_html};
 
@@ -74,8 +74,8 @@ fn a_trailing_break_at_the_end_of_a_block_is_not_kept() {
 fn a_link_split_by_many_breaks_is_copied_only_within_the_budget() {
     const BREAKS: usize = 100_000;
     let prefix = "https://example.org/";
-    let url = format!("{prefix}{}", "a".repeat(mailcraft_model::rich::MAX_LINK - prefix.len()));
-    assert_eq!(url.len(), mailcraft_model::rich::MAX_LINK);
+    let url = format!("{prefix}{}", "a".repeat(mailwaraq_model::rich::MAX_LINK - prefix.len()));
+    assert_eq!(url.len(), mailwaraq_model::rich::MAX_LINK);
     let mut html = String::with_capacity(url.len() + BREAKS * 4 + 32);
     html.push_str("<div><a href=\"");
     html.push_str(&url);
@@ -94,7 +94,7 @@ fn a_link_split_by_many_breaks_is_copied_only_within_the_budget() {
     let all = paragraph.text().chars().count();
     assert!(linked < all, "the link ran on for every break: {linked} of {all}");
     let breaks = paragraph.text().chars().filter(|c| *c == LINE_BREAK).count();
-    assert!(breaks > 1_000 && breaks <= mailcraft_model::rich::MAX_PARAGRAPHS, "{breaks}");
+    assert!(breaks > 1_000 && breaks <= mailwaraq_model::rich::MAX_PARAGRAPHS, "{breaks}");
 }
 
 /// Adjacent styled spans share the paragraph's line cap. Each span on its own would be under it.
@@ -115,7 +115,7 @@ fn breaks_in_adjacent_spans_share_the_paragraph_cap() {
     let draft = from_html_with_pictures(&html, &mut |_| None);
     assert_eq!(draft.paragraphs().len(), 1, "{draft:?}");
     let breaks = draft.text().chars().filter(|c| *c == LINE_BREAK).count();
-    assert!(breaks > EACH && breaks <= mailcraft_model::rich::MAX_PARAGRAPHS, "{breaks}");
+    assert!(breaks > EACH && breaks <= mailwaraq_model::rich::MAX_PARAGRAPHS, "{breaks}");
 }
 
 /// Breaks spread across paragraphs share one document budget. Each paragraph on its own is under
@@ -139,7 +139,7 @@ fn manual_breaks_across_paragraphs_stay_within_the_document_budget() {
     let breaks: Vec<usize> = draft.paragraphs().iter().map(|p| p.text().chars().filter(|c| *c == LINE_BREAK).count()).collect();
     let total: usize = breaks.iter().sum();
     let lines = total + draft.paragraphs().len();
-    assert_eq!(lines, mailcraft_model::rich::MAX_PARAGRAPHS, "{breaks:?}");
+    assert_eq!(lines, mailwaraq_model::rich::MAX_PARAGRAPHS, "{breaks:?}");
     assert_eq!(breaks.first().copied().unwrap_or(0), EACH, "{breaks:?}");
     assert!(total > EACH && total < EACH * 2, "{breaks:?}");
     assert!(draft.paragraphs().len() < PARAGRAPHS, "{breaks:?}");
@@ -148,7 +148,7 @@ fn manual_breaks_across_paragraphs_stay_within_the_document_budget() {
 /// A style change on the last line the cap allows is still that line. It must not be counted as another.
 #[test]
 fn a_style_change_on_the_last_kept_line_keeps_that_line() {
-    const BREAKS: usize = mailcraft_model::rich::MAX_PARAGRAPHS - 1;
+    const BREAKS: usize = mailwaraq_model::rich::MAX_PARAGRAPHS - 1;
     let mut html = String::with_capacity(BREAKS * 4 + 64);
     html.push_str("<div><b>x");
     for _ in 0..BREAKS {

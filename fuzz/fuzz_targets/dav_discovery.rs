@@ -13,10 +13,10 @@
 //! owner typed, which a bare Basic 401 is enough for.
 #![no_main]
 
-use mailcraft_dav::discovery::{Discovery, MAX_REQUESTS, Outcome, SrvAnswer, Step};
-use mailcraft_dav::http::{HttpResponse, Method, Secret, TransportError};
-use mailcraft_dav::request::Kind;
-use mailcraft_model::{is_exchange_online, is_google_host};
+use mailwaraq_dav::discovery::{Discovery, MAX_REQUESTS, Outcome, SrvAnswer, Step};
+use mailwaraq_dav::http::{HttpResponse, Method, Secret, TransportError};
+use mailwaraq_dav::request::Kind;
+use mailwaraq_model::{is_exchange_online, is_google_host};
 
 /// Statuses a hostile server uses, picked by a byte: most are the ones the machine acts on.
 const STATUSES: [u16; 14] = [207, 207, 207, 301, 302, 303, 307, 308, 401, 401, 401, 403, 404, 200];

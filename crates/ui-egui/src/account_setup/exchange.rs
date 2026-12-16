@@ -31,7 +31,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, Sender, TryRecvError, channel};
 
-use mailcraft_model::EwsServer;
+use mailwaraq_model::EwsServer;
 
 use super::*;
 use crate::ews_setup::{EwsCertificate, EwsCertificateFault, EwsConsentReason, EwsSetupEnd, EwsSetupEvent, EwsSetupFailure, EwsSetupJob};
@@ -107,7 +107,7 @@ pub(crate) fn host_shown(host: &str, most: usize) -> String {
 
 /// A moment as a date for the certificate page.
 fn day_of(timestamp: i64) -> String {
-    crate::dates::medium(mailcraft_time::DateTime::from_timestamp(timestamp, 0).date)
+    crate::dates::medium(mailwaraq_time::DateTime::from_timestamp(timestamp, 0).date)
 }
 
 /// The words for a setup that didn't work: what happened and what to do.
@@ -282,7 +282,7 @@ impl AccountSetup {
     /// Whether the address typed in Server settings is on one of Microsoft's mail hosts.
     fn typed_microsoft(&self) -> bool {
         let server = EwsServer { url: self.exchange.url.trim().to_string(), ..Default::default() };
-        server.host().is_some_and(mailcraft_model::is_exchange_online)
+        server.host().is_some_and(mailwaraq_model::is_exchange_online)
     }
 
     /// Connect: have the host search for the server (or use the one typed) and test the account.

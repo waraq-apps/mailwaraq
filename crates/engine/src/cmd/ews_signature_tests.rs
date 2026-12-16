@@ -3,7 +3,7 @@
 //! The signature an Exchange server keeps for its owner, taken in (#484): what is made of it, what
 //! the owner's own choices keep, and the whole way from a run's result to the mailbox.
 
-use mailcraft_model::sync::{EwsMailResult, EwsSignature, MAX_SIGNATURE_HTML};
+use mailwaraq_model::sync::{EwsMailResult, EwsSignature, MAX_SIGNATURE_HTML};
 use serde_json::json;
 
 use crate::Session;
@@ -137,7 +137,7 @@ fn html_kept_to_be_sent_is_what_would_go_out() {
     };
     apply_ews_mail(&mut s, result(account, Some(found.clone()))).unwrap();
     let kept = s.mailbox.signature(NAME).unwrap().html().expect("sent as written").to_owned();
-    assert_eq!(kept, mailcraft_html::quotable(&found.html));
+    assert_eq!(kept, mailwaraq_html::quotable(&found.html));
     assert!(!kept.contains("url(") && !kept.contains("javascript:") && !kept.contains("iframe"), "{kept:?}");
 }
 
@@ -163,10 +163,10 @@ fn what_was_seen_survives_a_save_and_a_reopen_so_an_unchanged_signature_is_not_t
     let (mut s, account) = session();
     apply_ews_mail(&mut s, result(account, Some(server_signature()))).unwrap();
     let json = serde_json::to_string(&s.mailbox.account(account).unwrap().ews).unwrap();
-    let back: Option<mailcraft_model::EwsServer> = serde_json::from_str(&json).unwrap();
+    let back: Option<mailwaraq_model::EwsServer> = serde_json::from_str(&json).unwrap();
     assert_eq!(back.map(|e| e.signature_seen), Some(seen(&s, account)));
     // A server written by an older version (no such field) opens as nothing seen.
-    let old: mailcraft_model::EwsServer = serde_json::from_str(r#"{"url":"https://exchange.example.org/EWS/Exchange.asmx"}"#).unwrap();
+    let old: mailwaraq_model::EwsServer = serde_json::from_str(r#"{"url":"https://exchange.example.org/EWS/Exchange.asmx"}"#).unwrap();
     assert_eq!(old.signature_seen, 0);
 }
 

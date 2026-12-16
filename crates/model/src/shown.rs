@@ -253,7 +253,7 @@ fn strip_suffix_ignore_case<'a>(bytes: &'a [u8], suffix: &[u8]) -> Option<&'a [u
 
 /// Whether this build's window can download pictures on the web when the owner asks: a desktop
 /// or phone one can, the browser's can't. What the pane shows of a message made of nothing but
-/// such pictures turns on it ([`mailcraft_html::shows_html`]).
+/// such pictures turns on it ([`mailwaraq_html::shows_html`]).
 pub const CAN_DOWNLOAD: bool = cfg!(not(target_arch = "wasm32"));
 
 /// The part of `m` a picture's `cid:` address refers to ([`part_for`]): the reading pane's
@@ -264,7 +264,7 @@ pub fn part<'a>(m: &'a Message, src: &str) -> Option<&'a Attachment> {
 
 /// How much work reading what bodies show may take ([`Message::shown_within`]): a body's HTML is
 /// read only while `work` holds its bytes and time is left; each reading spends its bytes times
-/// the looks it was read in (`mailcraft_html::shown_counted`), which only reading it tells, so the
+/// the looks it was read in (`mailwaraq_html::shown_counted`), which only reading it tells, so the
 /// last body read may take the work (and the time) past what was given, by its other looks.
 pub struct ShownBudget<'a> {
     /// Bytes of HTML that may still be read, each look of it counting once.
@@ -292,15 +292,15 @@ impl Message {
         self.shown().text
     }
 
-    /// What its body says to everyone who isn't the reading pane ([`mailcraft_html::shown`]): an
+    /// What its body says to everyone who isn't the reading pane ([`mailwaraq_html::shown`]): an
     /// agent, search, a rule read this as what the message says. Its HTML as text, else its text
     /// part, never the one the owner isn't shown, nor words one pane width or theme hides; with
     /// why something was left out, when it was. Nothing while its HTML is kept outside memory
     /// ([`Message::html_kept`]): bring it in first, or give it ([`Message::shown_text_of`]).
     /// Worked out once for a body and remembered ([`remembered`]).
-    pub fn shown(&self) -> mailcraft_html::Shown<'_> {
+    pub fn shown(&self) -> mailwaraq_html::Shown<'_> {
         if self.html_kept() {
-            return mailcraft_html::Shown { text: Cow::Borrowed(""), withheld: None };
+            return mailwaraq_html::Shown { text: Cow::Borrowed(""), withheld: None };
         }
         self.shown_of(self.body.html.as_deref(), &self.body.text)
     }
@@ -315,31 +315,31 @@ impl Message {
     /// [`Message::shown`], when it is remembered, or its body has no HTML, or working it out fits
     /// in `budget` (which it then spends); `None`: not worked out, its words not read. For those
     /// who read many bodies at once (a search) and must stop in time.
-    pub fn shown_within(&self, budget: &mut ShownBudget<'_>) -> Option<mailcraft_html::Shown<'_>> {
+    pub fn shown_within(&self, budget: &mut ShownBudget<'_>) -> Option<mailwaraq_html::Shown<'_>> {
         if self.html_kept() {
-            return Some(mailcraft_html::Shown { text: Cow::Borrowed(""), withheld: None });
+            return Some(mailwaraq_html::Shown { text: Cow::Borrowed(""), withheld: None });
         }
         match self.body.html.as_deref() {
             Some(html) => self.shown_html(html, &self.body.text, Some(budget)),
-            None => Some(mailcraft_html::Shown { text: Cow::Borrowed(&self.body.text), withheld: None }),
+            None => Some(mailwaraq_html::Shown { text: Cow::Borrowed(&self.body.text), withheld: None }),
         }
     }
 
-    fn shown_of<'a>(&self, html: Option<&str>, text: &'a str) -> mailcraft_html::Shown<'a> {
-        let Some(html) = html else { return mailcraft_html::Shown { text: Cow::Borrowed(text), withheld: None } };
-        self.shown_html(html, text, None).unwrap_or(mailcraft_html::Shown { text: Cow::Borrowed(""), withheld: None })
+    fn shown_of<'a>(&self, html: Option<&str>, text: &'a str) -> mailwaraq_html::Shown<'a> {
+        let Some(html) = html else { return mailwaraq_html::Shown { text: Cow::Borrowed(text), withheld: None } };
+        self.shown_html(html, text, None).unwrap_or(mailwaraq_html::Shown { text: Cow::Borrowed(""), withheld: None })
     }
 
     /// What the body whose HTML is `html` and text part `text` shows: remembered, or worked out
     /// (only within `budget`, when there is one).
-    fn shown_html<'a>(&self, html: &str, text: &'a str, budget: Option<&mut ShownBudget<'_>>) -> Option<mailcraft_html::Shown<'a>> {
+    fn shown_html<'a>(&self, html: &str, text: &'a str, budget: Option<&mut ShownBudget<'_>>) -> Option<mailwaraq_html::Shown<'a>> {
         let parts = self.attachments.iter().filter(|a| !a.content_id.is_empty()).map(|a| (a.content_id.as_str(), is_picture_part(a)));
         let key = remembered::key(text, html, parts);
         if let Some((shown, withheld)) = remembered::get(&key) {
             let text = shown.map_or(Cow::Borrowed(text), |t| Cow::Owned(t.to_string()));
-            return Some(mailcraft_html::Shown { text, withheld });
+            return Some(mailwaraq_html::Shown { text, withheld });
         }
-        let read = html.len().min(mailcraft_html::MAX_INPUT_WITH_PICTURES) as u64;
+        let read = html.len().min(mailwaraq_html::MAX_INPUT_WITH_PICTURES) as u64;
         if let Some(b) = &budget
             && (read > b.work || (b.out_of_time)())
         {
@@ -347,7 +347,7 @@ impl Message {
         }
         remembered::count_worked();
         let index = PartIndex::new(&self.attachments);
-        let (shown, looks) = mailcraft_html::shown_counted(Some(html), text, CAN_DOWNLOAD, |src| index.find(src).map(|(_, a)| is_picture_part(a)));
+        let (shown, looks) = mailwaraq_html::shown_counted(Some(html), text, CAN_DOWNLOAD, |src| index.find(src).map(|(_, a)| is_picture_part(a)));
         if let Some(b) = budget {
             b.work = b.work.saturating_sub(read.saturating_mul(looks as u64));
         }
@@ -373,7 +373,7 @@ pub mod remembered {
     use std::hash::{BuildHasher, Hash, Hasher, RandomState};
     use std::sync::{Arc, Mutex, OnceLock};
 
-    use mailcraft_html::Withheld;
+    use mailwaraq_html::Withheld;
 
     /// Most bytes of shown text remembered, with [`ENTRY`] more for each body: the text of some
     /// 15,000 messages (10,000 in the browser), so that a search through them with no word index

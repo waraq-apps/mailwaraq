@@ -4,7 +4,7 @@
 
 use egui::{PointerButton, Rect};
 use egui_kittest::kittest::Queryable;
-use mailcraft_model::Attachment;
+use mailwaraq_model::Attachment;
 use serde_json::json;
 
 use crate::attachment_preview::Host;
@@ -46,11 +46,11 @@ fn parts(h: &Window, notice: &str, check: &str) -> (Rect, Rect, Rect, Rect) {
     (rect(h, "attachmentPreviewWarning"), h.get_by_label(notice).rect(), rect(h, "attachmentPreviewStart"), h.get_by_label(check).rect())
 }
 
-/// Shots of the prompt in both languages and themes when `MAILCRAFT_SHOTS_DIR` says where (as
+/// Shots of the prompt in both languages and themes when `MAILWARAQ_SHOTS_DIR` says where (as
 /// the headless shots in `ui_shot` are taken).
 #[test]
 fn shots_of_the_prompt() {
-    let Ok(dir) = std::env::var("MAILCRAFT_SHOTS_DIR") else { return };
+    let Ok(dir) = std::env::var("MAILWARAQ_SHOTS_DIR") else { return };
     let _language = RestoreLanguage::hold();
     for (language, theme) in [("en", "light"), ("en", "dark"), ("he", "light"), ("he", "dark")] {
         let mut h = prompt_in(language, theme);

@@ -124,7 +124,7 @@ fn ui_calendar_cut_moves_the_whole_set_and_one_undo_puts_it_back() {
 #[test]
 fn ui_calendar_cut_is_registered_as_an_owner_clipboard_command() {
     assert!(crate::UI_COMMANDS.iter().any(|command| command.0 == "ui.calendarCut"), "Cut is a registered window command");
-    assert_eq!(mailcraft_engine::agent::access("ui.calendarCut"), Some(mailcraft_engine::agent::Access::Never));
+    assert_eq!(mailwaraq_engine::agent::access("ui.calendarCut"), Some(mailwaraq_engine::agent::Access::Never));
 }
 
 #[test]
@@ -135,7 +135,7 @@ fn ui_calendar_cut_is_refused_to_agents_even_with_every_grant() {
     w.state_mut().execute("ui.calendarCopy", json!({})).expect("a baseline copy");
     let before = clipboard(&w).expect("the baseline copy");
     let request = crate::control::ControlRequest::new("engine.execute", json!({"command": "ui.calendarCut", "params": {}})).0;
-    let request = request.from_agent(mailcraft_engine::agent::Class::ALL.to_vec());
+    let request = request.from_agent(mailwaraq_engine::agent::Class::ALL.to_vec());
     let ctx = w.ctx.clone();
     let outcome = crate::control::handle(w.state_mut(), &ctx, &request);
     assert!(matches!(outcome, crate::control::Outcome::Done(ref answer) if answer["ok"] == false), "no agent grant may take the clipboard");
@@ -193,9 +193,9 @@ fn agents_cannot_drive_calendar_copy_cut_or_paste_with_every_grant() {
         } else {
             assert!(super::super::copy_ready(w.state()), "fixture: {command} could take the selected item now");
         }
-        assert_eq!(mailcraft_engine::agent::access(command), Some(mailcraft_engine::agent::Access::Never), "{command} is never an agent's");
+        assert_eq!(mailwaraq_engine::agent::access(command), Some(mailwaraq_engine::agent::Access::Never), "{command} is never an agent's");
         let request = crate::control::ControlRequest::new("engine.execute", json!({"command": command, "params": {}})).0;
-        let request = request.from_agent(mailcraft_engine::agent::Class::ALL.to_vec());
+        let request = request.from_agent(mailwaraq_engine::agent::Class::ALL.to_vec());
         let ctx = w.ctx.clone();
         let outcome = crate::control::handle(w.state_mut(), &ctx, &request);
         assert!(matches!(outcome, crate::control::Outcome::Done(ref answer) if answer["ok"] == false), "{command}: no agent grant may reach it");

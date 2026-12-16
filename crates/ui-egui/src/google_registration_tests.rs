@@ -5,8 +5,8 @@
 
 use std::sync::mpsc;
 
-use mailcraft_engine::Session;
-use mailcraft_model::Mailbox;
+use mailwaraq_engine::Session;
+use mailwaraq_model::Mailbox;
 use serde_json::json;
 
 use crate::{MailApp, Services, UiState};
@@ -29,7 +29,7 @@ fn legacy_preferences() -> UiState {
         "googleClientSecret": LEGACY_SECRET,
         "rememberSignIn": false,
         "folderPaneWidth": 275.0,
-        "recent": ["synthetic.mailcraft"]
+        "recent": ["synthetic.mailwaraq"]
     }))
     .unwrap()
 }
@@ -51,7 +51,7 @@ fn legacy_google_registration_secret_is_ignored_and_not_saved_again() {
     assert_eq!(restored.google_client_id, DESKTOP_ID);
     assert!(!restored.remember_sign_in);
     assert_eq!(restored.folder_pane_width, 275.0);
-    assert_eq!(restored.recent, ["synthetic.mailcraft"]);
+    assert_eq!(restored.recent, ["synthetic.mailwaraq"]);
 }
 
 #[test]

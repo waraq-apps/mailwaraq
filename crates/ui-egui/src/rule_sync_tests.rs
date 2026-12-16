@@ -9,10 +9,10 @@ use std::sync::mpsc;
 use std::sync::{Arc, Mutex};
 
 use egui_kittest::kittest::{By, Queryable as _};
-use mailcraft_engine::Session;
-use mailcraft_model::remote_rules::{RemoteRule, RuleOpKind, RuleOutcome, RuleResult, RulesDownload, RulesUploaded};
-use mailcraft_model::sync::Tokens;
-use mailcraft_model::{Action, Condition, Id};
+use mailwaraq_engine::Session;
+use mailwaraq_model::remote_rules::{RemoteRule, RuleOpKind, RuleOutcome, RuleResult, RulesDownload, RulesUploaded};
+use mailwaraq_model::sync::Tokens;
+use mailwaraq_model::{Action, Condition, Id};
 use serde_json::json;
 
 use crate::rule_sync::{Permission, RulesJob, RulesResult};
@@ -26,11 +26,11 @@ type Answers = Arc<Mutex<VecDeque<RulesResult>>>;
 type SignIns = Arc<Mutex<Vec<(Id, bool)>>>;
 
 fn tokens(access: &str, refresh: &str) -> Tokens {
-    Tokens { access: access.into(), refresh: refresh.into(), expires_at: mailcraft_time::now() + 3_600, ..Default::default() }
+    Tokens { access: access.into(), refresh: refresh.into(), expires_at: mailwaraq_time::now() + 3_600, ..Default::default() }
 }
 
 fn window() -> (MailApp, Id, Answers, Jobs, SignIns) {
-    let mut app = MailApp::new(Session::at(mailcraft_model::Mailbox::with_local_account("", ""), NOW, 0), Services::default());
+    let mut app = MailApp::new(Session::at(mailwaraq_model::Mailbox::with_local_account("", ""), NOW, 0), Services::default());
     app.autosave = false;
     let owner = app.execute("account.add", json!({"email": OWNER, "kind": "microsoft"})).unwrap()["id"].as_u64().unwrap();
     app.tokens.insert(owner, tokens("own-access", "ref-1"));
@@ -221,7 +221,7 @@ fn a_sign_in_for_another_purpose_never_asks_for_the_rules() {
 #[test]
 fn a_held_key_deletes_one_rule() {
     for held in [egui::Key::Space, egui::Key::Enter] {
-        let mut app = MailApp::new(Session::at(mailcraft_model::Mailbox::with_local_account("", ""), NOW, 0), Services::default());
+        let mut app = MailApp::new(Session::at(mailwaraq_model::Mailbox::with_local_account("", ""), NOW, 0), Services::default());
         app.autosave = false;
         for name in ["One", "Two", "Three"] {
             let rule = json!({"name": name, "conditions": [{"type": "subjectContains", "value": "x"}], "actions": [{"type": "markRead"}]});
@@ -264,7 +264,7 @@ fn a_held_key_deletes_one_rule() {
 #[test]
 fn a_held_key_moves_one_rule_one_place() {
     for held in [egui::Key::Space, egui::Key::Enter] {
-        let mut app = MailApp::new(Session::at(mailcraft_model::Mailbox::with_local_account("", ""), NOW, 0), Services::default());
+        let mut app = MailApp::new(Session::at(mailwaraq_model::Mailbox::with_local_account("", ""), NOW, 0), Services::default());
         app.autosave = false;
         for name in ["One", "Two", "Three"] {
             let rule = json!({"name": name, "conditions": [{"type": "subjectContains", "value": "x"}], "actions": [{"type": "markRead"}]});
@@ -446,8 +446,8 @@ fn changes_held_back_from_the_server_say_the_server_still_has_the_rule_as_it_was
 
 #[test]
 fn the_new_rule_is_not_filled_in_from_a_shared_mailboxs_message_or_an_id_that_is_none() {
-    use mailcraft_model::sync::{FolderListing, GraphFolder, GraphMailResult};
-    use mailcraft_model::{Address, FolderKind, Message};
+    use mailwaraq_model::sync::{FolderListing, GraphFolder, GraphMailResult};
+    use mailwaraq_model::{Address, FolderKind, Message};
     let (mut app, _, _, _, _) = window();
     app.session.driver.set_auto_sync(false);
     let shared = app.execute("account.addSharedMailbox", json!({"address": "team@example.org"})).unwrap()["id"].as_u64().unwrap();
@@ -459,7 +459,7 @@ fn the_new_rule_is_not_filled_in_from_a_shared_mailboxs_message_or_an_id_that_is
         listing: Some(FolderListing { folders, complete: true }),
         ..Default::default()
     };
-    mailcraft_engine::cmd::graph_mail::apply_graph_mail(&mut app.session, listing).unwrap();
+    mailwaraq_engine::cmd::graph_mail::apply_graph_mail(&mut app.session, listing).unwrap();
     let mb = &app.session.mailbox;
     let (inbox, archive) = (mb.folder_of_kind(shared, FolderKind::Inbox).unwrap(), mb.folder_of_kind(shared, FolderKind::Archive).unwrap());
     let m =
@@ -482,7 +482,7 @@ fn the_new_rule_is_not_filled_in_from_a_shared_mailboxs_message_or_an_id_that_is
 #[test]
 fn switching_rules_for_takes_a_move_or_copy_into_the_old_accounts_folder_along() {
     use crate::forms::rules::{folder_after_switch, move_choices};
-    use mailcraft_model::FolderKind;
+    use mailwaraq_model::FolderKind;
     let mut s = Session::empty();
     let [a, b, c] = ["a@example.org", "b@example.org", "c@example.org"]
         .map(|email| s.run("account.add", &json!({"email": email})).unwrap()["id"].as_u64().unwrap());

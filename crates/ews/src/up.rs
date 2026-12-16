@@ -30,12 +30,12 @@
 
 use std::collections::HashMap;
 
-use mailcraft_model::sync::{
+use mailwaraq_model::sync::{
     ChangeOutcome, ClearCopies, DraftDone, DraftUp, EwsMailRequest, EwsMailResult, FlagUp, FolderChange, FolderChangeDone, GraphFolder, MAX_DRAFTS,
     MAX_FOLDER_CHANGES, MAX_MESSAGE_CHANGES, MAX_SENDS, MessageChange, MessageChangeDone, MessageOutcome, SendDone, SendOutcome, SendUp,
     SyncedAttachment, marker_id, marker_of, merge_categories,
 };
-use mailcraft_model::{FolderKind, Id, Importance};
+use mailwaraq_model::{FolderKind, Id, Importance};
 
 use crate::changes::{CreateFolder, DeleteFolder, DeleteItem, DeleteMode, GetItemNow, ItemUpdate, MoveFolder, MoveItem, RenameFolder, UpdateItem};
 use crate::compose::{AddAttachments, CreateDraft, DraftContent, FindDraft, RemoveAttachments, SendMessage};
@@ -100,7 +100,7 @@ fn why(code: &ResponseCode) -> String {
 
 fn plain(code: &ResponseCode) -> String {
     match code.to_string().as_str() {
-        "ErrorSendAsDenied" => mailcraft_model::sync::SEND_AS_DENIED.to_owned(),
+        "ErrorSendAsDenied" => mailwaraq_model::sync::SEND_AS_DENIED.to_owned(),
         "ErrorAccessDenied" => "the server doesn't allow it".to_owned(),
         "ErrorQuotaExceeded" | "ErrorMessageSizeExceeded" => "the mailbox or the message is over a limit the server holds".to_owned(),
         "ErrorInvalidRecipients" | "ErrorMessageDispositionRequired" | "ErrorRecipientNotFound" => {
@@ -224,7 +224,7 @@ impl<E: HttpExchange> Run<'_, E> {
 
     /// Look for the drafts carrying `marker` and move each to Deleted Items.
     async fn clear_copies(&mut self, marker: &str) -> (ClearCopies, Result<(), Asked>) {
-        let mut out = ClearCopies { marker: marker.to_owned(), started: mailcraft_time::now(), ..ClearCopies::default() };
+        let mut out = ClearCopies { marker: marker.to_owned(), started: mailwaraq_time::now(), ..ClearCopies::default() };
         if marker.is_empty() || marker.len() > 200 || !marker.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-') {
             // (Nothing this program makes: nothing to look for.)
             return (out, Ok(()));
@@ -333,7 +333,7 @@ impl<E: HttpExchange> Run<'_, E> {
                 // One of the server's own folders that no distinguished name asked for tells
                 // apart (RSS Feeds, say; #1069): put back, and never offered for it again.
                 let name = code.to_string();
-                if mailcraft_model::sync::OWN_FOLDER_CODES.iter().any(|own| own.eq_ignore_ascii_case(&name)) {
+                if mailwaraq_model::sync::OWN_FOLDER_CODES.iter().any(|own| own.eq_ignore_ascii_case(&name)) {
                     return Ok(Some(ChangeOutcome::OwnFolder { why: why(&code) }));
                 }
                 Ok(Some(ChangeOutcome::Refused { why: why(&code) }))
@@ -704,7 +704,7 @@ impl<E: HttpExchange> Run<'_, E> {
         &mut self,
         id: &str,
         key: &str,
-        up: &mailcraft_model::sync::AttachmentsUp,
+        up: &mailwaraq_model::sync::AttachmentsUp,
     ) -> Result<(Vec<SyncedAttachment>, Option<String>), Asked> {
         let now = GetItemNow::new(id);
         let there = self.ask(&now.element(), &|reply| now.answer(reply)).await?;

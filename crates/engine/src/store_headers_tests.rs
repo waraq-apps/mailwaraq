@@ -17,7 +17,7 @@ pub(super) fn exchange_headers(seed: usize) -> Vec<(String, String)> {
         ("DKIM-Signature".into(), format!("v=1; a=rsa-sha256; d=example.org; s=s1; b={filler}")),
         ("List-Id".into(), "<news.example.org>".into()),
         ("X-MS-Exchange-AntiSpam-MessageData-0".into(), filler),
-        // Each message's own: the topmost hop stays on the message (`mailcraft_model::headers::split`).
+        // Each message's own: the topmost hop stays on the message (`mailwaraq_model::headers::split`).
         ("Return-Path".into(), format!("<bounce+{seed}@example.org>")),
     ]
 }
@@ -28,7 +28,7 @@ pub(super) fn with_exchange_headers(messages: usize) -> Mailbox {
     let ids: Vec<Id> = mb.messages.keys().copied().collect();
     for (n, id) in ids.into_iter().enumerate() {
         let mut m = Message::clone(mb.message(id).unwrap());
-        (m.headers, m.header_block) = mailcraft_model::headers::split(exchange_headers(n));
+        (m.headers, m.header_block) = mailwaraq_model::headers::split(exchange_headers(n));
         m.hops_kept = true;
         mb.messages.insert(id, Arc::new(m));
     }
@@ -59,7 +59,7 @@ fn every_header_line_is_saved_and_comes_back_in_its_place() {
 fn block_files(path: &Path) -> Vec<PathBuf> {
     files(&blob_dir(path))
         .into_iter()
-        .filter(|(file, _)| fs::read(file).is_ok_and(|bytes| mailcraft_model::HeaderBlock::read(&bytes).is_some_and(|b| !b.lines().is_empty())))
+        .filter(|(file, _)| fs::read(file).is_ok_and(|bytes| mailwaraq_model::HeaderBlock::read(&bytes).is_some_and(|b| !b.lines().is_empty())))
         .map(|(file, _)| file)
         .collect()
 }
@@ -207,7 +207,7 @@ fn a_missing_or_damaged_header_block_leaves_the_message_without_it_and_nothing_e
 
 #[test]
 fn a_hostile_name_for_a_header_block_names_none() {
-    let max = mailcraft_model::headers::MAX_HEADER_BLOCK as u64;
+    let max = mailwaraq_model::headers::MAX_HEADER_BLOCK as u64;
     let name = Digest::of(b"x").hex();
     let at = Some(pack::Loc { pack: 1, at: 0 });
     for (hash, len) in [(name.clone(), max + 1), (name.clone(), u64::MAX), ("not a name".into(), 10), (String::new(), 0)] {
@@ -229,7 +229,7 @@ proptest! {
         at in any::<u64>(),
         junk in proptest::collection::vec(any::<u8>(), 0..256),
     ) {
-        let max = mailcraft_model::headers::MAX_HEADER_BLOCK as u64;
+        let max = mailwaraq_model::headers::MAX_HEADER_BLOCK as u64;
         let json = serde_json::to_vec(&json!({"headers": [name, len]})).unwrap();
         let packed = serde_json::to_vec(&json!({"headers": [name, len, pack, at]})).unwrap();
         for bytes in [json, packed, junk] {
@@ -356,27 +356,27 @@ fn what_writes_a_message_whole_writes_every_header_line_kept_beside_the_mailbox_
     let id = *mb.messages.keys().next().unwrap();
     let was = mb.message(id).unwrap();
     assert!(!s.mailbox.message(id).unwrap().header_block.is_loaded(), "kept beside the file");
-    let opts = mailcraft_mime_model::WriteOptions::default();
-    let expected = mailcraft_mime_model::write(was, &opts);
+    let opts = mailwaraq_mime_model::WriteOptions::default();
+    let expected = mailwaraq_mime_model::write(was, &opts);
     // Byte for byte what the message wrote before its block went outside: what a copy put on
     // another server, the Outbox and a forward as attachment are made of.
-    assert_eq!(mailcraft_mime_model::write(&s.loaded_message(id).unwrap(), &opts), expected);
+    assert_eq!(mailwaraq_mime_model::write(&s.loaded_message(id).unwrap(), &opts), expected);
     let outbox = s.loaded_outbox(vec![Message::clone(s.mailbox.message(id).unwrap())]);
-    assert_eq!(mailcraft_mime_model::write(&outbox[0], &opts), expected);
+    assert_eq!(mailwaraq_mime_model::write(&outbox[0], &opts), expected);
     // Save Message As (.eml) and Export Folder (.mbox): every line, in its place.
     let eml = s.run("file.exportMessage", &json!({"id": id})).unwrap();
     let eml = crate::cmd::base64_decode(eml["data"].as_str().unwrap()).unwrap();
     let lines = |m: &Message| m.all_headers().iter().map(|(n, v)| format!("{n}: {v}")).collect::<Vec<_>>();
-    assert_eq!(lines(&mailcraft_mime_model::parse(&eml)), lines(&mailcraft_mime_model::parse(&expected)));
+    assert_eq!(lines(&mailwaraq_mime_model::parse(&eml)), lines(&mailwaraq_mime_model::parse(&expected)));
     let mbox = s.run("file.exportFolder", &json!({"id": was.folder})).unwrap();
-    let all = mailcraft_mime_model::parse_mbox(&crate::cmd::base64_decode(mbox["data"].as_str().unwrap()).unwrap());
-    assert!(all.iter().any(|m| m.message_id == was.message_id && lines(m) == lines(&mailcraft_mime_model::parse(&expected))));
+    let all = mailwaraq_mime_model::parse_mbox(&crate::cmd::base64_decode(mbox["data"].as_str().unwrap()).unwrap());
+    assert!(all.iter().any(|m| m.message_id == was.message_id && lines(m) == lines(&mailwaraq_mime_model::parse(&expected))));
     // Save As (one file): every line, in the shape every MailWaraq reads.
     let whole = s.loaded_mailbox().unwrap();
     assert_eq!(whole.message(id).unwrap().all_headers(), was.all_headers());
     let single = crate::io::write_mailbox(&whole).unwrap();
     assert!(String::from_utf8_lossy(&single).contains("X-MS-Exchange-AntiSpam-MessageData-0"));
-    let copy = tmp.0.join("copy.mailcraft");
+    let copy = tmp.0.join("copy.mailwaraq");
     s.run("file.saveAs", &json!({"path": copy})).unwrap();
     let exported: Value = serde_json::from_slice(&fs::read(&copy).unwrap()).unwrap();
     assert_eq!(exported, serde_json::from_slice::<Value>(&single).unwrap());
@@ -425,7 +425,7 @@ fn a_message_split_before_is_written_out_without_its_verdicts() {
         m.all_headers()
             .into_iter()
             .filter(|(name, _)| {
-                ["Authentication-Results", "ARC-Authentication-Results", mailcraft_model::auth_results::AUTH_AS].contains(&name.as_str())
+                ["Authentication-Results", "ARC-Authentication-Results", mailwaraq_model::auth_results::AUTH_AS].contains(&name.as_str())
             })
             .count()
     };
@@ -433,10 +433,10 @@ fn a_message_split_before_is_written_out_without_its_verdicts() {
     assert!(had > 0);
     let written = |s: &mut Session| {
         let eml = s.run("file.exportMessage", &json!({"id": id})).unwrap();
-        let eml = mailcraft_mime_model::parse(&crate::cmd::base64_decode(eml["data"].as_str().unwrap()).unwrap());
+        let eml = mailwaraq_mime_model::parse(&crate::cmd::base64_decode(eml["data"].as_str().unwrap()).unwrap());
         let folder = s.mailbox.message(id).unwrap().folder;
         let mbox = s.run("file.exportFolder", &json!({"id": folder})).unwrap();
-        let mbox = mailcraft_mime_model::parse_mbox(&crate::cmd::base64_decode(mbox["data"].as_str().unwrap()).unwrap());
+        let mbox = mailwaraq_mime_model::parse_mbox(&crate::cmd::base64_decode(mbox["data"].as_str().unwrap()).unwrap());
         let placed = s.placeable(s.mailbox.message(id).unwrap()).unwrap().unwrap();
         [eml, mbox.into_iter().find(|m| m.message_id == s.mailbox.message(id).unwrap().message_id).unwrap(), Message::clone(&placed)]
     };
@@ -461,7 +461,7 @@ fn a_message_split_before_is_written_out_without_its_verdicts() {
 /// lines gone from the disk, the rule can't tell and leaves the mail alone (#566).
 #[test]
 fn run_rules_now_reads_the_header_lines_kept_beside_the_mailbox_file() {
-    use mailcraft_model::{Action, Condition, Rule};
+    use mailwaraq_model::{Action, Condition, Rule};
     let mut mb = with_exchange_headers(3);
     let account = mb.accounts[0].id;
     let inbox = mb.inbox().unwrap();
@@ -511,7 +511,7 @@ fn run_rules_now_reads_the_header_lines_kept_beside_the_mailbox_file() {
 /// lines, leaves the reply alone, the block there or gone (#566).
 #[test]
 fn run_rules_now_reads_an_automatic_reply_mark_kept_beside_the_mailbox_file() {
-    use mailcraft_model::{Action, Condition, HeaderBlock, HeaderLine, Rule};
+    use mailwaraq_model::{Action, Condition, HeaderBlock, HeaderLine, Rule};
     let mut mb = with_exchange_headers(2);
     let account = mb.accounts[0].id;
     let inbox = mb.inbox().unwrap();
@@ -557,16 +557,16 @@ fn split_by_an_earlier_version() -> (Mailbox, Id, Vec<(String, String)>) {
     let id = *mb.messages.keys().next().unwrap();
     let mut all = exchange_headers(0);
     all.insert(6, ("List-Unsubscribe".into(), "<mailto:leave@example.org>".into()));
-    let old_working = |name: &str| !name.eq_ignore_ascii_case("List-Unsubscribe") && mailcraft_model::headers::is_working_name(name);
+    let old_working = |name: &str| !name.eq_ignore_ascii_case("List-Unsubscribe") && mailwaraq_model::headers::is_working_name(name);
     let mut m = Message::clone(mb.message(id).unwrap());
     m.headers = all.iter().filter(|(name, _)| old_working(name)).cloned().collect();
-    let lines: Vec<mailcraft_model::HeaderLine> = all
+    let lines: Vec<mailwaraq_model::HeaderLine> = all
         .iter()
         .enumerate()
         .filter(|(_, (name, _))| !old_working(name))
-        .map(|(at, (name, value))| mailcraft_model::HeaderLine { at, name: name.clone(), value: value.clone() })
+        .map(|(at, (name, value))| mailwaraq_model::HeaderLine { at, name: name.clone(), value: value.clone() })
         .collect();
-    m.header_block = mailcraft_model::HeaderBlock::of(&lines);
+    m.header_block = mailwaraq_model::HeaderBlock::of(&lines);
     m.read = true;
     mb.messages.insert(id, Arc::new(m));
     (mb, id, all)

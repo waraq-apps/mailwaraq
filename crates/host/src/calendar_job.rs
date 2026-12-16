@@ -3,21 +3,21 @@
 //! The calendar's job between Send/Receive runs, for every front end (the desktop's window and the
 //! phone's core alike): the request a plan makes, the job in flight, and its answer taken in.
 //!
-//! What is due and what each job asks for is the engine's ([`mailcraft_engine::Session::calendar_due`],
+//! What is due and what each job asks for is the engine's ([`mailwaraq_engine::Session::calendar_due`],
 //! [`CalendarPlan`]); which sign-in a job goes with (the account's, a shared mailbox's owner's, a
 //! token kept from earlier) and whether the Favorites ride along are the front end's, handed in as
 //! [`CalendarAuth`]. [`CalendarJobs::start`] makes the request ([`calendar_request`]), has the front
 //! end start it its own way and tells the engine; [`CalendarJobs::poll`] hands the answer back, and
-//! [`take_answer`] has the engine take it in ([`mailcraft_engine::Session::calendar_answered`]).
+//! [`take_answer`] has the engine take it in ([`mailwaraq_engine::Session::calendar_answered`]).
 //! The front end keeps the tokens and says what the owner is told.
 //!
 //! Nothing of an event is logged, and no token appears in a `Debug` output.
 
 use std::sync::mpsc::{Receiver, TryRecvError};
 
-use mailcraft_engine::Session;
-use mailcraft_engine::sync_driver::{CalendarCame, CalendarPlan, CalendarTaken};
-use mailcraft_model::{Account, Id, OAuth};
+use mailwaraq_engine::Session;
+use mailwaraq_engine::sync_driver::{CalendarCame, CalendarPlan, CalendarTaken};
+use mailwaraq_model::{Account, Id, OAuth};
 
 use crate::graph::{ContactsAsk, GraphRequest, GraphResult};
 use crate::job_sign_in::{ForeignSignIn, foreign_sign_in};
@@ -75,7 +75,7 @@ pub fn calendar_request(session: &Session, plan: &CalendarPlan, auth: CalendarAu
 /// Microsoft doesn't keep, and when there is neither.
 fn contacts_ask(session: &Session, plan: &CalendarPlan) -> Option<ContactsAsk> {
     let account = session.mailbox.account(plan.account).filter(|a| a.keeps_contacts() && !a.is_shared())?.id;
-    let upload = mailcraft_engine::cmd::contacts_remote::contact_upload(session, account).ok()?;
+    let upload = mailwaraq_engine::cmd::contacts_remote::contact_upload(session, account).ok()?;
     if upload.ops.is_empty() && !plan.directory {
         return None;
     }

@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use mailcraft_model::sync::Tokens;
-use mailcraft_model::{Account, OAuth, OAuthProvider};
+use mailwaraq_model::sync::Tokens;
+use mailwaraq_model::{Account, OAuth, OAuthProvider};
 
 use super::credentials::*;
 

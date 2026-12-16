@@ -5,8 +5,8 @@
 
 use std::sync::Arc;
 
-use mailcraft_engine::Session;
-use mailcraft_model::{Attachment, FolderKind, Message};
+use mailwaraq_engine::Session;
+use mailwaraq_model::{Attachment, FolderKind, Message};
 
 use crate::fake_tests::{FakePlatform, block_on, now};
 use crate::{Core, CoreError, OpenVerdict, attachment_check};
@@ -30,7 +30,7 @@ fn files() -> Vec<Attachment> {
 
 fn core_with(attachments: Vec<Attachment>, platform: Arc<FakePlatform>) -> (Arc<Core>, u64) {
     let core = Core::start(platform, move || {
-        let mut mb = mailcraft_model::Mailbox::with_local_account("Avery", "avery@example.org");
+        let mut mb = mailwaraq_model::Mailbox::with_local_account("Avery", "avery@example.org");
         let account = mb.accounts[0].id;
         let folder = mb.folder_of_kind(account, FolderKind::Inbox).unwrap();
         let mut m = Message { account, folder, subject: "Files".into(), ..Message::default() };
@@ -62,7 +62,7 @@ fn the_verdict_is_the_desktops() {
         assert!(!check.blocked.is_empty(), "{blocked}");
     }
     // A kind of no known name, where the computer would type it by what is in it.
-    let by_content = mailcraft_engine::opening::Chooser::THIS == mailcraft_engine::opening::Chooser::NameOrContent;
+    let by_content = mailwaraq_engine::opening::Chooser::THIS == mailwaraq_engine::opening::Chooser::NameOrContent;
     assert_eq!(attachment_check("invoice.qzx".into()).verdict == OpenVerdict::Blocked, by_content);
     // A kind that is hidden behind another is judged by what the name is written as.
     assert_eq!(attachment_check("invoice.pdf.apk".into()).verdict, OpenVerdict::Blocked);
@@ -213,7 +213,7 @@ fn an_attachment_is_read_only_from_the_mailbox_its_verdict_was_read_in() {
     assert_eq!(same.unwrap().check.name, "report.pdf");
     // Another mailbox, with a message of the same number and a harmless-looking attachment, is opened.
     block_on(core.call(|s| {
-        s.replace_mailbox(mailcraft_model::Mailbox::with_local_account("", ""), None);
+        s.replace_mailbox(mailwaraq_model::Mailbox::with_local_account("", ""), None);
         Ok(())
     }))
     .unwrap();

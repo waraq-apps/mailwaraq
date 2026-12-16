@@ -250,7 +250,7 @@ pub mod zones;
 
 use std::collections::{HashMap, HashSet};
 
-use mailcraft_model::{Id, Message};
+use mailwaraq_model::{Id, Message};
 use serde_json::{Value, json};
 
 use crate::list::{Row, position_of};
@@ -397,7 +397,7 @@ fn named_or_selected(s: &Session, named: Option<Vec<Id>>) -> Result<Vec<Id>, Cmd
 
 /// Take in a server's answer (`take_in`) with the rules reading what bodies show only within
 /// what is left of [`Session::rule_work`] for this period of [`Session::rule_period`]
-/// ([`mailcraft_model::Mailbox::rule_work`]): a sender can make one body cost most of a second to
+/// ([`mailwaraq_model::Mailbox::rule_work`]): a sender can make one body cost most of a second to
 /// work out, and the window waits on this, however many answers it takes in at a frame. First
 /// the mail whose rules wait for that has them run, oldest first (a body kept on disk brought in
 /// for it); then the answer's own mail. A message whose body doesn't fit has its rules wait, kept
@@ -424,7 +424,7 @@ pub(crate) fn with_rule_work(s: &mut Session, take_in: impl FnOnce(&mut Session)
 }
 
 /// The rules that wait for mail here whole have their say, the oldest first, while there is
-/// work left ([`mailcraft_model::Mailbox::run_rules_due`]): a body kept on disk is brought in
+/// work left ([`mailwaraq_model::Mailbox::run_rules_due`]): a body kept on disk is brought in
 /// first. Returns the messages a rule marked for a desktop alert.
 fn rules_due(s: &mut Session) -> Vec<Id> {
     let clock = s.rule_clock();
@@ -553,20 +553,20 @@ pub(crate) fn select_after_removal(s: &mut Session, before: &[Row], removed: &[I
 /// gave, Gmail's own with their backslash (`\Inbox`); text from outside, which MCP frames as
 /// message data, never instructions.
 pub fn message_summary(s: &Session, m: &Message) -> Value {
-    message_summary_within(s, m, &mut mailcraft_model::shown::ShownBudget::of(u64::MAX))
+    message_summary_within(s, m, &mut mailwaraq_model::shown::ShownBudget::of(u64::MAX))
 }
 
 /// [`message_summary`], its `snippet` worked out within `budget` (a list of many): one that
 /// didn't fit has none, and `snippetUnread`.
-pub fn message_summary_within(s: &Session, m: &Message, budget: &mut mailcraft_model::shown::ShownBudget<'_>) -> Value {
+pub fn message_summary_within(s: &Session, m: &Message, budget: &mut mailwaraq_model::shown::ShownBudget<'_>) -> Value {
     let snippet = crate::list::shown_preview_within(s, m, 140, budget);
     let mut v = json!({
         "id": m.id,
         "folder": m.folder,
         "from": m.from.full(),
-        "to": mailcraft_model::format_list(&m.to),
+        "to": mailwaraq_model::format_list(&m.to),
         "subject": m.subject,
-        "date": mailcraft_time::format_iso_utc(m.date),
+        "date": mailwaraq_time::format_iso_utc(m.date),
         "received": s.local(crate::list::when(m)).iso(),
         "read": m.read,
         "flag": m.flag,
@@ -594,8 +594,8 @@ pub const BODY_NOT_READ: &str = "the message's HTML couldn't be read from where 
 pub fn message_json(s: &Session, m: &Message) -> Value {
     let mut v = message_summary(s, m);
     if let Some(o) = v.as_object_mut() {
-        o.insert("cc".into(), json!(mailcraft_model::format_list(&m.cc)));
-        o.insert("bcc".into(), json!(mailcraft_model::format_list(&m.bcc)));
+        o.insert("cc".into(), json!(mailwaraq_model::format_list(&m.cc)));
+        o.insert("bcc".into(), json!(mailwaraq_model::format_list(&m.bcc)));
         o.insert("messageId".into(), json!(m.message_id));
         // What the reading pane shows of it (`Message::shown_text`): its HTML as text, else its text
         // part. Never a text part beside HTML that the owner isn't shown, which can say anything.
@@ -635,12 +635,12 @@ pub fn message_json(s: &Session, m: &Message) -> Value {
 
 /// Bytes for a command's answer or from its params.
 pub fn base64_encode(bytes: &[u8]) -> String {
-    mailcraft_charset::base64::STANDARD.encode(bytes)
+    mailwaraq_charset::base64::STANDARD.encode(bytes)
 }
 
 pub fn base64_decode(text: &str) -> Result<Vec<u8>, CmdError> {
     let clean: String = text.chars().filter(|c| !c.is_whitespace()).collect();
-    mailcraft_charset::base64::STANDARD.decode(clean).map_err(|_| bad("`data` must be base64"))
+    mailwaraq_charset::base64::STANDARD.decode(clean).map_err(|_| bad("`data` must be base64"))
 }
 
 /// Write `bytes` to `path` when the command got one; otherwise hand them back as base64 `data`

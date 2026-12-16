@@ -18,7 +18,7 @@ fn message() -> Message {
         headers: vec![
             ("X-MailWaraq-Meeting-Response".into(), "accepted 1791993600 9f2c0000aaaa1111".into()),
             (OPENED_FILE_HEADER.into(), "ab".repeat(32)),
-            ("x-mailcraft-anything-else".into(), "kept here".into()),
+            ("x-mailwaraq-anything-else".into(), "kept here".into()),
             ("X-MailWaraq-Not-Downloaded".into(), "123456789".into()),
             ("X-Other".into(), "kept".into()),
         ],
@@ -27,7 +27,7 @@ fn message() -> Message {
 }
 
 #[test]
-fn mailcrafts_own_notes_are_never_written_out() {
+fn mailwaraqs_own_notes_are_never_written_out() {
     let m = message();
     for out in [
         String::from_utf8(write(&m, &WriteOptions::default())).unwrap(),
@@ -44,7 +44,7 @@ fn mailcrafts_own_notes_are_never_written_out() {
 #[test]
 fn a_message_cant_bring_in_the_opened_file_note() {
     let text = format!(
-        "From: a@lumen.example\r\n{OPENED_FILE_HEADER}: {}\r\nX-MAILCRAFT-OPENED-FILE-SHA256: x\r\nX-Other: kept\r\n\r\nHi\r\n",
+        "From: a@lumen.example\r\n{OPENED_FILE_HEADER}: {}\r\nX-MAILWARAQ-OPENED-FILE-SHA256: x\r\nX-Other: kept\r\n\r\nHi\r\n",
         "cd".repeat(32)
     );
     let m = parse(text.as_bytes());
@@ -69,22 +69,22 @@ fn a_message_cant_bring_in_the_pst_note_and_it_is_never_written() {
 fn a_copys_marker_is_written_into_that_copy_alone() {
     let mut m = message();
     // One a copy carried on the server it came down from.
-    m.headers.push((PLACE_HEADER.into(), "mailcraft-place-1-2-0000000000000003".into()));
+    m.headers.push((PLACE_HEADER.into(), "mailwaraq-place-1-2-0000000000000003".into()));
     for out in
         [String::from_utf8(write(&m, &WriteOptions::default())).unwrap(), String::from_utf8(write_mbox(&[&m], &WriteOptions::default())).unwrap()]
     {
-        assert!(!out.to_ascii_lowercase().contains("x-mailcraft-place"), "{out}");
+        assert!(!out.to_ascii_lowercase().contains("x-mailwaraq-place"), "{out}");
     }
-    let placed = String::from_utf8(write_placed(&m, &WriteOptions::default(), "mailcraft-place-4-5-0000000000000006")).unwrap();
-    assert!(placed.starts_with("X-MailWaraq-Place: mailcraft-place-4-5-0000000000000006\r\n"), "{placed}");
+    let placed = String::from_utf8(write_placed(&m, &WriteOptions::default(), "mailwaraq-place-4-5-0000000000000006")).unwrap();
+    assert!(placed.starts_with("X-MailWaraq-Place: mailwaraq-place-4-5-0000000000000006\r\n"), "{placed}");
     assert_eq!(placed.matches("X-MailWaraq-Place").count(), 1, "{placed}");
     assert!(!placed.contains("0000000000000003"), "{placed}");
-    assert!(carries_place(placed.as_bytes(), "mailcraft-place-4-5-0000000000000006"));
+    assert!(carries_place(placed.as_bytes(), "mailwaraq-place-4-5-0000000000000006"));
 }
 
 #[test]
 fn a_copy_is_known_by_its_own_marker_alone() {
-    let header = b"From: a@lumen.example\r\nx-mailcraft-place:  m-1 \r\nSubject: Hi\r\n\r\nX-MailWaraq-Place: m-2\r\n";
+    let header = b"From: a@lumen.example\r\nx-mailwaraq-place:  m-1 \r\nSubject: Hi\r\n\r\nX-MailWaraq-Place: m-2\r\n";
     assert!(carries_place(header, "m-1"));
     // Another marker, one in the body, or none: not this copy.
     for marker in ["m-2", "m-", "M-1", ""] {

@@ -3,8 +3,8 @@
 //! Writing in rich text through commands: the selection, typing, formatting, links, lists,
 //! alignment and undo inside the message, and messages written before rich text.
 
-use mailcraft_model::rich::{Align, LINE_BREAK, ListKind, Selection};
-use mailcraft_time::{Date, DateTime};
+use mailwaraq_model::rich::{Align, LINE_BREAK, ListKind, Selection};
+use mailwaraq_time::{Date, DateTime};
 use serde_json::{Value, json};
 
 use crate::{Compose, Session, sample};
@@ -182,11 +182,11 @@ fn a_formatted_message_goes_out_as_html_with_a_plain_text_part() {
         "{html}"
     );
     // On the wire: both forms, as alternatives, and they read back.
-    let bytes = mailcraft_mime_model::write(&m, &mailcraft_mime_model::WriteOptions::default());
+    let bytes = mailwaraq_mime_model::write(&m, &mailwaraq_mime_model::WriteOptions::default());
     let text = String::from_utf8_lossy(&bytes);
     assert!(text.contains("multipart/alternative") && text.contains("text/plain") && text.contains("text/html"));
-    let back = mailcraft_mime_model::parse(&bytes);
-    assert_eq!(mailcraft_mime_model::rich::from_html(back.body.html.as_deref().unwrap()), mailcraft_mime_model::rich::from_html(&html));
+    let back = mailwaraq_mime_model::parse(&bytes);
+    assert_eq!(mailwaraq_mime_model::rich::from_html(back.body.html.as_deref().unwrap()), mailwaraq_mime_model::rich::from_html(&html));
 }
 
 /// Increase Indent on an ordinary paragraph (#1658): it moves in, reopens moved in from a saved
@@ -224,7 +224,7 @@ fn a_formatted_draft_reopens_formatted() {
     assert_eq!(compose(&s).body.text(), &unmarked(&written));
     assert_eq!(compose(&s).format, crate::BodyFormat::Html);
     // A draft saved before rich text (plain text only) opens as plain text.
-    s.mailbox.message_mut(d).unwrap().body = mailcraft_model::Body { text: "Old\ndraft".into(), html: None };
+    s.mailbox.message_mut(d).unwrap().body = mailwaraq_model::Body { text: "Old\ndraft".into(), html: None };
     run(&mut s, "compose.close", json!({}));
     run(&mut s, "mail.editDraft", json!({"id": d}));
     assert_eq!(compose(&s).body.plain(), "Old\ndraft");
@@ -519,8 +519,8 @@ fn an_aligned_message_goes_out_with_text_align_inline() {
         "{html}"
     );
     // On the wire, and read back.
-    let back = mailcraft_mime_model::parse(&mailcraft_mime_model::write(&m, &mailcraft_mime_model::WriteOptions::default()));
-    assert_eq!(mailcraft_mime_model::rich::from_html(back.body.html.as_deref().unwrap()).align_at(0), Align::Center);
+    let back = mailwaraq_mime_model::parse(&mailwaraq_mime_model::write(&m, &mailwaraq_mime_model::WriteOptions::default()));
+    assert_eq!(mailwaraq_mime_model::rich::from_html(back.body.html.as_deref().unwrap()).align_at(0), Align::Center);
 }
 
 #[test]
@@ -588,9 +588,9 @@ fn alignment_is_undone_inside_the_message_not_the_mailbox() {
 
 /// The text without its signature marked: a draft reopened from its HTML doesn't know which
 /// paragraphs were the signature (R4.5.2).
-pub(crate) fn unmarked(t: &mailcraft_model::RichText) -> mailcraft_model::RichText {
-    mailcraft_model::RichText::from_paragraphs(
-        t.paragraphs().iter().map(|p| mailcraft_model::rich::Paragraph { signature: false, ..p.clone() }).collect(),
+pub(crate) fn unmarked(t: &mailwaraq_model::RichText) -> mailwaraq_model::RichText {
+    mailwaraq_model::RichText::from_paragraphs(
+        t.paragraphs().iter().map(|p| mailwaraq_model::rich::Paragraph { signature: false, ..p.clone() }).collect(),
     )
 }
 
@@ -612,15 +612,15 @@ fn a_received_message_quoted_in_a_reply_is_still_read_by_the_reading_rule() {
     let mut s = session();
     let inbox = s.mailbox.inbox().unwrap();
     let account = s.mailbox.accounts[0].id;
-    let m = mailcraft_model::Message {
+    let m = mailwaraq_model::Message {
         account,
         folder: inbox,
         message_id: "settings@news.example".into(),
-        from: mailcraft_model::Address::new("Harbor", "news@news.example"),
-        to: vec![mailcraft_model::Address::new("Avery Quinn", "avery@lumen.example")],
+        from: mailwaraq_model::Address::new("Harbor", "news@news.example"),
+        to: vec![mailwaraq_model::Address::new("Avery Quinn", "avery@lumen.example")],
         subject: "Notice".into(),
         date: 1_791_000_000,
-        body: mailcraft_model::Body {
+        body: mailwaraq_model::Body {
             text: "x".into(),
             html: Some("<p><a href=\"ms-settings:network-vpn\">Open</a> and <a href=\"https://example.org/\">web</a></p>".into()),
         },
@@ -634,7 +634,7 @@ fn a_received_message_quoted_in_a_reply_is_still_read_by_the_reading_rule() {
     run(&mut s, "mail.editDraft", json!({"id": draft}));
     let quote = compose(&s).quote.clone().unwrap();
     let links: Vec<String> =
-        mailcraft_html::parse(&quote.html).iter().flat_map(|b| b.spans.iter()).filter_map(|sp| sp.link.as_deref().map(str::to_string)).collect();
+        mailwaraq_html::parse(&quote.html).iter().flat_map(|b| b.spans.iter()).filter_map(|sp| sp.link.as_deref().map(str::to_string)).collect();
     assert_eq!(links, vec!["https://example.org/".to_string()], "{}", quote.html);
     assert!(!compose(&s).body.text().paragraphs().iter().flat_map(|p| p.runs.iter()).any(|r| r.style.link.is_some()));
 }
@@ -712,7 +712,7 @@ fn typed_sentence_initials_capitalize_on_space_or_enter_and_undo_restores_the_le
     assert_eq!(mine(&s), "È pronto. «Quanto costa?»\nEcco ");
 
     let mut s = session();
-    s.interface_language = mailcraft_i18n::Lang::Dutch;
+    s.interface_language = mailwaraq_i18n::Lang::Dutch;
     run(&mut s, "mail.new", json!({}));
     key_type(&mut s, "ijs\n");
     assert_eq!(mine(&s), "IJs\n");
@@ -773,7 +773,7 @@ fn replace_exact_checks_the_old_word_and_keeps_its_style_and_list() {
 
 /// A plain-text message in the inbox, with `example` addresses, so a reply quotes it.
 fn plain_note(s: &mut Session, text: &str) -> u64 {
-    use mailcraft_model::{Address, Message};
+    use mailwaraq_model::{Address, Message};
     let inbox = s.mailbox.inbox().unwrap();
     let account = s.mailbox.accounts[0].id;
     s.mailbox
@@ -783,7 +783,7 @@ fn plain_note(s: &mut Session, text: &str) -> u64 {
             from: Address::new("Sam Rivera", "sam@rivera.example"),
             to: vec![Address::new("Avery Quinn", "avery@lumen.example")],
             subject: "Notes".into(),
-            body: mailcraft_model::Body { text: text.into(), html: None },
+            body: mailwaraq_model::Body { text: text.into(), html: None },
             ..Default::default()
         })
         .unwrap()

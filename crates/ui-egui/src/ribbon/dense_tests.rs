@@ -4,7 +4,7 @@
 //! to the window by the same plan as MailWaraq's own sizes, so that no less of it is in view.
 
 use egui::vec2;
-use mailcraft_engine::Session;
+use mailwaraq_engine::Session;
 use serde_json::json;
 
 use super::{BAND_H, Mode, Sizes, behind_more, describe, hit_id, row};
@@ -17,7 +17,7 @@ const NOW: i64 = 1_791_993_600;
 type Window = egui_kittest::Harness<'static, MailApp>;
 
 fn window(theme: &str, width: f32) -> Window {
-    let mut app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
+    let mut app = MailApp::new(Session::at(mailwaraq_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
     app.autosave = false;
     app.execute("ui.theme", json!({"value": theme})).unwrap();
     let mut harness =

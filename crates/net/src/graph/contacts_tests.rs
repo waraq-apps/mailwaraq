@@ -7,9 +7,9 @@
 
 use std::sync::{Arc, Mutex};
 
-use mailcraft_model::Labeled;
-use mailcraft_model::contact_sync::{ContactChangeKind, ContactField, ContactFolder, ContactOp, ContactResult, ContactsUpload, FolderOwner};
-use mailcraft_model::remote::RemoteContact;
+use mailwaraq_model::Labeled;
+use mailwaraq_model::contact_sync::{ContactChangeKind, ContactField, ContactFolder, ContactOp, ContactResult, ContactsUpload, FolderOwner};
+use mailwaraq_model::remote::RemoteContact;
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
@@ -243,13 +243,13 @@ fn kept_from(read: &super::ContactsRead) -> Vec<ContactFolder> {
 
 #[test]
 fn every_folder_is_read_whole_the_first_time_parents_first() {
-    let before = mailcraft_time::now();
+    let before = mailwaraq_time::now();
     let server = stand_in(mailbox());
     let read = read_contacts_at(&server.url(""), TOKEN, &[], &[]);
     assert!(read.errors.is_empty() && !read.token_refused, "{:?}", read.errors);
     assert_eq!(read.downloads.len(), 3);
     // Each says when its reading started.
-    assert!(read.downloads.iter().all(|d| d.read_at >= before && d.read_at <= mailcraft_time::now()));
+    assert!(read.downloads.iter().all(|d| d.read_at >= before && d.read_at <= mailwaraq_time::now()));
     let main = &read.downloads[0];
     assert!(main.folder.is_none() && main.complete && !main.delta.is_empty());
     let mut names: Vec<&str> = main.contacts.iter().map(|c| c.display_name.as_str()).collect();
@@ -374,7 +374,7 @@ fn a_new_contact_is_made_in_its_folder_and_comes_back_named() {
         emails: vec![Labeled::new("", "eve@example.org")],
         phones: vec![Labeled::new("mobile", "+44 7700 900001"), Labeled::new("work", "+44 20 7946 0001"), Labeled::new("home", "+44 20 7946 0002")],
         websites: vec!["https://eve.example.org".into(), "https://more.example.org".into()],
-        birthday: mailcraft_time::Date::new(1990, 4, 2),
+        birthday: mailwaraq_time::Date::new(1990, 4, 2),
         categories: Some(vec!["Friends".into()]),
         ..Default::default()
     };

@@ -3,8 +3,8 @@
 //! A JSCalendar event and a JMAP calendar read for MailWaraq (#1072): times in a zone, floating and whole
 //! days, people and their answers, reminders, and whatever a server sends read without a panic.
 
-use mailcraft_model::{Address, Response, Rgb, Rights, ShowAs};
-use mailcraft_time::{Date, DateTime, Zone};
+use mailwaraq_model::{Address, Response, Rgb, Rights, ShowAs};
+use mailwaraq_time::{Date, DateTime, Zone};
 use proptest::prelude::*;
 use serde_json::{Value, json};
 

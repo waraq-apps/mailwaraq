@@ -6,7 +6,7 @@
 //! - A reminder's alert comes as it falls due, whether the window is in front or not, beside the
 //!   reminders window ([`crate::reminders`]); a reminder put off comes again when it is due again.
 //! - New mail is told of only while the window is not in front, once a Send/Receive is over: what
-//!   arrived is the engine's answer ([`mailcraft_engine::arrivals`]: never an account's first
+//!   arrived is the engine's answer ([`mailwaraq_engine::arrivals`]: never an account's first
 //!   download, mail a rule moved away, Junk E-mail or other folders, a shared mailbox, mail
 //!   already read). A rule that shows a desktop alert has one for the mail it acted on, in
 //!   whichever folder of its account it put it, even with the switch for new mail off (#566);
@@ -30,9 +30,9 @@
 
 use std::collections::VecDeque;
 
-use mailcraft_engine::arrivals::{self, Arrival, InboxMark};
-use mailcraft_engine::cmd::view::Reminder;
-use mailcraft_model::Id;
+use mailwaraq_engine::arrivals::{self, Arrival, InboxMark};
+use mailwaraq_engine::cmd::view::Reminder;
+use mailwaraq_model::Id;
 use serde::Serialize;
 use serde_json::{Value, json};
 
@@ -151,7 +151,7 @@ pub struct State {
     run: Option<(InboxMark, Option<std::path::PathBuf>)>,
     /// Messages fetched whole after the run that brought them, which a rule showing a desktop
     /// alert acted on then (#566), with the opening of the mailbox they are of
-    /// ([`mailcraft_engine::Session::openings`]); at most [`arrivals::MOST`].
+    /// ([`mailwaraq_engine::Session::openings`]); at most [`arrivals::MOST`].
     later: Option<(u64, Vec<Id>)>,
     /// Of the messages a run's end told of, those whose rules still waited for them to be fetched
     /// whole, with the opening of their mailbox: a rule's alert once they are isn't a second one.
@@ -164,7 +164,7 @@ pub struct State {
 /// line of plain text, without control characters (a line break or a tab becomes a space) or
 /// characters that show nothing (bidirectional overrides and isolates, zero-width marks, tags),
 /// spaces run together, at most `max` characters with an ellipsis where it was cut.
-pub use mailcraft_names::shown as clean;
+pub use mailwaraq_names::shown as clean;
 
 /// An alert to be shown, before it has its number.
 #[derive(Clone, Debug, PartialEq, Eq)]

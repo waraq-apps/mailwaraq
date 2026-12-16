@@ -7,8 +7,8 @@
 
 use std::sync::Arc;
 
-use mailcraft_engine::Session;
-use mailcraft_model::{Address, Attachment, FolderKind, Message};
+use mailwaraq_engine::Session;
+use mailwaraq_model::{Address, Attachment, FolderKind, Message};
 use serde_json::json;
 
 use crate::fake_tests::{FakePlatform, block_on, now};
@@ -19,7 +19,7 @@ const PNG: &[u8] = b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR";
 /// A mailbox with one local account, a message from Ada (with a cc), and a saved signature for the account.
 fn core() -> (Arc<Core>, u64, u64) {
     let core = Core::start(FakePlatform::new(), || {
-        let mut mb = mailcraft_model::Mailbox::with_local_account("Avery", "avery@example.org");
+        let mut mb = mailwaraq_model::Mailbox::with_local_account("Avery", "avery@example.org");
         let account = mb.accounts[0].id;
         let inbox = mb.folder_of_kind(account, FolderKind::Inbox).unwrap();
         let mut m = Message { account, folder: inbox, subject: "Garden plan".into(), ..Message::default() };
@@ -414,7 +414,7 @@ fn one_file_and_all_files_are_held_to_their_caps() {
 #[test]
 fn from_lists_the_accounts_and_shared_mailboxes_and_switching_swaps_the_signature() {
     let core = Core::start(FakePlatform::new(), || {
-        let mut s = Session::at(mailcraft_model::Mailbox::with_local_account("Avery", "avery@example.org"), now(), 0);
+        let mut s = Session::at(mailwaraq_model::Mailbox::with_local_account("Avery", "avery@example.org"), now(), 0);
         s.run("signature.set", &json!({"name": "Avery", "text": "Avery Stone"})).unwrap();
         s.run("signature.set", &json!({"name": "Desk", "text": "The support desk"})).unwrap();
         let first = s.mailbox.accounts[0].id;
@@ -443,7 +443,7 @@ fn from_lists_the_accounts_and_shared_mailboxes_and_switching_swaps_the_signatur
 #[test]
 fn a_signature_the_owner_edited_is_not_swapped_for_another_accounts() {
     let core = Core::start(FakePlatform::new(), || {
-        let mut s = Session::at(mailcraft_model::Mailbox::with_local_account("Avery", "avery@example.org"), now(), 0);
+        let mut s = Session::at(mailwaraq_model::Mailbox::with_local_account("Avery", "avery@example.org"), now(), 0);
         s.run("signature.set", &json!({"name": "Avery", "text": "Avery Stone"})).unwrap();
         s.run("signature.set", &json!({"name": "Desk", "text": "The support desk"})).unwrap();
         let first = s.mailbox.accounts[0].id;
@@ -490,7 +490,7 @@ fn sending_files_the_message_as_sent_for_a_local_account_and_closes_it() {
 #[test]
 fn a_message_for_an_account_that_sends_waits_in_the_outbox_for_the_next_check() {
     let core = Core::start(FakePlatform::new(), || {
-        let mut s = Session::at(mailcraft_model::Mailbox::default(), now(), 0);
+        let mut s = Session::at(mailwaraq_model::Mailbox::default(), now(), 0);
         s.run("account.add", &json!({"email": "owner@example.org", "kind": "microsoft"})).unwrap();
         s
     })
@@ -578,7 +578,7 @@ fn several_messages_can_be_open_and_each_is_named() {
 #[test]
 fn a_message_with_attachments_forwards_them() {
     let core = Core::start(FakePlatform::new(), || {
-        let mut mb = mailcraft_model::Mailbox::with_local_account("Avery", "avery@example.org");
+        let mut mb = mailwaraq_model::Mailbox::with_local_account("Avery", "avery@example.org");
         let account = mb.accounts[0].id;
         let inbox = mb.folder_of_kind(account, FolderKind::Inbox).unwrap();
         let mut m = Message { account, folder: inbox, subject: "Files".into(), ..Message::default() };
@@ -702,7 +702,7 @@ fn a_body_at_the_paragraph_cap_can_be_replaced_by_a_short_one() {
 #[test]
 fn a_message_too_long_to_show_is_not_left_open_when_answering_it_fails() {
     let core = Core::start(FakePlatform::new(), || {
-        let mut mb = mailcraft_model::Mailbox::with_local_account("Avery", "avery@example.org");
+        let mut mb = mailwaraq_model::Mailbox::with_local_account("Avery", "avery@example.org");
         let account = mb.accounts[0].id;
         let inbox = mb.folder_of_kind(account, FolderKind::Inbox).unwrap();
         let mut m = Message { account, folder: inbox, subject: "Long".into(), ..Message::default() };

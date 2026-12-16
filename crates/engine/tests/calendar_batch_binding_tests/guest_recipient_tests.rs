@@ -96,9 +96,9 @@ fn an_explicit_guest_decline_that_sends_names_each_organizer_and_says_it_answers
     let sent_to: Vec<_> = changes
         .iter()
         .map(|change| {
-            assert_eq!(change.kind, mailcraft_engine::model::remote::EventChangeKind::Respond, "fixture: an answer, not a cancellation to invitees");
+            assert_eq!(change.kind, mailwaraq_engine::model::remote::EventChangeKind::Respond, "fixture: an answer, not a cancellation to invitees");
             assert!(change.send, "fixture: each answer is meant to be sent");
-            assert_eq!(change.response, mailcraft_engine::model::Response::Declined, "fixture: each answer is a decline");
+            assert_eq!(change.response, mailwaraq_engine::model::Response::Declined, "fixture: each answer is a decline");
             change.base.as_ref().and_then(|event| event.organizer.as_ref()).map(|who| who.email.as_str())
         })
         .collect();

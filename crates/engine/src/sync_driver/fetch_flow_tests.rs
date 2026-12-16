@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use mailcraft_model::sync::{GraphFetchResult, ServerMessage};
-use mailcraft_model::{AccountKind, FolderKind, Id, Mailbox, Message};
+use mailwaraq_model::sync::{GraphFetchResult, ServerMessage};
+use mailwaraq_model::{AccountKind, FolderKind, Id, Mailbox, Message};
 use serde_json::json;
 
 use super::fetch_flow::*;
@@ -123,8 +123,8 @@ fn the_background_looks_at_the_accounts_that_are_not_waiting_and_rests_when_stop
 /// nothing was.
 #[test]
 fn what_taking_in_the_owners_download_said_comes_back_with_its_rule_alerts() {
-    use mailcraft_model::sync::{GraphFetched, GraphMailResult, GraphMessage, MessagePage};
-    use mailcraft_model::{Address, ServerFolder};
+    use mailwaraq_model::sync::{GraphFetched, GraphMailResult, GraphMessage, MessagePage};
+    use mailwaraq_model::{Address, ServerFolder};
     const ME: &str = "ada@example.org";
     let mut s = Session::empty();
     let account = s.run("account.add", &json!({"email": ME, "kind": "microsoft"})).unwrap()["id"].as_u64().unwrap();

@@ -5,8 +5,8 @@
 use super::*;
 use crate::files::base64_lite;
 use crate::{Services, UiState};
-use mailcraft_engine::{Session, sample};
-use mailcraft_model::Id;
+use mailwaraq_engine::{Session, sample};
+use mailwaraq_model::Id;
 
 const NOW: i64 = 1_791_993_600;
 
@@ -267,11 +267,11 @@ fn plain_reply_warns_and_offers_html_before_sending_the_image_signature() {
     let source = w.state().session.mailbox.messages.values().find(|m| m.account == account && !m.draft && m.body.html.is_none()).unwrap().id;
     w.state_mut().execute("mail.reply", json!({"id":source})).unwrap();
     w.run_steps(3);
-    assert_eq!(w.state().session.compose.as_ref().unwrap().format, mailcraft_engine::BodyFormat::Plain);
+    assert_eq!(w.state().session.compose.as_ref().unwrap().format, mailwaraq_engine::BodyFormat::Plain);
     assert!(w.get_by_label(tl!("Pictures are not included in plain-text messages. Switch to HTML to include them.")).rect().is_positive());
     w.get_by_label(tl!("Switch to HTML")).click();
     w.run_steps(3);
-    assert_eq!(w.state().session.compose.as_ref().unwrap().format, mailcraft_engine::BodyFormat::Html);
+    assert_eq!(w.state().session.compose.as_ref().unwrap().format, mailwaraq_engine::BodyFormat::Html);
     w.state_mut().execute("compose.saveDraft", json!({})).unwrap();
     let id = w.state().session.compose.as_ref().unwrap().draft.unwrap();
     let message = w.state().session.mailbox.message(id).unwrap();
@@ -294,17 +294,17 @@ fn plain_draft_preserves_images_across_restart_and_sends_only_the_chosen_format(
     app.execute("compose.set", json!({"to":"recipient@example.org"})).unwrap();
     app.execute("compose.saveDraft", json!({})).unwrap();
     let draft = app.session.compose.as_ref().unwrap().draft.unwrap();
-    let bytes = mailcraft_engine::io::write_mailbox(&app.session.mailbox).unwrap();
+    let bytes = mailwaraq_engine::io::write_mailbox(&app.session.mailbox).unwrap();
     // Neither reopening nor sending may reread the linked file.
     std::fs::write(&path, b"changed externally").unwrap();
     for html in [false, true] {
-        let mailbox = mailcraft_engine::io::read_mailbox(&bytes).unwrap();
+        let mailbox = mailwaraq_engine::io::read_mailbox(&bytes).unwrap();
         let mut reopened = MailApp::new(Session::at(mailbox, NOW, 0), Services::default());
         reopened.autosave = false;
         reopened.session.driver.set_auto_sync(false);
         reopened.execute("mail.editDraft", json!({"id":draft})).unwrap();
         let c = reopened.session.compose.as_ref().unwrap();
-        assert_eq!(c.format, mailcraft_engine::BodyFormat::Plain);
+        assert_eq!(c.format, mailwaraq_engine::BodyFormat::Plain);
         assert!(c.has_pictures());
         assert_eq!(c.pictures.len(), 1);
         if html {
@@ -392,7 +392,7 @@ fn picker_completion_displays_validation_failures_on_the_signature_page() {
         app.services.file_dialog = Some(Box::new(move |_| rx.borrow_mut().take().unwrap()));
         app.execute("ui.chooseSignatureFile", json!({"name":"Usual"})).unwrap();
         if stale {
-            app.session.path = Some(dir.path().join("another.mailcraft"));
+            app.session.path = Some(dir.path().join("another.mailwaraq"));
         } else {
             for n in 0..200 {
                 app.ui.signature_files.insert(format!("other-{n}"), Setting::default());
@@ -442,7 +442,7 @@ fn each_account_has_its_own_file_and_settings_are_local_not_in_the_mailbox() {
     again.apply_prefs(serde_json::from_str(&saved).unwrap());
     assert!(compose_text(&mut again, account).contains("Only first account"));
     assert_eq!(serde_json::from_str::<UiState>("{}").unwrap().signature_files.len(), 0);
-    again.session.path = Some(dir.path().join("another.mailcraft"));
+    again.session.path = Some(dir.path().join("another.mailwaraq"));
     assert!(!compose_text(&mut again, account).contains("Only first account"));
 }
 
@@ -513,7 +513,7 @@ fn picker_cancellation_preserves_the_file_and_the_account_binding() {
     tx.send(None).unwrap();
     let _ = files::poll(&mut app);
     assert_eq!(setting(&app, account), Setting::default());
-    assert_eq!(mailcraft_engine::agent::access("ui.signatureFile"), Some(mailcraft_engine::agent::Access::Never));
+    assert_eq!(mailwaraq_engine::agent::access("ui.signatureFile"), Some(mailwaraq_engine::agent::Access::Never));
 }
 
 #[test]
@@ -529,7 +529,7 @@ fn picker_updates_only_the_account_that_opened_it_and_refuses_a_replaced_mailbox
         app.execute("ui.signatureFile", json!({"account":account, "enabled":true})).unwrap();
         app.execute("ui.chooseSignatureFile", json!({"account":account})).unwrap();
         if replaced {
-            app.session.path = Some(dir.path().join("different.mailcraft"));
+            app.session.path = Some(dir.path().join("different.mailwaraq"));
         }
         tx.send(Some(vec![path.to_str().unwrap().into()])).unwrap();
         let result = files::poll(&mut app).unwrap();
@@ -546,7 +546,7 @@ fn picker_updates_only_the_account_that_opened_it_and_refuses_a_replaced_mailbox
 #[test]
 fn agent_cannot_configure_a_file_even_with_settings_permission() {
     let (mut app, account) = app();
-    app.session.agent = Some(vec![mailcraft_engine::agent::Class::Settings]);
+    app.session.agent = Some(vec![mailwaraq_engine::agent::Class::Settings]);
     assert!(app.execute("ui.signatureFile", json!({"account":account,"path":"/private.txt","enabled":true})).is_err());
     assert!(app.execute("ui.chooseSignatureFile", json!({"account":account})).is_err());
     assert!(app.ui.signature_files.is_empty());

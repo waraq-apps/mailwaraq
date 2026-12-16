@@ -67,7 +67,7 @@ fn a_document_must_contain_the_whole_notice() {
 fn a_changed_notice_is_reported_even_when_every_copyright_line_remains() {
     let notice = dictionary_copyright_notice(FIXTURE).unwrap();
     let broken = notice.replacen("SUCH DAMAGE.", "SUCH DAMAGE", 1);
-    let missing = documents_missing_dictionary_notice(&notice, &[("ATTRIBUTION.md", &broken)]);
+    let missing = documents_missing_dictionary_notice(&notice, &[("NOTICE-ATTRIBUTION.md", &broken)]);
     assert_eq!(missing.len(), 1, "{missing:?}");
     assert!(missing[0].contains("verbatim"));
 }
@@ -95,8 +95,8 @@ fn the_shipped_notice_is_in_attribution_and_notice() {
     let notice = dictionary_copyright_notice(&readme).unwrap();
     assert!(!notice.contains("Build Date:"));
     assert!(notice.contains("Copyright 2000-2026 by Kevin Atkinson"));
-    let attribution = std::fs::read_to_string(root.join("ATTRIBUTION.md")).unwrap();
+    let attribution = std::fs::read_to_string(root.join("NOTICE-ATTRIBUTION.md")).unwrap();
     let notice_file = std::fs::read_to_string(root.join("NOTICE")).unwrap();
-    let missing = documents_missing_dictionary_notice(&notice, &[("ATTRIBUTION.md", &attribution), ("NOTICE", &notice_file)]);
+    let missing = documents_missing_dictionary_notice(&notice, &[("NOTICE-ATTRIBUTION.md", &attribution), ("NOTICE", &notice_file)]);
     assert!(missing.is_empty(), "{missing:?}");
 }

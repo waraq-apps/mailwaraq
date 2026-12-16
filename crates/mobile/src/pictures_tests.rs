@@ -3,8 +3,8 @@
 //! The downloads and the sender-picture rules' facts, with hostile input and no network: every
 //! address here is one the downloader refuses before it connects.
 
-use mailcraft_engine::Session;
-use mailcraft_model::{FolderKind, Message};
+use mailwaraq_engine::Session;
+use mailwaraq_model::{FolderKind, Message};
 
 use crate::fake_tests::{FakePlatform, block_on, now};
 use crate::pictures::{PictureStop, fetch_picture, fetch_sender_picture, picture_accepted, sender_picture_urls};
@@ -65,12 +65,12 @@ fn the_places_for_a_sender_are_the_desktops() {
 
 fn core_with_two() -> (std::sync::Arc<Core>, u64, u64) {
     let core = Core::start(FakePlatform::new(), || {
-        let mut mb = mailcraft_model::Mailbox::with_local_account("Avery", "avery@example.org");
+        let mut mb = mailwaraq_model::Mailbox::with_local_account("Avery", "avery@example.org");
         let account = mb.accounts[0].id;
         for (kind, subject) in [(FolderKind::Inbox, "Inbox one"), (FolderKind::Junk, "Junk one")] {
             let folder = mb.folder_of_kind(account, kind).unwrap();
             let mut m = Message { account, folder, subject: subject.into(), ..Message::default() };
-            m.from = mailcraft_model::Address::new("Bo", "Bo@Example.org");
+            m.from = mailwaraq_model::Address::new("Bo", "Bo@Example.org");
             m.body.text = "Hello".into();
             mb.add_message(m).unwrap();
         }

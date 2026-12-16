@@ -13,7 +13,7 @@
 
 use super::*;
 
-use mailcraft_engine::cmd::calendar::{self, Mail, NoticeKind};
+use mailwaraq_engine::cmd::calendar::{self, Mail, NoticeKind};
 
 /// The fixture's second account, whose calendar is `Fixture::remote`.
 fn second(f: &Fixture) -> Id {

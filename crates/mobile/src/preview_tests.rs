@@ -1,9 +1,9 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
-use mailcraft_engine::Session;
-use mailcraft_engine::io::OpenProgress;
-use mailcraft_engine::store::{self, INLINE_MAX};
-use mailcraft_model::{FolderKind, Mailbox, Message};
+use mailwaraq_engine::Session;
+use mailwaraq_engine::io::OpenProgress;
+use mailwaraq_engine::store::{self, INLINE_MAX};
+use mailwaraq_model::{FolderKind, Mailbox, Message};
 
 use crate::Core;
 use crate::fake_tests::{FakePlatform, block_on};
@@ -11,10 +11,10 @@ use crate::fake_tests::{FakePlatform, block_on};
 /// A mailbox file whose Sent Items message has a body too long to be kept in the file itself, so a
 /// window's opening leaves it on disk.
 fn on_disk(name: &str) -> (std::path::PathBuf, u64, u64) {
-    let dir = std::env::temp_dir().join(format!("mailcraft-mobile-preview-{}-{name}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("mailwaraq-mobile-preview-{}-{name}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("mailbox.mailcraft");
+    let path = dir.join("mailbox.mailwaraq");
     let mut mb = Mailbox::with_local_account("Avery", "avery@example.org");
     let account = mb.accounts[0].id;
     let sent = mb.folder_of_kind(account, FolderKind::Sent).unwrap();
@@ -60,12 +60,12 @@ fn a_body_that_cannot_be_read_leaves_the_row_with_an_empty_preview() {
 
 #[test]
 fn a_body_over_the_preview_cap_is_not_read_and_one_under_it_is() {
-    use mailcraft_engine::list::MAX_PREVIEW_READ;
+    use mailwaraq_engine::list::MAX_PREVIEW_READ;
     for (name, size, read) in [("under", MAX_PREVIEW_READ as usize - 1024, true), ("over", MAX_PREVIEW_READ as usize + 1, false)] {
-        let dir = std::env::temp_dir().join(format!("mailcraft-mobile-preview-{}-cap-{name}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("mailwaraq-mobile-preview-{}-cap-{name}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
-        let path = dir.join("mailbox.mailcraft");
+        let path = dir.join("mailbox.mailwaraq");
         let mut mb = Mailbox::with_local_account("Avery", "avery@example.org");
         let account = mb.accounts[0].id;
         let sent = mb.folder_of_kind(account, FolderKind::Sent).unwrap();

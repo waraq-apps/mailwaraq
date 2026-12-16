@@ -22,7 +22,7 @@
 //!   writes it itself.
 
 use egui::vec2;
-use mailcraft_model::{GraphSwitch, Id};
+use mailwaraq_model::{GraphSwitch, Id};
 use serde_json::{Value, json};
 
 use crate::MailApp;
@@ -36,7 +36,7 @@ pub(crate) struct Copying {
     account: Id,
     answer: String,
     path: std::path::PathBuf,
-    /// The mailbox opening the copy was written for ([`mailcraft_engine::Session::openings`]).
+    /// The mailbox opening the copy was written for ([`mailwaraq_engine::Session::openings`]).
     opening: u64,
     rx: std::sync::mpsc::Receiver<Result<(), String>>,
 }
@@ -184,7 +184,7 @@ fn show_copying(app: &mut MailApp, ctx: &egui::Context, account: Id) -> bool {
 /// The page for a switch that waits: Keep Waiting, or Switch without Them.
 fn show_waiting(app: &mut MailApp, ctx: &egui::Context, account: Id) -> bool {
     let whose = address(app, account);
-    let n = mailcraft_engine::cmd::graph_switch::left_behind(&app.session, account);
+    let n = mailwaraq_engine::cmd::graph_switch::left_behind(&app.session, account);
     let mut answer: Option<&str> = None;
     let open = window(ctx, tl!("Switch to Microsoft Graph"), 520.0, |ui| {
         for line in waiting_wording(&whose, n) {
@@ -250,7 +250,7 @@ impl MailApp {
             }
             Err(e) => {
                 log::warn!("the copy of the mailbox before the switch to Microsoft Graph couldn't be written: {e}");
-                let why = mailcraft_engine::cmd::graph_switch::copy_failed(&e);
+                let why = mailwaraq_engine::cmd::graph_switch::copy_failed(&e);
                 self.status(fmt(tl!("{account} couldn't switch to Microsoft Graph: {why}"), &[("account", &whose), ("why", &why)]));
             }
         }
@@ -282,7 +282,7 @@ impl MailApp {
         for (account, state) in &accounts {
             if *state == GraphSwitch::Switching
                 && !self.graph_switch_tried.contains(account)
-                && mailcraft_engine::cmd::graph_switch::waiting(&self.session, *account) == 0
+                && mailwaraq_engine::cmd::graph_switch::waiting(&self.session, *account) == 0
             {
                 // Once until the next Send/Receive of the account: a switch that can't be made
                 // (the mailbox isn't in a file) isn't tried every frame.
@@ -330,14 +330,14 @@ impl MailApp {
             if self.graph_switch_copy.is_some() {
                 return Err(tl!("A copy of the mailbox is being saved for a switch already: wait for it to finish.").to_string());
             }
-            let now = answer == "switchWithout" || mailcraft_engine::cmd::graph_switch::waiting(&self.session, account) == 0;
+            let now = answer == "switchWithout" || mailwaraq_engine::cmd::graph_switch::waiting(&self.session, account) == 0;
             let on_imap = self.session.mailbox.account(account).is_some_and(|a| a.on_imap_with_microsoft());
             if now
                 && on_imap
                 && let Some(write) = &self.services.write_copy
             {
                 let whose = address(self, account);
-                let (path, copy) = mailcraft_engine::cmd::graph_switch::prepare_backup(&self.session, account)
+                let (path, copy) = mailwaraq_engine::cmd::graph_switch::prepare_backup(&self.session, account)
                     .map_err(|e| fmt(tl!("{account} couldn't switch to Microsoft Graph: {why}"), &[("account", &whose), ("why", &e.to_string())]))?;
                 let rx = write(path.clone(), copy);
                 self.graph_switch_copy = Some(Copying { account, answer: answer.to_string(), path, opening: self.session.openings(), rx });

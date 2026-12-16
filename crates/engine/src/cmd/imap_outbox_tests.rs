@@ -3,9 +3,9 @@
 //! An IMAP account's Outbox sends only what was queued with Send (#607): a message the owner
 //! moves into it stays there, and isn't sent, until Send Again.
 
-use mailcraft_model::sync::ServerMessage;
-use mailcraft_model::sync::{FolderDelta, RemoteOp, SyncResult};
-use mailcraft_model::{Address, Body, Folder, FolderKind, Id, Message, Queued, ServerFolder};
+use mailwaraq_model::sync::ServerMessage;
+use mailwaraq_model::sync::{FolderDelta, RemoteOp, SyncResult};
+use mailwaraq_model::{Address, Body, Folder, FolderKind, Id, Message, Queued, ServerFolder};
 use serde_json::json;
 
 use crate::Session;
@@ -305,7 +305,7 @@ fn a_copy_doesnt_go_into_a_microsoft_accounts_outbox() {
     };
     let m = s.mailbox.add_message(received).unwrap();
     let refused = s.run("mail.copy", &json!({"ids": [m], "folder": outbox})).unwrap_err();
-    assert!(refused.to_string().contains(mailcraft_model::COPY_INTO_OUTBOX), "{refused}");
+    assert!(refused.to_string().contains(mailwaraq_model::COPY_INTO_OUTBOX), "{refused}");
     assert_eq!(s.mailbox.messages_in(outbox).count(), 0);
     assert!(s.mailbox.queued.is_empty(), "{:?}", s.mailbox.queued);
     assert!(graph_sends(&s, ms).is_empty());
@@ -336,7 +336,7 @@ fn send_again_leaves_a_draft_moved_into_the_outbox_to_send() {
     let (mut s, a, id) = draft_in_outbox("lin.zhao@harborwork.example");
     let m = s.mailbox.message(id).unwrap();
     assert!(m.draft);
-    assert_eq!(m.held, mailcraft_model::DRAFT_MOVED_INTO_OUTBOX, "it says how it is sent");
+    assert_eq!(m.held, mailwaraq_model::DRAFT_MOVED_INTO_OUTBOX, "it says how it is sent");
     let e = s.run("mail.sendAgain", &json!({"id": id})).unwrap_err().to_string();
     assert!(e.contains("draft: open it and send it"), "{e}");
     assert!(to_send(&s, a).is_empty(), "nothing goes");
@@ -372,7 +372,7 @@ fn a_draft_that_went_from_the_outbox_is_filed_as_sent() {
         read: true,
         draft: true,
         // The pointer to the server's copy of the draft, which the filed message must not keep.
-        server_draft: Some(mailcraft_model::sync::ServerDraft { marker: "m".into(), ..Default::default() }),
+        server_draft: Some(mailwaraq_model::sync::ServerDraft { marker: "m".into(), ..Default::default() }),
         body: Body { text: "See you there.".into(), html: None },
         ..Default::default()
     };
@@ -397,8 +397,8 @@ fn a_message_kept_encrypted_moved_into_the_outbox_is_never_sent() {
     let outbox = s.mailbox.folder_of_kind(a, FolderKind::Outbox).unwrap();
     {
         let m = s.mailbox.message_mut(id).unwrap();
-        m.original = Some(mailcraft_model::Original::new(mailcraft_mime_model::smime_enveloped(&[0x30, 0x03, 0x02, 0x01, 0x00]).unwrap()).unwrap());
-        m.body = mailcraft_model::Body { text: "This message was Encrypted when it was sent. It can't be opened here yet.".into(), html: None };
+        m.original = Some(mailwaraq_model::Original::new(mailwaraq_mime_model::smime_enveloped(&[0x30, 0x03, 0x02, 0x01, 0x00]).unwrap()).unwrap());
+        m.body = mailwaraq_model::Body { text: "This message was Encrypted when it was sent. It can't be opened here yet.".into(), html: None };
     }
     s.run("mail.move", &json!({"ids": [id], "folder": outbox})).unwrap();
     assert!(s.run("mail.sendAgain", &json!({"id": id})).is_err());
@@ -417,7 +417,7 @@ fn a_message_kept_encrypted_moved_into_the_outbox_is_never_sent() {
 fn a_message_with_a_file_named_like_an_encrypted_part_still_goes() {
     let (mut s, a, id) = imap();
     let outbox = s.mailbox.folder_of_kind(a, FolderKind::Outbox).unwrap();
-    s.mailbox.message_mut(id).unwrap().attachments.push(mailcraft_model::Attachment::new(
+    s.mailbox.message_mut(id).unwrap().attachments.push(mailwaraq_model::Attachment::new(
         "smime.p7m",
         "application/pkcs7-mime",
         b"not really".to_vec(),

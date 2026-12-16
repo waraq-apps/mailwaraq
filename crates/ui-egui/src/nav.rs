@@ -7,9 +7,9 @@
 use std::collections::{HashMap, HashSet};
 
 use egui::{Align2, Color32, CornerRadius, Painter, Pos2, Rect, Sense, Shape, Stroke, Ui, pos2, vec2};
-use mailcraft_engine::Module;
-use mailcraft_engine::cmd::folder::sort_as_listed;
-use mailcraft_model::{Account, Folder, FolderKind, GmailCategory, Id, Mailbox, SearchFavorite};
+use mailwaraq_engine::Module;
+use mailwaraq_engine::cmd::folder::sort_as_listed;
+use mailwaraq_model::{Account, Folder, FolderKind, GmailCategory, Id, Mailbox, SearchFavorite};
 use serde_json::json;
 
 use crate::favorites_sync::Note;
@@ -122,7 +122,7 @@ fn dropped_as(m: Module) -> Option<(&'static str, &'static str)> {
     }
 }
 
-pub(crate) use mailcraft_engine::sync_driver::fetch::DROP;
+pub(crate) use mailwaraq_engine::sync_driver::fetch::DROP;
 
 /// Messages let go over Calendar, Tasks or People in the module bar (#873), as in classic Outlook:
 /// a new appointment (in a window of its own), task or contact opens, filled in from the first of
@@ -142,7 +142,7 @@ pub(crate) fn drop_on_module(app: &mut MailApp, m: Module, dragged: &[Id]) {
 
 /// The first two messages of a drop (`ids`) that are still in the mailbox.
 pub(crate) fn dropped(app: &MailApp, p: &serde_json::Value) -> Vec<Id> {
-    mailcraft_engine::sync_driver::fetch::dropped(&app.session, p)
+    mailwaraq_engine::sync_driver::fetch::dropped(&app.session, p)
 }
 
 /// `ui.dropOnModule`; `None` for any other command.
@@ -206,7 +206,7 @@ fn module_buttons() -> [(Module, &'static str, &'static str); 4] {
 /// pane can be hidden, and what is left of Mail's is a strip too narrow for four modules; People
 /// and Tasks always have theirs. Without a pane the bar down the window's edge stays, so the
 /// switch is never out of reach.
-pub fn foot_in_use(s: &mailcraft_engine::Session) -> bool {
+pub fn foot_in_use(s: &mailwaraq_engine::Session) -> bool {
     s.view.nav_foot && (s.view.folder_pane || matches!(s.view.module, Module::People | Module::Tasks))
 }
 
@@ -282,7 +282,7 @@ pub fn module_foot(app: &mut MailApp, ui: &mut Ui) {
 /// holds folders (#991: an IMAP account alone may have 10,000), so that none is left out; only
 /// the rows in sight are drawn.
 const MAX_DEPTH: usize = 32;
-const MAX_ROWS: usize = mailcraft_model::MAX_FOLDERS;
+const MAX_ROWS: usize = mailwaraq_model::MAX_FOLDERS;
 
 /// The folders of `account` as the pane lists them, depth first, skipping what is under a folded
 /// one: each with its depth and whether it has subfolders.
@@ -312,7 +312,7 @@ type Tree<'a> = HashMap<Option<Id>, Vec<&'a Folder>>;
 /// The unread mail of each account that `wanted` names, as its folded heading shows it (#1950):
 /// the unread counts its folders' rows would show, added up. Junk Email's total, sent and deleted
 /// mail, which those rows don't count as unread, aren't in it.
-fn unread_by_account(mailbox: &Mailbox, counts: &mailcraft_engine::counts::FolderCounts, wanted: impl Fn(Id) -> bool) -> HashMap<Id, usize> {
+fn unread_by_account(mailbox: &Mailbox, counts: &mailwaraq_engine::counts::FolderCounts, wanted: impl Fn(Id) -> bool) -> HashMap<Id, usize> {
     let mut out: HashMap<Id, usize> = HashMap::new();
     for f in mailbox.folders.iter().filter(|f| wanted(f.account)) {
         let held = counts.folder(f.id);
@@ -490,7 +490,7 @@ fn heading(app: &mut MailApp, ui: &mut Ui, id: Id, name: &str, height: f32, text
                 ui.separator();
             }
             // An online archive (#1818): read again from its server, or hidden.
-            if app.session.mailbox.account(id).is_some_and(mailcraft_model::Account::is_archive) {
+            if app.session.mailbox.account(id).is_some_and(mailwaraq_model::Account::is_archive) {
                 if ui.add(egui::Button::new(tl!("Refresh")).min_size(vec2(180.0, 0.0))).clicked() {
                     // (Run as the owner asked: why it can't, offline say, goes to the status bar.)
                     let _ = app.run("ui.sync", json!({"account": id}));
@@ -565,7 +565,7 @@ pub(crate) struct FolderDrag {
 /// but Inbox, Drafts, Sent Items and Deleted Items, which lead. Empty where it doesn't move.
 fn reorder_peers(app: &MailApp, id: Id, favorite: bool) -> Vec<Id> {
     if favorite {
-        let own = mailcraft_engine::cmd::folder::own_favorites(&app.session);
+        let own = mailwaraq_engine::cmd::folder::own_favorites(&app.session);
         if own.contains(&id) { own } else { Vec::new() }
     } else {
         app.session.mailbox.reorder_siblings(id)
@@ -723,10 +723,10 @@ fn folder_row(app: &mut MailApp, ui: &mut Ui, f: &Folder, depth: usize, has_chil
     let name = if key == "fav" { result_folder_label(&app.session.mailbox, f) } else { folder_name(f).to_string() };
     let t = Tokens::get(ui.ctx());
     // An account whose Favorites are Outlook's has them changed in Outlook: nothing to do here.
-    let from_outlook = mailcraft_engine::cmd::folder::favorites_from_server(&app.session, f.account);
+    let from_outlook = mailwaraq_engine::cmd::folder::favorites_from_server(&app.session, f.account);
     // Dragged up or down among the folders beside it, or among the Favorites kept here (#1514).
     let favorite_row = key == "fav";
-    let movable = if favorite_row { f.favorite && !from_outlook } else { !mailcraft_model::leads(f) };
+    let movable = if favorite_row { f.favorite && !from_outlook } else { !mailwaraq_model::leads(f) };
     let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), ROW_H), Sense::hover());
     let resp = ui.interact(r, ui.scope_id().with((key, f.id)), if movable { Sense::click_and_drag() } else { Sense::click() });
     app.hit.add("folder", f.id, r);
@@ -1020,7 +1020,7 @@ fn unified_row(app: &mut MailApp, ui: &mut Ui, kind: FolderKind, count: Count, s
     let t = Tokens::get(ui.ctx());
     let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), ROW_H), Sense::hover());
     let resp = ui.interact(r, ui.scope_id().with(("unified", kind.code())), Sense::click());
-    app.hit.add("unifiedFolder", mailcraft_engine::unified::KINDS.iter().position(|k| *k == kind).unwrap_or(0) as Id, r);
+    app.hit.add("unifiedFolder", mailwaraq_engine::unified::KINDS.iter().position(|k| *k == kind).unwrap_or(0) as Id, r);
     let row = highlight(r).shrink2(vec2(0.0, ROW_HIGHLIGHT_INSET));
     row_backdrop(ui, &t, row, selected, &resp);
     let x = r.min.x;
@@ -1233,7 +1233,7 @@ pub fn folder_pane(app: &mut MailApp, ui: &mut Ui) {
             // The favourites as the engine lists them: Outlook's own, in Outlook's order, for an
             // account whose server has them; else the ones that are marked here.
             let favorites: Vec<Folder> =
-                mailcraft_engine::cmd::folder::favorites(&app.session).into_iter().filter_map(|id| app.session.mailbox.folder(id).cloned()).collect();
+                mailwaraq_engine::cmd::folder::favorites(&app.session).into_iter().filter_map(|id| app.session.mailbox.folder(id).cloned()).collect();
             let saved: Vec<SearchFavorite> = app.session.mailbox.search_favorites.clone();
             let view_query = app.session.view.search.clone();
             let view_scope = crate::chrome::scope_code(app.session.view.scope);
@@ -1259,9 +1259,9 @@ pub fn folder_pane(app: &mut MailApp, ui: &mut Ui) {
             // Gmail's categories of it (#911), that category's row is, and the Inbox's isn't; when
             // they are tabs above the list instead (`view.gmailCategories`), the Inbox's is.
             let gmail_tabs = app.session.view.gmail_tabs;
-            let gmail_now = mailcraft_engine::gmail::in_view(&app.session);
+            let gmail_now = mailwaraq_engine::gmail::in_view(&app.session);
             // (Every account's folder of a kind, #625: its row under All Accounts, no folder's.)
-            let unified = mailcraft_engine::unified::of(&app.session);
+            let unified = mailwaraq_engine::unified::of(&app.session);
             let current = if (gmail_now.is_some() && !gmail_tabs) || unified.is_some() { 0 } else { app.session.view.folder };
             let gmail_current = app.session.view.folder;
             let among_favorites = !folded.contains(&FAVORITES) && favorites.iter().any(|f| f.id == current);
@@ -1292,11 +1292,11 @@ pub fn folder_pane(app: &mut MailApp, ui: &mut Ui) {
             };
             // Every account's Inbox (Drafts, Sent Items…) together, at the top, for an owner with two
             // accounts at least, a shared mailbox counting as one (#625): each kind that one of them has.
-            if mailcraft_engine::unified::offered(&app.session.mailbox) {
-                let rows: Vec<(FolderKind, Count)> = mailcraft_engine::unified::KINDS
+            if mailwaraq_engine::unified::offered(&app.session.mailbox) {
+                let rows: Vec<(FolderKind, Count)> = mailwaraq_engine::unified::KINDS
                     .into_iter()
                     .filter_map(|kind| {
-                        let folders = mailcraft_engine::unified::folders(&app.session.mailbox, kind);
+                        let folders = mailwaraq_engine::unified::folders(&app.session.mailbox, kind);
                         if folders.is_empty() {
                             return None;
                         }
@@ -1345,7 +1345,7 @@ pub fn folder_pane(app: &mut MailApp, ui: &mut Ui) {
                 // A read that failed, or that has no password to go with, says so whether or not
                 // its folders are here (#1834 review). (A folder of it on screen with its heading
                 // folded, or opened from Favorites, is read by [`MailApp::archive_tick`].)
-                if app.session.mailbox.account(*account).is_some_and(mailcraft_model::Account::is_archive) {
+                if app.session.mailbox.account(*account).is_some_and(mailwaraq_model::Account::is_archive) {
                     if rows.is_empty() || (!app.offline() && app.archive_not_read(*account).is_some()) {
                         archive_note(app, ui, *account);
                     } else if !app.offline() {
@@ -1355,7 +1355,7 @@ pub fn folder_pane(app: &mut MailApp, ui: &mut Ui) {
                 for (f, depth, has_children) in rows {
                     // A Gmail account's Inbox has Gmail's categories under it, folded with it,
                     // unless they are tabs above its list.
-                    let gmail = !gmail_tabs && f.kind == FolderKind::Inbox && mailcraft_engine::gmail::listed_under(&mut app.session, f.id);
+                    let gmail = !gmail_tabs && f.kind == FolderKind::Inbox && mailwaraq_engine::gmail::listed_under(&mut app.session, f.id);
                     // A row out of sight takes its place and is not drawn (#991: thousands of
                     // folders), but is still known where it is.
                     let top = ui.cursor().min.y;
@@ -1404,7 +1404,7 @@ pub(crate) fn folder_name(f: &Folder) -> &str {
 /// What gives a folder its name in another interface language than English ([`folder_name`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Named {
-    /// The local folder imported mail goes to ([`mailcraft_model::IMPORTED`]).
+    /// The local folder imported mail goes to ([`mailwaraq_model::IMPORTED`]).
     Imported,
     /// Its kind.
     Kind(FolderKind),
@@ -1414,7 +1414,7 @@ enum Named {
 fn named_by(f: &Folder) -> Option<Named> {
     let on_server = !f.remote.is_empty() || f.server.is_some();
     match f.kind {
-        FolderKind::Custom => (!on_server && f.name == mailcraft_model::IMPORTED).then_some(Named::Imported),
+        FolderKind::Custom => (!on_server && f.name == mailwaraq_model::IMPORTED).then_some(Named::Imported),
         kind => (on_server || f.name == kind.default_name()).then_some(Named::Kind(kind)),
     }
 }
@@ -1515,7 +1515,7 @@ fn archive_note(app: &mut MailApp, ui: &mut Ui, archive: Id) {
 
 /// What an account's heading in the folder pane says: its name, and for a shared mailbox
 /// Microsoft won't open for the owner, No access (#70; the mail already here stays readable).
-pub(crate) fn heading_name(app: &MailApp, a: &mailcraft_model::Account) -> String {
+pub(crate) fn heading_name(app: &MailApp, a: &mailwaraq_model::Account) -> String {
     // An online archive is named as Outlook names it, in the interface's language (#1818).
     if a.is_archive() {
         return account_label(a);

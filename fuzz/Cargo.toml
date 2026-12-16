@@ -3,7 +3,7 @@
 # main workspace (it needs nightly): `cargo +nightly fuzz run <target>` from the repository root;
 # `cargo fuzz list` names them.
 [package]
-name = "mailcraft-fuzz"
+name = "mailwaraq-fuzz"
 version = "0.0.0"
 publish = false
 edition = "2024"
@@ -13,31 +13,31 @@ license = "MIT OR Apache-2.0"
 cargo-fuzz = true
 
 [dependencies]
-mailcraft-assuan = { path = "../crates/assuan" }
-mailcraft-dav = { path = "../crates/dav" }
+mailwaraq-assuan = { path = "../crates/assuan" }
+mailwaraq-dav = { path = "../crates/dav" }
 # Mailbox files in every form (`mailbox_file`), with the small limits of its tests.
-mailcraft-engine = { path = "../crates/engine", features = ["test-support"] }
+mailwaraq-engine = { path = "../crates/engine", features = ["test-support"] }
 libfuzzer-sys = "0.4"
 serde_json = "1"
-mailcraft-charset = { path = "../crates/charset" }
-mailcraft-i18n = { path = "../crates/i18n" }
-mailcraft-html = { path = "../crates/html" }
-mailcraft-ical = { path = "../crates/ical" }
-mailcraft-jmap = { path = "../crates/jmap" }
-mailcraft-ews = { path = "../crates/ews" }
-mailcraft-link = { path = "../crates/link" }
-mailcraft-mime = { path = "../crates/mime" }
-mailcraft-mime-model = { path = "../crates/mime-model" }
-mailcraft-model = { path = "../crates/model" }
-mailcraft-openpgp = { path = "../crates/openpgp" }
-mailcraft-proto = { path = "../crates/proto" }
-mailcraft-pst = { path = "../crates/pst" }
-mailcraft-oab = { path = "../crates/oab" }
-mailcraft-smime = { path = "../crates/smime" }
-mailcraft-spell = { path = "../crates/spell" }
-mailcraft-tnef = { path = "../crates/tnef" }
-mailcraft-vcard = { path = "../crates/vcard" }
-mailcraft-zimbra = { path = "../crates/zimbra" }
+mailwaraq-charset = { path = "../crates/charset" }
+mailwaraq-i18n = { path = "../crates/i18n" }
+mailwaraq-html = { path = "../crates/html" }
+mailwaraq-ical = { path = "../crates/ical" }
+mailwaraq-jmap = { path = "../crates/jmap" }
+mailwaraq-ews = { path = "../crates/ews" }
+mailwaraq-link = { path = "../crates/link" }
+mailwaraq-mime = { path = "../crates/mime" }
+mailwaraq-mime-model = { path = "../crates/mime-model" }
+mailwaraq-model = { path = "../crates/model" }
+mailwaraq-openpgp = { path = "../crates/openpgp" }
+mailwaraq-proto = { path = "../crates/proto" }
+mailwaraq-pst = { path = "../crates/pst" }
+mailwaraq-oab = { path = "../crates/oab" }
+mailwaraq-smime = { path = "../crates/smime" }
+mailwaraq-spell = { path = "../crates/spell" }
+mailwaraq-tnef = { path = "../crates/tnef" }
+mailwaraq-vcard = { path = "../crates/vcard" }
+mailwaraq-zimbra = { path = "../crates/zimbra" }
 # What an Encrypted message opens to is overwritten when dropped (`smime_decrypt`).
 zeroize = "1"
 

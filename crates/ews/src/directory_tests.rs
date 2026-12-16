@@ -3,7 +3,7 @@
 //! What the calendar operations read and write: the shapes of `FindItem`, `FindFolder` and a
 //! calendar item, held to what the model keeps.
 
-use mailcraft_model::remote::{EventFields, RemoteEventKind};
+use mailwaraq_model::remote::{EventFields, RemoteEventKind};
 
 use super::*;
 use crate::reply::Reply;
@@ -41,8 +41,8 @@ fn a_calendar_item_is_read_as_an_event() {
     let event = &page.items[0];
     assert_eq!(event.id, "event-1");
     assert_eq!(event.title, "Budget review");
-    assert_eq!(event.start, mailcraft_time::iso_to_timestamp("2026-10-12T13:00:00Z", 0).unwrap());
-    assert_eq!(event.end, mailcraft_time::iso_to_timestamp("2026-10-12T14:00:00Z", 0).unwrap());
+    assert_eq!(event.start, mailwaraq_time::iso_to_timestamp("2026-10-12T13:00:00Z", 0).unwrap());
+    assert_eq!(event.end, mailwaraq_time::iso_to_timestamp("2026-10-12T14:00:00Z", 0).unwrap());
     assert_eq!(event.organizer, None);
     assert_eq!(event.attendees.len(), 1);
     assert_eq!(event.attendees[0].address.email, "cy@example.org");
@@ -62,7 +62,7 @@ fn a_folder_listing_keeps_its_class_and_rights() {
     assert!(page.last);
     assert_eq!(page.folders[0].display_name, "Team");
     assert_eq!(page.folders[0].class, "IPF.Appointment");
-    assert_eq!(page.folders[0].rights, mailcraft_model::Rights::Read);
+    assert_eq!(page.folders[0].rights, mailwaraq_model::Rights::Read);
 }
 
 /// Rights the server says, that grant nothing at all, are not taken for the right to change the
@@ -80,10 +80,10 @@ fn rights_that_grant_nothing_are_no_right_to_change() {
         crate::folder::FindFolder::new(crate::folder::DistinguishedFolder::MessageRoot, true, 0, 100).answer(&reply).unwrap().folders[0].rights
     };
     let none = "<t:EffectiveRights><t:Read>false</t:Read><t:Modify>false</t:Modify><t:CreateContents>false</t:CreateContents><t:Delete>false</t:Delete></t:EffectiveRights>";
-    assert_eq!(rights(none), mailcraft_model::Rights::Read);
-    assert_eq!(rights("<t:EffectiveRights/>"), mailcraft_model::Rights::Read);
-    assert_eq!(rights("<t:EffectiveRights><t:Modify>true</t:Modify></t:EffectiveRights>"), mailcraft_model::Rights::Edit);
-    assert_eq!(rights(""), mailcraft_model::Rights::Edit);
+    assert_eq!(rights(none), mailwaraq_model::Rights::Read);
+    assert_eq!(rights("<t:EffectiveRights/>"), mailwaraq_model::Rights::Read);
+    assert_eq!(rights("<t:EffectiveRights><t:Modify>true</t:Modify></t:EffectiveRights>"), mailwaraq_model::Rights::Edit);
+    assert_eq!(rights(""), mailwaraq_model::Rights::Edit);
 }
 
 #[test]

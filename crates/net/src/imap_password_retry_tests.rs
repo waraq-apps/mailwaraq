@@ -4,8 +4,8 @@
 
 use crate::fake::{Fake, ImapWorld, SmtpWorld};
 use crate::sync::{Host, Limits, sync_as};
-use mailcraft_model::sync::{SyncRequest, SyncResult};
-use mailcraft_model::{Account, Address, Message, OAuth, Security, Server};
+use mailwaraq_model::sync::{SyncRequest, SyncResult};
+use mailwaraq_model::{Account, Address, Message, OAuth, Security, Server};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Barrier};
 use std::time::{Duration, Instant};

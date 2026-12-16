@@ -8,8 +8,8 @@
 
 use egui::{Key, Modifiers};
 use egui_kittest::Harness;
-use mailcraft_engine::Session;
-use mailcraft_model::Id;
+use mailwaraq_engine::Session;
+use mailwaraq_model::Id;
 use serde_json::{Value, json};
 
 use crate::{MailApp, Services};
@@ -42,7 +42,7 @@ fn changes() -> Vec<(&'static str, Value)> {
 
 /// The sample mailbox, in the Inbox, nothing selected.
 fn app() -> MailApp {
-    let mut app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
+    let mut app = MailApp::new(Session::at(mailwaraq_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
     app.autosave = false;
     let _ = app.execute("ui.dismissReminder", json!({"all": true}));
     app.run("folder.select", json!({"kind": "inbox"})).unwrap();

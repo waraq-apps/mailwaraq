@@ -4,7 +4,7 @@
 
 use std::sync::Arc;
 
-use mailcraft_engine::{Session, sample};
+use mailwaraq_engine::{Session, sample};
 use serde_json::{Value, json};
 
 use crate::fake_tests::{FakePlatform, block_on, now, sample_core};
@@ -139,8 +139,8 @@ fn next_events_are_not_over_not_cancelled_in_order_and_at_most_ten() {
 
 #[test]
 fn a_morning_of_ended_meetings_leaves_room_for_what_is_to_come() {
-    use mailcraft_model::Event;
-    use mailcraft_time::{Date, DateTime};
+    use mailwaraq_model::Event;
+    use mailwaraq_time::{Date, DateTime};
     let at = |h: u8, m: u8| DateTime::new(Date::new(2026, 10, 14).unwrap(), h, m, 0).unwrap();
     let core = Core::start(FakePlatform::new(), move || {
         let mut s = Session::at(sample::mailbox(now(), 0), now(), 0);
@@ -171,8 +171,8 @@ fn long_notes_and_names_are_cut() {
 /// [`core_with_account`], with a shared mailbox's contacts folder the account may only read, and
 /// a person in it.
 fn core_with_read_only_folder() -> (Arc<Core>, u64) {
-    use mailcraft_model::Contact;
-    use mailcraft_model::contact_sync::{ContactFolder, FolderOwner};
+    use mailwaraq_model::Contact;
+    use mailwaraq_model::contact_sync::{ContactFolder, FolderOwner};
     let core = Core::start(FakePlatform::new(), || {
         let mut s = Session::at(sample::mailbox(now(), 0), now(), 0);
         let _ = s.run("account.add", &json!({"email": "ada@example.org", "incoming": {"host": "outlook.example.org"}, "auth": "oauth2"}));
@@ -253,8 +253,8 @@ fn with_no_account_that_keeps_contacts_a_new_person_stays_on_this_phone() {
 /// people the list shows: its main folder (not made yet) is the default.
 #[test]
 fn a_main_folder_not_made_yet_is_offered_without_going_past_the_most_listed() {
-    use mailcraft_model::AccountChoice;
-    use mailcraft_model::contact_sync::ContactFolder;
+    use mailwaraq_model::AccountChoice;
+    use mailwaraq_model::contact_sync::ContactFolder;
     let core = Core::start(FakePlatform::new(), || {
         let mut s = Session::at(sample::mailbox(now(), 0), now(), 0);
         for who in ["a", "b", "c"] {
@@ -286,7 +286,7 @@ fn a_main_folder_not_made_yet_is_offered_without_going_past_the_most_listed() {
 
 #[test]
 fn the_default_folder_is_offered_even_past_the_most_listed() {
-    use mailcraft_model::contact_sync::ContactFolder;
+    use mailwaraq_model::contact_sync::ContactFolder;
     let core = Core::start(FakePlatform::new(), || {
         let mut s = Session::at(sample::mailbox(now(), 0), now(), 0);
         for who in ["a", "b", "c"] {

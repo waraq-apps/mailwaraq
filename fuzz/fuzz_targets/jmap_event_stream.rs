@@ -8,7 +8,7 @@
 
 #![no_main]
 
-use mailcraft_jmap::push::{EventParser, events::MAX_DATA, read_event};
+use mailwaraq_jmap::push::{EventParser, events::MAX_DATA, read_event};
 
 libfuzzer_sys::fuzz_target!(|data: &[u8]| {
     let Some((&size, stream)) = data.split_first() else {

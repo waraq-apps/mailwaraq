@@ -12,9 +12,9 @@
 
 use std::collections::BTreeMap;
 
-use mailcraft_model::Id;
-use mailcraft_model::remote::{EventsDownload, RemoteEvent};
-use mailcraft_time::{Date, DateTime, Timestamp, Zone};
+use mailwaraq_model::Id;
+use mailwaraq_model::remote::{EventsDownload, RemoteEvent};
+use mailwaraq_time::{Date, DateTime, Timestamp, Zone};
 use serde_json::{Value, json};
 
 use crate::Session;

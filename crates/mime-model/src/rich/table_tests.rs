@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use super::{from_html_for_compose, from_html_with_pictures, to_html};
-use mailcraft_model::rich::{MAX_PASTED_CELLS, MAX_PASTED_COLUMNS, MAX_PASTED_ROWS, MAX_PASTED_SPANS};
+use mailwaraq_model::rich::{MAX_PASTED_CELLS, MAX_PASTED_COLUMNS, MAX_PASTED_ROWS, MAX_PASTED_SPANS};
 
 #[test]
 fn spreadsheet_paste_keeps_cells_and_styles_when_a_draft_reopens() {
@@ -15,7 +15,7 @@ fn spreadsheet_paste_keeps_cells_and_styles_when_a_draft_reopens() {
     assert_eq!(pasted.to_plain(), "Parts\tPrice\nWasher\t\t12,30");
     let reopened = from_html_with_pictures(&saved, &mut |_| None);
     assert_eq!(to_html(&reopened), saved);
-    assert_eq!(serde_json::from_str::<mailcraft_model::rich::RichText>(&serde_json::to_string(&pasted).unwrap()).unwrap(), pasted);
+    assert_eq!(serde_json::from_str::<mailwaraq_model::rich::RichText>(&serde_json::to_string(&pasted).unwrap()).unwrap(), pasted);
 }
 
 #[test]
@@ -31,7 +31,7 @@ fn header_weight_background_and_link_targets_survive_the_round_trip() {
 
 #[test]
 fn zero_row_spans_stop_at_their_row_group() {
-    use mailcraft_model::rich::PastedTable;
+    use mailwaraq_model::rich::PastedTable;
 
     let html = r#"<table><thead><tr><td rowspan="0">A</td><td>B</td><tr><td>C</td></thead><tbody><tr><td rowspan="0">D</td><td>E</td></tr><tr><td>F</td></tr><tr><td>G</td></tr></tbody><tbody><tr><td>H</td><td>I</td></tr></tbody></table>"#;
     let pasted = from_html_for_compose(html);
@@ -61,7 +61,7 @@ fn implied_rows_stay_in_their_row_group() {
 
 #[test]
 fn replacing_text_keeps_a_table_in_the_same_paragraph() {
-    use mailcraft_model::RichBody;
+    use mailwaraq_model::RichBody;
 
     let fragment = from_html_for_compose("<table><tr><td>Part</td><td>Price</td></tr></table>");
     let mut body = RichBody::from_plain("Hello world");
@@ -84,7 +84,7 @@ fn replacing_text_keeps_a_table_in_the_same_paragraph() {
 
 #[test]
 fn empty_rows_obey_the_html_table_row_limit() {
-    use mailcraft_html::{BlockKind, MAX_TABLE_ROWS, parse_text_with_tables};
+    use mailwaraq_html::{BlockKind, MAX_TABLE_ROWS, parse_text_with_tables};
 
     let html = format!("<table><tr><td>First</td></tr>{}</table>", "<tr></tr>".repeat(MAX_TABLE_ROWS + 1));
     let blocks = parse_text_with_tables(&html, None);
@@ -131,7 +131,7 @@ fn reopening_a_draft_only_preserves_geometry_of_marked_tables() {
 
 #[test]
 fn inserting_a_signature_respects_the_table_storage_budget() {
-    use mailcraft_model::rich::{ListKind, MAX_CHARS, Paragraph, RichText, Run};
+    use mailwaraq_model::rich::{ListKind, MAX_CHARS, Paragraph, RichText, Run};
 
     let html = "<table><tr><td>x</td></tr></table>";
     let table = from_html_for_compose(html).paragraphs()[0].runs[0].clone();
@@ -146,8 +146,8 @@ fn inserting_a_signature_respects_the_table_storage_budget() {
 
 #[test]
 fn undo_charges_shared_table_storage_once() {
-    use mailcraft_model::RichBody;
-    use mailcraft_model::rich::{CellAlignment, CellText, ListKind, MAX_CHARS, Paragraph, PastedTable, RichText, Run, Style, TableCell};
+    use mailwaraq_model::RichBody;
+    use mailwaraq_model::rich::{CellAlignment, CellText, ListKind, MAX_CHARS, Paragraph, PastedTable, RichText, Run, Style, TableCell};
 
     let cell = TableCell {
         lines: vec![vec![CellText { text: "x".repeat(MAX_CHARS / 2), style: Style::default() }]],
@@ -173,7 +173,7 @@ fn undo_charges_shared_table_storage_once() {
 
 #[test]
 fn malformed_saved_table_keeps_other_runs() {
-    use mailcraft_model::rich::{OBJECT, RichText};
+    use mailwaraq_model::rich::{OBJECT, RichText};
 
     let saved = serde_json::json!({"paragraphs": [{"runs": [
         {"text": "Before"}, {"text": OBJECT.to_string(), "table": {"columns": 1, "rows": [[{
@@ -216,7 +216,7 @@ fn oversized_ranges_fall_back_to_text() {
         range(MAX_PASTED_ROWS + 1, 2),
         range(2, MAX_PASTED_COLUMNS + 1),
         range(MAX_PASTED_CELLS / MAX_PASTED_COLUMNS + 1, MAX_PASTED_COLUMNS),
-        range(mailcraft_html::MAX_TABLE_ROWS * 2, mailcraft_html::MAX_TABLE_COLUMNS + 1),
+        range(mailwaraq_html::MAX_TABLE_ROWS * 2, mailwaraq_html::MAX_TABLE_COLUMNS + 1),
     ] {
         let result = from_html_for_compose(&html);
         assert!(result.to_plain().contains("cell"));
@@ -239,8 +239,8 @@ fn a_cell_with_too_many_styled_spans_falls_back_to_text() {
 fn deeply_nested_tables_and_giant_spans_remain_bounded() {
     let html = format!(
         "{}<b>leaf</b><script>danger()</script>{}<table><tr><td rowspan=\"9999999\" colspan=\"9999999\">tail</td></tr></table>",
-        "<table><tr><td>".repeat(mailcraft_html::MAX_TABLE_DEPTH * 30),
-        "</td></tr></table>".repeat(mailcraft_html::MAX_TABLE_DEPTH * 30),
+        "<table><tr><td>".repeat(mailwaraq_html::MAX_TABLE_DEPTH * 30),
+        "</td></tr></table>".repeat(mailwaraq_html::MAX_TABLE_DEPTH * 30),
     );
     let result = from_html_for_compose(&html);
     let saved = to_html(&result);
@@ -265,7 +265,7 @@ fn a_hidden_link_on_white_space_in_a_pasted_table_is_not_sent() {
 fn a_drafts_table_with_every_cell_empty_does_not_come_back() {
     let cell = r#"<td colspan="1" rowspan="1" align="left"></td>"#;
     let html = format!(
-        r#"<table data-mailcraft-grid="1" border="1" cellpadding="4" cellspacing="0" style="border-collapse:collapse"><tr>{cell}{cell}</tr><tr>{cell}{cell}</tr></table>"#
+        r#"<table data-mailwaraq-grid="1" border="1" cellpadding="4" cellspacing="0" style="border-collapse:collapse"><tr>{cell}{cell}</tr><tr>{cell}{cell}</tr></table>"#
     );
     let saved = to_html(&from_html_with_pictures(&html, &mut |_| None));
     assert!(!saved.contains("<table"), "{saved}");
@@ -276,7 +276,7 @@ fn a_drafts_table_with_every_cell_empty_does_not_come_back() {
 #[test]
 fn hidden_cells_give_the_table_sent_no_shape() {
     let html = r#"<table><tr><td>Hi</td></tr><tr><th style="font-size:0" colspan="7" rowspan="3" align="right">SECRET</th></tr><tr><td style="visibility:hidden" colspan="5">S2</td></tr></table>"#;
-    let draft = html.replace("<table", r#"<table data-mailcraft-grid="1""#);
+    let draft = html.replace("<table", r#"<table data-mailwaraq-grid="1""#);
     for saved in [to_html(&from_html_for_compose(html)), to_html(&from_html_with_pictures(&draft, &mut |_| None))] {
         for word in ["SECRET", "S2", "colspan=\"7\"", "colspan=\"5\"", "rowspan=\"3\"", "<th", "<tr></tr>"] {
             assert!(!saved.contains(word), "{word}: {saved}");
@@ -308,8 +308,8 @@ fn a_look_the_pane_doesnt_give_a_word_is_not_sent() {
 #[test]
 fn cells_are_read_without_a_copy_of_the_pictures_to_take() {
     let row = format!("<tr>{}</tr>", "<td>x</td>".repeat(8));
-    let html = format!(r#"<table data-mailcraft-grid="1">{}</table>"#, row.repeat(MAX_PASTED_CELLS / 8));
-    let blocks = mailcraft_html::parse_text_with_tables(&html, Some(super::safe_link));
+    let html = format!(r#"<table data-mailwaraq-grid="1">{}</table>"#, row.repeat(MAX_PASTED_CELLS / 8));
+    let blocks = mailwaraq_html::parse_text_with_tables(&html, Some(super::safe_link));
     let claimed: super::Claimed = (0..1_000_000).map(|id| (id, 1)).collect();
     let mut reader = super::Reader { out: Vec::new(), claimed, copies: usize::MAX, tables: true, keep_breaks: true, lines: 0 };
     let started = std::time::Instant::now();
@@ -325,7 +325,7 @@ fn cells_are_read_without_a_copy_of_the_pictures_to_take() {
 #[test]
 fn many_cells_before_many_pictures_come_back() {
     let row = format!("<tr>{}</tr>", "<td>x</td>".repeat(8));
-    let table = format!(r#"<table data-mailcraft-grid="1">{}</table>"#, row.repeat(MAX_PASTED_CELLS / 8));
+    let table = format!(r#"<table data-mailwaraq-grid="1">{}</table>"#, row.repeat(MAX_PASTED_CELLS / 8));
     const PICTURES: usize = 200_000;
     let html = format!("{}<div>{}</div>", table.repeat(8), r#"<img src="cid:a">"#.repeat(PICTURES));
     let draft = from_html_with_pictures(&html, &mut |img| (img.cid == "a").then_some(7));
@@ -337,7 +337,7 @@ fn many_cells_before_many_pictures_come_back() {
 /// No more pictures are taken than a text holds, however many the HTML writes.
 #[test]
 fn no_more_pictures_are_taken_than_a_text_holds() {
-    use mailcraft_model::rich::MAX_CHARS;
+    use mailwaraq_model::rich::MAX_CHARS;
 
     let mut asked = 0usize;
     let (_, claimed) = super::mark_pictures(&r#"<img src="cid:a">"#.repeat(MAX_CHARS + 10), &mut |_| {
@@ -351,7 +351,7 @@ fn no_more_pictures_are_taken_than_a_text_holds() {
 /// written, the cells before it as text too; the same picture later is still taken.
 #[test]
 fn a_picture_in_a_cell_is_given_back_for_the_text() {
-    let html = r#"<table data-mailcraft-grid="1"><tr><td>a</td><td><img src="cid:p"></td></tr></table><div><img src="cid:p"></div>"#;
+    let html = r#"<table data-mailwaraq-grid="1"><tr><td>a</td><td><img src="cid:p"></td></tr></table><div><img src="cid:p"></div>"#;
     let draft = from_html_with_pictures(html, &mut |img| (img.cid == "p").then_some(3));
     let runs: Vec<_> = draft.paragraphs().iter().flat_map(|p| &p.runs).collect();
     assert!(runs.iter().all(|run| run.table.is_none()));

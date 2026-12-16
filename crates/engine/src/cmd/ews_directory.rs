@@ -12,8 +12,8 @@
 //! (`EwsDirectoryResult::check`), and every download is merged through
 //! [`super::remote::take_in_events`], which tidies each item first.
 
-use mailcraft_model::sync::{EwsDirectoryRequest, EwsDirectoryResult};
-use mailcraft_model::{Account, AccountKind, EwsServer, Id, Mailbox};
+use mailwaraq_model::sync::{EwsDirectoryRequest, EwsDirectoryResult};
+use mailwaraq_model::{Account, AccountKind, EwsServer, Id, Mailbox};
 use serde_json::{Value, json};
 
 use super::{bad, fail};
@@ -82,8 +82,8 @@ pub fn read_as_now(mb: &Mailbox, account: Id, result: &EwsDirectoryResult) -> bo
 /// The days on screen and [`MARGIN_DAYS`] either side, as instants.
 fn on_screen(s: &Session) -> (i64, i64) {
     let (first, last) = super::view::calendar_range(s);
-    let instant = |day: mailcraft_time::Date| {
-        let midnight = mailcraft_time::DateTime::at_midnight(day);
+    let instant = |day: mailwaraq_time::Date| {
+        let midnight = mailwaraq_time::DateTime::at_midnight(day);
         midnight.to_timestamp(s.offset_at(midnight.to_timestamp(0)))
     };
     (instant(first.add_days(-MARGIN_DAYS)), instant(last.add_days(MARGIN_DAYS + 1)))
@@ -134,7 +134,7 @@ pub fn ews_directory_request(
         // lean: a category renamed here is not carried to the events of an Exchange server that
         // aren't kept here (#851 is Graph's); they keep the old name there. Upgrade: FindItem by
         // category and UpdateItem each, as Graph's sweep does.
-        mailcraft_model::remote::EventsUpload { rename: None, ..upload }
+        mailwaraq_model::remote::EventsUpload { rename: None, ..upload }
     });
     // The series expected in the stretch, by calendar: one the read doesn't bring is asked about.
     let series = s
@@ -142,12 +142,12 @@ pub fn ews_directory_request(
         .calendars
         .iter()
         .filter(|calendar| calendar.origin.account == account)
-        .map(|calendar| mailcraft_model::remote::CalendarAsk {
+        .map(|calendar| mailwaraq_model::remote::CalendarAsk {
             calendar: calendar.origin.id.clone(),
             series: super::remote::expected_series(s, account, &calendar.origin.id, from, to),
         })
         .filter(|ask| !ask.series.is_empty())
-        .take(mailcraft_model::remote::MAX_REMOTE_CALENDARS)
+        .take(mailwaraq_model::remote::MAX_REMOTE_CALENDARS)
         .collect();
     // The address books ride the same run: they are read whole, and what waits in the queue of
     // contact changes goes first (the days on screen read calendars alone).
@@ -190,7 +190,7 @@ fn apply(s: &mut Session, v: &Value) -> CmdResult {
 /// Take in what a directory run brought: what the server said of the changes, then the calendars,
 /// the events and the address books. Answers counts and the lines worth showing.
 pub fn apply_ews_directory(s: &mut Session, result: &EwsDirectoryResult) -> CmdResult {
-    result.check().map_err(|why| failed!("the result {why}", why = mailcraft_i18n::Arg::words(why)))?;
+    result.check().map_err(|why| failed!("the result {why}", why = mailwaraq_i18n::Arg::words(why)))?;
     let (a, _, _) = ews_account(&s.mailbox, result.account)?;
     let other = |account: Id, email: &str| account != result.account || (!email.is_empty() && !a.email.trim().eq_ignore_ascii_case(email.trim()));
     // Every part is for this account, and the whole for the server it has now: a read of the

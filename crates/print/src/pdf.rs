@@ -10,7 +10,7 @@ use crate::Options;
 use crate::font::FaceSet;
 use crate::layout::{Op, Page};
 use crate::picture::{Data, Pictures, deflate};
-use mailcraft_html::{LineStyle, Rgb};
+use mailwaraq_html::{LineStyle, Rgb};
 
 struct Ids(i32);
 
@@ -43,15 +43,15 @@ fn tag(n: usize) -> String {
 }
 
 /// A link as a PDF's URI action takes it: 7-bit ASCII, the host of a web address in Punycode and
-/// the rest percent-encoded, as `mailcraft-link` writes what is launched. Only `http`, `https`,
+/// the rest percent-encoded, as `mailwaraq-link` writes what is launched. Only `http`, `https`,
 /// `mailto` and `tel` are linked; anything else (a `cid:` picture's, a `javascript:`) is none.
 pub(crate) fn uri(url: &str) -> Option<String> {
     let url = url.trim();
     let (scheme, rest) = url.split_once(':')?;
     let scheme = scheme.to_ascii_lowercase();
     let out = match scheme.as_str() {
-        "http" | "https" => mailcraft_link::WebLink::parse(url)?.into_string(),
-        "mailto" | "tel" if !rest.trim().is_empty() => format!("{scheme}:{}", mailcraft_link::encode_opaque(rest.trim())),
+        "http" | "https" => mailwaraq_link::WebLink::parse(url)?.into_string(),
+        "mailto" | "tel" if !rest.trim().is_empty() => format!("{scheme}:{}", mailwaraq_link::encode_opaque(rest.trim())),
         _ => return None,
     };
     out.is_ascii().then_some(out)
@@ -207,7 +207,7 @@ pub(crate) fn write(pages: &[Page], faces: &mut FaceSet, pictures: &Pictures, op
         let descriptor = ids.next();
         let file = ids.next();
         let cmap = ids.next();
-        let base = format!("{}MailCraftFont{n}", tag(n));
+        let base = format!("{}MailWaraqFont{n}", tag(n));
         let scale = 1000.0 / used.units_per_em.max(1.0);
         let subset = subsetter::subset(used.face.data(), used.face.index(), &used.remapper).unwrap_or_default();
 

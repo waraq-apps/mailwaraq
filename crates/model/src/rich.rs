@@ -7,7 +7,7 @@
 //! family installed on this computer), links to `http`,
 //! `https`, `mailto` and `tel` addresses, and paragraphs that are plain, bulleted or numbered.
 //! Nothing else can be expressed, so nothing else can be sent: pasted formatting is reduced to
-//! this set before it gets here (`mailcraft_mime_model::rich`), and the HTML that goes out is written
+//! this set before it gets here (`mailwaraq_mime_model::rich`), and the HTML that goes out is written
 //! from it.
 //!
 //! A picture is a run of its own holding one [`OBJECT`] character and the picture's id
@@ -63,7 +63,7 @@ pub const OBJECT: char = '\u{fffc}';
 pub const LINE_BREAK: char = '\u{2028}';
 
 /// The most families one font asks for, and the longest of their names: the same shape a
-/// message's `font-family` is kept in (`mailcraft_html::style::family`), so a list that goes out
+/// message's `font-family` is kept in (`mailwaraq_html::style::family`), so a list that goes out
 /// comes back as it went.
 pub const MAX_FONT_NAMES: usize = 8;
 pub const MAX_FONT_NAME: usize = 32;
@@ -341,7 +341,7 @@ fn quote_family(name: &str) -> String {
 /// The families of a `font-family` list, lower case and joined by commas: each a plain name
 /// (letters of any script, digits, spaces and hyphens, at most [`MAX_FONT_NAME`] characters), at
 /// most [`MAX_FONT_NAMES`] of them, each once. A name that is not plain is left out and the rest
-/// kept; `None` when none is left. The same rules `mailcraft_html::style::family` gives a
+/// kept; `None` when none is left. The same rules `mailwaraq_html::style::family` gives a
 /// message's own list, on purpose: what goes out comes back as it went.
 fn font_names(list: &str) -> Option<String> {
     let mut names: Vec<String> = Vec::new();
@@ -466,7 +466,7 @@ const UNSAFE_SCHEMES: [&str; 5] = ["javascript", "vbscript", "data", "file", "ci
 /// (an attachment reference, not an address), the scheme in any letter case; at most
 /// [`MAX_LINK`] bytes, nothing invisible or blank inside. `http` and `https` need a host. Spaces
 /// around it are dropped; anything else is `None`. This is only for what the owner writes: the
-/// links of received mail are followed by a narrower rule (`mailcraft_link`).
+/// links of received mail are followed by a narrower rule (`mailwaraq_link`).
 pub fn safe_link(url: &str) -> Option<String> {
     let url = url.trim_matches(' ');
     if url.is_empty() || url.len() > MAX_LINK || url.chars().any(|c| c.is_control() || c.is_whitespace()) {
@@ -482,7 +482,7 @@ pub fn safe_link(url: &str) -> Option<String> {
     }
     let web = ["http", "https"].iter().any(|s| scheme.eq_ignore_ascii_case(s));
     let ok = if web {
-        rest.strip_prefix("//").is_some_and(|host| !host.is_empty() && !host.starts_with('/')) && mailcraft_link::WebLink::parse(url).is_some()
+        rest.strip_prefix("//").is_some_and(|host| !host.is_empty() && !host.starts_with('/')) && mailwaraq_link::WebLink::parse(url).is_some()
     } else {
         !rest.is_empty()
     };

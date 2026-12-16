@@ -40,7 +40,7 @@ use std::path::PathBuf;
 use std::sync::mpsc::{Receiver, TryRecvError};
 
 use egui::{Ui, vec2};
-use mailcraft_model::update::{Release, Version};
+use mailwaraq_model::update::{Release, Version};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
@@ -784,7 +784,7 @@ mod tests {
     use std::sync::atomic::{AtomicUsize, Ordering};
     use std::sync::{Arc, Mutex};
 
-    use mailcraft_engine::Session;
+    use mailwaraq_engine::Session;
 
     use super::*;
 
@@ -819,7 +819,7 @@ mod tests {
 
     /// A start of the app at `now`, with the settings `saved` from the run before.
     fn start(services: Services, saved: &UiState, now: i64) -> MailApp {
-        let mut app = MailApp::new(Session::at(mailcraft_model::Mailbox::with_local_account("", ""), now, 0), services);
+        let mut app = MailApp::new(Session::at(mailwaraq_model::Mailbox::with_local_account("", ""), now, 0), services);
         app.autosave = false;
         app.apply_prefs(saved.clone());
         app
@@ -899,7 +899,7 @@ mod tests {
         assert_eq!(said(&app), Some(format!("MailWaraq {} is available", newer())));
         assert_eq!(app.ui.update_told, newer());
         assert_eq!(app.ui.update_checked, NOW);
-        assert_eq!(app.newer_release().unwrap().page, format!("https://github.com/UCS-Care-Group/mailcraft/releases/tag/v{}", newer()));
+        assert_eq!(app.newer_release().unwrap().page, format!("https://github.com/waraq-apps/mailwaraq/releases/tag/v{}", newer()));
         saved = app.prefs();
 
         // Within the day: nobody is asked.
@@ -1007,8 +1007,8 @@ mod tests {
         assert_eq!(host.asked.load(Ordering::Relaxed), 1);
         // Turning it on is a setting: the agents' gate asks the owner first.
         assert_eq!(
-            mailcraft_engine::agent::access("ui.updateCheck"),
-            Some(mailcraft_engine::agent::Access::Owner(mailcraft_engine::agent::Class::Settings))
+            mailwaraq_engine::agent::access("ui.updateCheck"),
+            Some(mailwaraq_engine::agent::Access::Owner(mailwaraq_engine::agent::Class::Settings))
         );
         // A build without a host has nothing to check with.
         let mut bare = start(Services::default(), &UiState::default(), NOW);
@@ -1137,8 +1137,8 @@ mod tests {
         assert!(asked.lock().unwrap().is_empty());
         // The switch is a setting: the agents' gate asks the owner first.
         assert_eq!(
-            mailcraft_engine::agent::access("ui.updateInstall"),
-            Some(mailcraft_engine::agent::Access::Owner(mailcraft_engine::agent::Class::Settings))
+            mailwaraq_engine::agent::access("ui.updateInstall"),
+            Some(mailwaraq_engine::agent::Access::Owner(mailwaraq_engine::agent::Class::Settings))
         );
     }
 
@@ -1272,8 +1272,8 @@ mod tests {
         assert_eq!(app.execute(RESTART, json!({})), Err(OWNERS_CLICK.to_string()));
         assert!(!app.quit_requested);
         // An agent, through the gate as the MCP bridge sends it: never.
-        assert_eq!(mailcraft_engine::agent::access(RESTART), Some(mailcraft_engine::agent::Access::Never));
-        assert_eq!(mailcraft_engine::agent::access(GO_BACK), Some(mailcraft_engine::agent::Access::Never));
+        assert_eq!(mailwaraq_engine::agent::access(RESTART), Some(mailwaraq_engine::agent::Access::Never));
+        assert_eq!(mailwaraq_engine::agent::access(GO_BACK), Some(mailwaraq_engine::agent::Access::Never));
         let (request, _answer) = crate::ControlRequest::new("engine.execute", json!({"command": RESTART, "params": {}}));
         let request = request.from_agent(Vec::new());
         let Some(crate::control::Outcome::Done(reply)) = crate::agent_gate::screen(&mut app, &request, &[]) else { panic!("settled by the gate") };
@@ -1295,8 +1295,8 @@ mod tests {
         assert!(app.prefs().update_install_told);
         assert!(app.run("ui.dismissUpdateNotice", json!({"notice": "other"})).is_err());
         assert_eq!(
-            mailcraft_engine::agent::access("ui.dismissUpdateNotice"),
-            Some(mailcraft_engine::agent::Access::Owner(mailcraft_engine::agent::Class::Settings))
+            mailwaraq_engine::agent::access("ui.dismissUpdateNotice"),
+            Some(mailwaraq_engine::agent::Access::Owner(mailwaraq_engine::agent::Class::Settings))
         );
     }
 

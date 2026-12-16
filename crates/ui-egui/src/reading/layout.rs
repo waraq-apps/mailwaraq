@@ -30,8 +30,8 @@ use std::sync::Arc;
 
 use egui::text::{LayoutJob, TextFormat, TextWrapping};
 use egui::{Color32, Rect, Stroke, Vec2, pos2, vec2};
-use mailcraft_html::{Align, BgPicture, Block, BlockKind, Cell, Length, Line, LineHeight, LineStyle, Marker, Rgb, Sides, Span, Table, VAlign};
-use mailcraft_model::Message;
+use mailwaraq_html::{Align, BgPicture, Block, BlockKind, Cell, Length, Line, LineHeight, LineStyle, Marker, Rgb, Sides, Span, Table, VAlign};
+use mailwaraq_model::Message;
 
 use super::colors::Paper;
 use super::images::{self, Pictures};
@@ -73,7 +73,7 @@ const BOX_PADDING: Vec2 = vec2(12.0, 9.0);
 const COLUMN_GAP: f32 = 16.0;
 const ROW_GAP: f32 = 6.0;
 /// A layout table is stacked rather than given columns narrower than this.
-const MIN_LAYOUT_COLUMN: f32 = mailcraft_html::reading::MIN_LAYOUT_COLUMN as f32;
+const MIN_LAYOUT_COLUMN: f32 = mailwaraq_html::reading::MIN_LAYOUT_COLUMN as f32;
 /// Nothing is laid out narrower than this, however little room there is.
 const MIN_WIDTH: f32 = 40.0;
 /// What is in a table cell is given at least this much room, and a column is at least this wide
@@ -94,7 +94,7 @@ const MAX_NESTING: usize = 24;
 /// Most pictures that stand in one line run.
 const MAX_RUN: usize = 64;
 /// The space between boxes on a line, and between their lines.
-const BOX_GAP: f32 = mailcraft_html::reading::BOX_GAP as f32;
+const BOX_GAP: f32 = mailwaraq_html::reading::BOX_GAP as f32;
 /// The space between the wrapped lines of pictures and text.
 const WRAP_GAP: f32 = 2.0;
 /// The least room a text that is longer than the line needs beside what is before it to start there.
@@ -370,7 +370,7 @@ impl Laid {
         let mut cx = Cx {
             ctx,
             t,
-            parts: message.map(|m| mailcraft_model::shown::PartIndex::new(&m.attachments)),
+            parts: message.map(|m| mailwaraq_model::shown::PartIndex::new(&m.attachments)),
             pictures,
             remote: self.remote,
             frame: images::frame(ctx),
@@ -409,7 +409,7 @@ struct Cx<'a> {
     ctx: &'a egui::Context,
     t: Tokens,
     /// The message's parts by `Content-ID`, where `cid:` pictures are looked up.
-    parts: Option<mailcraft_model::shown::PartIndex<'a>>,
+    parts: Option<mailwaraq_model::shown::PartIndex<'a>>,
     pictures: &'a mut Pictures,
     /// Pictures from the web are shown when they have come.
     remote: bool,
@@ -1112,7 +1112,7 @@ fn picture_tile<'a>(cx: &mut Cx<'_>, block: &'a Block, room: f32, padding: f32, 
     // Not shown: a stand-in that says what everyone else reads of it (`stand_in_label`), or just
     // a mark for a small picture without one.
     let small = width.is_some_and(|w| w <= 48) || height.is_some_and(|h| h <= 48);
-    let label = match mailcraft_html::stand_in_label(alt) {
+    let label = match mailwaraq_html::stand_in_label(alt) {
         Some(label) => label.to_string(),
         None if small => String::new(),
         None => tl!("Picture").to_string(),
@@ -1125,7 +1125,7 @@ fn picture_tile<'a>(cx: &mut Cx<'_>, block: &'a Block, room: f32, padding: f32, 
     };
     if shown {
         cx.stats.placeholders += 1;
-        if !mailcraft_html::is_embedded(src) {
+        if !mailwaraq_html::is_embedded(src) {
             cx.stats.remote += 1;
         }
     }
@@ -1199,7 +1199,7 @@ fn put_tile(cx: &mut Cx<'_>, tile: &Tile<'_>, rect: Rect, paper: Paper, said: &m
             cx.push_seg(rect, ItemKind::Picture(PictureItem { data: data.clone(), alt: tile.label.clone(), link, paper, cid }));
         }
         None => {
-            let remote = !mailcraft_html::is_embedded(src);
+            let remote = !mailwaraq_html::is_embedded(src);
             // A picture that is not shown is copied as its description, when it has one;
             // a space stands between two of those in a line.
             let described = tile.described && !tile.label.is_empty();
@@ -1374,7 +1374,7 @@ fn box_margins(table: &Table) -> f32 {
 /// The gap in front of a box on a line, when it stands after another: the one the source has,
 /// white space (none where the columns are written touching, or at a size of nothing).
 fn box_gap(table: &Table) -> f32 {
-    f32::from(mailcraft_html::reading::box_gap(table))
+    f32::from(mailwaraq_html::reading::box_gap(table))
 }
 
 /// Lay out boxes that stand on a line, each as wide as it asks (`width`, a share of the line) or
@@ -1623,9 +1623,9 @@ struct Grid<'a> {
     rows: usize,
 }
 
-/// Give every cell its place by [`mailcraft_html::grid`], the rule the phone draws by too.
+/// Give every cell its place by [`mailwaraq_html::grid`], the rule the phone draws by too.
 fn grid(table: &Table) -> Grid<'_> {
-    let laid = mailcraft_html::grid(table);
+    let laid = mailwaraq_html::grid(table);
     let cells = table
         .rows
         .iter()
@@ -1669,7 +1669,7 @@ struct Pad {
 }
 
 impl Pad {
-    fn from_insets(pad: mailcraft_html::Insets) -> Pad {
+    fn from_insets(pad: mailwaraq_html::Insets) -> Pad {
         Pad { left: f32::from(pad.left), top: f32::from(pad.top), right: f32::from(pad.right), bottom: f32::from(pad.bottom) }
     }
 

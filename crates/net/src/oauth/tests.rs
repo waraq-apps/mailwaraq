@@ -401,10 +401,10 @@ fn the_port_is_open_on_loopback_only() {
 fn signing_in_brings_back_the_tokens() {
     let server = FakeHttp::answering(ok(TOKENS));
     let (open, browser) = browser_asking(&["GET /favicon.ico", "GET /?code=the%2Fcode-123&state={state}&session_state=abc"]);
-    let before = mailcraft_time::now();
+    let before = mailwaraq_time::now();
     let tokens = sign_in_to(&endpoints_of(&server), " ada+mail@example.org ", &open).unwrap();
     assert_eq!((tokens.access.as_str(), tokens.refresh.as_str()), ("acc-ess.tok_en", "re-fresh.tok_en"));
-    assert!((before + 3599..=mailcraft_time::now() + 3599).contains(&tokens.expires_at));
+    assert!((before + 3599..=mailwaraq_time::now() + 3599).contains(&tokens.expires_at));
     assert!(tokens.fresh(before) && !tokens.fresh(before + 3600));
 
     // The page the owner was sent to, and what it was asked.
@@ -636,10 +636,10 @@ fn refreshing_brings_new_tokens() {
             r#"{"error":"invalid_grant","error_description":"AADSTS70008: The refresh token has expired due to inactivity."}"#,
         ),
     });
-    let before = mailcraft_time::now();
+    let before = mailwaraq_time::now();
     let tokens = refresh_at(&endpoints_of(&server), &oauth(), "old-refresh").unwrap();
     assert_eq!((tokens.access.as_str(), tokens.refresh.as_str()), ("new-access", "new-refresh"));
-    assert!((before + 7200..=mailcraft_time::now() + 7200).contains(&tokens.expires_at));
+    assert!((before + 7200..=mailwaraq_time::now() + 7200).contains(&tokens.expires_at));
     let request = server.request(0);
     assert!(request.starts_with("POST /token HTTP/1.1\r\n"), "{request}");
     let form = form_of(&server, 0);
@@ -743,7 +743,7 @@ fn a_page_that_refuses_the_scopes_is_asked_again_for_mail_alone() {
         "error=invalid_scope",
         "error=invalid_scope&error_description=AADSTS70011%3A+The+provided+value+for+the+input+parameter+%27scope%27+is+not+valid.",
         "error=invalid_request&error_description=AADSTS28000%3A+Provided+value+for+the+input+parameter+scope+is+not+valid+because+it+contains+more+than+one+resource.",
-        "error=invalid_client&error_description=AADSTS650053%3A+The+application+%27MailCraft%27+asked+for+scope+%27Mail.Send%27+that+doesn%27t+exist+on+the+resource.",
+        "error=invalid_client&error_description=AADSTS650053%3A+The+application+%27MailWaraq%27+asked+for+scope+%27Mail.Send%27+that+doesn%27t+exist+on+the+resource.",
         "error=invalid_resource&error_description=The+resource+is+not+known+here.",
         "error=access_denied&error_description=AADSTS650057%3A+Invalid+resource.%0D%0ATrace+ID%3A+1234",
     ] {
@@ -1028,11 +1028,11 @@ fn the_refresh_token_gets_graph_its_own_tokens() {
         0 => ok(r#"{"token_type":"Bearer","expires_in":3600,"access_token":"graph-access","refresh_token":"newer-refresh"}"#),
         _ => ok(r#"{"token_type":"Bearer","expires_in":3600,"access_token":"mail-access"}"#),
     });
-    let before = mailcraft_time::now();
+    let before = mailwaraq_time::now();
     let tokens = refresh_for_at(&graph_endpoints_of(&server), &oauth(), "re-fresh", Resource::Graph).unwrap();
     // The access token is Graph's; the refresh token is the one to keep for both.
     assert_eq!((tokens.access.as_str(), tokens.refresh.as_str()), ("graph-access", "newer-refresh"));
-    assert!((before + 3600..=mailcraft_time::now() + 3600).contains(&tokens.expires_at));
+    assert!((before + 3600..=mailwaraq_time::now() + 3600).contains(&tokens.expires_at));
     let form = form_of(&server, 0);
     assert_eq!(form.len(), 4, "{form:?}");
     assert_eq!(
@@ -1381,7 +1381,7 @@ fn who_signed_in_is_read_from_the_identity_token() {
     assert_eq!(who(&id_token(r#"{"email":"not an address","preferred_username":"ada@example.org"}"#)), named("", "ada@example.org"));
     assert_eq!(who(&id_token(r#"{"sub":"123"}"#)), named("", ""));
     // Padded, as base64 elsewhere is.
-    let padded = format!("e30=.{}=.", mailcraft_charset::base64::URL_SAFE.encode(r#"{"name":"Ada"}"#).trim_end_matches('='));
+    let padded = format!("e30=.{}=.", mailwaraq_charset::base64::URL_SAFE.encode(r#"{"name":"Ada"}"#).trim_end_matches('='));
     assert_eq!(who(&padded), named("Ada", ""));
 
     // With the tokens of a sign-in, and of a refresh only when it brings one.
@@ -1691,7 +1691,7 @@ fn the_link_for_an_administrator_names_the_application_and_the_permissions_and_n
     }
     // No administrator is to be found in "any directory" or among personal accounts: the
     // administrator's own sign-in says which organisation it is then.
-    for tenant in ["common", "consumers", "organizations", mailcraft_model::Directory::PERSONAL_TENANT, ""] {
+    for tenant in ["common", "consumers", "organizations", mailwaraq_model::Directory::PERSONAL_TENANT, ""] {
         let (address, _) = parts(&admin_consent_url(&settings, tenant).unwrap());
         assert_eq!(address, "https://login.microsoftonline.com/organizations/v2.0/adminconsent", "{tenant}");
     }
@@ -1708,7 +1708,7 @@ fn the_link_for_an_administrator_names_the_application_and_the_permissions_and_n
 
 #[test]
 fn the_identity_token_says_which_directory_signed_in() {
-    use mailcraft_model::Directory;
+    use mailwaraq_model::Directory;
     let work = identity(&id_token(r#"{"name":"Ada Lovelace","email":"ada@lumen.example","tid":"3A1C5E7B-9d2f-4a6c-8e0b-1d3f5a7c9e2b"}"#));
     assert_eq!((work.tenant.as_str(), Directory::of_tenant(&work.tenant)), ("3a1c5e7b-9d2f-4a6c-8e0b-1d3f5a7c9e2b", Directory::Organisation));
     let personal = identity(&id_token(r#"{"email":"ada@outlook.example","tid":"9188040d-6c67-4c5b-b112-36a304b66dad"}"#));
@@ -2030,7 +2030,7 @@ proptest! {
             "\\PC{0,24}",
         ],
     ) {
-        use mailcraft_model::Directory;
+        use mailwaraq_model::Directory;
         let settings = OAuth { client_id: client.clone(), ..oauth() };
         let named = tenant.trim();
         let fits = named.is_empty()

@@ -4,7 +4,7 @@
 
 use std::sync::atomic::AtomicBool;
 
-use mailcraft_model::sync::DirectoryKind;
+use mailwaraq_model::sync::DirectoryKind;
 
 use crate::http::HttpResponse;
 use crate::oab::{
@@ -77,7 +77,7 @@ fn a_file_that_unpacks_past_the_cap_is_refused_from_its_header() {
     for word in [3u32, 1, 0x40000, MAX_UNPACKED as u32 + 1] {
         file.extend_from_slice(&word.to_le_bytes());
     }
-    assert_eq!(address_list(&file).err(), Some(mailcraft_oab::Error::Cap(mailcraft_oab::Cap::OutputSize)));
+    assert_eq!(address_list(&file).err(), Some(mailwaraq_oab::Error::Cap(mailwaraq_oab::Cap::OutputSize)));
 }
 
 #[test]
@@ -178,7 +178,7 @@ fn a_damaged_file_is_said_and_not_read() {
     let mut file = standin.state().oab_file();
     let last = file.len() - 1;
     file[last] ^= 1;
-    assert!(matches!(crate::oab::address_list(&file), Err(mailcraft_oab::Error::BadChecksum(_))));
+    assert!(matches!(crate::oab::address_list(&file), Err(mailwaraq_oab::Error::BadChecksum(_))));
     // The paths the stand-in serves are the ones the tests name.
     assert!(PATH.ends_with('/') && FILE.ends_with(".lzx"));
 }
@@ -189,7 +189,7 @@ fn signed_data() -> Vec<u8> {
     let message = String::from_utf8_lossy(include_bytes!("../../smime/testdata/detached.eml")).into_owned();
     let part = message.split("filename=\"smime.p7s\"").nth(1).unwrap();
     let text: String = part.lines().skip_while(|l| !l.trim().is_empty()).skip(1).take_while(|l| !l.starts_with("--")).collect();
-    mailcraft_charset::base64::STANDARD.decode(text.trim()).unwrap()
+    mailwaraq_charset::base64::STANDARD.decode(text.trim()).unwrap()
 }
 
 /// A person's own certificates come with the list: a certificate of the directory's, and those
@@ -230,7 +230,7 @@ fn a_list_past_its_caps_is_cut_and_says_so() {
     assert!(one.more);
     assert_eq!(one.people.iter().map(|p| p.name.as_str()).collect::<Vec<_>>(), ["Ada Lovelace"]);
     // A header past the cap still refuses the file: it is not an entry to stop before.
-    assert_eq!(address_list_within(&file, 100, MAX_VALUES, 1).err(), Some(mailcraft_oab::Error::Cap(mailcraft_oab::Cap::KeptBytes)));
+    assert_eq!(address_list_within(&file, 100, MAX_VALUES, 1).err(), Some(mailwaraq_oab::Error::Cap(mailwaraq_oab::Cap::KeptBytes)));
 }
 
 /// The generation held already is not downloaded again: the table of contents is read, and the

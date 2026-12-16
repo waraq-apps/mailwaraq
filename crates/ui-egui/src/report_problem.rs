@@ -30,7 +30,7 @@
 use std::sync::mpsc::{Receiver, TryRecvError};
 
 use egui::{Ui, vec2};
-use mailcraft_model::report::{Field, NotSent, ProblemReport, fit_diagnostics};
+use mailwaraq_model::report::{Field, NotSent, ProblemReport, fit_diagnostics};
 use serde_json::{Value, json};
 
 use crate::MailApp;
@@ -76,7 +76,7 @@ fn line_of(diagnostics: &str, name: &str) -> Option<String> {
         v.chars()
             .take_while(|c| {
                 units = units.saturating_add(c.len_utf16());
-                units <= mailcraft_model::report::MAX_LINE
+                units <= mailwaraq_model::report::MAX_LINE
             })
             .collect()
     })
@@ -116,11 +116,11 @@ impl Typed {
 }
 
 /// The line put in the issue's Diagnostics box when a file was saved to attach there.
-const ATTACH_HERE: &str = "Drag the diagnostics file MailWaraq saved for this report (mailcraft-diagnostics-….txt) into this box to attach it. Read it first: it is what the Report a Problem window showed.";
+const ATTACH_HERE: &str = "Drag the diagnostics file MailWaraq saved for this report (mailwaraq-diagnostics-….txt) into this box to attach it. Read it first: it is what the Report a Problem window showed.";
 
 /// `text` for a query string: everything but letters, digits and `-._*` as `%XX`, a space as `%20`.
 fn encode(text: &str) -> String {
-    mailcraft_link::encode_component(text)
+    mailwaraq_link::encode_component(text)
 }
 
 /// The new-issue page for `typed`, with the problem form chosen and its fields filled: the
@@ -184,7 +184,7 @@ pub(crate) fn saves_file(params: &Value) -> bool {
 
 /// The name the diagnostics file is offered under.
 pub(crate) fn file_name(app: &MailApp) -> String {
-    format!("mailcraft-diagnostics-{}.txt", app.session.today().iso())
+    format!("mailwaraq-diagnostics-{}.txt", app.session.today().iso())
 }
 
 /// `ui.reportProblem` (for scripts and the window's buttons; by hand without `what`, the window
@@ -268,7 +268,7 @@ fn on_github(app: &mut MailApp, typed: &Typed, with_diagnostics: bool, path: Opt
 /// Write the diagnostics to `path`, whole or not at all.
 #[cfg(not(target_arch = "wasm32"))]
 fn save(path: &str, text: &str) -> Result<(), String> {
-    mailcraft_engine::store::write_atomic(std::path::Path::new(path), text.as_bytes())
+    mailwaraq_engine::store::write_atomic(std::path::Path::new(path), text.as_bytes())
         .map_err(|e| crate::i18n::fmt(tl!("The diagnostics couldn't be saved: {error}"), &[("error", &e.to_string())]))
 }
 
@@ -461,10 +461,10 @@ impl Draft {
                 ui.label(dim(tl!("Only to mention you if we make the report public on GitHub.")));
                 // The relay counts what happened and what was expected together, as UTF-16.
                 let units = self.typed.plain_body().trim().encode_utf16().count();
-                if units > mailcraft_model::report::MAX_TEXT {
+                if units > mailwaraq_model::report::MAX_TEXT {
                     let over = crate::i18n::fmt(
                         tl!("What happened and what you expected come to {n} characters together: a report takes {max}."),
-                        &[("n", &units.to_string()), ("max", &mailcraft_model::report::MAX_TEXT.to_string())],
+                        &[("n", &units.to_string()), ("max", &mailwaraq_model::report::MAX_TEXT.to_string())],
                     );
                     ui.label(egui::RichText::new(over).color(t.orange).size(11.5));
                 }

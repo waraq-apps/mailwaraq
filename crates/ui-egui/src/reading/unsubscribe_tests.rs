@@ -8,8 +8,8 @@
 use std::sync::{Arc, Mutex, mpsc};
 
 use egui_kittest::kittest::Queryable;
-use mailcraft_engine::Session;
-use mailcraft_model::{Address, Mailbox, Message};
+use mailwaraq_engine::Session;
+use mailwaraq_model::{Address, Mailbox, Message};
 use serde_json::json;
 
 use super::super::tests::{select, window};
@@ -27,8 +27,8 @@ const INTAKE: &str = "from mail.sender.example (mail.sender.example [198.51.100.
 fn list_app(headers: &[(&str, &str)]) -> (MailApp, u64) {
     let mut mailbox = Mailbox::with_local_account("Avery Quinn", "avery@lumen-works.example");
     for account in &mut mailbox.accounts {
-        account.kind = mailcraft_model::AccountKind::Imap;
-        account.incoming = Some(mailcraft_model::Server { host: "imap.example.org".into(), port: 993, security: mailcraft_model::Security::Tls });
+        account.kind = mailwaraq_model::AccountKind::Imap;
+        account.incoming = Some(mailwaraq_model::Server { host: "imap.example.org".into(), port: 993, security: mailwaraq_model::Security::Tls });
     }
     let inbox = mailbox.inbox().unwrap();
     let m = Message {
@@ -308,7 +308,7 @@ fn each_request_by_mail_is_shown_and_only_those_shown_are_sent() {
     }
     assert_eq!(params["mail"], json!([shop, other]));
     let outbox = |app: &MailApp| {
-        let id = app.session.mailbox.folders.iter().find(|f| f.kind == mailcraft_model::FolderKind::Outbox).map(|f| f.id).unwrap();
+        let id = app.session.mailbox.folders.iter().find(|f| f.kind == mailwaraq_model::FolderKind::Outbox).map(|f| f.id).unwrap();
         app.session.mailbox.messages_in(id).map(|m| m.to.first().map(|a| a.email.clone()).unwrap_or_default()).collect::<Vec<_>>()
     };
     // Without the requests the question listed (an agent's call naming none), nothing is written.
@@ -357,7 +357,7 @@ fn the_owner_is_asked_what_goes_and_refused_before_when_it_cant() {
 
 /// The Outbox's messages: to whom each goes.
 fn outbox(app: &MailApp) -> Vec<String> {
-    let id = app.session.mailbox.folders.iter().find(|f| f.kind == mailcraft_model::FolderKind::Outbox).map(|f| f.id).unwrap();
+    let id = app.session.mailbox.folders.iter().find(|f| f.kind == mailwaraq_model::FolderKind::Outbox).map(|f| f.id).unwrap();
     app.session.mailbox.messages_in(id).map(|m| m.to.first().map(|a| a.email.clone()).unwrap_or_default()).collect()
 }
 

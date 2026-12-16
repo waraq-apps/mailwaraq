@@ -306,7 +306,7 @@ impl Build {
             kept.html = Some(self.queue(html.into_bytes())?);
         }
         // (More than a hidden text can be stays where it is, as in a mailbox opened the old way.)
-        if m.hidden_text.len() > INLINE_MAX && m.hidden_text.len() <= mailcraft_model::MAX_HIDDEN_TEXT {
+        if m.hidden_text.len() > INLINE_MAX && m.hidden_text.len() <= mailwaraq_model::MAX_HIDDEN_TEXT {
             let hidden = std::mem::take(&mut m.hidden_text);
             gone = gone.saturating_add(hidden.len() as u64);
             kept.hidden = Some(self.queue(hidden.into_bytes())?);
@@ -334,7 +334,7 @@ impl Build {
             let bytes = Arc::try_unwrap(data).unwrap_or_else(|shared| shared.to_vec());
             m.header_block.kept = Some(self.queue(bytes)?);
         }
-        kept.text_hash = mailcraft_model::text_hash(&m.body.text);
+        kept.text_hash = mailwaraq_model::text_hash(&m.body.text);
         m.kept = (!kept.is_empty()).then(|| Box::new(kept));
         Ok((m, gone))
     }

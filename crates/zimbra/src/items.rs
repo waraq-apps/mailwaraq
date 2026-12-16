@@ -9,8 +9,8 @@
 //! in milliseconds), `s` (its size), `su`, `fr` (the preview), `mid` (its `Message-ID`) and `e`
 //! (the people: `f` from, `t` to, `c` cc).
 
-use mailcraft_model::sync::{GraphMessage, ServerMessage};
-use mailcraft_model::{Address, FlagStatus, Importance};
+use mailwaraq_model::sync::{GraphMessage, ServerMessage};
+use mailwaraq_model::{Address, FlagStatus, Importance};
 use serde_json::{Value, json};
 
 use crate::error::Error;

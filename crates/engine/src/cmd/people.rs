@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! People: contacts.
 
-use mailcraft_model::{AccountChoice, Address, Contact, Id, Labeled, Mailbox, PostalAddress, clean_name};
-use mailcraft_time::Date;
+use mailwaraq_model::{AccountChoice, Address, Contact, Id, Labeled, Mailbox, PostalAddress, clean_name};
+use mailwaraq_time::Date;
 use serde_json::{Value, json};
 
 use super::contacts_remote;
@@ -83,8 +83,8 @@ pub fn keeps_contacts(mailbox: &Mailbox, account: Id) -> bool {
     mailbox.account(account).is_some_and(|a| kept(mailbox, a))
 }
 
-fn kept(mailbox: &Mailbox, a: &mailcraft_model::Account) -> bool {
-    a.keeps_contacts() || (a.kind == mailcraft_model::AccountKind::Jmap && mailbox.contact_folders.iter().any(|f| f.account == a.id))
+fn kept(mailbox: &Mailbox, a: &mailwaraq_model::Account) -> bool {
+    a.keeps_contacts() || (a.kind == mailwaraq_model::AccountKind::Jmap && mailbox.contact_folders.iter().any(|f| f.account == a.id))
 }
 
 /// The Exchange server accounts whose organisation's address list can be searched (#1262).
@@ -408,7 +408,7 @@ fn contact_json(mailbox: &Mailbox, c: &Contact) -> Value {
         "keys": c.keys.iter().map(|k| json!({"kind": k.kind.name(), "fingerprint": super::keys::card_key_facts(k).fingerprint, "uri": k.uri})).collect::<Vec<_>>(),
     });
     // What the folder's server has no place for: said only when there is some (#1917).
-    let local = mailcraft_model::contact_sync::local_only(mailbox, c);
+    let local = mailwaraq_model::contact_sync::local_only(mailbox, c);
     if let (false, Some(map)) = (local.is_empty(), out.as_object_mut()) {
         map.insert("localOnly".into(), json!(local));
     }
@@ -460,7 +460,7 @@ pub(crate) fn categorizing(s: &Session, v: &Value) -> Result<(Id, String, Id, bo
     let id = target(s, v)?;
     let name = clean_name(p::req_str(v, "category")?).ok_or_else(|| bad("`category` is empty"))?;
     let c = s.mailbox.contact(id).ok_or_else(|| failed!("no contact with id {id}", id))?;
-    let (account, has) = (c.origin.account, c.categories.iter().any(|x| mailcraft_model::sync::same_category(x, &name)));
+    let (account, has) = (c.origin.account, c.categories.iter().any(|x| mailwaraq_model::sync::same_category(x, &name)));
     Ok((id, name, account, p::bool(v, "value").unwrap_or(!has)))
 }
 
@@ -471,7 +471,7 @@ fn categorize(s: &mut Session, v: &Value) -> CmdResult {
     // The contact takes the spelling of its account's list; a new name joins that list.
     let spelling = super::category::spelled(s, account, &name, on)?;
     let c = s.mailbox.contact_mut(id)?;
-    c.categories.retain(|x| !mailcraft_model::sync::same_category(x, &name));
+    c.categories.retain(|x| !mailwaraq_model::sync::same_category(x, &name));
     if on {
         c.categories.push(spelling);
     }
@@ -565,8 +565,8 @@ fn forward(s: &mut Session, v: &Value) -> CmdResult {
     p::only(v, &["id", "discard"])?;
     let id = named(s, v)?;
     let c = s.mailbox.contact(id).cloned().ok_or_else(|| fail("the contact is gone"))?;
-    let card = mailcraft_vcard::write(&[&c]);
-    let subject = mailcraft_names::shown(&c.name(), 200);
+    let card = mailwaraq_vcard::write(&[&c]);
+    let subject = mailwaraq_names::shown(&c.name(), 200);
     let compose = s.run("mail.new", &json!({"subject": subject}))?["compose"].clone();
     s.run(
         "compose.attach",

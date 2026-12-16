@@ -6,7 +6,7 @@
 //! The people, addresses and pictures are invented.
 
 use egui::Color32;
-use mailcraft_model::Attachment;
+use mailwaraq_model::Attachment;
 
 use super::{html_message, in_frame, png};
 use crate::reading::backdrop::DARK_TINT;
@@ -16,7 +16,7 @@ use crate::reading::view::Doc;
 
 /// `m` laid out to the end at 820 points, showing the pictures from the web that have come when
 /// `remote` (a picture behind a box is none of them).
-fn laid(ctx: &egui::Context, m: &mailcraft_model::Message, remote: bool) -> Laid {
+fn laid(ctx: &egui::Context, m: &mailwaraq_model::Message, remote: bool) -> Laid {
     let doc = Doc::of(m);
     let pictures = Pictures::of(ctx);
     let mut pictures = pictures.lock().unwrap();
@@ -41,7 +41,7 @@ fn text_at(laid: &Laid, start: &str) -> usize {
     laid.items.iter().position(|i| matches!(&i.kind, ItemKind::Text(t) if t.job.text.starts_with(start))).unwrap()
 }
 
-fn hero(html_cell: &str) -> mailcraft_model::Message {
+fn hero(html_cell: &str) -> mailwaraq_model::Message {
     let html = format!(
         "<table width=600 cellpadding=0 cellspacing=0><tr>{html_cell}<p style=\"color:#ffffff\">Autumn sale</p></td></tr>\
          <tr><td>Everything else</td></tr></table>"
@@ -75,7 +75,7 @@ fn an_attached_picture_is_behind_its_cell_under_the_text() {
 
 #[test]
 fn a_dark_colour_leaves_its_picture_as_it_is_and_no_colour_veils_it() {
-    let attach = |m: &mut mailcraft_model::Message| {
+    let attach = |m: &mut mailwaraq_model::Message| {
         m.attachments =
             vec![Attachment { content_id: "hero@example.org".into(), inline: true, ..Attachment::new("hero.png", "image/png", png(300, 100)) }];
     };
@@ -117,7 +117,7 @@ fn a_picture_written_into_the_message_is_behind_the_body() {
 
 /// A message with a picture from the web behind a table, a cell, a block and the body (each a
 /// different address, by an attribute, a style and a style sheet), and one `<img>` from there.
-fn web_behind(n: usize, host: &str) -> mailcraft_model::Message {
+fn web_behind(n: usize, host: &str) -> mailwaraq_model::Message {
     let at = |what: &str| format!("https://{host}/{what}.png");
     let html = format!(
         "<style>.band{{background:#203040 url('{}') repeat-x}}</style>         <body background=\"{}\"><table width=600 background=\"{}\"><tr><td style=\"background-image:url('{}')\">One</td>         <td background=\"{}\" bgcolor=\"#f4efe6\">Two</td></tr></table>         <div class=\"band\" style=\"padding:8px\">Three</div>         <div style=\"background-image:url('{}');padding:8px\">Four</div>         <p>Five</p><img src=\"{}\" width=40 height=30 alt=\"A picture\"></body>",
@@ -226,7 +226,7 @@ fn halo_of(laid: &Laid, start: &str) -> Option<Color32> {
     text.halo
 }
 
-fn attached(m: &mut mailcraft_model::Message) {
+fn attached(m: &mut mailwaraq_model::Message) {
     m.attachments =
         vec![Attachment { content_id: "hero@example.org".into(), inline: true, ..Attachment::new("hero.png", "image/png", png(300, 100)) }];
 }

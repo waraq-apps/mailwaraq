@@ -29,7 +29,7 @@
 
 use std::collections::HashSet;
 
-use mailcraft_model::{Account, AccountKind, Folder, FolderKind, GraphSwitch, Id, Mailbox, Message, clean_name};
+use mailwaraq_model::{Account, AccountKind, Folder, FolderKind, GraphSwitch, Id, Mailbox, Message, clean_name};
 use serde_json::{Value, json};
 
 use super::{bad, fail};
@@ -159,8 +159,8 @@ pub fn copy_failed(why: &str) -> String {
     format!("the copy of the mailbox couldn't be written, so nothing was changed ({why})")
 }
 
-/// `mailbox (backup 2026-10-16).mailcraft` beside `mailbox.mailcraft`; with a number when that is
-/// taken (`mailbox (backup 2026-10-16, 2).mailcraft`). `None` when every name tried is taken.
+/// `mailbox (backup 2026-10-16).mailwaraq` beside `mailbox.mailwaraq`; with a number when that is
+/// taken (`mailbox (backup 2026-10-16, 2).mailwaraq`). `None` when every name tried is taken.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn backup_path(path: &std::path::Path, date: &str) -> Option<std::path::PathBuf> {
     let stem = path.file_stem().map(|s| s.to_string_lossy().into_owned()).filter(|s| !s.is_empty()).unwrap_or_else(|| "mailbox".into());
@@ -249,7 +249,7 @@ pub fn switch(s: &mut Session, account: Id) -> Result<Switched, CmdError> {
         if let Some(d) = drafts {
             m.folder = d;
         }
-        m.server_draft = Some(mailcraft_model::sync::ServerDraft {
+        m.server_draft = Some(mailwaraq_model::sync::ServerDraft {
             marker: super::graph_drafts::marker(&tag, *id, now),
             pending: true,
             saves: 1,

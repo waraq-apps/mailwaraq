@@ -17,27 +17,27 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
-use mailcraft_mime_model::WriteOptions;
-use mailcraft_model::gmail::tidy_labels;
-use mailcraft_model::sync::{
+use mailwaraq_mime_model::WriteOptions;
+use mailwaraq_model::gmail::tidy_labels;
+use mailwaraq_model::sync::{
     FolderDelta, FolderState, GmailLabels, GmailSorted, MAX_GMAIL_MOVES, MAX_TRIES, RemoteFlags, RemoteOp, SyncPhase, SyncRequest, SyncResult,
     SyncStage, SyncStep,
 };
-use mailcraft_model::{Account, Body, FlagStatus, FolderKind, GmailCategory, Id, Message, OAuthProvider, Security, Server};
-use mailcraft_proto::ProtoError;
-use mailcraft_proto::imap::{Fetched, FolderStatus, Imap, MAX_STATUS_BATCH, Mailbox, uid_sets};
-use mailcraft_time::{Date, DateTime, Timestamp};
+use mailwaraq_model::{Account, Body, FlagStatus, FolderKind, GmailCategory, Id, Message, OAuthProvider, Security, Server};
+use mailwaraq_proto::ProtoError;
+use mailwaraq_proto::imap::{Fetched, FolderStatus, Imap, MAX_STATUS_BATCH, Mailbox, uid_sets};
+use mailwaraq_time::{Date, DateTime, Timestamp};
 
 use crate::kinds::Others;
 use crate::push::push;
 use crate::send::{dated, deliver_all, open_smtp_configured, relay_hint};
 use crate::transport::{self, Patience, Service, Stream};
 use crate::{NetError, blank_all, kinds, not_signed_in, scrub};
-use mailcraft_i18n::{Arg, Text, said};
+use mailwaraq_i18n::{Arg, Text, said};
 
 /// Most mailboxes read in one run (#991): as many as a listing of a Microsoft account's folders
 /// holds.
-const MAX_FOLDERS: usize = mailcraft_model::sync::MAX_LISTED_FOLDERS;
+const MAX_FOLDERS: usize = mailwaraq_model::sync::MAX_LISTED_FOLDERS;
 /// Most folders made above one of others' folders to hold it ([`hold`]).
 const MAX_HOLDER_LEVELS: usize = 16;
 /// Most message bytes downloaded in one run whose answer is kept whole ([`sync`]); the rest
@@ -52,7 +52,7 @@ const MAX_MESSAGE: u64 = 25 * 1024 * 1024;
 /// (#911); older ones keep what they had.
 const MAX_GMAIL_SORTED: usize = 200_000;
 /// Most messages of a Gmail account's Inbox looked through by one of Gmail's searches.
-const MAX_GMAIL_FOUND: usize = mailcraft_proto::imap::MAX_GMAIL_FOUND;
+const MAX_GMAIL_FOUND: usize = mailwaraq_proto::imap::MAX_GMAIL_FOUND;
 /// Most messages of one mailbox downloaded again in one run (#650).
 const MAX_AGAIN: usize = 100;
 /// How many times a run replaces a broken connection to carry on with the next message (#1581).
@@ -66,8 +66,8 @@ const BATCH_BYTES: usize = 4 * 1024 * 1024;
 const BATCH_WAIT: Duration = Duration::from_secs(1);
 /// The header a message kept without its text has, for a program to know it by: its size on
 /// the server, in bytes.
-const NOT_DOWNLOADED: &str = mailcraft_model::NOT_DOWNLOADED;
-const NOT_DOWNLOADED_NOTE: &str = mailcraft_model::NOT_DOWNLOADED_NOTE;
+const NOT_DOWNLOADED: &str = mailwaraq_model::NOT_DOWNLOADED;
+const NOT_DOWNLOADED_NOTE: &str = mailwaraq_model::NOT_DOWNLOADED_NOTE;
 
 /// How far one run goes, and how its answer is cut into pieces.
 #[derive(Clone, Debug)]
@@ -421,8 +421,8 @@ fn send_outbox(run: &mut Run) -> Vec<Message> {
         // Dated once, so that the copy kept on the server says what the one that went says.
         let message = dated(message);
         // To be Digitally signed and not (the host couldn't): held, never sent unsigned (#30).
-        if mailcraft_mime_model::signature_missing(&message) {
-            run.out.unsigned.push(mailcraft_model::signing::Unsigned {
+        if mailwaraq_mime_model::signature_missing(&message) {
+            run.out.unsigned.push(mailwaraq_model::signing::Unsigned {
                 message: message.id,
                 why: "the signature wasn't made".into(),
                 encrypting: false,
@@ -430,8 +430,8 @@ fn send_outbox(run: &mut Run) -> Vec<Message> {
             continue;
         }
         // To be Encrypted and not: held, never sent in the clear (#30 part 7).
-        if mailcraft_mime_model::encryption_missing(&message) {
-            run.out.unsigned.push(mailcraft_model::signing::Unsigned { message: message.id, why: "it wasn't encrypted".into(), encrypting: true });
+        if mailwaraq_mime_model::encryption_missing(&message) {
+            run.out.unsigned.push(mailwaraq_model::signing::Unsigned { message: message.id, why: "it wasn't encrypted".into(), encrypting: true });
             continue;
         }
         run.asked = run.asked.saturating_add(1);
@@ -498,7 +498,7 @@ impl Host {
         let Some(server) = &account.incoming else { return Host::default() };
         let host = server.host.trim().trim_end_matches('.').to_ascii_lowercase();
         let microsoft = is_microsoft_host(&host);
-        let gmail = mailcraft_model::is_gmail_host(&host);
+        let gmail = mailwaraq_model::is_gmail_host(&host);
         Host { files_sent: microsoft || gmail, microsoft, gmail }
     }
 }
@@ -556,8 +556,8 @@ fn file_sent(imap: &mut Imap<Stream<'_>>, plan: &[(&Mailbox, FolderKind)], sent:
     };
     for (at, message) in sent.iter().enumerate() {
         // The sender's own copy says who got a blind copy.
-        let options = WriteOptions { include_bcc: true, offset_minutes: mailcraft_time::local_offset_minutes(message.date) };
-        if let Err(e) = imap.append(&mailbox.raw, &["\\Seen"], &mailcraft_mime_model::write(message, &options)) {
+        let options = WriteOptions { include_bcc: true, offset_minutes: mailwaraq_time::local_offset_minutes(message.date) };
+        if let Err(e) = imap.append(&mailbox.raw, &["\\Seen"], &mailwaraq_mime_model::write(message, &options)) {
             let e = NetError::from(e);
             result.problem(said!(
                 "Couldn't keep a copy of \"{subject}\" on the server: {error}",
@@ -776,7 +776,7 @@ fn planned<'a>(mailboxes: &'a [Mailbox], tied: &[(&str, FolderKind)], microsoft:
 /// hold others, so that another's `INBOX` is not one more `INBOX` at the top of the account.
 /// Those folders find the folder above them by the server's exact path, spaces and all, so that
 /// `shared/u/Team /x` lies in `shared/u/Team ` and never in a listed `shared/u/Team` beside it.
-fn listed(plan: &[(&Mailbox, FolderKind)], others: &Others) -> Vec<mailcraft_model::sync::ListedFolder> {
+fn listed(plan: &[(&Mailbox, FolderKind)], others: &Others) -> Vec<mailwaraq_model::sync::ListedFolder> {
     let read = plan.get(..plan.len().min(MAX_FOLDERS)).unwrap_or_default();
     // Where each name first comes, trimmed and as the server spells it, and where the first
     // Inbox under any spelling does.
@@ -844,7 +844,7 @@ fn listed(plan: &[(&Mailbox, FolderKind)], others: &Others) -> Vec<mailcraft_mod
             };
         }
         let name = part_shown(leaf, name);
-        out.push(mailcraft_model::sync::ListedFolder { remote, kind: *kind, parent, name: name.to_string(), holds_only: false });
+        out.push(mailwaraq_model::sync::ListedFolder { remote, kind: *kind, parent, name: name.to_string(), holds_only: false });
     }
     out
 }
@@ -866,7 +866,7 @@ fn hold(
     read: &[(&Mailbox, FolderKind)],
     by_path: &HashMap<&str, usize>,
     holders: &mut HashSet<String>,
-    out: &mut Vec<mailcraft_model::sync::ListedFolder>,
+    out: &mut Vec<mailwaraq_model::sync::ListedFolder>,
 ) -> bool {
     let mut above = Vec::new();
     let mut at = path;
@@ -894,7 +894,7 @@ fn hold(
     let mut parent = top;
     for (path, leaf) in above.into_iter().rev() {
         holders.insert(path.to_string());
-        out.push(mailcraft_model::sync::ListedFolder {
+        out.push(mailwaraq_model::sync::ListedFolder {
             remote: path.to_string(),
             kind: FolderKind::Custom,
             parent: std::mem::replace(&mut parent, path.to_string()),
@@ -1263,7 +1263,7 @@ fn unchanged(state: &FolderState, now: FolderStatus, limit: u32) -> bool {
 /// had its turn, so that one stale id costs a few requests and the rest still go this run, all of
 /// it at most `MAX_GMAIL_REQUESTS`. A message refused on its own goes back as refused
 /// ([`SyncResult::gmail_refused`]): the engine asks again at the next run, and after
-/// [`mailcraft_model::gmail::MAX_GMAIL_REFUSALS`] refusals gives the move up. Moves left
+/// [`mailwaraq_model::gmail::MAX_GMAIL_REFUSALS`] refusals gives the move up. Moves left
 /// when the requests run out go back as unsent ([`SyncResult::gmail_unsent`]) and wait for the
 /// next run. A token or a permission Gmail doesn't take, Gmail busy or out of reach stop the
 /// moves for this run, and that is said once.
@@ -1328,7 +1328,7 @@ fn gmail_moves(run: &mut Run, host: Host) {
 /// Where to split a batch sorted by Gmail's id in two: the middle, moved to the nearest place
 /// where the id changes, so that the moves of one message stay together. A batch with two ids
 /// or more always has one.
-fn split_point(batch: &[&mailcraft_model::sync::GmailMove]) -> usize {
+fn split_point(batch: &[&mailwaraq_model::sync::GmailMove]) -> usize {
     let changes = |at: usize| at > 0 && at < batch.len() && batch.get(at - 1).map(|m| m.id) != batch.get(at).map(|m| m.id);
     let mid = batch.len() / 2;
     (0..batch.len()).flat_map(|d| [mid.saturating_add(d), mid.saturating_sub(d)]).find(|at| changes(*at)).unwrap_or(mid)
@@ -1428,14 +1428,14 @@ pub(crate) fn remote_flags(message: &Fetched) -> RemoteFlags {
 /// The message a server handed over, with what the server knows about it.
 fn message_from(fetched: Fetched) -> Message {
     let flags = remote_flags(&fetched);
-    let mut message = mailcraft_mime_model::parse_fetched_unmarked(fetched.body.as_deref().unwrap_or_default());
+    let mut message = mailwaraq_mime_model::parse_fetched_unmarked(fetched.body.as_deref().unwrap_or_default());
     message.uid = fetched.uid;
     message.read = flags.read;
     message.flag = if flags.flagged { FlagStatus::Flagged } else { FlagStatus::None };
     message.answered = flags.answered;
     message.draft = flags.draft;
     // The pictures its body draws, now that it is known whether it is a draft (left as it is).
-    mailcraft_mime_model::mark_drawn(&mut message);
+    mailwaraq_mime_model::mark_drawn(&mut message);
     message.forwarded |= has(&fetched.flags, "$Forwarded");
     message.received = fetched.internal_date.as_deref().and_then(internal_date).unwrap_or(message.date);
     message
@@ -1770,7 +1770,7 @@ impl FolderSync<'_> {
         // What the server said of it is kept with a reading that came to the end, if the folder
         // was the one that was asked about.
         delta.status =
-            self.status.filter(|status| delta.complete && status.uid_validity == selected.uid_validity).map(|status| mailcraft_model::ImapStatus {
+            self.status.filter(|status| delta.complete && status.uid_validity == selected.uid_validity).map(|status| mailwaraq_model::ImapStatus {
                 messages: status.messages,
                 uid_next: status.uid_next,
                 unseen: status.unseen,
@@ -2013,7 +2013,7 @@ pub(crate) fn imap_date_time(ts: Timestamp) -> Option<String> {
         return None;
     }
     let t = DateTime::from_timestamp(ts, 0);
-    let month = mailcraft_time::month_name(t.date.month).get(..3)?;
+    let month = mailwaraq_time::month_name(t.date.month).get(..3)?;
     (1..=9999)
         .contains(&t.date.year)
         .then(|| format!("{:02}-{month}-{:04} {:02}:{:02}:{:02} +0000", t.date.day, t.date.year, t.hour, t.minute, t.second))
@@ -2027,7 +2027,7 @@ pub(crate) fn internal_date(text: &str) -> Option<Timestamp> {
         return None;
     }
     let mut date = date.split('-');
-    let (day, month, year) = (date.next()?.parse::<u8>().ok()?, mailcraft_time::parse_month(date.next()?)?, date.next()?.parse::<i32>().ok()?);
+    let (day, month, year) = (date.next()?.parse::<u8>().ok()?, mailwaraq_time::parse_month(date.next()?)?, date.next()?.parse::<i32>().ok()?);
     let mut time = time.split(':');
     let (hour, minute, second) = (time.next()?.parse::<u8>().ok()?, time.next()?.parse::<u8>().ok()?, time.next()?.parse::<u8>().ok()?);
     if date.next().is_some() || time.next().is_some() {
@@ -2097,7 +2097,7 @@ mod tests {
         assert_eq!(internal_date(" 1-Jan-1970 00:00:00 +0000"), Some(0));
         assert_eq!(internal_date("01-jan-1970 05:30:00 +0530"), Some(0));
         assert_eq!(internal_date("31-Dec-2016 23:59:60 +0000"), internal_date("31-Dec-2016 23:59:59 +0000"));
-        assert_eq!(internal_date("11-Oct-2026 09:30:00 +0200"), mailcraft_time::parse_rfc5322("Sun, 11 Oct 2026 09:30:00 +0200").map(|(ts, _)| ts));
+        assert_eq!(internal_date("11-Oct-2026 09:30:00 +0200"), mailwaraq_time::parse_rfc5322("Sun, 11 Oct 2026 09:30:00 +0200").map(|(ts, _)| ts));
     }
 
     #[test]
@@ -2129,7 +2129,7 @@ mod tests {
     #[test]
     fn what_a_servers_name_says_of_it() {
         let named = |host: &str| {
-            let incoming = Some(mailcraft_model::Server { host: host.into(), port: 993, security: Security::Tls });
+            let incoming = Some(mailwaraq_model::Server { host: host.into(), port: 993, security: Security::Tls });
             Host::of(&Account { incoming, ..Default::default() })
         };
         // Microsoft's and Google's keep what is sent through them; Microsoft's are Exchange.
@@ -2358,7 +2358,7 @@ mod tests {
             let text = format!(
                 "{:02}-{}-{:04} {:02}:{:02}:{:02} {}{:02}{:02}",
                 t.date.day,
-                mailcraft_time::month_short(t.date.month),
+                mailwaraq_time::month_short(t.date.month),
                 t.date.year,
                 t.hour,
                 t.minute,

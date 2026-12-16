@@ -6,7 +6,7 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use mailcraft_model::{Address, Attachment, Body, Message, words};
+use mailwaraq_model::{Address, Attachment, Body, Message, words};
 
 use super::*;
 
@@ -17,14 +17,14 @@ impl Temp {
     pub(crate) fn new(name: &str) -> Temp {
         static N: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
         let n = N.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-        let dir = std::env::temp_dir().join(format!("mailcraft-words-{}-{n}-{name}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("mailwaraq-words-{}-{n}-{name}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         Temp(dir)
     }
 
     pub(crate) fn file(&self) -> PathBuf {
-        self.0.join("mailbox.mailcraft.words")
+        self.0.join("mailbox.mailwaraq.words")
     }
 }
 
@@ -105,7 +105,7 @@ fn a_message_put_in_again_replaces_what_it_held_and_one_taken_out_goes() {
     assert_eq!(index.len(), 2);
     // A flag or a folder isn't read: the same fingerprint.
     let before = fingerprint(&m);
-    (m.read, m.folder, m.flag) = (true, 9, mailcraft_model::FlagStatus::Flagged);
+    (m.read, m.folder, m.flag) = (true, 9, mailwaraq_model::FlagStatus::Flagged);
     assert_eq!(fingerprint(&m), before);
     m.to.push(Address::new("Kit", "kit@example.org"));
     assert_ne!(fingerprint(&m), before);
@@ -114,10 +114,10 @@ fn a_message_put_in_again_replaces_what_it_held_and_one_taken_out_goes() {
 #[test]
 fn a_body_kept_on_disk_has_the_fingerprint_it_has_in_memory() {
     let m = message(4, "Long", "Ada", "A long text that lives in the content folder.");
-    let r = mailcraft_model::ContentRef { sha256: sha256(m.body.text.as_bytes()), len: m.body.text.len() as u64 };
+    let r = mailwaraq_model::ContentRef { sha256: sha256(m.body.text.as_bytes()), len: m.body.text.len() as u64 };
     let mut lean = m.clone();
     lean.body.text.clear();
-    lean.kept = Some(Box::new(mailcraft_model::KeptBody { text: Some(r), ..Default::default() }));
+    lean.kept = Some(Box::new(mailwaraq_model::KeptBody { text: Some(r), ..Default::default() }));
     assert_eq!(fingerprint(&lean), fingerprint(&m));
     assert!(body_in_memory(&lean).is_none() && body_in_memory(&m).is_some());
     // Its reading failed and its text says so: still the file it is kept in.
@@ -333,7 +333,7 @@ proptest::proptest! {
 // ---- kept in step with a session's mailbox ----
 
 mod in_step {
-    use mailcraft_model::{Account, FolderKind, Mailbox};
+    use mailwaraq_model::{Account, FolderKind, Mailbox};
     use serde_json::json;
 
     use super::*;
@@ -342,7 +342,7 @@ mod in_step {
     /// A mailbox of two accounts, each with an Inbox of messages whose texts are long enough to be
     /// kept outside the mailbox file; saved in `tmp`.
     pub(crate) fn kept(tmp: &Temp) -> (PathBuf, Id, Id) {
-        let path = tmp.0.join("mailbox.mailcraft");
+        let path = tmp.0.join("mailbox.mailwaraq");
         let mut mb = Mailbox::with_local_account("Avery", "avery@mail.example");
         let work = mb.add_account(Account { name: "Work".into(), email: "avery@work.example".into(), ..Default::default() });
         let inbox = |mb: &Mailbox, account: Id| mb.folders.iter().find(|f| f.account == account && f.kind == FolderKind::Inbox).unwrap().id;
@@ -402,9 +402,9 @@ mod in_step {
         s.search_work = 0;
         s.view.search = "zebrafish".into();
         s.view.scope = crate::Scope::Everywhere;
-        let before = mailcraft_model::shown::remembered::worked();
+        let before = mailwaraq_model::shown::remembered::worked();
         let _ = s.rows();
-        let worked = mailcraft_model::shown::remembered::worked() - before;
+        let worked = mailwaraq_model::shown::remembered::worked() - before;
         // Four looks of a megabyte each: four bodies' worth, the fifth begun within it.
         assert!((1..=5).contains(&worked), "{worked} bodies read at once");
         // What wasn't read is said to be unsearched (unless the background has read it already).
@@ -419,7 +419,7 @@ mod in_step {
     #[test]
     fn a_whole_address_finds_one_sender_from_the_index() {
         let tmp = Temp::new("address");
-        let path = tmp.0.join("mailbox.mailcraft");
+        let path = tmp.0.join("mailbox.mailwaraq");
         let mut mb = Mailbox::with_local_account("Avery", "avery@mail.example");
         let account = mb.accounts[0].id;
         let folder = mb.folders.iter().find(|f| f.account == account && f.kind == FolderKind::Inbox).unwrap().id;
@@ -454,11 +454,11 @@ mod in_step {
     #[test]
     fn a_word_from_the_index_and_a_day_in_words() {
         let tmp = Temp::new("dated");
-        let path = tmp.0.join("mailbox.mailcraft");
+        let path = tmp.0.join("mailbox.mailwaraq");
         let mut mb = Mailbox::with_local_account("Avery", "avery@mail.example");
         let account = mb.accounts[0].id;
         let folder = mb.folders.iter().find(|f| f.account == account && f.kind == FolderKind::Inbox).unwrap().id;
-        let noon = |d: u8| mailcraft_time::DateTime::new(mailcraft_time::Date::new(2026, 10, d).unwrap(), 12, 0, 0).unwrap().civil_seconds();
+        let noon = |d: u8| mailwaraq_time::DateTime::new(mailwaraq_time::Date::new(2026, 10, d).unwrap(), 12, 0, 0).unwrap().civil_seconds();
         for (subject, d) in [("Old", 22), ("Yesterday", 25), ("Today", 26)] {
             mb.add_message(Message { folder, account, date: noon(d), received: noon(d), ..message(0, subject, "Ada", "About the zymurgy.") })
                 .unwrap();
@@ -555,11 +555,11 @@ mod in_step {
         let tmp = Temp::new("archive");
         let (path, _, _) = kept(&tmp);
         let mut s = session(&path);
-        let ews = mailcraft_model::EwsServer { url: "https://mail.example.org/EWS/Exchange.asmx".into(), ..Default::default() };
+        let ews = mailwaraq_model::EwsServer { url: "https://mail.example.org/EWS/Exchange.asmx".into(), ..Default::default() };
         let owner = s.mailbox.add_account(Account {
             name: "Exchange".into(),
             email: "avery@corp.example".into(),
-            kind: mailcraft_model::AccountKind::Exchange,
+            kind: mailwaraq_model::AccountKind::Exchange,
             ews: Some(ews),
             ..Default::default()
         });
@@ -591,7 +591,7 @@ mod in_step {
         assert_eq!(finds(&mut s, "zymurgy").len(), 1);
     }
 
-    /// #325: an account removed where no word index is kept (`mailcraft-cli`, an agent without
+    /// #325: an account removed where no word index is kept (`mailwaraq-cli`, an agent without
     /// the window) has its mail's words taken off the disk the first time the index is brought in
     /// step after it is opened again, not only once enough has been taken out.
     #[test]
@@ -622,14 +622,14 @@ mod in_step {
 // ---- built in the background ----
 
 mod background {
-    use mailcraft_model::Mailbox;
+    use mailwaraq_model::Mailbox;
 
     use super::in_step::session;
     use super::*;
     use crate::{Session, WordIndex};
 
     fn many(tmp: &Temp, n: usize) -> PathBuf {
-        let path = tmp.0.join("mailbox.mailcraft");
+        let path = tmp.0.join("mailbox.mailwaraq");
         let mut mb = Mailbox::with_local_account("Avery", "avery@mail.example");
         let folder = mb.inbox().unwrap();
         for i in 0..n {
@@ -696,7 +696,7 @@ mod background {
 mod answered {
     use std::time::Duration;
 
-    use mailcraft_model::{FolderKind, Mailbox};
+    use mailwaraq_model::{FolderKind, Mailbox};
     use serde_json::json;
 
     use super::in_step::{id_of, session};
@@ -705,7 +705,7 @@ mod answered {
 
     /// A mailbox whose texts are kept outside the mailbox file, with words to find in every part.
     fn mailbox(tmp: &Temp) -> PathBuf {
-        let path = tmp.0.join("mailbox.mailcraft");
+        let path = tmp.0.join("mailbox.mailwaraq");
         let mut mb = Mailbox::with_local_account("Avery", "avery@mail.example");
         let inbox = mb.inbox().unwrap();
         let junk = mb.folders.iter().find(|f| f.kind == FolderKind::Junk).unwrap().id;
@@ -901,10 +901,10 @@ fn the_index_reads_what_the_pane_shows_its_html_kept_on_disk_or_not() {
     let words = doc(&shown);
     assert!(words.contains(&"lunch".to_string()) && !words.contains(&"money".to_string()), "{words:?}");
     // Its HTML kept on disk, its short text in memory: read from there, the same fingerprint.
-    let r = mailcraft_model::ContentRef { sha256: sha256(html.as_bytes()), len: html.len() as u64 };
+    let r = mailwaraq_model::ContentRef { sha256: sha256(html.as_bytes()), len: html.len() as u64 };
     let mut lean = m.clone();
     lean.body.html = None;
-    lean.kept = Some(Box::new(mailcraft_model::KeptBody { html: Some(r), ..Default::default() }));
+    lean.kept = Some(Box::new(mailwaraq_model::KeptBody { html: Some(r), ..Default::default() }));
     assert_eq!(fingerprint(&lean), fingerprint(&m));
     assert!(body_in_memory(&lean).is_none() && body_on_disk(&lean));
     assert_eq!(body_text(&lean, &|asked| (*asked == r).then(|| html.as_bytes().to_vec())), "Lunch on Friday?");

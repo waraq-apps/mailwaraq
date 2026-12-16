@@ -4,8 +4,8 @@
 //! results found on the server.
 
 use egui::{Rect, Sense, Stroke, Ui, pos2, vec2};
-use mailcraft_engine::columns::{Column, Columns};
-use mailcraft_model::{FlagStatus, Importance, Message};
+use mailwaraq_engine::columns::{Column, Columns};
+use mailwaraq_model::{FlagStatus, Importance, Message};
 use serde_json::json;
 
 use crate::theme::{Tokens, paint_clipped, regular, semibold};
@@ -35,7 +35,7 @@ fn label(column: Column, outgoing: bool) -> &'static str {
 
 /// Whether the folder in view holds mail going out.
 fn outgoing(app: &MailApp) -> bool {
-    app.session.mailbox.folder(app.session.view.folder).is_some_and(mailcraft_engine::columns::is_outgoing)
+    app.session.mailbox.folder(app.session.view.folder).is_some_and(mailwaraq_engine::columns::is_outgoing)
 }
 
 /// The width the columns take with what goes round them, `lane` being the scroll bar's.
@@ -174,13 +174,13 @@ pub(super) fn paint(app: &mut MailApp, ui: &Ui, m: &Message, rect: Rect, unread:
                 format!("{draft} {subject}{count}").trim_start().to_string()
             }
             Column::Date => crate::dates::list_label(
-                mailcraft_engine::list::when(m),
+                mailwaraq_engine::list::when(m),
                 app.session.now(),
-                app.session.offset_at(mailcraft_engine::list::when(m)),
+                app.session.offset_at(mailwaraq_engine::list::when(m)),
                 app.session.prefs.twelve_hour,
             ),
             // As the row says it (#273): the server's size for what isn't here, nothing when not known.
-            Column::Size => m.list_size().map(|bytes| mailcraft_model::size_label_in(crate::i18n::current(), bytes.max(1024))).unwrap_or_default(),
+            Column::Size => m.list_size().map(|bytes| mailwaraq_model::size_label_in(crate::i18n::current(), bytes.max(1024))).unwrap_or_default(),
             // Each category's colour, then the names.
             Column::Categories => {
                 for c in m.categories.iter().take(4) {

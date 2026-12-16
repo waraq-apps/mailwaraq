@@ -10,19 +10,19 @@
 //!
 //! **Nothing is built behind them yet.** The commands are registered so that the pieces can be
 //! built against them one at a time. While the feature's switch is off ([`Session::zimbra`], set by
-//! the host from `MAILCRAFT_ZIMBRA=1`, never by a command's params) they refuse with
+//! the host from `MAILWARAQ_ZIMBRA=1`, never by a command's params) they refuse with
 //! [`SWITCHED_OFF`]; with it on they check what they are given as the real ones will and then
 //! refuse with [`NOT_BUILT`]. None of them changes the mailbox.
 
-use mailcraft_model::sync::ZimbraMailResult;
-use mailcraft_model::{Account, AccountKind, Id, Mailbox};
+use mailwaraq_model::sync::ZimbraMailResult;
+use mailwaraq_model::{Account, AccountKind, Id, Mailbox};
 use serde_json::Value;
 
 use super::fail;
 use crate::{CmdError, CmdResult, CommandSpec, Session, p};
 
 /// What a build says while Zimbra accounts are off ([`Session::zimbra`]).
-pub const SWITCHED_OFF: &str = "Zimbra accounts are being tested: start MailWaraq with MAILCRAFT_ZIMBRA=1 to try them";
+pub const SWITCHED_OFF: &str = "Zimbra accounts are being tested: start MailWaraq with MAILWARAQ_ZIMBRA=1 to try them";
 
 /// What a build says of a Zimbra account's Send/Receive until it is built.
 pub const NOT_BUILT: &str = "Zimbra accounts can't be sent and received yet: that part is not built";
@@ -39,14 +39,14 @@ pub fn specs() -> Vec<CommandSpec> {
     vec![
         CommandSpec::new("sync.zimbraRequest", "Send/Receive with Zimbra", "Send / Receive", request)
             .pure()
-            .params(r#"{"account"?: number, "background"?: bool} — for a Zimbra account: answers what a host should do there. Only while Zimbra accounts are being tested (MAILCRAFT_ZIMBRA=1); not built yet"#)
+            .params(r#"{"account"?: number, "background"?: bool} — for a Zimbra account: answers what a host should do there. Only while Zimbra accounts are being tested (MAILWARAQ_ZIMBRA=1); not built yet"#)
             .when(available),
         CommandSpec::new("sync.applyZimbra", "Apply Send/Receive with Zimbra", "Send / Receive", apply)
             .pure()
-            .params(r#"{"result": ZimbraMailResult} — takes in what a host read from a Zimbra account. Only while Zimbra accounts are being tested (MAILCRAFT_ZIMBRA=1); not built yet"#),
+            .params(r#"{"result": ZimbraMailResult} — takes in what a host read from a Zimbra account. Only while Zimbra accounts are being tested (MAILWARAQ_ZIMBRA=1); not built yet"#),
         CommandSpec::new("sync.zimbraFetchRequest", "Download Zimbra Messages in Full", "Send / Receive", fetch_request)
             .pure()
-            .params(r#"{"account"?: number, "message"?: number, "most"?: number} — answers which messages of a Zimbra account a host should fetch whole. Only while Zimbra accounts are being tested (MAILCRAFT_ZIMBRA=1); not built yet"#)
+            .params(r#"{"account"?: number, "message"?: number, "most"?: number} — answers which messages of a Zimbra account a host should fetch whole. Only while Zimbra accounts are being tested (MAILWARAQ_ZIMBRA=1); not built yet"#)
             .when(available),
     ]
 }
@@ -67,7 +67,7 @@ fn named_account(s: &Session, v: &Value) -> Result<Id, CmdError> {
 }
 
 /// The account `account` when it is a Zimbra account whose server settings may be used
-/// ([`mailcraft_model::ZimbraServer::problem`]: a mailbox file can say anything).
+/// ([`mailwaraq_model::ZimbraServer::problem`]: a mailbox file can say anything).
 fn zimbra_account(mb: &Mailbox, account: Id) -> Result<&Account, CmdError> {
     let a = mb.account(account).ok_or_else(|| failed!("no account with id {id}", id = account))?;
     if a.kind != AccountKind::Zimbra {
@@ -96,7 +96,7 @@ fn apply(s: &mut Session, v: &Value) -> CmdResult {
     let result = v.get("result").cloned().ok_or_else(|| fail("`result` is missing"))?;
     let result: ZimbraMailResult = serde_json::from_value(result).map_err(|_| fail("`result` isn't a Zimbra Send/Receive result"))?;
     // Held to sizes before any of it is looked at: a result may be anything.
-    result.check().map_err(|why| failed!("the result {why}", why = mailcraft_i18n::Arg::words(why)))?;
+    result.check().map_err(|why| failed!("the result {why}", why = mailwaraq_i18n::Arg::words(why)))?;
     let a = zimbra_account(&s.mailbox, result.account)?;
     if !a.email.trim().eq_ignore_ascii_case(result.email.trim()) {
         return Err(fail("the result is for another account"));

@@ -6,7 +6,7 @@
 use egui::accesskit::Role;
 use egui::{Event, Modifiers, PointerButton, Pos2, Vec2};
 use egui_kittest::kittest::Queryable as _;
-use mailcraft_engine::Session;
+use mailwaraq_engine::Session;
 use serde_json::json;
 
 use super::*;
@@ -20,7 +20,7 @@ type Window = egui_kittest::Harness<'static, MailApp>;
 /// The main window `height` tall, started from the settings `saved` (as `ui.json` holds them), the
 /// reading pane at the bottom.
 fn window(height: f32, saved: Option<&str>) -> Window {
-    let mut app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
+    let mut app = MailApp::new(Session::at(mailwaraq_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
     app.autosave = false;
     app.session.driver.set_auto_sync(false);
     app.overlay_scroll_bars = false;
@@ -190,7 +190,7 @@ fn visiting_an_empty_folder_preserves_the_list_height_and_allows_resizing() {
     let before = list(&harness).height();
     let kept = harness.state().ui.list_height;
     let mailbox = &harness.state().session.mailbox;
-    let empty = mailbox.folders.iter().find(|f| f.kind == mailcraft_model::FolderKind::Outbox).unwrap().id;
+    let empty = mailbox.folders.iter().find(|f| f.kind == mailwaraq_model::FolderKind::Outbox).unwrap().id;
     harness.state_mut().execute("folder.select", json!({"id": empty})).unwrap();
     harness.run_steps(4);
     assert!(harness.state_mut().session.rows().is_empty());

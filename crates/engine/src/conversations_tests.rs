@@ -3,8 +3,8 @@
 //! #1897: the conversations kept are brought in step with a change by working out again only
 //! the topics it touched, and they come out as a build over every message does.
 
-use mailcraft_model::sync::ServerMessage;
-use mailcraft_model::{FolderKind, Id, Mailbox, Message, ThreadIndex};
+use mailwaraq_model::sync::ServerMessage;
+use mailwaraq_model::{FolderKind, Id, Mailbox, Message, ThreadIndex};
 use proptest::prelude::*;
 
 use crate::Session;
@@ -173,12 +173,12 @@ fn new_mail_works_out_its_own_topics_only() {
 
 /// How long the conversations take to work out over a large mailbox of real conversations: of
 /// one to eight messages each, replies naming what they answer, and every twentieth conversation
-/// of a topic many share ("Weekly report"). `MAILCRAFT_CONVERSATIONS_BENCH_MESSAGES` makes it
+/// of a topic many share ("Weekly report"). `MAILWARAQ_CONVERSATIONS_BENCH_MESSAGES` makes it
 /// another size than 326,000. Run with `--release --ignored --nocapture`.
 #[test]
 #[ignore = "a benchmark: builds a mailbox of 326,000 messages in memory"]
 fn conversations_bench() {
-    let messages: u32 = std::env::var("MAILCRAFT_CONVERSATIONS_BENCH_MESSAGES").ok().and_then(|s| s.parse().ok()).unwrap_or(326_000);
+    let messages: u32 = std::env::var("MAILWARAQ_CONVERSATIONS_BENCH_MESSAGES").ok().and_then(|s| s.parse().ok()).unwrap_or(326_000);
     let (mut s, inboxes) = mailbox();
     let mut n = 0u32;
     let mut conversation = 0u32;

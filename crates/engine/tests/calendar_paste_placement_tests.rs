@@ -9,16 +9,16 @@
 //! calendar tests use (`Session::at`, `NOW`): every expected date and minute is a literal of this
 //! file or a plain `Date`/`DateTime` step, never a second call to the placement code.
 
-use mailcraft_engine::Session;
-use mailcraft_engine::time::{Date, DateTime};
-use mailcraft_model::{Calendar, Event, Origin, Rgb, Rights};
+use mailwaraq_engine::Session;
+use mailwaraq_engine::time::{Date, DateTime};
+use mailwaraq_model::{Calendar, Event, Origin, Rgb, Rights};
 use serde_json::json;
 
 /// Wednesday 2026-10-14 16:00 UTC: the fixed clock the engine's calendar tests use.
 const NOW: i64 = 1_791_993_600;
 
 fn session() -> Session {
-    Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0)
+    Session::at(mailwaraq_engine::sample::mailbox(NOW, 0), NOW, 0)
 }
 
 fn d(year: i32, month: u8, day: u8) -> Date {

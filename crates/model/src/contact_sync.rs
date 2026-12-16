@@ -17,7 +17,7 @@
 
 use std::collections::BTreeSet;
 
-use mailcraft_time::Timestamp;
+use mailwaraq_time::Timestamp;
 use serde::{Deserialize, Serialize};
 
 use crate::remote::{RemoteContact, key, line, mailbox};

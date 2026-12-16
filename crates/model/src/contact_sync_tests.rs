@@ -340,7 +340,7 @@ fn person() -> impl Strategy<Value = Contact> {
         word.clone(),
         word.clone(),
         word.clone(),
-        prop::option::of(Just(mailcraft_time::Date { year: 2000, month: 1, day: 1 })),
+        prop::option::of(Just(mailwaraq_time::Date { year: 2000, month: 1, day: 1 })),
         word,
     )
         .prop_map(|(first, last, company, notes, email, birthday, category)| Contact {

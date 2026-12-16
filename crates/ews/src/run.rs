@@ -3,7 +3,7 @@
 //! A run for an Exchange server account (#252, E6): the folders, then each folder's messages as
 //! headers and a preview from the sync state it went on from, and messages fetched whole. It
 //! speaks through a [`Client`] over any [`HttpExchange`] and hands the run back in pieces, as
-//! `mailcraft-jmap` does; it reads no clock and starts no thread.
+//! `mailwaraq-jmap` does; it reads no clock and starts no thread.
 //!
 //! **Pieces**, in this order: the folders (when asked for, one piece), then one piece for each
 //! page of each folder (the page with the sync state to go on from, taken in together), and a last
@@ -41,8 +41,8 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use mailcraft_model::FolderKind;
-use mailcraft_model::sync::{
+use mailwaraq_model::FolderKind;
+use mailwaraq_model::sync::{
     ArchiveSeen, EwsFetchRequest, EwsFolderDeltas, EwsMailRequest, EwsMailResult, EwsMessagePage, EwsScope, EwsSignature, FolderChange,
     GraphFetchResult, GraphFetched, GraphFolder, GraphMessage, GraphProgress, MAX_THREAD_ASKS, ThreadOf,
 };

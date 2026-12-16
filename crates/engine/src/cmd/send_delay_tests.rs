@@ -3,7 +3,7 @@
 //! The wait before sending, with Undo Send (#1799): the rules it keeps, one test each (the
 //! module's own docs say them). Invented people and servers.
 
-use mailcraft_model::{Attachment, FolderKind, Id, Importance, Mailbox};
+use mailwaraq_model::{Attachment, FolderKind, Id, Importance, Mailbox};
 use serde_json::json;
 
 use super::*;
@@ -115,7 +115,7 @@ fn a_quit_within_the_wait_keeps_the_message_in_the_outbox() {
     let id = send(&mut s, a, "Across a quit");
     let dir = std::env::temp_dir().join(format!("mc-send-delay-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("mail.mailcraft");
+    let path = dir.join("mail.mailwaraq");
     crate::store::save(&path, &s.mailbox).unwrap();
     let opened = crate::store::open(&path).unwrap();
     let _ = std::fs::remove_dir_all(&dir);

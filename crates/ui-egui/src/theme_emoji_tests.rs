@@ -28,7 +28,7 @@ fn every_family_draws_emoji() {
 /// front of egui's black-and-white emoji in every family, and nothing else moves.
 #[test]
 fn the_colour_emoji_face_goes_in_front_of_the_black_and_white() {
-    let dir = std::env::temp_dir().join(format!("mailcraft-emoji-fonts-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("mailwaraq-emoji-fonts-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(dir.join("noto")).unwrap();
     // The bundled Inter stands in for a colour emoji face.
@@ -50,7 +50,7 @@ fn the_colour_emoji_face_goes_in_front_of_the_black_and_white() {
 /// No colour emoji face in the folders: none is used, and the families are as without one.
 #[test]
 fn no_colour_emoji_face_leaves_the_families_alone() {
-    let dir = std::env::temp_dir().join(format!("mailcraft-no-emoji-fonts-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("mailwaraq-no-emoji-fonts-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let system = SystemFont::none().with_emoji_from(std::slice::from_ref(&dir), &["NotoColorEmoji.ttf"]);
     let _ = std::fs::remove_dir_all(&dir);
@@ -67,7 +67,7 @@ fn the_six_reactions_are_drawn() {
     ctx.set_fonts(fonts);
     ctx.run_ui(egui::RawInput::default(), |_| {}).drop_without_applying_deltas();
     let id = FontId::new(22.0, FontFamily::Proportional);
-    for (emoji, name) in mailcraft_engine::cmd::react::REACTIONS {
+    for (emoji, name) in mailwaraq_engine::cmd::react::REACTIONS {
         assert!(ctx.fonts_mut(|f| f.has_glyphs(&id, crate::reading::react::drawn(emoji))), "{name} {emoji} has no glyph");
     }
 }
@@ -80,7 +80,7 @@ fn the_heart_as_sent_has_a_character_no_font_draws() {
     ctx.set_fonts(font_definitions_with(&SystemFont::none()));
     ctx.run_ui(egui::RawInput::default(), |_| {}).drop_without_applying_deltas();
     let id = FontId::new(22.0, FontFamily::Proportional);
-    let (heart, _) = mailcraft_engine::cmd::react::REACTIONS[1];
+    let (heart, _) = mailwaraq_engine::cmd::react::REACTIONS[1];
     assert!(heart.ends_with('\u{FE0F}'));
     assert!(!ctx.fonts_mut(|f| f.has_glyphs(&id, heart)));
     assert_eq!(crate::reading::react::drawn(heart), "\u{2764}");

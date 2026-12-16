@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! An account's calendar and contacts servers (#209): the switch, the settings, the refusals.
 
-use mailcraft_model::{AccountKind, DavCollectionState, Id};
+use mailwaraq_model::{AccountKind, DavCollectionState, Id};
 use serde_json::json;
 
 use crate::agent::{Access, Class, classify};
@@ -118,7 +118,7 @@ fn only_an_account_with_a_server_of_its_own_may_have_one() {
     let graph = s.run("account.add", &json!({"email": "linus@example.org", "kind": "microsoft"})).unwrap()["id"].as_u64().unwrap();
     assert_eq!(s.mailbox.account(graph).unwrap().kind, AccountKind::Microsoft);
     let shared = s.mailbox.account(imap).unwrap().clone();
-    let shared = mailcraft_model::Account { id: 77, email: "team@example.org".into(), shared_of: Some(imap), ..shared };
+    let shared = mailwaraq_model::Account { id: 77, email: "team@example.org".into(), shared_of: Some(imap), ..shared };
     s.mailbox.accounts.push(shared);
     for id in [local, graph, 77] {
         let said = s.run("account.davSet", &json!({"id": id, "calendarHomes": ["https://dav.example.org/"]}));
@@ -185,7 +185,7 @@ fn the_settings_survive_the_mailbox_file() {
     });
     let text = serde_json::to_string(&s.mailbox).unwrap();
     assert!(!text.contains("password\":\""), "no password is among it");
-    let back: mailcraft_model::Mailbox = serde_json::from_str(&text).unwrap();
+    let back: mailwaraq_model::Mailbox = serde_json::from_str(&text).unwrap();
     assert_eq!(back.account(id).unwrap().dav, s.mailbox.account(id).unwrap().dav);
     assert_eq!(back.account(id).unwrap().dav.as_ref().unwrap().collections[0].sync_token, "T-1");
 }
@@ -218,7 +218,7 @@ fn a_bearer_jmap_accounts_servers_always_have_their_own_password() {
         let (mut s, id) = session();
         let a = s.mailbox.account_mut(id).unwrap();
         a.kind = AccountKind::Jmap;
-        a.jmap = Some(mailcraft_model::JmapServer { session: "https://jmap.example.org/session".into(), bearer });
+        a.jmap = Some(mailwaraq_model::JmapServer { session: "https://jmap.example.org/session".into(), bearer });
         s.run("account.davSet", &json!({"id": id, "calendarHomes": ["https://dav.example.org/cal/ada/"], "separatePassword": false})).unwrap();
         assert_eq!(s.mailbox.account(id).unwrap().dav.as_ref().unwrap().separate_password, separate, "bearer: {bearer}");
     }
@@ -228,7 +228,7 @@ fn a_bearer_jmap_accounts_servers_always_have_their_own_password() {
 #[test]
 fn an_oauth_accounts_servers_always_have_their_own_password() {
     let (mut s, id) = session();
-    s.mailbox.account_mut(id).unwrap().oauth = Some(mailcraft_model::OAuth::default());
+    s.mailbox.account_mut(id).unwrap().oauth = Some(mailwaraq_model::OAuth::default());
     s.run("account.davSet", &json!({"id": id, "calendarHomes": ["https://dav.example.org/cal/ada/"], "separatePassword": false})).unwrap();
     assert!(s.mailbox.account(id).unwrap().dav.as_ref().unwrap().separate_password);
 }

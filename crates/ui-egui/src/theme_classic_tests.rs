@@ -5,7 +5,7 @@
 //! survives a switch, and that every module draws in a narrow window and at 200 %.
 
 use egui::vec2;
-use mailcraft_engine::Session;
+use mailwaraq_engine::Session;
 use serde_json::{Value, json};
 
 use crate::theme::{Accent, Appearance, Tokens};
@@ -17,7 +17,7 @@ const NOW: i64 = 1_791_993_600;
 type Window = egui_kittest::Harness<'static, MailApp>;
 
 fn app() -> MailApp {
-    let mut a = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
+    let mut a = MailApp::new(Session::at(mailwaraq_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
     a.autosave = false;
     a.session.driver.set_auto_sync(false);
     a

@@ -373,7 +373,7 @@ pub fn read(bytes: &[u8], limits: &Limits) -> Result<Tnef, Error> {
     let label = oem_codepage
         .map(i64::from)
         .or_else(|| message.int(pid::INTERNET_CODEPAGE))
-        .and_then(mailcraft_pst::code_page_label)
+        .and_then(mailwaraq_pst::code_page_label)
         .unwrap_or("windows-1252");
 
     let mut files = Vec::new();
@@ -475,7 +475,7 @@ fn file(p: Pending<'_>, label: &str, limits: &Limits, left_out: &mut Vec<LeftOut
         .props
         .text(pid::ATTACH_LONG_FILENAME, label)
         .or_else(|| p.props.text(pid::ATTACH_FILENAME, label))
-        .or_else(|| p.title.map(|t| mailcraft_charset::decode(t, label)))
+        .or_else(|| p.title.map(|t| mailwaraq_charset::decode(t, label)))
         .or_else(|| p.props.text(pid::DISPLAY_NAME, label))
         .map(|n| clean(&n, limits.max_name))
         .filter(|n| !n.is_empty());
@@ -491,19 +491,19 @@ fn file(p: Pending<'_>, label: &str, limits: &Limits, left_out: &mut Vec<LeftOut
 /// The message's plain text: PidTagBody, else `attBody`, else the text of its compressed rich
 /// text; and whether it was cut at [`Limits::max_body`].
 fn body(message: &Props<'_>, body_attr: Option<&[u8]>, label: &str, limits: &Limits) -> (Option<String>, bool) {
-    let plain = message.text(pid::BODY, label).or_else(|| body_attr.map(|b| mailcraft_charset::decode(b, label))).map(|t| (t, false));
+    let plain = message.text(pid::BODY, label).or_else(|| body_attr.map(|b| mailwaraq_charset::decode(b, label))).map(|t| (t, false));
     let mut too_big = false;
     let found = plain.or_else(|| {
         let Some(Value::Binary(rtf)) = message.get(pid::RTF_COMPRESSED) else { return None };
-        let rtf = match mailcraft_pst::decompress_rtf(rtf, limits.max_body) {
+        let rtf = match mailwaraq_pst::decompress_rtf(rtf, limits.max_body) {
             Ok(rtf) => rtf,
-            Err(mailcraft_pst::Error::Cap(_)) => {
+            Err(mailwaraq_pst::Error::Cap(_)) => {
                 too_big = true;
                 return None;
             }
             Err(_) => return None,
         };
-        mailcraft_pst::rtf_text(&rtf, limits.max_body).ok()
+        mailwaraq_pst::rtf_text(&rtf, limits.max_body).ok()
     });
     let Some((text, rtf_cut)) = found else { return (None, too_big) };
     let text: String = text.chars().filter(|c| *c != '\0').collect();

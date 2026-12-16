@@ -8,9 +8,9 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use mailcraft_model::shown::{ShownIds, shown_ids};
-use mailcraft_model::{AccountChoice, Attachment, Category, ContentRef, Id, Importance, Mailbox, Message, RichBody};
-use mailcraft_time::{Date, DateTime, Timestamp, Weekday, Zone};
+use mailwaraq_model::shown::{ShownIds, shown_ids};
+use mailwaraq_model::{AccountChoice, Attachment, Category, ContentRef, Id, Importance, Mailbox, Message, RichBody};
+use mailwaraq_time::{Date, DateTime, Timestamp, Weekday, Zone};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -30,7 +30,7 @@ const SEARCH_TIME: std::time::Duration = std::time::Duration::from_secs(2);
 
 /// How much of the HTML of bodies whose shown text isn't remembered one search reads
 /// ([`Session::search_work`]): bytes, each look of a body counting once
-/// (`mailcraft_model::shown::ShownBudget`). The browser's bound, which has no clock; on the
+/// (`mailwaraq_model::shown::ShownBudget`). The browser's bound, which has no clock; on the
 /// desktop [`SEARCH_TIME`] mostly comes first. Some 1 to 3 seconds of reading (64 MB).
 // lean: one figure for every machine; measure the rate as it reads if slow machines need less.
 pub const SEARCH_WORK: u64 = 64 << 20;
@@ -309,13 +309,13 @@ pub struct ViewState {
     /// or search starts with all of them closed. Not kept with the view's settings, which would
     /// write subjects of mail into them.
     #[serde(skip)]
-    pub open: Vec<(Id, mailcraft_model::ThreadKey)>,
+    pub open: Vec<(Id, mailwaraq_model::ThreadKey)>,
     pub filter: Filter,
     /// The Gmail category of the folder in view the list shows (#911): that Inbox's mail Gmail
     /// put in it. Only while that folder is in view (`folder.select` with `gmail`); `None` for
     /// the whole folder. Not kept between sessions: the window opens on the whole folder.
     #[serde(skip)]
-    pub gmail: Option<(Id, mailcraft_model::GmailCategory)>,
+    pub gmail: Option<(Id, mailwaraq_model::GmailCategory)>,
     /// Gmail's categories as a row of tabs above a Gmail Inbox's list, in place of the five
     /// folders under it in the folder pane (#911; `view.gmailCategories`). Off: as folders.
     pub gmail_tabs: bool,
@@ -325,7 +325,7 @@ pub struct ViewState {
     /// Kept with the view's settings, so that the window opens on it again (read leniently: a
     /// value that isn't a kind is none).
     #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "lenient_kind")]
-    pub unified: Option<mailcraft_model::FolderKind>,
+    pub unified: Option<mailwaraq_model::FolderKind>,
     pub search: String,
     pub scope: Scope,
     pub reading_pane: Pane,
@@ -372,7 +372,7 @@ pub struct ViewState {
 
 /// [`ViewState::unified`] from saved settings: a kind of folder, or none for anything else, so a
 /// damaged or newer value never loses the rest of the settings.
-fn lenient_kind<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<mailcraft_model::FolderKind>, D::Error> {
+fn lenient_kind<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<mailwaraq_model::FolderKind>, D::Error> {
     let value = <Value as Deserialize>::deserialize(d)?;
     Ok(serde_json::from_value(value).ok())
 }
@@ -453,7 +453,7 @@ pub const MAX_SELECTED_EVENTS: usize = 200;
 
 /// A calendar item: a whole nonrepeating event, or one occurrence of a series.
 ///
-/// `day` is the intrinsic [`mailcraft_model::Occurrence::day`] key, not the displayed start
+/// `day` is the intrinsic [`mailwaraq_model::Occurrence::day`] key, not the displayed start
 /// date. The legacy [`Selection::event_day`] remains the displayed date of the focused item.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -536,11 +536,11 @@ pub struct Stays {
 pub(crate) struct ListOf {
     folder: Id,
     /// Every account's folder of a kind (#625).
-    unified: Option<mailcraft_model::FolderKind>,
+    unified: Option<mailwaraq_model::FolderKind>,
     filter: Filter,
     /// The Gmail category it shows, if any (#911).
-    gmail: Option<(Id, mailcraft_model::GmailCategory)>,
-    search: Option<(mailcraft_model::search::Query, Scope)>,
+    gmail: Option<(Id, mailwaraq_model::GmailCategory)>,
+    search: Option<(mailwaraq_model::search::Query, Scope)>,
     /// The day, the first day of the week and the zone, for a search with dates in it:
     /// `received:today` is other messages tomorrow (#329).
     when: Option<String>,
@@ -550,7 +550,7 @@ impl ListOf {
     /// `when` is the day and the zone the search is made in ([`Session::list_of`]); it counts only
     /// for a search with dates in it.
     pub(crate) fn of(view: &ViewState, when: impl FnOnce() -> String) -> Self {
-        let query = mailcraft_model::search::Query::parse(&view.search);
+        let query = mailwaraq_model::search::Query::parse(&view.search);
         let when = query.has_dates().then(when);
         let search = (!query.is_empty()).then_some((query, view.scope));
         ListOf { folder: view.folder, unified: view.unified, filter: view.filter, gmail: view.gmail, search, when }
@@ -723,7 +723,7 @@ pub enum BodyFormat {
 }
 
 /// The original under a reply or forward that has HTML, carried with its look but without
-/// anything in it that runs, embeds or tracks (`mailcraft_html::quotable`): it goes out below the
+/// anything in it that runs, embeds or tracks (`mailwaraq_html::quotable`): it goes out below the
 /// owner's text and is never edited here.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
@@ -846,10 +846,10 @@ pub struct Compose {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub signature: Option<InsertedSignature>,
     /// The pictures put in the text with Insert › Pictures (#547): the text has a picture run for
-    /// each it shows (ids from `mailcraft_model::pictures::FIRST_ID`). Those the text no longer
+    /// each it shows (ids from `mailwaraq_model::pictures::FIRST_ID`). Those the text no longer
     /// shows stay until a cap needs the room, so that undo can bring one back; none is sent then.
     #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub pictures: Vec<mailcraft_model::signature::Picture>,
+    pub pictures: Vec<mailwaraq_model::signature::Picture>,
     /// How many ids `pictures` have been given, so that none is given twice.
     #[serde(skip_serializing_if = "is_zero_u32")]
     pub picture_seq: u32,
@@ -949,10 +949,10 @@ fn is_zero_u8(n: &u8) -> bool {
 #[serde(default, rename_all = "camelCase")]
 pub struct InsertedSignature {
     pub name: String,
-    pub layout: mailcraft_model::signature::Layout,
-    pub pictures: Vec<mailcraft_model::signature::Picture>,
+    pub layout: mailwaraq_model::signature::Layout,
+    pub pictures: Vec<mailwaraq_model::signature::Picture>,
     /// Its text as it went in.
-    pub text: mailcraft_model::RichText,
+    pub text: mailwaraq_model::RichText,
     /// The owner's own HTML, for an HTML signature: what goes out while the text is unedited.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub html: Option<String>,
@@ -968,7 +968,7 @@ pub struct InsertedSignature {
 pub struct SignatureEdit {
     /// The signature as it was opened (its name, layout and pictures, as they are changed);
     /// its text is `body`'s.
-    pub signature: mailcraft_model::signature::Signature,
+    pub signature: mailwaraq_model::signature::Signature,
     pub body: RichBody,
     /// Changed since it was opened or last saved.
     pub dirty: bool,
@@ -1032,7 +1032,7 @@ pub struct Prefs {
     pub week_numbers: bool,
     /// A meeting request (or a cancellation) in an Inbox of the owner's own accounts that was
     /// answered from the mail goes to Deleted Items (`calendar.deleteAnsweredRequests`). Off here,
-    /// so a session without the window's settings (`mailcraft-cli run`, headless `mcp`) keeps the
+    /// so a session without the window's settings (`mailwaraq-cli run`, headless `mcp`) keeps the
     /// request; the window's settings for a new install turn it on, as in Outlook (#755).
     pub delete_answered_requests: bool,
     /// The working hours above are used even when the account's mailbox has its own
@@ -1249,7 +1249,7 @@ impl Prefs {
     /// Britain: 24-hour, Monday); the ones they chose are kept. Settings saved before this was
     /// kept count what differs from the old defaults (12-hour, Sunday) as chosen, so they behave
     /// as they always did.
-    pub fn follow_conventions(&mut self, own: mailcraft_i18n::date::Conventions) {
+    pub fn follow_conventions(&mut self, own: mailwaraq_i18n::date::Conventions) {
         let old = Prefs::default();
         let clock = *self.clock_chosen.get_or_insert(self.twelve_hour != old.twelve_hour);
         let week = *self.week_start_chosen.get_or_insert(self.week_start != old.week_start);
@@ -1333,7 +1333,7 @@ pub(crate) struct Undo {
 pub struct Session {
     /// Trusted host settings only, never loaded from a mailbox or exposed as command parameters.
     /// Called afresh when a message chooses its account's default signature.
-    pub signature_file: Option<Box<dyn Fn(&str) -> Result<Option<mailcraft_model::Signature>, String> + Send + Sync>>,
+    pub signature_file: Option<Box<dyn Fn(&str) -> Result<Option<mailwaraq_model::Signature>, String> + Send + Sync>>,
     pub(crate) signature_file_warning: std::sync::Mutex<Option<String>>,
     pub mailbox: Mailbox,
     pub view: ViewState,
@@ -1453,7 +1453,7 @@ pub struct Session {
     pub graph_switch_backup: Option<(Id, PathBuf)>,
     /// Zimbra accounts may be added and kept in step through a Zimbra server's web service: the
     /// switch for testing, off until a tester has confirmed it on a server of their own. Set by the
-    /// host (`MAILCRAFT_ZIMBRA=1`), never by a command's params. Never saved.
+    /// host (`MAILWARAQ_ZIMBRA=1`), never by a command's params. Never saved.
     pub zimbra: bool,
     /// A folder tree of mbox files read and parsed by the host off the window's thread, waiting
     /// for `file.importFolderTree` with `staged` to put it in (#420). Never saved.
@@ -1542,13 +1542,13 @@ pub struct Session {
     /// How much HTML one search may read to work out what bodies show ([`SEARCH_WORK`]).
     pub search_work: u64,
     /// How much HTML the rules may read of mail as it comes in one [`Session::rule_period`]
-    /// ([`mailcraft_model::RULE_WORK`]).
+    /// ([`mailwaraq_model::RULE_WORK`]).
     pub rule_work: u64,
-    /// How often [`Session::rule_work`] is given again ([`mailcraft_model::RULE_PERIOD`]).
+    /// How often [`Session::rule_work`] is given again ([`mailwaraq_model::RULE_PERIOD`]).
     pub rule_period: std::time::Duration,
     /// What is left of it this period, and when the period began.
-    pub(crate) rule_left: mailcraft_model::RuleWork,
-    rule_given: Option<mailcraft_time::Stopwatch>,
+    pub(crate) rule_left: mailwaraq_model::RuleWork,
+    rule_given: Option<mailwaraq_time::Stopwatch>,
     /// Mail here whole still has rules waiting for a later period ([`Session::rules_tick`]): the
     /// window comes back for them.
     pub rules_still_waiting: bool,
@@ -1571,7 +1571,7 @@ pub struct Session {
     /// whose body was let go of since matched it ([`Session::load_bodies_for_search`]). Kept
     /// while the list stays as it was searched (`searched_for`), so that a result opened, whose
     /// body comes in, doesn't search everything again.
-    search_pass: Option<(mailcraft_model::search::Query, std::collections::HashMap<Id, bool>)>,
+    search_pass: Option<(mailwaraq_model::search::Query, std::collections::HashMap<Id, bool>)>,
     /// What the list was when `search_pass` was made: its key without the loads and the open
     /// conversations.
     searched_for: Option<String>,
@@ -1583,8 +1583,8 @@ pub struct Session {
     /// and the browser follow the owner's choice; the CLI and a headless MCP server leave it
     /// English). What the engine writes for a person is to follow it; commands, their parameters
     /// and what agents read stay English. Never saved in the mailbox file.
-    pub interface_language: mailcraft_i18n::Lang,
-    /// The region the system's dates are written for (`GB`; `mailcraft_i18n::date::region_of`
+    pub interface_language: mailwaraq_i18n::Lang,
+    /// The region the system's dates are written for (`GB`; `mailwaraq_i18n::date::region_of`
     /// the regional format's tag), set by the host with the language: English writes the day
     /// first outside the US (#978). `None`: the language's own way. Never saved.
     pub date_region: Option<String>,
@@ -1594,7 +1594,7 @@ pub struct Session {
     /// Never saved.
     pub gmail_category_moves: bool,
     /// Whether calendar and contacts servers (CalDAV and CardDAV, #209) are switched on: the host
-    /// reads `MAILCRAFT_DAV=1` and sets it; off, their commands are disabled and the window offers
+    /// reads `MAILWARAQ_DAV=1` and sets it; off, their commands are disabled and the window offers
     /// nothing. Ships off until the feature is ready. Never saved.
     pub dav_enabled: bool,
     /// When each account's calendar server was last asked which calendars it has (Unix seconds):
@@ -1618,7 +1618,7 @@ pub struct Session {
     /// ([`Session::read_at`]): a reply or forward quotes it as it was read where it was asked for,
     /// with what its `@media` hid there left out. A message not read there is quoted with only
     /// what every pane would show of it.
-    read_at: HashMap<(Id, ReadIn), (mailcraft_html::Env, bool, u64)>,
+    read_at: HashMap<(Id, ReadIn), (mailwaraq_html::Env, bool, u64)>,
     /// The messages whose drawn pictures were looked for ([`Session::note_drawn`]): forgotten
     /// when an Undo or Redo may put back a message from before it, and with another mailbox.
     // lean: one id per message opened; a cap if a session ever opens millions.
@@ -1685,7 +1685,7 @@ impl Session {
     /// Message `id` was read in `place` at the width and in the theme `env`, its text part shown
     /// instead of its HTML when `as_text` (the host says so each time it shows it, and only when
     /// it had HTML to choose from).
-    pub fn read_at(&mut self, id: Id, place: ReadIn, env: mailcraft_html::Env, as_text: bool) {
+    pub fn read_at(&mut self, id: Id, place: ReadIn, env: mailwaraq_html::Env, as_text: bool) {
         self.read_count = self.read_count.saturating_add(1);
         // The pictures its body draws are the body's (looked for once: [`Session::note_drawn`]).
         if !self.drawn_checked.contains(&id)
@@ -1703,7 +1703,7 @@ impl Session {
     }
 
     /// Mark inline the parts of message `id` that its HTML draws, as `seen` (the message with its
-    /// body in memory) has it ([`mailcraft_mime_model::drawn_parts`]): for a message read in
+    /// body in memory) has it ([`mailwaraq_mime_model::drawn_parts`]): for a message read in
     /// before that was told (#1970), so that its signature pictures are no longer attachments,
     /// here or in the list, with its body on disk too. Outside the history: nothing the owner did.
     ///
@@ -1720,14 +1720,14 @@ impl Session {
         else {
             return;
         };
-        let drawn = mailcraft_mime_model::drawn_parts(html, &m.attachments);
+        let drawn = mailwaraq_mime_model::drawn_parts(html, &m.attachments);
         if drawn.iter().all(|i| m.attachments.get(*i).is_none_or(|a| a.inline)) {
             return;
         }
         let mut copy = Message::clone(m);
-        mailcraft_mime_model::mark_parts(&mut copy.attachments, &drawn);
+        mailwaraq_mime_model::mark_parts(&mut copy.attachments, &drawn);
         let stands = self.view.filter == Filter::All
-            && mailcraft_model::search::Query::parse(&self.view.search).is_empty()
+            && mailwaraq_model::search::Query::parse(&self.view.search).is_empty()
             && self.list_cache.as_ref().is_some_and(|c| c.key == self.list_key());
         let counts_before = self.counts_cache.as_ref().map(|(_, counts)| counts.clone());
         let rev_before = self.rev;
@@ -1740,7 +1740,7 @@ impl Session {
     }
 
     /// How message `id` was last read in each place it is remembered in ([`Session::read_as`]).
-    pub fn read_elsewhere(&self, id: Id) -> Vec<(mailcraft_html::Env, bool)> {
+    pub fn read_elsewhere(&self, id: Id) -> Vec<(mailwaraq_html::Env, bool)> {
         let mut out: Vec<_> = self.read_at.iter().filter(|((of, _), _)| *of == id).map(|(_, r)| (r.0, r.1)).collect();
         // In one order, whatever the map's.
         out.sort_by_key(|(env, as_text)| (env.width(), env.dark(), *as_text));
@@ -1749,7 +1749,7 @@ impl Session {
 
     /// The width and theme message `id` was last read at in `place`, and whether as its text part
     /// ([`Session::read_at`]); `None` when it wasn't read there (or was forgotten).
-    pub fn read_as(&self, id: Id, place: ReadIn) -> Option<(mailcraft_html::Env, bool)> {
+    pub fn read_as(&self, id: Id, place: ReadIn) -> Option<(mailwaraq_html::Env, bool)> {
         self.read_at.get(&(id, place)).map(|r| (r.0, r.1))
     }
 
@@ -1834,9 +1834,9 @@ impl Session {
             unsearched: 0,
             search_work_left: 0,
             search_work: SEARCH_WORK,
-            rule_work: mailcraft_model::RULE_WORK,
-            rule_period: mailcraft_model::RULE_PERIOD,
-            rule_left: mailcraft_model::RuleWork::default(),
+            rule_work: mailwaraq_model::RULE_WORK,
+            rule_period: mailwaraq_model::RULE_PERIOD,
+            rule_left: mailwaraq_model::RuleWork::default(),
             rule_given: None,
             rules_still_waiting: false,
             search_time: SEARCH_TIME,
@@ -1848,7 +1848,7 @@ impl Session {
             search_pass: None,
             searched_for: None,
             index_words: false,
-            interface_language: mailcraft_i18n::Lang::English,
+            interface_language: mailwaraq_i18n::Lang::English,
             date_region: None,
             gmail_category_moves: crate::gmail::GMAIL_CATEGORY_MOVES,
             dav_enabled: false,
@@ -1900,7 +1900,7 @@ impl Session {
     }
 
     pub fn now(&self) -> Timestamp {
-        self.clock.now.unwrap_or_else(mailcraft_time::now)
+        self.clock.now.unwrap_or_else(mailwaraq_time::now)
     }
 
     /// The zone the calendar is shown in, which is the one the mailbox's wall-clock times are
@@ -1923,8 +1923,8 @@ impl Session {
 
     /// The clock the rules run by: now, in the zone the calendar is shown in, with a flag a rule
     /// sets falling due at the end of the working day.
-    pub fn rule_clock(&self) -> mailcraft_model::RuleClock {
-        mailcraft_model::RuleClock { now: self.now(), zone: self.zone(), due_hour: self.prefs.work_end }
+    pub fn rule_clock(&self) -> mailwaraq_model::RuleClock {
+        mailwaraq_model::RuleClock { now: self.now(), zone: self.zone(), due_hour: self.prefs.work_end }
     }
 
     /// The offset at `ts` of the zone the calendar is shown in, in minutes east of UTC.
@@ -1972,7 +1972,7 @@ impl Session {
     /// event) is stamped with it, and nothing else changes. One that names another (this
     /// computer was carried to another zone, the owner chose another one in the options, the
     /// file comes from another machine) has its timed events moved to this zone's clock
-    /// ([`Mailbox::rebase`](mailcraft_model::Mailbox::rebase)): they stay at their instants,
+    /// ([`Mailbox::rebase`](mailwaraq_model::Mailbox::rebase)): they stay at their instants,
     /// whole-day events stay on their days, and nothing is noted for a server to be told.
     ///
     /// Called wherever the mailbox or the zone may have changed: when a session is made, before
@@ -2034,20 +2034,20 @@ impl Session {
     }
 
     /// What dates are said in: the interface language, written the way of [`Session::date_region`].
-    pub fn dated(&self) -> mailcraft_i18n::date::Dated {
-        mailcraft_i18n::date::Dated::new(self.interface_language, self.date_region.as_deref())
+    pub fn dated(&self) -> mailwaraq_i18n::date::Dated {
+        mailwaraq_i18n::date::Dated::new(self.interface_language, self.date_region.as_deref())
     }
 
     /// `at`'s time as the interface language says it, on the owner's clock.
     pub fn time_said(&self, at: DateTime) -> String {
-        mailcraft_i18n::date::time(&self.dated(), at.hour, at.minute, self.prefs.twelve_hour)
+        mailwaraq_i18n::date::time(&self.dated(), at.hour, at.minute, self.prefs.twelve_hour)
     }
 
     /// `at`'s date (`Sunday, October 11, 2026`) and time as the interface language says them.
     pub fn date_time_said(&self, at: DateTime) -> String {
         let d = at.date;
-        let day = mailcraft_i18n::date::Day { year: d.year, month: d.month, day: d.day, weekday: d.weekday().index() };
-        format!("{} {}", mailcraft_i18n::date::long(&self.dated(), day), self.time_said(at))
+        let day = mailwaraq_i18n::date::Day { year: d.year, month: d.month, day: d.day, weekday: d.weekday().index() };
+        format!("{} {}", mailwaraq_i18n::date::long(&self.dated(), day), self.time_said(at))
     }
 
     pub fn local_now(&self) -> DateTime {
@@ -2065,8 +2065,8 @@ impl Session {
 
     /// The search in view, made today with the owner's first day of the week (#329): what every
     /// message is matched against (`received:today`, a date without a year).
-    pub(crate) fn search_query(&self) -> mailcraft_model::search::Query {
-        mailcraft_model::search::Query::parse(&self.view.search).on(self.today(), self.prefs.week_start)
+    pub(crate) fn search_query(&self) -> mailwaraq_model::search::Query {
+        mailwaraq_model::search::Query::parse(&self.view.search).on(self.today(), self.prefs.week_start)
     }
 
     // ---- state ----
@@ -2153,7 +2153,7 @@ impl Session {
     /// says: the rows built for the mailbox as it is (in the window, those on screen), but for
     /// those kept for a selection let go of since.
     pub(crate) fn in_list(&mut self, ids: &[Id]) -> HashSet<Id> {
-        if mailcraft_model::search::Query::parse(&self.view.search).is_empty() {
+        if mailwaraq_model::search::Query::parse(&self.view.search).is_empty() {
             let mut shown = crate::list::lists(self, ids);
             // And those of another folder listed under their open conversation (#503).
             if !self.view.open.is_empty() && ids.iter().any(|id| !shown.contains(id)) {
@@ -2282,10 +2282,10 @@ impl Session {
         // time it by; a deadline past what the clock can say is none), and what it reads of the
         // bodies' shown text kept while it runs (`remembered::pass`).
         let out_of_time = self.search_clock();
-        let _pass = mailcraft_model::shown::remembered::pass();
-        let mut budget = mailcraft_model::shown::ShownBudget { work: self.search_work, out_of_time: &out_of_time };
+        let _pass = mailwaraq_model::shown::remembered::pass();
+        let mut budget = mailwaraq_model::shown::ShownBudget { work: self.search_work, out_of_time: &out_of_time };
         #[cfg(not(target_arch = "wasm32"))]
-        self.words_in_step(!mailcraft_model::search::Query::parse(&self.view.search).is_empty());
+        self.words_in_step(!mailwaraq_model::search::Query::parse(&self.view.search).is_empty());
         #[cfg(not(target_arch = "wasm32"))]
         let (decided, unverified) = self.search_words(&mut budget);
         #[cfg(target_arch = "wasm32")]
@@ -2334,10 +2334,10 @@ impl Session {
     /// What the rules may still read of mail as it comes: what is left of this period's
     /// [`Session::rule_work`], or all of it again once [`Session::rule_period`] has gone by since
     /// it was given.
-    pub(crate) fn rule_work_now(&mut self) -> mailcraft_model::RuleWork {
+    pub(crate) fn rule_work_now(&mut self) -> mailwaraq_model::RuleWork {
         if self.rule_period_over() {
-            self.rule_left = mailcraft_model::RuleWork { left: self.rule_work, fresh: true };
-            self.rule_given = Some(mailcraft_time::Stopwatch::start());
+            self.rule_left = mailwaraq_model::RuleWork { left: self.rule_work, fresh: true };
+            self.rule_given = Some(mailwaraq_time::Stopwatch::start());
         }
         // (A budget lowered meanwhile holds at once.)
         self.rule_left.left = self.rule_left.left.min(self.rule_work);
@@ -2431,7 +2431,7 @@ impl Session {
     /// a large folder. `None` when anything else changed, or nothing did.
     fn list_stands(&self, before: &Mailbox, changes: &[(Id, Option<Arc<Message>>, Option<Arc<Message>>)]) -> Option<Vec<Id>> {
         const MOST: usize = 1024;
-        if self.view.filter != Filter::All || !mailcraft_model::search::Query::parse(&self.view.search).is_empty() {
+        if self.view.filter != Filter::All || !mailwaraq_model::search::Query::parse(&self.view.search).is_empty() {
             return None;
         }
         if changes.is_empty() || changes.len() > MOST || !self.list_cache.as_ref().is_some_and(|c| c.key == self.list_key()) {
@@ -2511,7 +2511,7 @@ impl Session {
         let Some(old) = self.mailbox.messages.get(&id).cloned().filter(|m| !m.read && !m.draft) else { return };
         let carried = light
             && self.view.filter == Filter::All
-            && mailcraft_model::search::Query::parse(&self.view.search).is_empty()
+            && mailwaraq_model::search::Query::parse(&self.view.search).is_empty()
             && self.list_cache.as_ref().is_some_and(|c| c.key == self.list_key());
         let Ok(m) = self.mailbox.message_mut(id) else { return };
         m.read = true;
@@ -2718,7 +2718,7 @@ impl Session {
     /// (`Message::shown_within`); a message it can't be for is left to the list to search, which
     /// counts it when it can't either.
     #[cfg(not(target_arch = "wasm32"))]
-    fn search_words(&self, budget: &mut mailcraft_model::shown::ShownBudget<'_>) -> (std::collections::HashMap<Id, bool>, usize) {
+    fn search_words(&self, budget: &mut mailwaraq_model::shown::ShownBudget<'_>) -> (std::collections::HashMap<Id, bool>, usize) {
         use std::cell::Cell;
         let mut decided = std::collections::HashMap::new();
         let query = self.search_query();
@@ -2755,7 +2755,7 @@ impl Session {
                             return Some(true);
                         }
                         // A phrase: its words one after another, looked at on the message.
-                        if fields & mailcraft_model::words::BODY != 0 && text_on_disk {
+                        if fields & mailwaraq_model::words::BODY != 0 && text_on_disk {
                             unread_phrase.set(true);
                             return Some(true);
                         }
@@ -2935,7 +2935,7 @@ impl Session {
         if m.header_block.is_loaded() {
             return m;
         }
-        match self.content(m.id, Part::Headers).map(|bytes| mailcraft_model::HeaderBlock::read(&bytes)) {
+        match self.content(m.id, Part::Headers).map(|bytes| mailwaraq_model::HeaderBlock::read(&bytes)) {
             Ok(Some(block)) => {
                 let mut copy = Message::clone(&m);
                 copy.header_block = block;
@@ -3014,7 +3014,7 @@ impl Session {
             return Ok(m);
         }
         let mut copy = Message::clone(&m);
-        mailcraft_model::auth_results::forget_stamps(&mut copy);
+        mailwaraq_model::auth_results::forget_stamps(&mut copy);
         Ok(Arc::new(copy))
     }
 
@@ -3086,7 +3086,7 @@ impl Session {
         }
         let why = if m.original_no_room > 0 {
             Held::NoRoom
-        } else if m.original_tries >= mailcraft_model::ORIGINAL_TRIES {
+        } else if m.original_tries >= mailwaraq_model::ORIGINAL_TRIES {
             Held::NotGiven
         } else {
             Held::Asked
@@ -3184,7 +3184,7 @@ impl Session {
             if kept.text.is_some() && copy.body.text.is_empty() {
                 copy.body.text = crate::store_placeholder().to_string();
             }
-            kept.text_hash = mailcraft_model::text_hash(&copy.body.text);
+            kept.text_hash = mailwaraq_model::text_hash(&copy.body.text);
         }
         // What came in before a part that failed is in memory all the same, and counted.
         let brought = in_memory(&copy).saturating_sub(in_memory(m));
@@ -3232,7 +3232,7 @@ impl Session {
                 kept.hidden = None;
             }
             // (The kept HTML goes with the text as it now reads.)
-            kept.text_hash = mailcraft_model::text_hash(&copy.body.text);
+            kept.text_hash = mailwaraq_model::text_hash(&copy.body.text);
             copy.kept = (!kept.is_empty()).then(|| Box::new(kept));
             self.put_message(body.id, copy);
             took += 1;
@@ -3273,7 +3273,7 @@ impl Session {
                 if gone(kept.text) && copy.body.text.is_empty() {
                     copy.body.text = crate::store_placeholder().to_string();
                 }
-                kept.text_hash = mailcraft_model::text_hash(&copy.body.text);
+                kept.text_hash = mailwaraq_model::text_hash(&copy.body.text);
             }
             self.put_message(*id, copy);
         }
@@ -3292,7 +3292,7 @@ impl Session {
             if let Some(kept) = copy.kept.as_deref_mut() {
                 kept.hidden = None;
             }
-            if copy.kept.as_deref().is_some_and(mailcraft_model::KeptBody::is_empty) {
+            if copy.kept.as_deref().is_some_and(mailwaraq_model::KeptBody::is_empty) {
                 copy.kept = None;
             }
             self.put_message(*id, copy);
@@ -3363,7 +3363,7 @@ impl Session {
             return;
         }
         let Some(path) = self.path.clone() else { return };
-        let mut done = mailcraft_model::messages::Replaced::default();
+        let mut done = mailwaraq_model::messages::Replaced::default();
         // Each version found in a step, as it was and as it is without its content.
         let mut made: Vec<(Arc<Message>, Arc<Message>)> = vec![(old.clone(), new.clone())];
         let live = &self.mailbox.messages;
@@ -3451,7 +3451,7 @@ impl Session {
                 // about to be named only, and the list reads it after this.
                 // Within what is left of its budget: one it can't say of is left to the list,
                 // which counts it as not searched.
-                let mut budget = mailcraft_model::shown::ShownBudget::of(self.search_work_left);
+                let mut budget = mailwaraq_model::shown::ShownBudget::of(self.search_work_left);
                 let hit = lean.as_ref().and(self.search_pass.as_ref()).and_then(|(q, _)| {
                     q.matches_within(m, |at| self.offset_at(at), |_| None, || m.shown_within(&mut budget).map(|shown| shown.text))
                 });
@@ -3646,7 +3646,7 @@ impl Session {
     fn load_bodies_for_search(
         &mut self,
         decided: &std::collections::HashMap<Id, bool>,
-        budget: &mut mailcraft_model::shown::ShownBudget<'_>,
+        budget: &mut mailwaraq_model::shown::ShownBudget<'_>,
     ) -> std::collections::HashMap<Id, bool> {
         self.search_pass = None;
         let query = self.search_query();
@@ -3786,7 +3786,7 @@ impl Session {
     /// this before it makes a heading a switch, so that a heading never takes a click the engine
     /// would refuse.
     pub fn groups_collapse(&self) -> bool {
-        self.prefs.show_groups && self.view.sort != crate::SortBy::Categories && mailcraft_model::search::Query::parse(&self.view.search).is_empty()
+        self.prefs.show_groups && self.view.sort != crate::SortBy::Categories && mailwaraq_model::search::Query::parse(&self.view.search).is_empty()
     }
 
     /// The groups kept collapsed have changed, so the list is built again at once (#929).
@@ -4329,7 +4329,7 @@ impl Session {
         added: &[Id],
         contacts: &[Id],
         made: &[Id],
-        categories: Vec<mailcraft_model::Category>,
+        categories: Vec<mailwaraq_model::Category>,
     ) {
         self.keep_import_step_with(label, added, contacts, &ImportedPlans::default(), made, categories);
     }
@@ -4342,7 +4342,7 @@ impl Session {
         contacts: &[Id],
         plans: &ImportedPlans,
         made: &[Id],
-        categories: Vec<mailcraft_model::Category>,
+        categories: Vec<mailwaraq_model::Category>,
     ) {
         if added.is_empty() && contacts.is_empty() && plans.is_empty() && made.is_empty() && categories == self.mailbox.categories {
             return;
@@ -4481,7 +4481,7 @@ impl Session {
     /// (the calendars put back are as they were). A change is this event's by its id here and its
     /// server's id for it both: another account's server may use the same id.
     fn tell_events_again(&mut self, now: &Mailbox, touched: &crate::undo::Touched) {
-        use mailcraft_model::remote::{EventChange, EventChangeKind};
+        use mailwaraq_model::remote::{EventChange, EventChangeKind};
         let offset_at = crate::cmd::remote::offset_of(self);
         let mut no_room = 0u64;
         let waiting =
@@ -4517,7 +4517,7 @@ impl Session {
                 "{n} event keeps its categories as they were on its server: too many changes are waiting to be sent.",
                 "{n} events keep their categories as they were on their servers: too many changes are waiting to be sent.",
             );
-            self.undo_said.push(mailcraft_i18n::fmt(line, &[("n", &no_room.to_string())]));
+            self.undo_said.push(mailwaraq_i18n::fmt(line, &[("n", &no_room.to_string())]));
         }
     }
 
@@ -4551,7 +4551,7 @@ impl Session {
                 "{n} contact isn't undone: too many changes are waiting to be sent to its server.",
                 "{n} contacts aren't undone: too many changes are waiting to be sent to their servers.",
             );
-            self.undo_said.push(mailcraft_i18n::fmt(line, &[("n", &no_room.to_string())]));
+            self.undo_said.push(mailwaraq_i18n::fmt(line, &[("n", &no_room.to_string())]));
         }
         if read_only > 0 {
             let line = self.interface_language.tn(
@@ -4559,7 +4559,7 @@ impl Session {
                 "{n} contact isn't undone: its contacts folder can only be read now.",
                 "{n} contacts aren't undone: their contacts folders can only be read now.",
             );
-            self.undo_said.push(mailcraft_i18n::fmt(line, &[("n", &read_only.to_string())]));
+            self.undo_said.push(mailwaraq_i18n::fmt(line, &[("n", &read_only.to_string())]));
         }
         // Undone, the step is to be done again from here: what that does is the way back (with
         // the events it told their servers of again).
@@ -4634,7 +4634,7 @@ impl Session {
         let Some(step) = (if redo { self.redo.last() } else { self.history.last() }) else { return (false, false) };
         match step.mailbox.messages.get(&message) {
             None => (true, false),
-            Some(then) => (false, step.mailbox.folder(then.folder).is_some_and(|f| f.kind == mailcraft_model::FolderKind::Outbox)),
+            Some(then) => (false, step.mailbox.folder(then.folder).is_some_and(|f| f.kind == mailwaraq_model::FolderKind::Outbox)),
         }
     }
 
@@ -4733,7 +4733,7 @@ impl Session {
             return Vec::new();
         }
         let (back, _) = crate::undo::keep_in_step(step.mailbox.clone(), &step.touched, &self.mailbox, self.interface_language);
-        let same = mailcraft_model::sync::same_category;
+        let same = mailwaraq_model::sync::same_category;
         // What a job is to delete there: known there and not on the list here (or kept here
         // alone), or on it in other letters (`Some`: those), which the server can't rename: it is
         // deleted there and made again.
@@ -4832,7 +4832,7 @@ impl Session {
         let Some(step) = (if redo { self.redo.last() } else { self.history.last() }) else { return false };
         let (to, now) = (&step.mailbox, &self.mailbox);
         // A send-bearing change to an event that the mailbox hasn't got: the step brings it back.
-        let same = |a: &mailcraft_model::remote::EventChange, b: &mailcraft_model::remote::EventChange| {
+        let same = |a: &mailwaraq_model::remote::EventChange, b: &mailwaraq_model::remote::EventChange| {
             b.send && a.account == b.account && a.kind == b.kind && a.event == b.event && a.token == b.token
         };
         to.event_changes.iter().any(|c| c.send && !now.event_changes.iter().any(|n| same(c, n)))
@@ -4854,7 +4854,7 @@ impl Session {
         }
         let Some(step) = (if redo { self.redo.last() } else { self.history.last() }) else { return Vec::new() };
         let (back, _) = crate::undo::keep_in_step(step.mailbox.clone(), &step.touched, &self.mailbox, self.interface_language);
-        let same = mailcraft_model::sync::same_category;
+        let same = mailwaraq_model::sync::same_category;
         let mut names: Vec<String> = Vec::new();
         for (owner, local) in &self.mailbox.local_categories {
             let (Some(synced), Some(list)) = (back.synced_categories.get(owner), back.account_categories.get(owner)) else { continue };
@@ -4884,7 +4884,7 @@ impl Session {
             return Vec::new();
         }
         let (back, _) = crate::undo::keep_in_step(step.mailbox.clone(), &step.touched, &self.mailbox, self.interface_language);
-        let same = mailcraft_model::sync::same_category;
+        let same = mailwaraq_model::sync::same_category;
         let mut out: Vec<(String, bool)> = Vec::new();
         for owner in back.category_writes.iter().filter(|id| back.synced_categories.contains_key(id)) {
             let already = self.mailbox.categories_to_write(*owner);
@@ -4940,7 +4940,7 @@ impl Session {
     /// its way again: one brought back that waits to be made there and doesn't wait now (#566).
     /// Read off the queue the undo itself makes, by the merge it runs (on a copy, O(n)).
     pub fn undo_places(&self, redo: bool) -> Vec<Id> {
-        use mailcraft_model::Queued;
+        use mailwaraq_model::Queued;
         let Some(step) = (if redo { self.redo.last() } else { self.history.last() }) else { return Vec::new() };
         let (back, _) = crate::undo::keep_in_step(step.mailbox.clone(), &step.touched, &self.mailbox, self.interface_language);
         let waits = |q: &Queued| match q {
@@ -5079,7 +5079,7 @@ impl Session {
         let kind = self.mailbox.account(m.account).map(|a| a.kind);
         let source = crate::cmd::mail::check_again::source_copy(&self.mailbox, id);
         let mut copy = Message::clone(m);
-        if copy.original_no_room > 0 && kept.saturating_add(copy.original_no_room) <= mailcraft_model::MAX_ORIGINALS {
+        if copy.original_no_room > 0 && kept.saturating_add(copy.original_no_room) <= mailwaraq_model::MAX_ORIGINALS {
             copy.original_no_room = 0;
         }
         let asked = if source.is_some() {
@@ -5223,7 +5223,7 @@ impl Session {
             Ok(r) => r,
             Err(_) => {
                 log::error!("command `{id}` panicked; the mailbox was restored");
-                Err(failed!("{command} failed unexpectedly; nothing was changed", command = mailcraft_i18n::Arg::words(spec.label)))
+                Err(failed!("{command} failed unexpectedly; nothing was changed", command = mailwaraq_i18n::Arg::words(spec.label)))
             }
         };
         // The message a selection opened is marked read now that the command is done; one that
@@ -5299,7 +5299,7 @@ impl Session {
                 }
                 if !light && self.mailbox != before.mailbox {
                     // The messages the command changed, once: the chunks of the map it left
-                    // alone aren't looked into ([`mailcraft_model::Messages::changes`]).
+                    // alone aren't looked into ([`mailwaraq_model::Messages::changes`]).
                     let changes: Vec<(Id, Option<Arc<Message>>, Option<Arc<Message>>)> =
                         self.mailbox.messages.changes(&before.mailbox.messages).into_iter().map(|(id, a, b)| (id, a.cloned(), b.cloned())).collect();
                     self.hold_replaced(&changes);
@@ -5476,7 +5476,7 @@ pub(crate) fn is_readable_calendar_part(a: &Attachment) -> bool {
 }
 
 /// Whether an `<img>` of the HTML whose ids are `ids` asks for `a` (`cid:`,
-/// [`mailcraft_model::shown`]): a part to bring in with the body. Whether it is a picture is told
+/// [`mailwaraq_model::shown`]): a part to bring in with the body. Whether it is a picture is told
 /// by its bytes once they are here.
 fn shown_in(ids: &ShownIds, a: &Attachment) -> bool {
     ids.shows(&a.content_id)

@@ -5,7 +5,7 @@
 //! answer is a pass over every message ([`ThreadIndex`]).
 //!
 //! What is kept is checked rather than thrown away when the mailbox changes: with it is kept, of
-//! each chunk of the map of messages ([`Messages`](mailcraft_model::Messages): 1,024 consecutive
+//! each chunk of the map of messages ([`Messages`](mailwaraq_model::Messages): 1,024 consecutive
 //! ids, shared between the copies of the map until one changes it), a weak pointer to the chunk,
 //! and of each of its messages a weak pointer to it and a hash of what [`ThreadIndex::build`]
 //! reads of it (its account, subject, linking headers and server conversation id). When the
@@ -38,8 +38,8 @@ use std::collections::{HashMap, HashSet};
 use std::hash::{BuildHasher, BuildHasherDefault, Hash, Hasher};
 use std::sync::{Arc, Mutex, OnceLock, PoisonError, Weak};
 
-use mailcraft_model::messages::Chunk;
-use mailcraft_model::{Id, Joined, Mailbox, Message, ThreadIndex, ThreadKey};
+use mailwaraq_model::messages::Chunk;
+use mailwaraq_model::{Id, Joined, Mailbox, Message, ThreadIndex, ThreadKey};
 
 use crate::Session;
 

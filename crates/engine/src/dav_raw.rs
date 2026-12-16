@@ -27,9 +27,9 @@ use std::cmp::Reverse;
 use std::collections::{BinaryHeap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
-pub use mailcraft_model::dav_down::{MAX_ACCOUNT_RAW, MAX_RAW};
+pub use mailwaraq_model::dav_down::{MAX_ACCOUNT_RAW, MAX_RAW};
 
-use mailcraft_model::Id;
+use mailwaraq_model::Id;
 
 /// The name a resource's document is kept under.
 pub fn name_of(href: &str) -> String {

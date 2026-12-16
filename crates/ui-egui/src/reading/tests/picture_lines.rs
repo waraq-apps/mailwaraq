@@ -6,7 +6,7 @@
 //!
 //! The people, addresses and pictures are invented.
 
-use mailcraft_model::{Attachment, Message};
+use mailwaraq_model::{Attachment, Message};
 
 use super::{find, in_frame, lay_out, message, png, shown_pictures};
 
@@ -25,7 +25,7 @@ const SIGNATURE: &str = r##"<table cellpadding="0" cellspacing="0" border="0" wi
 </tr></table>"##;
 
 fn with_pictures(html: &str, pictures: &[(&str, u32, u32)]) -> Message {
-    let mut m = message(0, ("Elena Marsh", "elena@example.org"), "Samples", Some(html.to_string()), mailcraft_html::to_text(html));
+    let mut m = message(0, ("Elena Marsh", "elena@example.org"), "Samples", Some(html.to_string()), mailwaraq_html::to_text(html));
     m.attachments = pictures
         .iter()
         .map(|(id, w, h)| Attachment { content_id: (*id).into(), inline: true, ..Attachment::new(format!("{w}x{h}.png"), "image/png", png(*w, *h)) })

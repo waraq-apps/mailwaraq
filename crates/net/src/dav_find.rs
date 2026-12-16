@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Finding an account's calendar and contacts servers (#209, D7): the host's side of
-//! `mailcraft_dav::discovery`, once the owner pressed Find in File › Info › Calendars and Contacts
+//! `mailwaraq_dav::discovery`, once the owner pressed Find in File › Info › Calendars and Contacts
 //! and not before.
 //!
 //! The machine decides everything about where the password may go; this only does what it asks:
@@ -11,10 +11,10 @@
 //! kind. What comes back is homes and counts, or a kind of failure ([`DavFindFailure`]), never a
 //! server's words. Nothing here is logged but the outcome's kind.
 
-use mailcraft_dav::discovery::{ConsentReason, Discovery, Failure, Outcome, SrvAnswer, SrvName, Step};
-use mailcraft_dav::http::{HttpExchange, Secret};
-use mailcraft_dav::request::Kind;
-use mailcraft_model::{DavFindFailure, DavFindQuestion, DavFound};
+use mailwaraq_dav::discovery::{ConsentReason, Discovery, Failure, Outcome, SrvAnswer, SrvName, Step};
+use mailwaraq_dav::http::{HttpExchange, Secret};
+use mailwaraq_dav::request::Kind;
+use mailwaraq_model::{DavFindFailure, DavFindQuestion, DavFound};
 
 use crate::dav::Wire;
 use crate::dns_srv::{DavRecords, DavService, lookup_dav};

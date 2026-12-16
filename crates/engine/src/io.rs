@@ -4,7 +4,7 @@
 //! calendars and contacts travel in (`.eml`, `.mbox`, `.ics`, `.vcf`). How a mailbox is kept on
 //! disk while it is worked on is `crate::store`.
 
-use mailcraft_model::{AccountKind, FolderKind, Id, Mailbox};
+use mailwaraq_model::{AccountKind, FolderKind, Id, Mailbox};
 use serde_json::{Value, json};
 
 use crate::cmd::{bad, fail};
@@ -25,7 +25,7 @@ pub const MAX_FILE: u64 = 512 << 20;
 pub const MAX_MAILBOX_JSON: u64 = if cfg!(test) { 16 << 20 } else { 4 << 30 };
 
 /// The mailbox file's extension.
-pub const MAILBOX_EXT: &str = "mailcraft";
+pub const MAILBOX_EXT: &str = "mailwaraq";
 
 /// How a mailbox file in format 3 begins: the form a desktop program keeps it in, a log of
 /// records beside a folder of content (`crate::store`). One self-contained file is JSON.
@@ -44,7 +44,7 @@ const KEPT_BESIDE: &str = "this mailbox file keeps its messages' content in a fo
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Format {
-    /// A MailWaraq mailbox (`.mailcraft`: one JSON file, or a log of records with a content folder
+    /// A MailWaraq mailbox (`.mailwaraq`: one JSON file, or a log of records with a content folder
     /// beside it, `crate::store`).
     Mailbox,
     /// One Internet message.
@@ -60,7 +60,7 @@ pub enum Format {
 impl Format {
     pub fn from_extension(name: &str) -> Option<Format> {
         match name.rsplit_once('.').map(|(_, e)| e.to_ascii_lowercase()).as_deref() {
-            Some("mailcraft" | "json") => Some(Format::Mailbox),
+            Some("mailwaraq" | "json") => Some(Format::Mailbox),
             Some("eml" | "msg822") => Some(Format::Eml),
             Some("mbox" | "mbx") => Some(Format::Mbox),
             Some("ics" | "ical" | "ifb" | "vcs") => Some(Format::Ics),
@@ -118,7 +118,7 @@ pub fn read_mailbox(bytes: &[u8]) -> Result<Mailbox, String> {
     // (Within the budget a mailbox file is opened with: what parsing builds is charged while it is
     // built, and a file that would cost more memory than it may is refused before it does.)
     let budget = mailbox_budget();
-    let mut mb: Mailbox = mailcraft_model::load_limit::read_json(bytes, &budget)
+    let mut mb: Mailbox = mailwaraq_model::load_limit::read_json(bytes, &budget)
         .map_err(|e| if let Some(why) = budget.spent() { why.to_string() } else { format!("this isn't a MailWaraq mailbox ({e})") })?;
     match mb.version {
         0 | 1 => {}
@@ -134,14 +134,14 @@ pub fn read_mailbox(bytes: &[u8]) -> Result<Mailbox, String> {
 /// The budget [`read_mailbox`] reads within: a desktop program's, the one any mailbox file opens
 /// with (`store::open_budget`); in the browser, which can't measure its memory and keeps the
 /// mailbox in its own storage, [`WEB_ITEMS`] items and [`WEB_BYTES`] of parsed values.
-fn mailbox_budget() -> std::sync::Arc<mailcraft_model::load_limit::Budget> {
+fn mailbox_budget() -> std::sync::Arc<mailwaraq_model::load_limit::Budget> {
     #[cfg(not(target_arch = "wasm32"))]
     {
         crate::store::open_budget()
     }
     #[cfg(target_arch = "wasm32")]
     {
-        mailcraft_model::load_limit::Budget::new(WEB_ITEMS, WEB_BYTES)
+        mailwaraq_model::load_limit::Budget::new(WEB_ITEMS, WEB_BYTES)
     }
 }
 
@@ -288,7 +288,7 @@ pub trait ContentSource: Send + Sync {
     }
 }
 
-pub use mailcraft_model::ContentRef;
+pub use mailwaraq_model::ContentRef;
 
 /// How writing one state of a mailbox went ([`BackgroundSave::reports`]).
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -359,7 +359,7 @@ pub fn read_regular_file(path: &std::path::Path) -> Result<Vec<u8>, ReadError> {
 
 /// The header a message opened from a file (#505) keeps the SHA-256 of that file in, so that the
 /// same file opened again finds it. One that came in the file itself is dropped.
-pub const OPENED_FROM: &str = mailcraft_mime::OPENED_FILE_HEADER;
+pub const OPENED_FROM: &str = mailwaraq_mime::OPENED_FILE_HEADER;
 
 /// The SHA-256 of a file, in hex (none in the browser, which opens no files from the system).
 fn file_sha256(bytes: &[u8]) -> Option<String> {
@@ -385,7 +385,7 @@ pub fn import_opened(s: &mut Session, name: &str, bytes: &[u8]) -> Result<Value,
         return Err(failed!("{name}: not a message file", name));
     }
     let folder = s.mailbox.imported_folder(false)?;
-    let mut m = mailcraft_mime_model::parse_fetched(bytes);
+    let mut m = mailwaraq_mime_model::parse_fetched(bytes);
     m.remove_header(OPENED_FROM);
     // No server of the owner's read it: its hops may all be the file's giver's (#2059).
     m.hops_kept = false;
@@ -393,7 +393,7 @@ pub fn import_opened(s: &mut Session, name: &str, bytes: &[u8]) -> Result<Value,
     // The same Message-ID (none for both, too), and, when the copy there keeps the SHA-256 of the
     // file it came from, the same file; a copy without one (imported before) by its Message-ID
     // alone, when there is one.
-    let same = |x: &mailcraft_model::Message| {
+    let same = |x: &mailwaraq_model::Message| {
         let stored = x.header(OPENED_FROM);
         x.message_id == m.message_id
             && match stored {
@@ -423,11 +423,11 @@ pub fn import_opened(s: &mut Session, name: &str, bytes: &[u8]) -> Result<Value,
 /// file it (a received, read message, never a draft, with no number, folder or server of its own,
 /// and no hash of its own claimed), and nothing is added to the mailbox. Parsed as every message
 /// is; the caller caps the size of `bytes`.
-pub fn parse_unfiled(name: &str, bytes: &[u8]) -> Result<mailcraft_model::Message, CmdError> {
+pub fn parse_unfiled(name: &str, bytes: &[u8]) -> Result<mailwaraq_model::Message, CmdError> {
     if Format::detect(name, bytes) != Some(Format::Eml) {
         return Err(failed!("{name}: not a message file", name));
     }
-    let mut m = mailcraft_mime_model::parse_fetched(bytes);
+    let mut m = mailwaraq_mime_model::parse_fetched(bytes);
     m.remove_header(OPENED_FROM);
     // No server of the owner's read it: its hops may all be the file's giver's (#2059).
     m.hops_kept = false;
@@ -454,7 +454,7 @@ fn show_opened(s: &mut Session, id: Id) {
 pub fn count_messages(name: &str, bytes: &[u8]) -> Option<usize> {
     match Format::detect(name, bytes)? {
         Format::Eml => Some(1),
-        Format::Mbox => Some(mailcraft_mime_model::count_mbox(bytes).min(MAX_IMPORT_MESSAGES)),
+        Format::Mbox => Some(mailwaraq_mime_model::count_mbox(bytes).min(MAX_IMPORT_MESSAGES)),
         _ => None,
     }
 }
@@ -490,7 +490,7 @@ fn kind_word(kind: AccountKind) -> &'static str {
 /// outright is refused. `mail`: the file holds mail (for a calendar or contacts file only the
 /// folder is checked). Mail meant for a folder of an account a server keeps then lands on this
 /// computer ([`lands_in`]).
-pub fn mail_aimed_at(mb: &mailcraft_model::Mailbox, view_folder: Id, folder: Option<Id>, mail: bool) -> Result<Id, CmdError> {
+pub fn mail_aimed_at(mb: &mailwaraq_model::Mailbox, view_folder: Id, folder: Option<Id>, mail: bool) -> Result<Id, CmdError> {
     let explicit = folder.is_some();
     let folder = match folder {
         Some(f) => mb.folder(f).map(|f| f.id).ok_or_else(|| failed!("no folder with id {id}", id = f))?,
@@ -525,7 +525,7 @@ pub enum Lands {
 /// Where mail meant for `aimed` ([`mail_aimed_at`]) lands (#1401): there, for a folder of this
 /// computer's; for a folder of an account a server keeps, this computer's Drafts when it was
 /// meant for Drafts and there is one, else the Imported folder.
-pub fn lands_in(mb: &mailcraft_model::Mailbox, aimed: Id) -> Lands {
+pub fn lands_in(mb: &mailwaraq_model::Mailbox, aimed: Id) -> Lands {
     let Some(f) = mb.folder(aimed) else { return Lands::Folder(aimed) };
     if mb.account(f.account).is_none_or(|a| a.kind == AccountKind::Local) {
         return Lands::Folder(aimed);
@@ -549,9 +549,9 @@ pub fn import(s: &mut Session, name: &str, bytes: &[u8], folder: Option<Id>) -> 
             // At most MAX_IMPORT_MESSAGES are taken from a file; the one after them tells whether
             // the file went on ("stopped after N").
             let mut messages: Vec<_> = if format == Format::Eml {
-                vec![mailcraft_mime_model::parse_fetched(bytes)]
+                vec![mailwaraq_mime_model::parse_fetched(bytes)]
             } else {
-                mailcraft_mime_model::mbox_messages(bytes).take(MAX_IMPORT_MESSAGES + 1).collect()
+                mailwaraq_mime_model::mbox_messages(bytes).take(MAX_IMPORT_MESSAGES + 1).collect()
             };
             let stopped = messages.len() > MAX_IMPORT_MESSAGES;
             messages.truncate(MAX_IMPORT_MESSAGES);
@@ -633,15 +633,15 @@ pub fn import(s: &mut Session, name: &str, bytes: &[u8], folder: Option<Id>) -> 
         Format::Ics => {
             let text = String::from_utf8_lossy(bytes);
             // (Times in a zone become the times of the zone the calendar is shown in.)
-            let file = mailcraft_ical::parse(&text, &crate::cmd::remote::offset_of(s));
+            let file = mailwaraq_ical::parse(&text, &crate::cmd::remote::offset_of(s));
             if file.events.is_empty() && file.tasks.is_empty() {
                 return Err(failed!("{name} has no events or tasks", name));
             }
             let notes = file.notes;
             let (mut events, mut tasks, mut updated) = (Vec::new(), Vec::new(), 0);
             // Match local unsubscribed events by (UID, normalized organizer), matching `same_organizer`.
-            let organizer_key = |event: &mailcraft_model::Event| event.organizer.as_ref().map_or("", |who| who.email.trim()).to_ascii_lowercase();
-            let mut own_uids: std::collections::HashMap<(String, String), (mailcraft_model::Id, mailcraft_model::Id)> =
+            let organizer_key = |event: &mailwaraq_model::Event| event.organizer.as_ref().map_or("", |who| who.email.trim()).to_ascii_lowercase();
+            let mut own_uids: std::collections::HashMap<(String, String), (mailwaraq_model::Id, mailwaraq_model::Id)> =
                 std::collections::HashMap::new();
             for x in s.mailbox.events.values() {
                 // (Not a copy of a calendar on the web: the next refresh would take the import away.)
@@ -703,7 +703,7 @@ pub fn import(s: &mut Session, name: &str, bytes: &[u8], folder: Option<Id>) -> 
             Ok(json!({"format": "ics", "events": events.len(), "tasks": tasks.len(), "updated": updated, "method": file.method, "notes": notes}))
         }
         Format::Vcf => {
-            let contacts = mailcraft_vcard::parse_bytes(bytes);
+            let contacts = mailwaraq_vcard::parse_bytes(bytes);
             if contacts.is_empty() {
                 return Err(failed!("{name} has no contacts", name));
             }

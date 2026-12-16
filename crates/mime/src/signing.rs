@@ -4,7 +4,7 @@
 //! §2.1) holding the signed part ([`crate::signable`]) byte for byte and the signature beside
 //! it, as S/MIME (RFC 8551 §3.5.3: `application/pkcs7-signature`, `smime.p7s`) or PGP/MIME
 //! (RFC 3156 §5: `application/pgp-signature`) has it. The signature itself is made elsewhere
-//! (`mailcraft-smime`, `mailcraft-openpgp`): this is only the MIME around it.
+//! (`mailwaraq-smime`, `mailwaraq-openpgp`): this is only the MIME around it.
 //!
 //! What comes out is the content fields of the message (`MIME-Version`, `Content-Type`) and its
 //! body, which a message keeps as the bytes it goes as ([`Message::original`]): every path that
@@ -21,7 +21,7 @@ pub const NOT_SIGNED: &str = "it was to be Digitally signed and wasn't, so it wa
 /// What kind of signed message `message` would be written as, when it is a whole one: a signed
 /// body kept as its original, `multipart/signed` throughout, with a signature part that isn't
 /// empty. A message that was to be Digitally signed at Send and isn't this, in the form it was to
-/// be signed in, is refused by every path that sends mail (`mailcraft_mime_model::signature_missing`).
+/// be signed in, is refused by every path that sends mail (`mailwaraq_mime_model::signature_missing`).
 /// A layout check only: the signature itself is the signer's.
 pub fn signed_kind(message: &Message) -> Option<crate::SignedKind> {
     if !crate::writes_original(message) {

@@ -8,11 +8,11 @@ use std::cell::Cell;
 use std::future::Future;
 use std::sync::atomic::AtomicBool;
 
-use mailcraft_model::sync::{
+use mailwaraq_model::sync::{
     AttachmentUp, AttachmentsUp, CategoriesUp, ChangeOutcome, DraftBody, DraftUp, EwsMailRequest, EwsMailResult, FlagUp, FolderChange, MessageChange,
     MessageOutcome, SendOutcome, SendUp, SyncedAttachment,
 };
-use mailcraft_model::{Address, FlagStatus, Importance, Message};
+use mailwaraq_model::{Address, FlagStatus, Importance, Message};
 
 use crate::standin::{AUTHORIZATION, StandIn, block_on};
 use crate::*;
@@ -697,7 +697,7 @@ fn message(to: &str, bcc: &str) -> Box<Message> {
         bcc: if bcc.is_empty() { vec![] } else { vec![Address::new("", bcc)] },
         date: 1_791_993_600,
         message_id: "m1@example.org".into(),
-        body: mailcraft_model::Body { text: "Numbers attached.".into(), ..Default::default() },
+        body: mailwaraq_model::Body { text: "Numbers attached.".into(), ..Default::default() },
         ..Default::default()
     })
 }
@@ -794,7 +794,7 @@ fn when_the_look_for_the_draft_is_lost_its_marker_is_carried_and_the_next_run_ta
     let (pieces, _) = run_with(&refusing, &EwsMailRequest { sends: vec![send], ..base() });
     let sent: Vec<_> = pieces.iter().flat_map(|p| &p.sent).collect();
     assert_eq!(sent[0].outcome, SendOutcome::Sent);
-    assert_eq!(sent[0].draft_left, mailcraft_model::sync::marker_id("mark-9"));
+    assert_eq!(sent[0].draft_left, mailwaraq_model::sync::marker_id("mark-9"));
     assert_eq!(standin.state().outgoing.len(), 1, "sent once");
     // The next run is told of an ordinary delete by that marker: the draft goes, nothing is sent.
     let delete = MessageChange::Delete { id: sent[0].draft_left.clone() };
@@ -1064,8 +1064,8 @@ fn a_draft_asks_for_a_read_receipt_where_the_schema_puts_it() {
 /// and the message each Bcc recipient has of their own (bodies of a stand-in's: the server reads no
 /// encryption). The recipients of the Bcc line are `bcc`; `to` is who the message itself is for.
 fn encrypted_bcc(to: &[&str], bcc: &[&str]) -> Box<Message> {
-    use mailcraft_model::encrypting::{BlindCopy, EncryptTo, Encryption};
-    let body = |tag: u8| mailcraft_model::Original::new(mailcraft_mime_model::smime_enveloped(&[0x30, 0x03, 0x02, 0x01, tag]).unwrap()).unwrap();
+    use mailwaraq_model::encrypting::{BlindCopy, EncryptTo, Encryption};
+    let body = |tag: u8| mailwaraq_model::Original::new(mailwaraq_mime_model::smime_enveloped(&[0x30, 0x03, 0x02, 0x01, tag]).unwrap()).unwrap();
     let people = |all: &[&str]| all.iter().map(|a| Address::new("", *a)).collect::<Vec<_>>();
     Box::new(Message {
         subject: "Rota".into(),
@@ -1076,7 +1076,7 @@ fn encrypted_bcc(to: &[&str], bcc: &[&str]) -> Box<Message> {
         message_id: "rota@example.org".into(),
         encrypt: Some(true),
         encrypt_with: Some(Encryption {
-            format: mailcraft_model::digital_signature::SignatureFormat::Smime,
+            format: mailwaraq_model::digital_signature::SignatureFormat::Smime,
             recipients: vec![EncryptTo {
                 address: "zoe@example.org".into(),
                 fingerprint: "AB".into(),
@@ -1147,7 +1147,7 @@ fn an_encrypted_message_to_bcc_recipients_goes_theirs_first_and_only_the_message
     let tag_of = |mime: &Vec<u8>| {
         let text = String::from_utf8_lossy(mime);
         let body: String = text.split_once("\r\n\r\n").map_or("", |(_, b)| b).chars().filter(|c| !c.is_whitespace()).collect();
-        let bytes = mailcraft_charset::base64::STANDARD.decode(body).unwrap_or_default();
+        let bytes = mailwaraq_charset::base64::STANDARD.decode(body).unwrap_or_default();
         [0xB0u8, 0xB1, 0xAA].into_iter().find(|t| bytes.windows(5).any(|w| w == [0x30, 0x03, 0x02, 0x01, *t])).unwrap_or(0)
     };
     let order: Vec<u8> = state.outgoing.iter().map(tag_of).collect();

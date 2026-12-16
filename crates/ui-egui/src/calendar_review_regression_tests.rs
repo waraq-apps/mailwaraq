@@ -43,9 +43,9 @@
 
 use egui::accesskit::Role;
 use egui_kittest::kittest::{NodeT as _, Queryable as _};
-use mailcraft_engine::Session;
-use mailcraft_model::remote::EventChangeKind;
-use mailcraft_model::{Address, Attendee, Calendar, Event, Freq, Id, Origin, Recurrence, Response, Rights};
+use mailwaraq_engine::Session;
+use mailwaraq_model::remote::EventChangeKind;
+use mailwaraq_model::{Address, Attendee, Calendar, Event, Freq, Id, Origin, Recurrence, Response, Rights};
 use serde_json::{Value, json};
 
 use super::super::{CLIP_ID, Clip, Slot, load_slot, other_block, paste_calendar};
@@ -68,8 +68,8 @@ fn ready(w: &mut Window) {
 
 /// The blocks of the calendar as the window arranges them (`calendar_settings::panes`): one block
 /// when calendars lie over one another.
-fn blocks(w: &Window) -> Vec<mailcraft_engine::cmd::calendar_settings::Pane> {
-    mailcraft_engine::cmd::calendar_settings::panes(&w.state().session)
+fn blocks(w: &Window) -> Vec<mailwaraq_engine::cmd::calendar_settings::Pane> {
+    mailwaraq_engine::cmd::calendar_settings::panes(&w.state().session)
 }
 
 /// What Copy or Cut put on the calendar's clipboard, as `calendar_view::clip` put it there.
@@ -96,7 +96,7 @@ fn select_set(w: &mut Window, ids: &[Id]) {
 /// own on the sample's Wednesday. The blocks are read back from the window's own arrangement, so
 /// the front calendar is whatever the window actually works in.
 fn overlay_window() -> (Window, Id, Id, Event, Event) {
-    let mut mailbox = mailcraft_engine::sample::mailbox(now(), 0);
+    let mut mailbox = mailwaraq_engine::sample::mailbox(now(), 0);
     let behind = 901;
     mailbox.calendars.push(Calendar { id: behind, name: "Overlay".into(), visible: true, rights: Rights::Edit, ..Calendar::default() });
     let day = date(10, 14);
@@ -124,8 +124,8 @@ fn overlay_window() -> (Window, Id, Id, Event, Event) {
 
 /// The same block, with one occurrence of a weekly series in the overlaid calendar: Wednesday
 /// 09:00–09:30, the day the sample's week is on.
-fn overlay_series() -> (Window, Id, Id, Event, mailcraft_time::Date) {
-    let mut mailbox = mailcraft_engine::sample::mailbox(now(), 0);
+fn overlay_series() -> (Window, Id, Id, Event, mailwaraq_time::Date) {
+    let mut mailbox = mailwaraq_engine::sample::mailbox(now(), 0);
     let behind = 902;
     mailbox.calendars.push(Calendar { id: behind, name: "Overlay series".into(), visible: true, rights: Rights::Edit, ..Calendar::default() });
     let day = date(10, 14);
@@ -261,7 +261,7 @@ fn a_cut_occurrence_of_an_overlaid_calendar_moves_only_its_own_day() {
     chord(&mut w, COMMAND, egui::Key::X);
     assert_eq!(w.state().session.mailbox.event(series_id).map(|event| event.start), Some(start), "a cut moves nothing until it is pasted");
     let (was, neighbour) = {
-        let here = |instant: mailcraft_time::Timestamp| w.state().session.offset_at(instant);
+        let here = |instant: mailwaraq_time::Timestamp| w.state().session.offset_at(instant);
         (series.occurrence_times(day, &here).0, series.occurrence_times(day.add_days(7), &here).0)
     };
     assert_eq!(was, at(day, 9, 0), "fixture: the occurrence starts at 09:00");
@@ -298,7 +298,7 @@ fn a_cut_occurrence_of_an_overlaid_calendar_moves_only_its_own_day() {
     assert_eq!(after.start, series.start, "and starts where it did");
     assert_eq!(after.exceptions, vec![day], "only the day that was cut left it, named by its own day");
     let after_neighbour = {
-        let here = |instant: mailcraft_time::Timestamp| w.state().session.offset_at(instant);
+        let here = |instant: mailwaraq_time::Timestamp| w.state().session.offset_at(instant);
         after.occurrence_times(day.add_days(7), &here).0
     };
     assert_eq!(after_neighbour, neighbour, "the next week's occurrence is where it was");
@@ -308,7 +308,7 @@ fn a_cut_occurrence_of_an_overlaid_calendar_moves_only_its_own_day() {
 /// account's server keeps: `origin.guest`, a remote id, an organizer and one person invited. A
 /// Delete of them is the owner's copy going, or an answer to the organizer — the owner's choice.
 fn guest_window() -> (Window, Event, Event) {
-    let mut session = Session::at(mailcraft_engine::sample::mailbox(now(), 0), now(), 0);
+    let mut session = Session::at(mailwaraq_engine::sample::mailbox(now(), 0), now(), 0);
     let added = session
         .run("account.add", &json!({ "email": ACCOUNT, "name": "Zoe", "incoming": { "host": "imap.example.org" } }))
         .expect("an account is added");
@@ -398,7 +398,7 @@ fn answer(choices: &[(String, Value)], decline: bool, send: Option<bool>) -> Opt
 }
 
 /// The answers queued for the account's server about `ids`, as the mailbox holds them.
-fn answers_queued<'a>(w: &'a Window, ids: &[Id]) -> Vec<&'a mailcraft_model::remote::EventChange> {
+fn answers_queued<'a>(w: &'a Window, ids: &[Id]) -> Vec<&'a mailwaraq_model::remote::EventChange> {
     w.state().session.mailbox.event_changes.iter().filter(|change| change.kind == EventChangeKind::Respond && ids.contains(&change.event)).collect()
 }
 
@@ -508,8 +508,8 @@ fn a_guest_set_is_asked_about_with_three_choices_before_anything_is_removed() {
 
 /// One appointment the account's server keeps, with its organizer and one person invited: the
 /// owner's own meeting, not one they were invited to.
-fn kept_single() -> (mailcraft_model::Mailbox, Event) {
-    let mut session = Session::at(mailcraft_engine::sample::mailbox(now(), 0), now(), 0);
+fn kept_single() -> (mailwaraq_model::Mailbox, Event) {
+    let mut session = Session::at(mailwaraq_engine::sample::mailbox(now(), 0), now(), 0);
     let added = session
         .run("account.add", &json!({ "email": ACCOUNT, "name": "Zoe", "incoming": { "host": "imap.example.org" } }))
         .expect("an account is added");
@@ -538,10 +538,10 @@ fn a_single_typed_kept_meeting_is_asked_about_as_one_cancellation() {
     let mut session = Session::at(mailbox, now(), 0);
     session.run("calendar.select", &json!({ "items": [{ "id": meeting.id }] })).expect("the one meeting is selected as a typed item");
     assert_eq!(session.sel.events.len(), 1, "fixture: a typed selection of exactly one");
-    let mail = mailcraft_engine::cmd::calendar::mail_of(&session, "calendar.delete", &json!({}));
+    let mail = mailwaraq_engine::cmd::calendar::mail_of(&session, "calendar.delete", &json!({}));
     assert_eq!(
         mail,
-        Some(mailcraft_engine::cmd::calendar::Mail::Cancellation(1)),
+        Some(mailwaraq_engine::cmd::calendar::Mail::Cancellation(1)),
         "the shared reader must count one kept meeting selected as a typed item as one cancellation, so that the window asks about it rather than refusing the Delete as unsent"
     );
 

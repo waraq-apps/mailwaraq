@@ -11,12 +11,12 @@
 //! `Calendars.ReadWrite.Shared`) beside the rest, and none of them is asked for by itself. An
 //! account that signed in before is asked once, by the window, when the first of them finds its
 //! sign-in doesn't cover it: one question, then one page of Microsoft's for all of it
-//! (`ui.allowSync`, `mailcraft_net::oauth::sign_in_for_sync`; Microsoft shows only what wasn't
+//! (`ui.allowSync`, `mailwaraq_net::oauth::sign_in_for_sync`; Microsoft shows only what wasn't
 //! given yet). A question that goes away unanswered is not put again by itself in this session;
 //! the owner's own doing (a send from a shared mailbox, a calendar opened by address) puts it
 //! again. File › Info has one line per account, with Ask again.
 
-use mailcraft_model::Id;
+use mailwaraq_model::Id;
 use serde_json::{Value, json};
 
 use crate::dialogs::{Dialog, Question};
@@ -178,7 +178,7 @@ impl MailApp {
             ));
         }
         // (And changing the contacts, for an account whose contacts Outlook keeps: #1917.)
-        if self.session.mailbox.account(account).is_some_and(mailcraft_model::Account::keeps_contacts) {
+        if self.session.mailbox.account(account).is_some_and(mailwaraq_model::Account::keeps_contacts) {
             text.push_str(
                 "
 
@@ -242,7 +242,7 @@ impl MailApp {
     pub(crate) fn begin_sync_sign_in(&mut self, account: Id) -> Result<Value, String> {
         let owner = self.session.mailbox.account(account).filter(|a| a.oauth.is_some() && !a.is_shared()).cloned();
         let owner = owner.ok_or_else(|| tl!("This account has no sign-in with Microsoft").to_string())?;
-        let oauth = owner.oauth.clone().filter(|o| o.provider == mailcraft_model::OAuthProvider::Microsoft);
+        let oauth = owner.oauth.clone().filter(|o| o.provider == mailwaraq_model::OAuthProvider::Microsoft);
         let oauth = oauth.ok_or_else(|| tl!("This account has no sign-in with Microsoft").to_string())?;
         self.sync_next = true;
         let begun = self.begin_sign_in(owner.id, oauth, &owner.email, String::new(), false, true);
@@ -301,7 +301,7 @@ impl MailApp {
                     self.categories_sync_refused(account, said);
                 } else {
                     // (Contact changes that waited for it go at once, #1917.)
-                    mailcraft_engine::cmd::contacts_remote::retry_contact_changes(&mut self.session, account);
+                    mailwaraq_engine::cmd::contacts_remote::retry_contact_changes(&mut self.session, account);
                     self.tasks_allowed(account);
                     self.rules_allowed(account);
                     self.auto_replies_allowed(account);

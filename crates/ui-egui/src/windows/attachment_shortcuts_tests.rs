@@ -3,8 +3,8 @@
 
 use egui::{Key, vec2};
 use egui_kittest::Harness;
-use mailcraft_engine::Session;
-use mailcraft_model::{Attachment, FolderKind};
+use mailwaraq_engine::Session;
+use mailwaraq_model::{Attachment, FolderKind};
 
 use super::{Verdict, What, contents};
 use crate::{MailApp, Services, attachment_preview};
@@ -15,7 +15,7 @@ fn a_native_message_window_keeps_its_delete_shortcut_with_the_attachment_ribbon(
     const MESSAGE: u64 = 13;
     const WINDOW: u64 = 1;
 
-    let mut mailbox = mailcraft_engine::sample::mailbox(NOW, 0);
+    let mut mailbox = mailwaraq_engine::sample::mailbox(NOW, 0);
     let message = mailbox.message_mut(MESSAGE).unwrap();
     message.attachments = vec![Attachment::new("release-notes.pdf", "application/pdf", b"%PDF-1.4".to_vec())];
     let account = message.account;

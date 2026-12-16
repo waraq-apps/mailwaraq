@@ -48,11 +48,11 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use mailcraft_model::contact_sync::{
+use mailwaraq_model::contact_sync::{
     ContactChangeKind, ContactOp, ContactOutcome, ContactResult, ContactsUploaded, FolderOwner, MAX_CONTACT_FOLDERS, RemoteContactFolder,
 };
-use mailcraft_model::remote::{ContactsDownload, MAX_CONTACTS, RemoteContact};
-use mailcraft_model::sync::{JmapContactPlace, JmapContactsRequest};
+use mailwaraq_model::remote::{ContactsDownload, MAX_CONTACTS, RemoteContact};
+use mailwaraq_model::sync::{JmapContactPlace, JmapContactsRequest};
 use serde_json::{Map, Value, json};
 
 use super::{Run, Stop, arguments, card, get, refusal};
@@ -170,7 +170,7 @@ fn new_uid(contact: u64) -> String {
         x ^ (x >> 31)
     };
     let nth = MADE.fetch_add(1, Ordering::Relaxed);
-    let a = mix(mailcraft_time::now().unsigned_abs() ^ mix(contact) ^ nth.rotate_left(40));
+    let a = mix(mailwaraq_time::now().unsigned_abs() ^ mix(contact) ^ nth.rotate_left(40));
     let b = mix(a ^ nth);
     format!("urn:uuid:{:08x}-{:04x}-4{:03x}-a{:03x}-{:012x}", a >> 32, (a >> 16) & 0xFFFF, a & 0xFFF, (b >> 48) & 0xFFF, b & 0xFFFF_FFFF_FFFF)
 }
@@ -596,7 +596,7 @@ impl<H: HttpExchange> Run<'_, H> {
                 changed.remove(&id);
                 destroyed.insert(id);
             }
-            let new = answer.get("newState").and_then(Value::as_str).map(mailcraft_model::contact_sync::delta).unwrap_or_default();
+            let new = answer.get("newState").and_then(Value::as_str).map(mailwaraq_model::contact_sync::delta).unwrap_or_default();
             if new.is_empty() {
                 return Err(Stop::Failed(crate::connection::unusable("a list of changes without a new state").into()));
             }
@@ -667,7 +667,7 @@ impl<H: HttpExchange> Run<'_, H> {
         // The state before anything is read: changes from it bring whatever this read misses.
         let args = arguments(&get(&place.account, Some(&[]), &["id"]))?;
         let first = self.contacts_call("ContactCard/get", args, CHANGES_BYTES).await?;
-        let state = first.get("state").and_then(Value::as_str).map(mailcraft_model::contact_sync::delta).unwrap_or_default();
+        let state = first.get("state").and_then(Value::as_str).map(mailwaraq_model::contact_sync::delta).unwrap_or_default();
         let (mut position, mut query_state, mut complete) = (0usize, None::<String>, false);
         let mut seen: BTreeSet<String> = BTreeSet::new();
         while position < MAX_CONTACTS {

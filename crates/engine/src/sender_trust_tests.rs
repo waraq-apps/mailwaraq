@@ -9,11 +9,11 @@
 //!
 //! The people, hosts and addresses are invented.
 
-use mailcraft_model::auth_results::{failed_check, vouched};
-use mailcraft_model::sync::{FolderDelta, FolderListing, GraphFolder, GraphMailResult, MessageOutcome, PlaceDone, Placed, RemoteFlags, SyncResult};
-use mailcraft_model::{Address, FolderKind, Id, JunkList, Message};
-use mailcraft_pst::test_writer::{self as w, FileSpec, FolderSpec, Layout, MessageSpec};
-use mailcraft_pst::{Encryption, Format};
+use mailwaraq_model::auth_results::{failed_check, vouched};
+use mailwaraq_model::sync::{FolderDelta, FolderListing, GraphFolder, GraphMailResult, MessageOutcome, PlaceDone, Placed, RemoteFlags, SyncResult};
+use mailwaraq_model::{Address, FolderKind, Id, JunkList, Message};
+use mailwaraq_pst::test_writer::{self as w, FileSpec, FolderSpec, Layout, MessageSpec};
+use mailwaraq_pst::{Encryption, Format};
 use serde_json::json;
 
 use crate::Session;
@@ -223,7 +223,7 @@ fn pst(subject: &str) -> String {
 #[test]
 fn mail_from_a_file_is_never_taken_for_mail_whose_hops_its_server_kept() {
     let mut w = world(Vec::new(), Vec::new());
-    let dir = std::env::temp_dir().join(format!("mailcraft-hops-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("mailwaraq-hops-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let file = |name: &str, text: String| {
         let path = dir.join(name);
@@ -253,9 +253,9 @@ fn mail_from_a_file_is_never_taken_for_mail_whose_hops_its_server_kept() {
 }
 
 #[test]
-fn mail_from_a_file_put_on_a_server_by_mailcraft_is_not_vouched_for_by_what_it_says_of_itself() {
+fn mail_from_a_file_put_on_a_server_by_mailwaraq_is_not_vouched_for_by_what_it_says_of_itself() {
     let mut w = world(Vec::new(), Vec::new());
-    let dir = std::env::temp_dir().join(format!("mailcraft-r7-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("mailwaraq-r7-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     // From an .eml file.
     let path = dir.join("statement.eml");

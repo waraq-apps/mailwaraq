@@ -4,12 +4,12 @@
 //! runs are asked, what holds the old name's deletion in Outlook, every way a wait ends, undo, and
 //! what an agent is asked.
 
-use mailcraft_model::remote::{
+use mailwaraq_model::remote::{
     CategoriesDownload, CategoriesUploaded, CategoryChange, CategoryChangeKind, CategoryOutcome, CategoryRename, CategoryRenamed, CategoryResult,
     EventsUpload, EventsUploaded,
 };
-use mailcraft_model::sync::{GraphMailRequest, GraphMailResult};
-use mailcraft_model::{Calendar, Category, Id, Mailbox, Origin, Rgb, Rights};
+use mailwaraq_model::sync::{GraphMailRequest, GraphMailResult};
+use mailwaraq_model::{Calendar, Category, Id, Mailbox, Origin, Rgb, Rights};
 use serde_json::json;
 
 use crate::Session;
@@ -252,7 +252,7 @@ fn an_undo_of_a_step_that_made_two_names_renames_nothing_on_the_server() {
 
 #[test]
 fn a_rename_on_its_way_shows_how_far_it_has_got_and_what_it_came_to() {
-    use mailcraft_model::sync::RenameProgress;
+    use mailwaraq_model::sync::RenameProgress;
     let (mut s, a) = rig();
     rename(&mut s, a, "Holiday", "Holiday 2026");
     job(&mut s, a);
@@ -293,7 +293,7 @@ fn a_rename_on_its_way_shows_how_far_it_has_got_and_what_it_came_to() {
 
 #[test]
 fn only_so_many_renames_wait_on_an_account_and_the_oldest_is_let_go() {
-    let most = mailcraft_model::remote::MAX_CATEGORY_SWEEPS;
+    let most = mailwaraq_model::remote::MAX_CATEGORY_SWEEPS;
     let (mut s, a) = rig();
     let listed: Vec<Category> = (0..=most).map(|n| tag(&format!("Old {n}"), GREEN)).collect();
     read(&mut s, a, listed);
@@ -307,10 +307,10 @@ fn only_so_many_renames_wait_on_an_account_and_the_oldest_is_let_go() {
 #[test]
 fn more_own_calendars_than_a_rename_names_is_said_and_the_old_name_stays() {
     let (mut s, a) = rig();
-    for n in 0..=mailcraft_model::remote::MAX_RENAMED_CALENDARS {
+    for n in 0..=mailwaraq_model::remote::MAX_RENAMED_CALENDARS {
         let own = s.mailbox.alloc_id();
         let origin = Origin { account: a, id: format!("cal-{n}"), ..Default::default() };
-        let owner = Some(mailcraft_model::CalendarOwner { address: "a@example.org".into(), ..Default::default() });
+        let owner = Some(mailwaraq_model::CalendarOwner { address: "a@example.org".into(), ..Default::default() });
         s.mailbox.calendars.push(Calendar {
             id: own,
             name: format!("Calendar {n}"),
@@ -324,7 +324,7 @@ fn more_own_calendars_than_a_rename_names_is_said_and_the_old_name_stays() {
     rename(&mut s, a, "Holiday", "Holiday 2026");
     job(&mut s, a);
     mail_came(&mut s, a, done("Holiday", "Holiday 2026"));
-    assert_eq!(events_asked(&mut s, a).unwrap().calendars.len(), mailcraft_model::remote::MAX_RENAMED_CALENDARS);
+    assert_eq!(events_asked(&mut s, a).unwrap().calendars.len(), mailwaraq_model::remote::MAX_RENAMED_CALENDARS);
     let said = events_came(&mut s, a, CategoryRenamed { changed: 3, ..done("Holiday", "Holiday 2026") });
     assert!(said.to_string().contains("the events in 1 more keep the category \\\"Holiday\\\""), "{said}");
     assert!(s.mailbox.category_of(a, "Holiday").is_some() && changes(&mut s, a).is_empty());
@@ -422,7 +422,7 @@ fn only_the_accounts_own_calendars_that_may_be_changed_are_named() {
     let mut calendar = |name: &str, id: &str, rights: Rights, owner: &str| {
         let own = s.mailbox.alloc_id();
         let origin = Origin { account: a, id: id.into(), ..Default::default() };
-        let owner = (!owner.is_empty()).then(|| mailcraft_model::CalendarOwner { address: owner.into(), ..Default::default() });
+        let owner = (!owner.is_empty()).then(|| mailwaraq_model::CalendarOwner { address: owner.into(), ..Default::default() });
         s.mailbox.calendars.push(Calendar { id: own, name: name.into(), visible: true, origin, rights, owner, ..Default::default() });
     };
     calendar("Calendar", "", Rights::Edit, "a@example.org");
@@ -516,7 +516,7 @@ fn a_rename_that_waits_for_the_servers_events_doesnt_keep_the_days_round_a_meeti
     rename(&mut s, a, "Holiday", "Holiday 2026");
     job(&mut s, a);
     assert!(events_asked(&mut s, a).is_some());
-    let day = mailcraft_time::Date { year: 2026, month: 11, day: 19 };
+    let day = mailwaraq_time::Date { year: 2026, month: 11, day: 19 };
     assert!(s.calendar_around(a, day, false).is_ok());
 }
 
@@ -527,7 +527,7 @@ fn items_the_server_keeps_answering_not_now_for_are_given_up_after_a_few_runs_an
     job(&mut s, a);
     mail_came(&mut s, a, done("Holiday", "Holiday 2026"));
     let stuck = || CategoryRenamed { stuck: 3, ..renamed("Holiday", "Holiday 2026") };
-    let tries = mailcraft_model::remote::MAX_RENAME_TRIES;
+    let tries = mailwaraq_model::remote::MAX_RENAME_TRIES;
     // A run that changed something starts the count again.
     for _ in 1..tries {
         events_came(&mut s, a, stuck());
@@ -559,7 +559,7 @@ fn a_rename_that_got_nowhere_is_a_failed_job_and_waits_longer() {
         let uploaded = EventsUploaded { account: a, email: "a@example.org".into(), renamed: Some(came), ..Default::default() };
         // (The days asked for came down with it: the job itself worked.)
         let events =
-            mailcraft_model::remote::EventsDownload { account: a, email: "a@example.org".into(), from: NOW, to: NOW + 86_400, ..Default::default() };
+            mailwaraq_model::remote::EventsDownload { account: a, email: "a@example.org".into(), from: NOW, to: NOW + 86_400, ..Default::default() };
         let taken = s.calendar_answered(a, true, at, at, &CalendarCame { uploaded: Some(&uploaded), events: Some(&events), ..Default::default() });
         assert!(taken.taken && taken.errors.is_empty(), "{:?}", taken.errors);
     };
@@ -608,7 +608,7 @@ fn a_server_that_keeps_failing_at_the_question_is_given_up_and_said() {
     job(&mut s, a);
     events_came(&mut s, a, done("Holiday", "Holiday 2026"));
     let failed = || CategoryRenamed { failed: true, ..renamed("Holiday", "Holiday 2026") };
-    for _ in 1..mailcraft_model::remote::MAX_RENAME_TRIES {
+    for _ in 1..mailwaraq_model::remote::MAX_RENAME_TRIES {
         let said = mail_came(&mut s, a, failed());
         assert!(!said.to_string().contains("Holiday"), "{said}");
         assert!(mail_asked(&mut s, a).is_some() && changes(&mut s, a).is_empty());

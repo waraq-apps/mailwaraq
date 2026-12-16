@@ -8,9 +8,9 @@ use std::collections::VecDeque;
 use std::future::{Future, ready};
 use std::sync::Mutex;
 
-use mailcraft_model::remote::{EventChangeKind, EventFields, EventOp, EventOutcome, EventRepeat, EventResult, EventsUpload};
-use mailcraft_model::{Freq, Recurrence, Response};
-use mailcraft_time::Date;
+use mailwaraq_model::remote::{EventChangeKind, EventFields, EventOp, EventOutcome, EventRepeat, EventResult, EventsUpload};
+use mailwaraq_model::{Freq, Recurrence, Response};
+use mailwaraq_time::Date;
 
 use crate::directory_run::sync_directory;
 use crate::standin::response;
@@ -68,7 +68,7 @@ fn deleted() -> String {
 /// Send `op` up through `server`: its outcome.
 fn push(server: &Script, op: EventOp) -> EventOutcome {
     let client = crate::Client::new("http://127.0.0.1/EWS/Exchange.asmx", crate::Secret::new("test")).unwrap();
-    let request = mailcraft_model::sync::EwsDirectoryRequest {
+    let request = mailwaraq_model::sync::EwsDirectoryRequest {
         account: 1,
         email: "ada@example.org".into(),
         changes: Some(EventsUpload { ops: vec![op], ..Default::default() }),
@@ -188,7 +188,7 @@ fn a_meeting_forwarded_without_the_owner_s_yes_writes_to_nobody() {
     let op = EventOp {
         kind: EventChangeKind::Forward,
         remote: "e-1".into(),
-        to: vec![mailcraft_model::Address::new("Bo", "bo@example.org")],
+        to: vec![mailwaraq_model::Address::new("Bo", "bo@example.org")],
         send: false,
         ..Default::default()
     };
@@ -233,7 +233,7 @@ fn view(items: &str) -> String {
 
 #[test]
 fn one_occurrence_of_a_series_is_found_by_its_time_and_deleted_alone() {
-    let at = mailcraft_time::iso_to_timestamp("2026-10-14T09:00:00Z", 0).unwrap();
+    let at = mailwaraq_time::iso_to_timestamp("2026-10-14T09:00:00Z", 0).unwrap();
     let items = [
         occurrence("o-13", "k-13", "uid-1", "2026-10-13T09:00:00Z"),
         occurrence("o-14", "k-14", "uid-1", "2026-10-14T09:00:00Z"),
@@ -265,7 +265,7 @@ fn one_occurrence_of_a_series_is_found_by_its_time_and_deleted_alone() {
 
 #[test]
 fn one_occurrence_changed_becomes_the_series_exception_under_its_own_name() {
-    let at = mailcraft_time::iso_to_timestamp("2026-10-14T09:00:00Z", 0).unwrap();
+    let at = mailwaraq_time::iso_to_timestamp("2026-10-14T09:00:00Z", 0).unwrap();
     let server = Script::new(&[
         master("sk-1"),
         view(&occurrence("o-14", "k-14", "uid-1", "2026-10-14T09:00:00Z")),
@@ -298,10 +298,10 @@ fn a_new_event_carries_its_mark_and_a_read_brings_it_back() {
     };
     assert_eq!(push(&server, op).result, EventResult::Done);
     let made = server.asked().into_iter().nth(1).unwrap();
-    assert!(made.contains(r#"PropertyName="MailCraftToken""#) && made.contains("<t:Value>mc-token-1</t:Value>"), "{made}");
+    assert!(made.contains(r#"PropertyName="MailWaraqToken""#) && made.contains("<t:Value>mc-token-1</t:Value>"), "{made}");
     // And a read brings it back.
     let read = format!(
-        r#"<t:CalendarItem><t:ItemId Id="e-9" ChangeKey="ck-9"/><t:Start>2026-10-14T09:00:00Z</t:Start><t:End>2026-10-14T10:00:00Z</t:End><t:ExtendedProperty><t:ExtendedFieldURI PropertySetId="{}" PropertyName="MailCraftToken" PropertyType="String"/><t:Value>mc-token-1</t:Value></t:ExtendedProperty></t:CalendarItem>"#,
+        r#"<t:CalendarItem><t:ItemId Id="e-9" ChangeKey="ck-9"/><t:Start>2026-10-14T09:00:00Z</t:Start><t:End>2026-10-14T10:00:00Z</t:End><t:ExtendedProperty><t:ExtendedFieldURI PropertySetId="{}" PropertyName="MailWaraqToken" PropertyType="String"/><t:Value>mc-token-1</t:Value></t:ExtendedProperty></t:CalendarItem>"#,
         "6F1C3D2E-8A4B-4C5D-9E7F-1A2B3C4D5E6F"
     );
     let find = crate::directory::FindItems::new("f-1", 0, 10);
@@ -309,7 +309,7 @@ fn a_new_event_carries_its_mark_and_a_read_brings_it_back() {
     let page = find.answer(&reply).unwrap();
     assert_eq!(page.items[0].token, "mc-token-1");
     // Asked for when items are read whole, not in a list.
-    assert!(crate::directory::GetCalendarItems::new(&["e-9".to_owned()]).element().write().contains("MailCraftToken"));
+    assert!(crate::directory::GetCalendarItems::new(&["e-9".to_owned()]).element().write().contains("MailWaraqToken"));
 }
 
 /// A calendar is read as a list of what is in it, then each item whole, a batch to a request: an
@@ -341,7 +341,7 @@ fn a_calendar_is_listed_then_read_whole_and_an_item_that_fails_fails_alone() {
 /// Send `ops` up through `server`, in one run: their outcomes.
 fn push_all(server: &Script, ops: Vec<EventOp>) -> Vec<EventOutcome> {
     let client = crate::Client::new("http://127.0.0.1/EWS/Exchange.asmx", crate::Secret::new("test")).unwrap();
-    let request = mailcraft_model::sync::EwsDirectoryRequest {
+    let request = mailwaraq_model::sync::EwsDirectoryRequest {
         account: 1,
         email: "ada@example.org".into(),
         changes: Some(EventsUpload { ops, ..Default::default() }),
@@ -353,7 +353,7 @@ fn push_all(server: &Script, ops: Vec<EventOp>) -> Vec<EventOutcome> {
 }
 
 fn at_14() -> i64 {
-    mailcraft_time::iso_to_timestamp("2026-10-14T09:00:00Z", 0).unwrap()
+    mailwaraq_time::iso_to_timestamp("2026-10-14T09:00:00Z", 0).unwrap()
 }
 
 /// A change to one occurrence is made to the version of the series the owner saw: a series that
@@ -519,7 +519,7 @@ fn notes_or_people_not_kept_whole_are_never_written_back() {
     let many: String = (0..501).map(|n| format!(r#"<t:Attendee><t:Mailbox><t:EmailAddress>p{n}@example.org</t:EmailAddress><t:RoutingType>SMTP</t:RoutingType></t:Mailbox></t:Attendee>"#)).collect();
     let crowd = single_with("e-1", &format!("<t:OptionalAttendees>{many}</t:OptionalAttendees>"));
     let people =
-        vec![mailcraft_model::Attendee { address: mailcraft_model::Address::new("Cy", "cy@example.org"), optional: false, response: Response::None }];
+        vec![mailwaraq_model::Attendee { address: mailwaraq_model::Address::new("Cy", "cy@example.org"), optional: false, response: Response::None }];
     for (server_has, fields) in [
         (long, EventFields { description: Some("Shorter".into()), ..Default::default() }),
         (directory_person, EventFields { attendees: Some(people.clone()), ..Default::default() }),
@@ -573,7 +573,7 @@ fn calendar_folder() -> crate::folder::FolderInfo {
         unread_count: None,
         child_folder_count: None,
         class: "IPF.Appointment".into(),
-        rights: mailcraft_model::Rights::Edit,
+        rights: mailwaraq_model::Rights::Edit,
     }
 }
 
@@ -769,7 +769,7 @@ fn the_series_id_an_occurrence_is_given_spends_the_budget() {
 #[test]
 fn a_series_rule_the_server_cant_keep_is_refused_before_anything_is_sent() {
     let first = Date { year: 2026, month: 10, day: 30 };
-    let fifth = Recurrence { freq: Freq::Monthly, interval: 1, by_day: vec![mailcraft_time::Weekday::Fri], nth: Some(5), ..Recurrence::default() };
+    let fifth = Recurrence { freq: Freq::Monthly, interval: 1, by_day: vec![mailwaraq_time::Weekday::Fri], nth: Some(5), ..Recurrence::default() };
     let repeat = Some(EventRepeat { rule: Some(fifth), first });
     let server = Script::new(&[]);
     let outcome = push(&server, update(EventFields { repeat: repeat.clone(), ..Default::default() }));
@@ -806,7 +806,7 @@ impl crate::http::HttpExchange for EmptyWhenAsked {
 /// Send `op` up through `server`, for the calendar of the shared mailbox `team@example.org`.
 fn push_shared(server: &EmptyWhenAsked, op: EventOp) -> EventOutcome {
     let client = crate::Client::new("http://127.0.0.1/EWS/Exchange.asmx", crate::Secret::new("test")).unwrap();
-    let request = mailcraft_model::sync::EwsDirectoryRequest {
+    let request = mailwaraq_model::sync::EwsDirectoryRequest {
         account: 1,
         email: "ada@example.org".into(),
         mailbox: "team@example.org".into(),
@@ -823,7 +823,7 @@ fn push_shared(server: &EmptyWhenAsked, op: EventOp) -> EventOutcome {
 /// the change taken for "no such day" and lost.
 #[test]
 fn one_day_of_a_series_in_a_shared_mailbox_is_looked_for_plain() {
-    let at = mailcraft_time::iso_to_timestamp("2026-10-14T09:00:00Z", 0).unwrap();
+    let at = mailwaraq_time::iso_to_timestamp("2026-10-14T09:00:00Z", 0).unwrap();
     let listed = r#"<t:CalendarItem><t:ItemId Id="o-14" ChangeKey="k-14"/></t:CalendarItem>"#;
     let read = whole(&[Some(occurrence("o-14", "k-14", "uid-1", "2026-10-14T09:00:00Z"))]);
     let server = EmptyWhenAsked(Script::new(&[master("sk-1"), view(listed), read, deleted()]));
@@ -862,7 +862,7 @@ fn a_series_whose_rule_cant_be_kept_comes_down_with_no_rule() {
         panic!("not read")
     };
     let series = read.events.iter().find(|e| e.id == "s-1").expect("the series comes down");
-    assert_eq!((series.kind, series.recurrence.is_none()), (mailcraft_model::remote::RemoteEventKind::SeriesMaster, true));
+    assert_eq!((series.kind, series.recurrence.is_none()), (mailwaraq_model::remote::RemoteEventKind::SeriesMaster, true));
     let day = read.events.iter().find(|e| e.id == "o-30").expect("its occurrence comes down");
     assert_eq!(day.series, "s-1");
     assert!(read.complete);

@@ -7,8 +7,8 @@
 use std::ops::Range;
 
 use egui::{Context, Ui};
-use mailcraft_engine::spelling::{self, Filter};
-use mailcraft_model::rich::{OBJECT, Paragraph};
+use mailwaraq_engine::spelling::{self, Filter};
+use mailwaraq_model::rich::{OBJECT, Paragraph};
 use serde_json::{Value, json};
 
 use crate::MailApp;
@@ -18,7 +18,7 @@ pub(crate) const REVIEW_PARAGRAPHS_PER_FRAME: usize = 8;
 /// How long the word under the caret stays unmarked after a character is typed, in the body and
 /// the Subject.
 pub(crate) const TYPING_PAUSE: f64 = 0.6;
-pub use mailcraft_spell::{BuiltIn as BundledChecker, EN_US_TAG, HostChecker, MAX_ISSUES};
+pub use mailwaraq_spell::{BuiltIn as BundledChecker, EN_US_TAG, HostChecker, MAX_ISSUES};
 pub(crate) const MAX_SUGGESTIONS: usize = 6;
 const OFF: &str = "off";
 
@@ -83,7 +83,7 @@ fn chosen_locale(app: &MailApp, ctx: &Context) -> Option<String> {
     let interface = app.language();
     let system = app.services.system_locale.as_deref();
     // Prefer the system's regional variant if it matches the interface language.
-    let same = |tag: &str| mailcraft_i18n::Lang::from_code(tag) == Some(interface);
+    let same = |tag: &str| mailwaraq_i18n::Lang::from_code(tag) == Some(interface);
     let normalized = |tag: &str| tag.replace('_', "-").to_ascii_lowercase();
     if let Some(system) = system.filter(|tag| same(tag)) {
         let system = normalized(system.split(['.', '@']).next().unwrap_or(system));
@@ -103,7 +103,7 @@ pub(crate) fn locale_name(tag: &str) -> String {
     if tag == EN_US_TAG {
         return tl!("English (United States, built-in)").to_string();
     }
-    mailcraft_i18n::Lang::from_code(tag).map_or_else(|| tag.to_string(), |lang| format!("{} ({tag})", lang.native_name()))
+    mailwaraq_i18n::Lang::from_code(tag).map_or_else(|| tag.to_string(), |lang| format!("{} ({tag})", lang.native_name()))
 }
 
 /// The filter the window checks with: the saved dictionary, this run's Ignore All, and the two switches.
@@ -146,7 +146,7 @@ fn kept_suggestion(word: &str) -> bool {
 fn suggest_words(host: &dyn HostChecker, locale: &str, word: &str, custom: &[String]) -> Vec<String> {
     let mut words = if locale == EN_US_TAG {
         let extra: Vec<&str> = custom.iter().map(String::as_str).collect();
-        mailcraft_spell::en_us().map(|dict| dict.suggest(word, &extra)).unwrap_or_default()
+        mailwaraq_spell::en_us().map(|dict| dict.suggest(word, &extra)).unwrap_or_default()
     } else {
         let mut words = host.suggest(locale, word);
         prepend_custom(&mut words, word, custom);
@@ -370,9 +370,9 @@ pub(crate) fn review(ui: &mut Ui, app: &mut MailApp) {
 
 #[derive(Clone)]
 struct ReviewScan {
-    body: std::sync::Arc<mailcraft_model::rich::RichText>,
+    body: std::sync::Arc<mailwaraq_model::rich::RichText>,
     locale: String,
-    selection: mailcraft_model::rich::Selection,
+    selection: mailwaraq_model::rich::Selection,
     paragraphs: std::sync::Arc<Vec<usize>>,
     first: usize,
     visited: usize,

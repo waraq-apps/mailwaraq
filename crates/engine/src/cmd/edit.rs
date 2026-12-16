@@ -10,7 +10,7 @@
 //! ([`super::format::spelling_stop`]): a span inside a plain-text quoted original of a reply or
 //! forward is refused.
 
-use mailcraft_model::rich::{MAX_FIND, Place};
+use mailwaraq_model::rich::{MAX_FIND, Place};
 use serde_json::{Value, json};
 use unicode_general_category::{GeneralCategory, get_general_category};
 
@@ -156,7 +156,7 @@ fn is_combining_mark(c: char) -> bool {
 }
 
 /// The places `text` is in the body, the whole of it. Without `whole_word` that is one pass of
-/// [`mailcraft_model::RichText::find`], which reports places that do not overlap. With it, the
+/// [`mailwaraq_model::RichText::find`], which reports places that do not overlap. With it, the
 /// plain text is walked: a place that is a whole word is kept and the walk continues at its end,
 /// and any other place is passed by one character, so a later whole word that overlapped it is
 /// still found. Places that are kept still do not overlap.
@@ -166,7 +166,7 @@ fn places(s: &Session, text: &str, match_case: bool, whole_word: bool) -> Vec<Pl
     if whole_word { whole_word_places(&body.plain(), text, match_case, end) } else { body.text().find(text, match_case, 0, end) }
 }
 
-/// `c` as [`mailcraft_model::RichText::find`] compares it when letter case does not count.
+/// `c` as [`mailwaraq_model::RichText::find`] compares it when letter case does not count.
 fn fold_char(c: char) -> char {
     let mut lower = c.to_lowercase();
     match (lower.next(), lower.next()) {

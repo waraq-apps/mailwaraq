@@ -5,7 +5,7 @@
 //! and once with its CRC put right, so that the reader of records is reached.
 #![no_main]
 
-use mailcraft_oab::{Limits, crc32, decompress, lzxd, read, read_details};
+use mailwaraq_oab::{Limits, crc32, decompress, lzxd, read, read_details};
 
 libfuzzer_sys::fuzz_target!(|data: &[u8]| {
     // Small caps, so that one input stays quick.

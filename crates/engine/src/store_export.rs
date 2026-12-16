@@ -7,7 +7,7 @@ use std::cell::Cell;
 use std::io::Write;
 use std::sync::Arc;
 
-use mailcraft_model::{Id, Mailbox, Message};
+use mailwaraq_model::{Id, Mailbox, Message};
 use serde::ser::{Error as _, SerializeMap};
 use serde::{Serialize, Serializer};
 
@@ -48,7 +48,7 @@ impl<F: Fn(Id) -> Result<Arc<Message>, String>> Serialize for Messages<'_, F> {
             // Share that boundary with the writer, without a second pass or a JSON buffer.
             self.message_left.set(Some(super::stream::MAX_ITEM));
             // Use the model's whole-mailbox path, including compatibility with older readers.
-            map.serialize_value(&mailcraft_model::messages::as_written(&message))?;
+            map.serialize_value(&mailwaraq_model::messages::as_written(&message))?;
             self.message_left.set(None);
         }
         map.end()

@@ -17,7 +17,7 @@
 
 use egui::{Key, Ui, vec2};
 
-use mailcraft_model::Id;
+use mailwaraq_model::Id;
 use serde_json::{Value, json};
 
 use crate::MailApp;
@@ -117,9 +117,9 @@ impl MoveItems {
             ui.add(egui::TextEdit::singleline(&mut self.query).hint_text(tl!("Search folders")).char_limit(QUERY_MAX).desired_width(f32::INFINITY));
         let resp = crate::text_menu::field(resp);
         crate::text_menu::hold(&resp);
-        let wanted = mailcraft_model::words::fold(&self.query);
+        let wanted = mailwaraq_model::words::fold(&self.query);
         // (Every folder is searched; the rows drawn stop at the most a list shows.)
-        let words = mailcraft_model::words::words(&self.query);
+        let words = mailwaraq_model::words::words(&self.query);
         let shown: Vec<usize> = (0..self.rows.len()).filter(|i| wanted.is_empty() || self.rows[*i].matches(&wanted, &words)).take(ROWS_MAX).collect();
         let choosable: Vec<Id> = shown.iter().map(|i| self.rows[*i].id).filter(|f| Some(*f) != here).collect();
         // A search marks its first match; a folder that is no longer listed isn't marked.

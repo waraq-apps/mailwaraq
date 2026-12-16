@@ -2538,7 +2538,7 @@ impl State {
             // On Windows, some `winit` versions have a bug where
             // `KeyboardInput` events processed by the IME are still emitted. [^1]
             //
-            // The pinned `craft/0.30.13` winit already drops `VK_PROCESSKEY`
+            // The pinned `waraq/0.30.13` winit already drops `VK_PROCESSKEY`
             // presses before they reach `egui-winit` (see
             // `platform_impl/windows/keyboard.rs`), so this branch is now
             // defensive compatibility for winit builds that still deliver

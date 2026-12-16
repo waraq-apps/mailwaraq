@@ -11,7 +11,7 @@
 //! when the owner lets sign-ins be remembered (`dav_secret_read.rs`).
 
 use egui::Ui;
-use mailcraft_model::Id;
+use mailwaraq_model::Id;
 use serde_json::json;
 
 use crate::MailApp;

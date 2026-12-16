@@ -34,7 +34,7 @@ use std::sync::Arc;
 use egui::text::{CCursor, CCursorRange, CharIndex};
 use egui::text_selection::LabelSelectionState;
 use egui::{Color32, Galley, PointerButton, Pos2, Rect, Response, Sense, Ui, Vec2, vec2};
-use mailcraft_model::{Id, Message};
+use mailwaraq_model::{Id, Message};
 use serde_json::{Value, json};
 
 use super::Place;
@@ -917,16 +917,16 @@ impl Pick {
     /// opened is never in the stored message (no command reads what a message opened to, #30),
     /// whether or not the opened view is still kept when Save is chosen; and a part of the stored
     /// one with the same address lies outside what was encrypted, not the picture shown (#2423).
-    pub(super) fn params(&self, session: &mailcraft_engine::Session) -> Value {
+    pub(super) fn params(&self, session: &mailwaraq_engine::Session) -> Value {
         let stored = |src: &str| {
             session
                 .mailbox
                 .message(self.message)
-                .is_some_and(|m| !session.stored_encrypted(m) && mailcraft_model::shown::part_for(&m.attachments, src).is_some())
+                .is_some_and(|m| !session.stored_encrypted(m) && mailwaraq_model::shown::part_for(&m.attachments, src).is_some())
         };
         match &self.cid {
             Some(src) if stored(src) => json!({"id": self.message, "src": &**src}),
-            _ => json!({"data": mailcraft_engine::cmd::base64_encode(&self.data)}),
+            _ => json!({"data": mailwaraq_engine::cmd::base64_encode(&self.data)}),
         }
     }
 }
@@ -1358,7 +1358,7 @@ fn select_all(app: &mut MailApp, p: &Value) -> Result<Value, String> {
 /// Copy a link's address: the one a message's link really leads to.
 fn copy_link(app: &mut MailApp, p: &Value) -> Result<Value, String> {
     let url = p.get("url").and_then(Value::as_str).ok_or_else(|| "missing `url`".to_string())?.trim();
-    if url.len() > MAX_LINK || !mailcraft_html::is_safe_url(url) || mailcraft_html::is_embedded(url) {
+    if url.len() > MAX_LINK || !mailwaraq_html::is_safe_url(url) || mailwaraq_html::is_embedded(url) {
         return Err(tl!("That is not a link's address").to_string());
     }
     let ctx = app.ctx.clone().ok_or_else(|| tl!("No message is being read there").to_string())?;

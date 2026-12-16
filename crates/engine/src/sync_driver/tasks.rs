@@ -9,9 +9,9 @@
 
 use std::collections::HashMap;
 
-use mailcraft_i18n::Text;
-use mailcraft_model::remote_tasks::{TasksDownload, TasksUploaded};
-use mailcraft_model::{Account, Id};
+use mailwaraq_i18n::Text;
+use mailwaraq_model::remote_tasks::{TasksDownload, TasksUploaded};
+use mailwaraq_model::{Account, Id};
 
 use super::{Busy, JobBook, Pacing, Permission, SETTLING_TRIES, Start};
 use crate::Session;
@@ -176,7 +176,7 @@ impl Session {
         started: f64,
         given: u64,
         ran_for: &Account,
-        lang: mailcraft_i18n::Lang,
+        lang: mailwaraq_i18n::Lang,
         came: &TasksCame<'_>,
     ) -> Vec<Text> {
         // An answer for an account removed meanwhile changes nothing (else its question would be

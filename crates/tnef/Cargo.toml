@@ -1,9 +1,9 @@
 [package]
-name = "mailcraft-tnef"
+name = "mailwaraq-tnef"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "MailCraft reader of TNEF streams (winmail.dat, application/ms-tnef, [MS-OXTNEF]): the files and the text inside"
+description = "MailWaraq reader of TNEF streams (winmail.dat, application/ms-tnef, [MS-OXTNEF]): the files and the text inside"
 
 [features]
 # The test writer (`test_writer`), for other crates' tests: a dev-dependency feature only.
@@ -13,9 +13,9 @@ test-writer = []
 workspace = true
 
 [dependencies]
-mailcraft-charset = { workspace = true }
+mailwaraq-charset = { workspace = true }
 # Windows code pages by name, and the text of compressed rich text ([MS-OXRTFCP]).
-mailcraft-pst = { workspace = true }
+mailwaraq-pst = { workspace = true }
 
 [dev-dependencies]
 proptest = { workspace = true }

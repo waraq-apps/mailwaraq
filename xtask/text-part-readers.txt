@@ -1,6 +1,6 @@
 # Code that reads a message's text part as it is (`body.text`), outside the tests: `cargo xtask text-part`.
 # The ways around it count with it: `Body {` (taken apart or made), the type by its name or a path
-# of modules (`: Body`, `&Body`, `-> Body`, `&mailcraft_model::Body`), another name given it
+# of modules (`: Body`, `&Body`, `-> Body`, `&mailwaraq_model::Body`), another name given it
 # (`type B = Body;`, `use …::Body as B;`), a whole body used as a value
 # whatever owns it (`.body` then `;` `,` `)` `]` `}` `{` `as`, or `.clone()`, `.to_owned()`,
 # `.into()`, `.as_ref()`, `.borrow()`), a `body` taken from or given to a `Message { … }` (`body: b`
@@ -47,10 +47,10 @@ crates/mobile/src/message.rs 2  # the phone's pane, as the desktop's
 crates/engine/src/print.rs 2  # printing: shows_html's input, and the text part it chose, as the pane
 
 # Tests in files that are not named as tests (modules under #[cfg(test)], examples).
-apps/mailcraft-cli/src/main.rs 1  # a test in the file
-apps/mailcraft/src/ews_mail_flow.rs 2  # #[cfg(test)] module
-apps/mailcraft/src/graph_mail_flow.rs 5  # #[cfg(test)] module
-apps/mailcraft/src/jmap_mail_flow.rs 2  # #[cfg(test)] module
+apps/mailwaraq-cli/src/main.rs 1  # a test in the file
+apps/mailwaraq/src/ews_mail_flow.rs 2  # #[cfg(test)] module
+apps/mailwaraq/src/graph_mail_flow.rs 5  # #[cfg(test)] module
+apps/mailwaraq/src/jmap_mail_flow.rs 2  # #[cfg(test)] module
 crates/engine/examples/mailbox_bench.rs 1  # a benchmark
 crates/engine/src/cmd/calendar/invitation.rs 6  # inline tests
 crates/net/src/sync.rs 7  # inline tests (a too-large note) and the note; fetched bytes
@@ -58,7 +58,7 @@ crates/ui-egui/src/keep_offline.rs 3  # inline test; test messages made
 
 
 # Not a message's text part read: other things named body, bodies made here, tests (found by the forms around a field read).
-apps/mailcraft/src/alerts.rs 3  # an alert's own body (not a message's); an alert's own body
+apps/mailwaraq/src/alerts.rs 3  # an alert's own body (not a message's); an alert's own body
 crates/dav/src/standin.rs 6  # the DAV stand-in server's bodies (a test server); the fake DAV server's items
 crates/engine/src/cmd/calendar/share.rs 1  # a sharing message made here
 crates/engine/src/cmd/mail_source.rs 1  # View Source: the stored text only when there is no HTML
@@ -93,8 +93,8 @@ crates/ui-egui/src/spelling.rs 1  # a spelling scan's text
 
 # Another type's body, by the forms around a whole body (`.body,` `.body)` …): HTTP replies and
 # requests, stand-in servers, forms, alerts. Listed so that a new read in these files is looked at.
-apps/mailcraft/src/ews_runner.rs 1  # an HTTP request's or reply's bytes, not a message's
-apps/mailcraft/src/jmap_runner.rs 1  # an HTTP request's or reply's bytes, not a message's
+apps/mailwaraq/src/ews_runner.rs 1  # an HTTP request's or reply's bytes, not a message's
+apps/mailwaraq/src/jmap_runner.rs 1  # an HTTP request's or reply's bytes, not a message's
 crates/dav/src/http.rs 2  # an HTTP request's or reply's bytes, not a message's
 crates/engine/src/cmd/encrypting.rs 1  # a draft kept Encrypted is given a note as its text, never its own (#30 part 7)
 crates/engine/src/cmd/graph_drafts.rs 2  # a draft's body compared to send its change up; a Graph change's body

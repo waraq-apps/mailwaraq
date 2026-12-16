@@ -5,7 +5,7 @@
 //! `ui.calendarCut` and `ui.calendarPaste` — and those three, and not the engine's own
 //! `calendar.copy` or `calendar.paste`, offered by command search.
 //!
-use mailcraft_engine::Session;
+use mailwaraq_engine::Session;
 use serde_json::json;
 
 use crate::dialogs::{all_commands, score};
@@ -16,7 +16,7 @@ use crate::{MailApp, Services};
 /// A window-less app on the sample mailbox, as of its today — nothing drawn, for what only reads
 /// the description of a tab.
 fn app(module: &str) -> MailApp {
-    let mut app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(now(), 0), now(), 0), Services::default());
+    let mut app = MailApp::new(Session::at(mailwaraq_engine::sample::mailbox(now(), 0), now(), 0), Services::default());
     app.autosave = false;
     app.execute(module, json!({})).expect("the module opens");
     app
@@ -44,7 +44,7 @@ fn control(w: &Window, command: &str) -> crate::ribbon::Item {
 }
 
 /// The sample's event whose title begins with `title`.
-fn event(w: &Window, title: &str) -> mailcraft_model::Id {
+fn event(w: &Window, title: &str) -> mailwaraq_model::Id {
     w.state()
         .session
         .mailbox
@@ -64,7 +64,7 @@ fn copies(w: &Window, title: &str) -> usize {
 /// that day, which is where a Paste puts what the clipboard holds.
 fn all_day_cell(w: &Window) -> egui::Rect {
     for day in 12..=18u8 {
-        let day = mailcraft_time::Date::new(2026, 10, day).expect("a day of the sample's week");
+        let day = mailwaraq_time::Date::new(2026, 10, day).expect("a day of the sample's week");
         let id = u64::try_from(day.to_days()).expect("a day the hit map can name");
         if let Some(cell) = w.state().hit.rect("allDay", id) {
             return cell;

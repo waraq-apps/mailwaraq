@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use mailcraft_model::Mailbox;
-use mailcraft_model::remote::EventsDownload;
+use mailwaraq_model::Mailbox;
+use mailwaraq_model::remote::EventsDownload;
 use serde_json::json;
 
 use super::*;
@@ -34,7 +34,7 @@ fn a_look_that_is_not_enabled_or_that_waits_for_another_job_asks_for_nothing_and
 #[test]
 fn a_look_at_other_days_waits_for_other_work_and_for_the_owners_permission() {
     let mut s = Session::new(Mailbox::with_local_account("", ""));
-    let day = mailcraft_time::Date::new(2026, 1, 5).unwrap();
+    let day = mailwaraq_time::Date::new(2026, 1, 5).unwrap();
     assert_eq!(s.calendar_around(1, day, true).unwrap_err(), AroundRefused::Busy);
     s.driver.calendar.consent_needed.insert(1);
     assert_eq!(s.calendar_around(1, day, false).unwrap_err(), AroundRefused::Consent);
@@ -175,8 +175,8 @@ fn the_host_switch_stops_the_calendar_jobs_that_start_by_themselves() {
 
 #[test]
 fn contacts_that_came_go_in_folder_by_folder_and_a_sign_in_without_the_permission_holds_the_changes() {
-    use mailcraft_model::contact_sync::{FolderOwner, RemoteContactFolder};
-    use mailcraft_model::remote::{ContactsDownload, RemoteContact};
+    use mailwaraq_model::contact_sync::{FolderOwner, RemoteContactFolder};
+    use mailwaraq_model::remote::{ContactsDownload, RemoteContact};
     let (mut s, a) = microsoft_session();
     let person = |id: &str, name: &str| RemoteContact { id: id.into(), change_key: "ck".into(), first: name.into(), ..Default::default() };
     let main =

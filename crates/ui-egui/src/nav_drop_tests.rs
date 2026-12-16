@@ -6,8 +6,8 @@
 
 use egui::{CursorIcon, Pos2};
 use egui_kittest::Harness;
-use mailcraft_engine::{Module, Session};
-use mailcraft_model::{Address, Body, FolderKind, Id, Message};
+use mailwaraq_engine::{Module, Session};
+use mailwaraq_model::{Address, Body, FolderKind, Id, Message};
 use serde_json::{Value, json};
 
 use crate::dialogs::Dialog;
@@ -19,7 +19,7 @@ const NOW: i64 = 1_791_993_600;
 
 /// The sample, with a message on top of the Inbox that has HTML in it.
 fn app() -> (MailApp, Id) {
-    let mut s = Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0);
+    let mut s = Session::at(mailwaraq_engine::sample::mailbox(NOW, 0), NOW, 0);
     let account = s.mailbox.accounts[0].id;
     let inbox = s.mailbox.folder_of_kind(account, FolderKind::Inbox).unwrap();
     let html = "<p>Bring the <b>budget</b>.</p><p style=\"display:none\">hidden words</p>";
@@ -145,7 +145,7 @@ fn a_message_dropped_on_tasks_opens_a_new_task_and_on_people_a_new_contact() {
     assert_eq!(fields["title"], "Quarterly review");
     assert!(fields["notes"].as_str().unwrap().contains("Bring the budget."), "{fields}");
     assert_eq!(unchanged(&harness), before);
-    assert_eq!(harness.state().session.mailbox.message(id).unwrap().flag, mailcraft_model::FlagStatus::None);
+    assert_eq!(harness.state().session.mailbox.message(id).unwrap().flag, mailwaraq_model::FlagStatus::None);
 
     harness.state_mut().dialog = None;
     harness.run_steps(2);

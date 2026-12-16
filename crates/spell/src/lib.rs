@@ -38,7 +38,17 @@ pub const EN_US_VERSION: &str = "2026.02.25";
 pub const EN_US_TAG: &str = "en-US-x-builtin";
 
 const EN_US_AFF: &str = include_str!("../../../assets/dictionaries/en_US/en_US.aff");
-const EN_US_DIC: &str = include_str!("../../../assets/dictionaries/en_US/en_US.dic");
+/// The word list, stored and embedded compressed (gzip of the unmodified `en_US.dic`).
+const EN_US_DIC_GZ: &[u8] = include_bytes!("../../../assets/dictionaries/en_US/en_US.dic.gz");
+
+/// The word list's text. Empty if the embedded bytes don't open, which the tests rule out.
+pub(crate) fn en_us_dic() -> String {
+    let mut text = String::new();
+    match std::io::Read::read_to_string(&mut flate2::read::GzDecoder::new(EN_US_DIC_GZ), &mut text) {
+        Ok(_) => text,
+        Err(_) => String::new(),
+    }
+}
 
 /// A spelling dictionary a host can ask, without MailWaraq knowing where the words come from.
 ///
@@ -58,7 +68,7 @@ pub trait HostChecker {
 /// Built on the first call. `None` if those files do not parse, which does not panic.
 pub fn en_us() -> Option<&'static Dictionary> {
     static CELL: OnceLock<Option<Dictionary>> = OnceLock::new();
-    CELL.get_or_init(|| Dictionary::parse(EN_US_AFF, EN_US_DIC).ok()).as_ref()
+    CELL.get_or_init(|| Dictionary::parse(EN_US_AFF, &en_us_dic()).ok()).as_ref()
 }
 
 /// [`HostChecker`] for the bundled US English list and no other locale.

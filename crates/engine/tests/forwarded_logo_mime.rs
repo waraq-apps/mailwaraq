@@ -6,8 +6,8 @@
 use std::io::Cursor;
 use std::sync::Arc;
 
-use mailcraft_engine::{Session, sample};
-use mailcraft_model::{Id, Message};
+use mailwaraq_engine::{Session, sample};
+use mailwaraq_model::{Id, Message};
 use serde_json::{Value, json};
 
 const CID: &str = "logo@source.example";
@@ -43,7 +43,7 @@ fn incoming(duplicate: bool, hidden: bool) -> (Session, Id, Expected) {
     }
     let attachments = expected
         .iter()
-        .map(|(name, data, _)| mailcraft_mime::Attachment {
+        .map(|(name, data, _)| mailwaraq_mime::Attachment {
             name: (*name).into(),
             mime: if *name == "menu.pdf" { "application/pdf" } else { "image/png" }.into(),
             content_id: match *name {
@@ -57,20 +57,20 @@ fn incoming(duplicate: bool, hidden: bool) -> (Session, Id, Expected) {
         })
         .collect();
     // Use the raw MIME writer: no model projection can repair the intentionally wrong disposition.
-    let raw = mailcraft_mime::Message {
-        from: mailcraft_mime::Address { name: "Synthetic sender".into(), email: "sender@source.example".into() },
-        to: vec![mailcraft_mime::Address { name: "Avery".into(), email: "avery@lumen.example".into() }],
+    let raw = mailwaraq_mime::Message {
+        from: mailwaraq_mime::Address { name: "Synthetic sender".into(), email: "sender@source.example".into() },
+        to: vec![mailwaraq_mime::Address { name: "Avery".into(), email: "avery@lumen.example".into() }],
         subject: "Forwarded logo and files".into(),
         date: now,
-        body: mailcraft_mime::Body { text: "Original message".into(), html: Some(html) },
+        body: mailwaraq_mime::Body { text: "Original message".into(), html: Some(html) },
         attachments,
         ..Default::default()
     };
-    let wire = mailcraft_mime::write(&raw, &mailcraft_mime::WriteOptions::default());
+    let wire = mailwaraq_mime::write(&raw, &mailwaraq_mime::WriteOptions::default());
     let text = String::from_utf8_lossy(&wire);
     assert!(text.contains("Content-Disposition: attachment; filename=\"logo.png\""));
     assert!(text.contains(&format!("Content-ID: <{CID}>")));
-    let mut source = mailcraft_mime_model::parse(&wire);
+    let mut source = mailwaraq_mime_model::parse(&wire);
     // Also cover mail kept by an older reader, before normalization of the sender's
     // attachment disposition. Do not rely on the current parser repairing this flag.
     for attachment in &mut source.attachments {
@@ -83,12 +83,12 @@ fn incoming(duplicate: bool, hidden: bool) -> (Session, Id, Expected) {
 }
 
 fn assert_wire(message: &Message, expected: &Expected) {
-    let bytes = mailcraft_mime_model::write(message, &mailcraft_mime_model::WriteOptions::default());
+    let bytes = mailwaraq_mime_model::write(message, &mailwaraq_mime_model::WriteOptions::default());
     let wire = String::from_utf8_lossy(&bytes);
     assert!(wire.contains("Content-Type: multipart/mixed;"));
     assert!(wire.contains("Content-Type: multipart/related;"));
     assert_eq!(wire.matches("Content-Disposition: inline; filename=\"logo.png\"").count(), 1);
-    let parsed = mailcraft_mime::parse(&bytes);
+    let parsed = mailwaraq_mime::parse(&bytes);
     let html = parsed.body.html.as_deref().unwrap();
     assert!(html.contains(&format!("cid:{CID}")), "{html}");
     assert_eq!(parsed.attachments.len(), expected.len());
@@ -168,8 +168,8 @@ fn removing_the_quoted_original_drops_its_logo_and_keeps_the_ordinary_files() {
     s.compose.as_mut().unwrap().quote = None;
     run(&mut s, "compose.set", json!({"to": "recipient@example.org"}));
     let sent = run(&mut s, "compose.send", json!({}))["id"].as_u64().unwrap();
-    let bytes = mailcraft_mime_model::write(s.mailbox.message(sent).unwrap(), &mailcraft_mime_model::WriteOptions::default());
-    let parsed = mailcraft_mime::parse(&bytes);
+    let bytes = mailwaraq_mime_model::write(s.mailbox.message(sent).unwrap(), &mailwaraq_mime_model::WriteOptions::default());
+    let parsed = mailwaraq_mime::parse(&bytes);
     assert!(!parsed.body.html.as_deref().unwrap_or_default().contains(CID));
     let expected: Vec<_> = expected.into_iter().filter(|(name, _, _)| *name != "logo.png").collect();
     assert_eq!(parsed.attachments.len(), expected.len());

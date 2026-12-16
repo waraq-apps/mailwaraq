@@ -2,11 +2,11 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Unsubscribe from one message (#1207): the bar above a message from a mailing list, and
 //! `ui.unsubscribe`, which does what the engine can't. One click goes to the list's server through
-//! the host ([`crate::Services::unsubscribe`], `mailcraft_net::pictures::unsubscribe`); a web page
+//! the host ([`crate::Services::unsubscribe`], `mailwaraq_net::pictures::unsubscribe`); a web page
 //! opens in the owner's browser; by mail is the engine's `mail.unsubscribe` with `"send": true`.
 //! Each only on the owner's click, after the question of `dialogs::confirmation`.
 //!
-//! The bar is offered only when the engine would answer (`mailcraft_engine::cmd` refuses mail its
+//! The bar is offered only when the engine would answer (`mailwaraq_engine::cmd` refuses mail its
 //! server doesn't vouch for, and mail with a sender warning): a message that can't be
 //! unsubscribed from shows nothing.
 
@@ -14,8 +14,8 @@ use std::collections::{HashMap, VecDeque};
 use std::sync::mpsc::Receiver;
 
 use egui::{Sense, Ui, vec2};
-use mailcraft_model::Message;
-use mailcraft_model::unsubscribe::{Way, way};
+use mailwaraq_model::Message;
+use mailwaraq_model::unsubscribe::{Way, way};
 use serde_json::{Value, json};
 
 use super::Place;
@@ -65,7 +65,7 @@ pub(crate) fn any_offered(app: &mut MailApp, picked: &[u64]) -> bool {
     {
         return *yes;
     }
-    let yes = picked.iter().take(mailcraft_engine::cmd::unsubscribe::MAX_MANY).any(|i| app.session.unsubscribe_way(*i).is_ok());
+    let yes = picked.iter().take(mailwaraq_engine::cmd::unsubscribe::MAX_MANY).any(|i| app.session.unsubscribe_way(*i).is_ok());
     app.unsubscribing.menu = Some((rev, picked.to_vec(), yes));
     yes
 }
@@ -192,7 +192,7 @@ fn shown(app: &MailApp, way: Way) -> Way {
 pub(crate) fn question(app: &MailApp, p: &Value) -> Option<crate::dialogs::Question> {
     let id = p.get("message").and_then(Value::as_u64).or_else(|| app.session.reading())?;
     let m = app.session.mailbox.messages.get(&id)?;
-    let host = |url: &str| mailcraft_link::WebLink::parse(url).map_or_else(String::new, |l| l.host().to_string());
+    let host = |url: &str| mailwaraq_link::WebLink::parse(url).map_or_else(String::new, |l| l.host().to_string());
     let (text, action) = match shown(app, way(app.session.mailbox.account(m.account), m)?) {
         Way::OneClick { url } => (
             crate::i18n::fmt(
@@ -207,7 +207,7 @@ pub(crate) fn question(app: &MailApp, p: &Value) -> Option<crate::dialogs::Quest
             let from = app.session.mailbox.account(m.account).map_or_else(String::new, |a| a.email.clone());
             // What goes is what the list's address gave (else "Unsubscribe", as the engine
             // writes it), shown whole on one line: what is sent is what was seen. (The address
-            // bounds it: 200 characters of subject, 1,000 of text, `mailcraft_model::unsubscribe`.)
+            // bounds it: 200 characters of subject, 1,000 of text, `mailwaraq_model::unsubscribe`.)
             let said = |text: &str| {
                 let line: String = text.split_whitespace().collect::<Vec<_>>().join(" ");
                 if line.is_empty() { tl!("Unsubscribe").to_string() } else { line }
@@ -251,10 +251,10 @@ pub(crate) fn ui_command(app: &mut MailApp, id: &str, p: &Value) -> Option<Resul
 /// and `ids` named wrongly are refused, never read as the selection, which the question didn't
 /// pin.
 fn chosen(app: &MailApp, p: &Value) -> Result<Vec<u64>, String> {
-    mailcraft_engine::p::only(p, &["ids", "mail"]).map_err(|e| e.to_string())?;
+    mailwaraq_engine::p::only(p, &["ids", "mail"]).map_err(|e| e.to_string())?;
     match p.get("ids") {
         None | Some(Value::Null) => Ok(app.session.selected_alone_now()),
-        Some(ids) => Ok(mailcraft_engine::p::ids_strict(&json!({"ids": ids})).map_err(|e| e.to_string())?.unwrap_or_default()),
+        Some(ids) => Ok(mailwaraq_engine::p::ids_strict(&json!({"ids": ids})).map_err(|e| e.to_string())?.unwrap_or_default()),
     }
 }
 
@@ -267,7 +267,7 @@ fn mail_named(p: &Value) -> Result<Vec<u64>, String> {
         Some(Value::Array(ids)) if ids.is_empty() => Ok(Vec::new()),
         Some(ids) => {
             let ids =
-                mailcraft_engine::p::ids_strict(&json!({"ids": ids})).map_err(|_| "`mail` lists messages' ids".to_string())?.unwrap_or_default();
+                mailwaraq_engine::p::ids_strict(&json!({"ids": ids})).map_err(|_| "`mail` lists messages' ids".to_string())?.unwrap_or_default();
             if ids.len() > MAX_MAIL_ASKED {
                 return Err(crate::i18n::fmt(tl!("At most {n} requests by mail go at once."), &[("n", &MAX_MAIL_ASKED.to_string())]));
             }
@@ -320,7 +320,7 @@ pub(crate) fn question_many(app: &mut MailApp, p: &Value) -> Result<(crate::dial
     if ids.is_empty() {
         return Err(tl!("Select a message first").to_string());
     }
-    let max = mailcraft_engine::cmd::unsubscribe::MAX_MANY;
+    let max = mailwaraq_engine::cmd::unsubscribe::MAX_MANY;
     if ids.len() > max {
         return Err(crate::i18n::fmt(tl!("Select {n} messages at most to unsubscribe from."), &[("n", &max.to_string())]));
     }
@@ -456,7 +456,7 @@ fn unsubscribe(app: &mut MailApp, p: &Value) -> Result<Value, String> {
             Ok(json!({"message": id, "way": "mail", "sent": true}))
         }
         Some("page") => {
-            if !mailcraft_html::is_safe_url(&url) {
+            if !mailwaraq_html::is_safe_url(&url) {
                 return Err(tl!("This list's page isn't one that can be opened.").to_string());
             }
             let Some(ctx) = app.ctx.clone() else { return Err(tl!("The window isn't up yet.").to_string()) };

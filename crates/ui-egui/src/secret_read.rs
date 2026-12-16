@@ -89,7 +89,7 @@ impl MailApp {
             .iter()
             // (A JMAP account's secret is held in memory alone, M6: nothing is read for it, and no
             // password kept under an old name moves to it.)
-            .filter(|a| a.kind != mailcraft_model::AccountKind::Jmap)
+            .filter(|a| a.kind != mailwaraq_model::AccountKind::Jmap)
             .filter(|a| a.goa.is_none())
             .flat_map(|a| {
                 ["password", "refresh"].map(|kind| Ask {
@@ -97,7 +97,7 @@ impl MailApp {
                     // (An Exchange server account is newer than the old names: nothing moves to it;
                     // nor to either of two accounts with one address: the old name doesn't say
                     // whose it was, AU3-03.)
-                    old: (migrate && !self.address_shared(&a.email)).then(|| mailcraft_host::secrets::legacy_secret_key_for(kind, a)).flatten(),
+                    old: (migrate && !self.address_shared(&a.email)).then(|| mailwaraq_host::secrets::legacy_secret_key_for(kind, a)).flatten(),
                 })
             })
             .collect();
@@ -108,7 +108,7 @@ impl MailApp {
             .mailbox
             .accounts
             .iter()
-            .filter(|a| a.kind == mailcraft_model::AccountKind::Jmap)
+            .filter(|a| a.kind == mailwaraq_model::AccountKind::Jmap)
             .flat_map(|a| ["password", "refresh"].map(|kind| Self::secret_key(kind, a)))
             .collect();
         // The addresses of the calendars subscribed to, which may hold a secret (#209): kept like a password.
@@ -118,7 +118,7 @@ impl MailApp {
             .calendars
             .iter()
             .filter_map(|c| c.subscription.as_ref().map(|sub| (c.id, sub)))
-            .take(mailcraft_model::subscription::MAX_SUBSCRIBED);
+            .take(mailwaraq_model::subscription::MAX_SUBSCRIBED);
         asks.extend(subscribed.map(|(id, sub)| Ask { key: sub.secret_name(id), old: None }));
         let (send, receive) = mpsc::channel();
         let job = std::thread::Builder::new().name("secret-read".into()).spawn(move || {
@@ -166,7 +166,7 @@ impl MailApp {
             // settings give that name, as a password of the servers' own, any more.)
             let dav_now = self.dav_own_secret_keys();
             for (key, secret) in brought.answers {
-                let stale = key.starts_with(mailcraft_host::secrets::DAV_PASSWORD) && !dav_now.contains(&key);
+                let stale = key.starts_with(mailwaraq_host::secrets::DAV_PASSWORD) && !dav_now.contains(&key);
                 if let Some(secret) = secret.filter(|_| !stale) {
                     // Noted, as one written here is, so that Remove all data finds it whichever
                     // mailbox is open then (AU3-18).
@@ -206,7 +206,7 @@ impl MailApp {
         let Some(a) = self.session.mailbox.account(account) else { return false };
         // (A JMAP account's secret is never with the store; an Exchange server account's is, under
         // the name that holds its server's address and its user name, #252.)
-        if a.kind == mailcraft_model::AccountKind::Jmap || a.goa.is_some() {
+        if a.kind == mailwaraq_model::AccountKind::Jmap || a.goa.is_some() {
             return false;
         }
         if a.oauth.is_some() {

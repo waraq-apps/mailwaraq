@@ -205,7 +205,7 @@ fn headers_in_another_order_are_read_by_where_they_stand() {
 }
 
 #[test]
-fn a_message_placed_on_a_server_by_mailcraft_forgets_every_verdict_it_carried() {
+fn a_message_placed_on_a_server_by_mailwaraq_forgets_every_verdict_it_carried() {
     let mut m = message("alerts@example.org", external(OWN_PASS, Vec::new()));
     m.headers.push(h("ARC-Authentication-Results", "i=1; mx.microsoft.com 1; dmarc=pass header.from=example.org"));
     m.headers.push(h("authentication-results", FORGED_PASS));

@@ -24,10 +24,10 @@ fn the_repositorys_workflows_pass() {
 #[test]
 fn a_signing_job_that_compiles_its_tool_fails() {
     let text = job(
-        "      - run: cargo build --locked --release --package xtask\n      - name: Sign the checksums\n        env:\n          MAILCRAFT_RELEASE_KEY: ${{ secrets.MAILCRAFT_RELEASE_KEY }}\n          MAILCRAFT_XTASK: ${{ github.workspace }}/target/release/xtask\n        run: packaging/sign-sums.sh artifacts",
+        "      - run: cargo build --locked --release --package xtask\n      - name: Sign the checksums\n        env:\n          MAILWARAQ_RELEASE_KEY: ${{ secrets.MAILWARAQ_RELEASE_KEY }}\n          MAILWARAQ_XTASK: ${{ github.workspace }}/target/release/xtask\n        run: packaging/sign-sums.sh artifacts",
     );
     let p = problems(&text);
-    assert!(p.iter().any(|p| p.contains("job `sign`") && p.contains("runs `cargo`") && p.contains("MAILCRAFT_RELEASE_KEY")), "{p:#?}");
+    assert!(p.iter().any(|p| p.contains("job `sign`") && p.contains("runs `cargo`") && p.contains("MAILWARAQ_RELEASE_KEY")), "{p:#?}");
     assert!(p.iter().any(|p| p.contains("target/")), "{p:#?}");
     // The job without a key may compile.
     assert!(!p.iter().any(|p| p.contains("job `other`")), "{p:#?}");
@@ -44,11 +44,11 @@ fn build_then_sign_in_one_job_fails() {
     assert!(p.iter().any(|p| p.contains("without -SkipBuild -NoRun")), "{p:#?}");
 
     let macos = job(
-        "      - run: bash packaging/macos/package.sh --arch universal --build-only\n      - run: bash packaging/macos/import-cert.sh\n      - run: bash packaging/macos/package.sh --arch universal --skip-build\n      - run: |\n          \"$app/Contents/MacOS/MailCraft\" --version",
+        "      - run: bash packaging/macos/package.sh --arch universal --build-only\n      - run: bash packaging/macos/import-cert.sh\n      - run: bash packaging/macos/package.sh --arch universal --skip-build\n      - run: |\n          \"$app/Contents/MacOS/MailWaraq\" --version",
     );
     let p = problems(&macos);
     assert!(p.iter().filter(|p| p.contains("without --skip-build --no-run")).count() == 2, "{p:#?}");
-    assert!(p.iter().any(|p| p.contains("MacOS/MailCraft")), "{p:#?}");
+    assert!(p.iter().any(|p| p.contains("MacOS/MailWaraq")), "{p:#?}");
 }
 
 #[test]
@@ -75,15 +75,15 @@ fn what_makes_a_job_keyed() {
     // The token every job has, and the Google desktop client, are not signing material.
     for not_keyed in [
         "${{ secrets.GITHUB_TOKEN }}",
-        "${{ secrets.MAILCRAFT_GOOGLE_CLIENT_ID }}",
-        "${{ secrets.MAILCRAFT_GOOGLE_CLIENT_SECRET }}",
+        "${{ secrets.MAILWARAQ_GOOGLE_CLIENT_ID }}",
+        "${{ secrets.MAILWARAQ_GOOGLE_CLIENT_SECRET }}",
         "${{ mysecrets.X }}",
     ] {
         let text = job(&format!("      - run: echo {not_keyed}\n      - run: cargo build"));
         assert!(problems(&text).is_empty(), "{not_keyed}: {:#?}", problems(&text));
     }
     // A secret in the workflow's own env reaches every job.
-    let top = "env:\n  K: ${{ secrets.MAILCRAFT_RELEASE_KEY }}\njobs:\n  a:\n    steps:\n      - run: cargo test\n";
+    let top = "env:\n  K: ${{ secrets.MAILWARAQ_RELEASE_KEY }}\njobs:\n  a:\n    steps:\n      - run: cargo test\n";
     assert!(problems(top).iter().any(|p| p.contains("job `a`")));
     // Through a reusable workflow: the caller inherits every secret.
     let inherit = "jobs:\n  a:\n    uses: ./.github/workflows/x.yml\n    secrets: inherit\n  b:\n    steps:\n      - run: cargo test\n";
@@ -93,7 +93,7 @@ fn what_makes_a_job_keyed() {
 #[test]
 fn comments_and_longer_names_are_not_commands() {
     let text = job(
-        "      # cargo, rustup and target/release/xtask never run here\n      - name: Sign  # not cargo\n        env:\n          K: ${{ secrets.MAILCRAFT_RELEASE_KEY }}\n          CARGO_TARGET_DIR: ${{ github.workspace }}/prebuilt\n        run: |\n          . ~/.cargo-free/env\n          cargo-deny-like-tool\n          ./packaging/windows/package.ps1 -Arch x64 -SkipBuild -NoRun\n          bash packaging/macos/package.sh --arch universal --skip-build --no-run",
+        "      # cargo, rustup and target/release/xtask never run here\n      - name: Sign  # not cargo\n        env:\n          K: ${{ secrets.MAILWARAQ_RELEASE_KEY }}\n          CARGO_TARGET_DIR: ${{ github.workspace }}/prebuilt\n        run: |\n          . ~/.cargo-free/env\n          cargo-deny-like-tool\n          ./packaging/windows/package.ps1 -Arch x64 -SkipBuild -NoRun\n          bash packaging/macos/package.sh --arch universal --skip-build --no-run",
     );
     assert!(problems(&text).is_empty(), "{:#?}", problems(&text));
 }
@@ -150,12 +150,12 @@ fn handoff(dir: &Path, args: &[&str]) -> (bool, String) {
 #[cfg(unix)]
 #[test]
 fn handoff_checks_digests_and_refuses_names_outside_the_folder() {
-    let base = std::env::temp_dir().join(format!("mailcraft-handoff-{}", std::process::id()));
+    let base = std::env::temp_dir().join(format!("mailwaraq-handoff-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&base);
     let made = base.join("made");
     std::fs::create_dir_all(made.join("x86_64/release")).unwrap();
-    std::fs::write(made.join("x86_64/release/mailcraft.exe"), "one").unwrap();
-    std::fs::write(made.join("mailcraft-1.dmg"), "two").unwrap();
+    std::fs::write(made.join("x86_64/release/mailwaraq.exe"), "one").unwrap();
+    std::fs::write(made.join("mailwaraq-1.dmg"), "two").unwrap();
     let (ok, digest) = handoff(&base, &["seal", "made", "build-a"]);
     assert!(ok, "{digest}");
     let digest = digest.trim().to_string();
@@ -163,7 +163,7 @@ fn handoff_checks_digests_and_refuses_names_outside_the_folder() {
     let copy = |name: &str| {
         let to = base.join(name);
         std::fs::create_dir_all(to.join("x86_64/release")).unwrap();
-        for f in ["x86_64/release/mailcraft.exe", "mailcraft-1.dmg", "build-a.sha256"] {
+        for f in ["x86_64/release/mailwaraq.exe", "mailwaraq-1.dmg", "build-a.sha256"] {
             std::fs::copy(made.join(f), to.join(f)).unwrap();
         }
         to
@@ -180,14 +180,14 @@ fn handoff_checks_digests_and_refuses_names_outside_the_folder() {
     assert!(!handoff(&base, &["check", "extra", &pair]).0);
 
     let changed = copy("changed");
-    std::fs::write(changed.join("mailcraft-1.dmg"), "evil").unwrap();
+    std::fs::write(changed.join("mailwaraq-1.dmg"), "evil").unwrap();
     assert!(!handoff(&base, &["check", "changed", &pair]).0);
 
     copy("empty");
     assert!(!handoff(&base, &["check", "empty", "build-a="]).0);
 
     // A list whose digest is given but whose names leave the folder, or don't start with ./.
-    for (case, line) in [("up", "./x/../../outside"), ("bare", "mailcraft-1.dmg"), ("abs", "/etc/passwd"), ("tail", "./x/..")] {
+    for (case, line) in [("up", "./x/../../outside"), ("bare", "mailwaraq-1.dmg"), ("abs", "/etc/passwd"), ("tail", "./x/..")] {
         let dir = base.join(case);
         std::fs::create_dir_all(&dir).unwrap();
         let list = format!("{}  {line}\n", "0".repeat(64));
@@ -219,7 +219,7 @@ fn sha256_hex(bytes: &[u8]) -> String {
 
 /// A job with a key in it, with `steps` after the key.
 fn keyed_job(steps: &str) -> String {
-    job(&format!("      - run: echo signing\n        env:\n          K: ${{{{ secrets.MAILCRAFT_RELEASE_KEY }}}}\n{steps}"))
+    job(&format!("      - run: echo signing\n        env:\n          K: ${{{{ secrets.MAILWARAQ_RELEASE_KEY }}}}\n{steps}"))
 }
 
 fn flagged(steps: &str) -> bool {
@@ -267,7 +267,7 @@ fn a_build_tool_by_path_or_with_exe_counts() {
 fn trunk_cross_and_built_programs_count() {
     assert!(flagged("      - run: trunk build --release"));
     assert!(flagged("      - run: cross build --target aarch64-unknown-linux-gnu"));
-    assert!(flagged("      - run: ./dist/x86_64-pc-windows-msvc/release/mailcraft --version"));
+    assert!(flagged("      - run: ./dist/x86_64-pc-windows-msvc/release/mailwaraq --version"));
     assert!(!flagged("      - run: echo crossing trunks"));
 }
 
@@ -293,7 +293,7 @@ fn only_the_handed_on_uploader_runs_beside_the_play_key_alone() {
     assert_eq!(problems(play), Vec::<String>::new());
     let built = play.replace("chmod +x uploader/xtask", "cargo run --package xtask -- play-upload aab/a.aab");
     assert!(problems(&built).iter().any(|p| p.contains("runs `cargo`")), "{:#?}", problems(&built));
-    let other = play.replace("uploader/xtask play-upload", "target/release/mailcraft-cli --version; uploader/xtask play-upload");
+    let other = play.replace("uploader/xtask play-upload", "target/release/mailwaraq-cli --version; uploader/xtask play-upload");
     assert!(problems(&other).iter().any(|p| p.contains("target/")), "{:#?}", problems(&other));
     let keyed = play.replace("      - run: chmod", "      - env:\n          K: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}\n        run: chmod");
     assert!(problems(&keyed).iter().any(|p| p.contains("`xtask`")), "{:#?}", problems(&keyed));

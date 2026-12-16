@@ -41,7 +41,7 @@ fn header_blocks_go_into_one_pack_and_come_back_whole() {
     assert_eq!(file.file_name().unwrap(), "headers-1.pack");
     assert_eq!(bytes.len() as u64, block_bytes(&mb));
     // No content file of its own for any block.
-    assert!(files(&blob_dir(&path)).iter().all(|(f, _)| f == &file || mailcraft_model::HeaderBlock::read(&fs::read(f).unwrap()).is_none()));
+    assert!(files(&blob_dir(&path)).iter().all(|(f, _)| f == &file || mailwaraq_model::HeaderBlock::read(&fs::read(f).unwrap()).is_none()));
     // The record names where each is.
     let record = String::from_utf8_lossy(&fs::read(&path).unwrap()).into_owned();
     assert!(record.contains(",1,0]"), "a block at the start of pack 1");
@@ -711,7 +711,7 @@ fn a_block_is_named_where_it_went_though_another_program_appended_meanwhile() {
 /// how many files, and how much of the disk.
 ///
 /// ```text
-/// cargo test --release -p mailcraft-engine header_pack_bench -- --ignored --nocapture
+/// cargo test --release -p mailwaraq-engine header_pack_bench -- --ignored --nocapture
 /// ```
 #[test]
 #[ignore = "a benchmark: writes a mailbox of 20,000 messages"]

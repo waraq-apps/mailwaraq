@@ -5,12 +5,12 @@
 //! A Microsoft account's list is kept in step with its server both ways (#661): what is made,
 //! renamed, recoloured or deleted here is the difference between the list and the server's as
 //! last synced, and goes with the next job ([`super::categories_remote`]). Its colours are the
-//! server's 25 ([`mailcraft_model::outlook_colors`]). A list whose server MailWaraq may not change
+//! server's 25 ([`mailwaraq_model::outlook_colors`]). A list whose server MailWaraq may not change
 //! is read-only here, and says so.
 
-use mailcraft_model::outlook_colors::{OUTLOOK_COLORS, outlook_preset};
-use mailcraft_model::sync::same_category;
-use mailcraft_model::{GREY_CATEGORY, Id, MAX_NAME, Mailbox, Rgb, category_key, clean_name};
+use mailwaraq_model::outlook_colors::{OUTLOOK_COLORS, outlook_preset};
+use mailwaraq_model::sync::same_category;
+use mailwaraq_model::{GREY_CATEGORY, Id, MAX_NAME, Mailbox, Rgb, category_key, clean_name};
 use serde_json::{Value, json};
 
 use super::{bad, done};
@@ -32,7 +32,7 @@ pub fn specs() -> Vec<CommandSpec> {
 }
 
 /// The account whose list a call is about: `account`, and with none the list that accounts
-/// without their own share (0, as [`mailcraft_model::Mailbox::categories_of`] takes it). Anything
+/// without their own share (0, as [`mailwaraq_model::Mailbox::categories_of`] takes it). Anything
 /// but an account's id is refused, and never taken for that shared list.
 pub fn list_account(s: &Session, v: &Value) -> Result<Id, CmdError> {
     match v.get("account") {
@@ -182,7 +182,7 @@ fn outlooks_list(s: &Session, account: Id) -> Option<&Vec<String>> {
 
 /// Whether `name` is on Outlook's list of categories, as the server of `account` last gave it.
 pub fn on_outlooks_list(s: &Session, account: Id, name: &str) -> bool {
-    outlooks_list(s, account).is_some_and(|names| names.iter().any(|c| mailcraft_model::sync::same_category(c, name.trim())))
+    outlooks_list(s, account).is_some_and(|names| names.iter().any(|c| mailwaraq_model::sync::same_category(c, name.trim())))
 }
 
 /// Whether `name`, on the list `account`'s items use, is a Microsoft account's that is kept in
@@ -212,9 +212,9 @@ fn remove(s: &mut Session, v: &Value) -> CmdResult {
 /// The events that carry a category and that a change of them is told to their server of
 /// ([`tell_events`]), as they are before a change of the list: only they are copied, however
 /// many are kept on this computer alone.
-fn categorized_events(s: &Session) -> Vec<mailcraft_model::Event> {
+fn categorized_events(s: &Session) -> Vec<mailwaraq_model::Event> {
     let mb = &s.mailbox;
-    let on_server = |e: &mailcraft_model::Event| !e.categories.is_empty() && e.origin.is_remote() && !e.origin.id.is_empty() && told(mb, e);
+    let on_server = |e: &mailwaraq_model::Event| !e.categories.is_empty() && e.origin.is_remote() && !e.origin.id.is_empty() && told(mb, e);
     mb.events.values().filter(|e| on_server(e)).map(|e| (**e).clone()).collect()
 }
 
@@ -224,7 +224,7 @@ fn categorized_events(s: &Session) -> Vec<mailcraft_model::Event> {
 /// may only read is not: it keeps the old name there. Nor is a shared mailbox's: only a list that
 /// is its own could change its items on its server, and the list the rest share changes them
 /// here only, as before.
-fn tell_events(s: &mut Session, before: &[mailcraft_model::Event]) -> Result<(), CmdError> {
+fn tell_events(s: &mut Session, before: &[mailwaraq_model::Event]) -> Result<(), CmdError> {
     let offset_at = super::remote::offset_of(s);
     for e in before {
         if !told(&s.mailbox, e) {
@@ -241,7 +241,7 @@ fn tell_events(s: &mut Session, before: &[mailcraft_model::Event]) -> Result<(),
 
 /// Whether a change of `e`'s categories goes to its server ([`tell_events`]): its calendar may be
 /// changed there, and isn't a shared mailbox's.
-pub(crate) fn told(mb: &mailcraft_model::Mailbox, e: &mailcraft_model::Event) -> bool {
+pub(crate) fn told(mb: &mailwaraq_model::Mailbox, e: &mailwaraq_model::Event) -> bool {
     let shared = mb.calendar(e.calendar).and_then(|c| mb.account(c.origin.account)).is_some_and(|a| a.is_shared());
     !shared && super::remote::writable(mb, e.calendar).is_ok()
 }
@@ -249,11 +249,11 @@ pub(crate) fn told(mb: &mailcraft_model::Mailbox, e: &mailcraft_model::Event) ->
 /// The refusal of a rename or a deletion that changes more events of calendars kept on a server
 /// than can wait to be sent at once (#661): Send/Receive getting the changes waiting now through
 /// would never make room for them all. `None` when it would.
-fn more_than_can_wait(s: &Session, before: &[mailcraft_model::Event]) -> Option<CmdError> {
+fn more_than_can_wait(s: &Session, before: &[mailwaraq_model::Event]) -> Option<CmdError> {
     let mb = &s.mailbox;
-    let on_server = |e: &&mailcraft_model::Event| e.origin.is_remote() && !e.origin.id.is_empty() && told(mb, e);
+    let on_server = |e: &&mailwaraq_model::Event| e.origin.is_remote() && !e.origin.id.is_empty() && told(mb, e);
     let changed = before.iter().filter(on_server).filter(|e| mb.event(e.id).is_some_and(|now| now.categories != e.categories)).count();
-    (changed > mailcraft_model::remote::MAX_EVENT_CHANGES)
+    (changed > mailwaraq_model::remote::MAX_EVENT_CHANGES)
         .then(|| failed!("This category is on more events of calendars kept on a server than can wait to be sent at once: nothing was changed."))
 }
 

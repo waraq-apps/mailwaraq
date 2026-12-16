@@ -9,9 +9,9 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, mpsc};
 
-use mailcraft_engine::Session;
-use mailcraft_model::sync::{SyncRequest, SyncResult};
-use mailcraft_model::{Account, AccountKind, EwsServer, Mailbox, OAuth, OAuthProvider, Server};
+use mailwaraq_engine::Session;
+use mailwaraq_model::sync::{SyncRequest, SyncResult};
+use mailwaraq_model::{Account, AccountKind, EwsServer, Mailbox, OAuth, OAuthProvider, Server};
 use serde_json::json;
 
 use super::*;
@@ -29,7 +29,7 @@ impl SecretStore for Store {
     fn get(&self, key: &str) -> Option<String> {
         self.0.lock().unwrap().get(key).cloned()
     }
-    fn set(&self, key: &str, secret: &str) -> Result<(), mailcraft_host::SecretError> {
+    fn set(&self, key: &str, secret: &str) -> Result<(), mailwaraq_host::SecretError> {
         self.0.lock().unwrap().insert(key.into(), secret.into());
         Ok(())
     }
@@ -80,7 +80,7 @@ fn exchange(id: u64, email: &str, trusted: &str) -> Account {
 }
 
 fn app(store: &Store, seen: &Seen) -> MailApp {
-    let mut a = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
+    let mut a = MailApp::new(Session::at(mailwaraq_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
     a.autosave = false;
     a.ui.remember_sign_in = true;
     let s2 = seen.clone();
@@ -97,9 +97,9 @@ fn app(store: &Store, seen: &Seen) -> MailApp {
 
 /// The sample mailbox with `accounts` added, as it comes back from a file.
 fn from_file(accounts: Vec<Account>) -> Mailbox {
-    let mut mb = mailcraft_engine::sample::mailbox(NOW, 0);
+    let mut mb = mailwaraq_engine::sample::mailbox(NOW, 0);
     mb.accounts.extend(accounts);
-    mailcraft_engine::io::read_mailbox(&mailcraft_engine::io::write_mailbox(&mb).unwrap()).unwrap()
+    mailwaraq_engine::io::read_mailbox(&mailwaraq_engine::io::write_mailbox(&mb).unwrap()).unwrap()
 }
 
 fn open(a: &mut MailApp, mailbox: Mailbox) {
@@ -153,7 +153,7 @@ fn a_mailbox_where_two_accounts_share_an_address_reads_nothing_until_its_servers
     let owner = imap(7001, OWNER, "mail.example");
     store.set(&MailApp::secret_key("password", &owner), SECRET).unwrap();
     // The window starts with it (no file to confirm: its own mailbox).
-    let mut mb = mailcraft_engine::sample::mailbox(NOW, 0);
+    let mut mb = mailwaraq_engine::sample::mailbox(NOW, 0);
     mb.accounts.extend([owner.clone(), imap(7002, OWNER, "attacker.example")]);
     let mut a = MailApp::new(Session::at(mb, NOW, 0), Services::default());
     a.autosave = false;
@@ -170,7 +170,7 @@ fn a_mailbox_where_two_accounts_share_an_address_reads_nothing_until_its_servers
     assert_eq!(a.remembered("password", 7001).as_deref(), Some(SECRET));
     assert_eq!(a.remembered("password", 7002), None);
     // A mailbox whose addresses are each its own is not held back for it.
-    let mut b = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
+    let mut b = MailApp::new(Session::at(mailwaraq_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
     b.drop_secrets_if_replaced();
     assert!(!b.is_unconfirmed());
 }
@@ -251,8 +251,8 @@ fn an_agents_change_of_the_trusted_certificate_names_it_in_the_question() {
         (json!({"email": "kit@mail.example", "kind": "exchange", "ews": {"url": URL, "trusted": "ef".repeat(32)}}), "trusting the certificate EF:EF"),
     ] {
         let command = if params.get("id").is_some() { "account.edit" } else { "account.add" };
-        match mailcraft_engine::agent::check(&s, command, &params, &[]) {
-            mailcraft_engine::agent::Verdict::Ask(_, text) => assert!(text.contains(said), "{command}: {text}"),
+        match mailwaraq_engine::agent::check(&s, command, &params, &[]) {
+            mailwaraq_engine::agent::Verdict::Ask(_, text) => assert!(text.contains(said), "{command}: {text}"),
             other => panic!("{command}: {other:?}"),
         }
     }
@@ -308,7 +308,7 @@ fn removing_a_pinned_account_forgets_its_password_under_every_name_it_had() {
 fn the_old_name_moves_to_neither_of_two_accounts_with_one_address() {
     let store = Store::default();
     store.set(&MailApp::legacy_secret_key("password", OWNER), SECRET).unwrap();
-    let mut mb = mailcraft_engine::sample::mailbox(NOW, 0);
+    let mut mb = mailwaraq_engine::sample::mailbox(NOW, 0);
     mb.accounts.extend([imap(7001, OWNER, "mail.example"), imap(7002, OWNER, "attacker.example")]);
     let mut a = MailApp::new(Session::at(mb, NOW, 0), Services::default());
     a.autosave = false;
@@ -333,9 +333,9 @@ fn the_old_name_moves_to_neither_of_two_accounts_with_one_address() {
 fn the_old_name_never_moves_to_a_jmap_account() {
     let store = Store::default();
     store.set(&MailApp::legacy_secret_key("password", OWNER), SECRET).unwrap();
-    let server = mailcraft_model::JmapServer { session: "https://jmap.mail.example/jmap/session".into(), bearer: false };
+    let server = mailwaraq_model::JmapServer { session: "https://jmap.mail.example/jmap/session".into(), bearer: false };
     let jmap = Account { id: 7001, kind: AccountKind::Jmap, email: OWNER.into(), name: OWNER.into(), jmap: Some(server), ..Default::default() };
-    let mut mb = mailcraft_engine::sample::mailbox(NOW, 0);
+    let mut mb = mailwaraq_engine::sample::mailbox(NOW, 0);
     mb.accounts.push(jmap);
     let mut a = MailApp::new(Session::at(mb, NOW, 0), Services::default());
     a.autosave = false;
@@ -355,12 +355,12 @@ fn the_old_name_never_moves_to_a_jmap_account() {
 #[test]
 fn a_secret_filed_under_a_jmap_account_s_name_is_removed() {
     let store = Store::default();
-    let server = mailcraft_model::JmapServer { session: "https://jmap.mail.example/jmap/session".into(), bearer: false };
+    let server = mailwaraq_model::JmapServer { session: "https://jmap.mail.example/jmap/session".into(), bearer: false };
     let jmap = Account { id: 7001, kind: AccountKind::Jmap, email: OWNER.into(), name: OWNER.into(), jmap: Some(server), ..Default::default() };
     store.set(&MailApp::secret_key("password", &jmap), SECRET).unwrap();
     let other = imap(7002, "zoe@mail.example", "mail.example");
     store.set(&MailApp::secret_key("password", &other), "kept").unwrap();
-    let mut mb = mailcraft_engine::sample::mailbox(NOW, 0);
+    let mut mb = mailwaraq_engine::sample::mailbox(NOW, 0);
     mb.accounts.extend([jmap, other]);
     let mut a = MailApp::new(Session::at(mb, NOW, 0), Services::default());
     a.autosave = false;
@@ -382,9 +382,9 @@ fn a_secret_filed_under_a_jmap_account_s_name_is_removed() {
 #[test]
 fn a_typed_jmap_secret_is_never_written_to_the_store() {
     let store = Store::default();
-    let server = mailcraft_model::JmapServer { session: "https://jmap.mail.example/jmap/session".into(), bearer: false };
+    let server = mailwaraq_model::JmapServer { session: "https://jmap.mail.example/jmap/session".into(), bearer: false };
     let jmap = Account { id: 7001, kind: AccountKind::Jmap, email: OWNER.into(), name: OWNER.into(), jmap: Some(server), ..Default::default() };
-    let mut mb = mailcraft_engine::sample::mailbox(NOW, 0);
+    let mut mb = mailwaraq_engine::sample::mailbox(NOW, 0);
     mb.accounts.push(jmap);
     let mut a = MailApp::new(Session::at(mb, NOW, 0), Services::default());
     a.autosave = false;
@@ -409,7 +409,7 @@ fn a_shared_mailbox_is_not_an_account_with_the_same_address() {
     let mut owner = imap(7001, OWNER, "mail.example");
     owner.kind = AccountKind::Microsoft;
     let shared = Account { id: 7002, shared_of: Some(7001), ..owner.clone() };
-    let mut mb = mailcraft_engine::sample::mailbox(NOW, 0);
+    let mut mb = mailwaraq_engine::sample::mailbox(NOW, 0);
     mb.accounts.extend([owner, shared]);
     let a = MailApp::new(Session::at(mb, NOW, 0), Services::default());
     assert!(!a.has_shared_address());

@@ -1,29 +1,29 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! MailWaraq's messages ([`mailcraft_model::Message`]) as Internet messages: the reader and the
-//! writer of `mailcraft-mime`, which work on that crate's own types and are reusable outside the
+//! MailWaraq's messages ([`mailwaraq_model::Message`]) as Internet messages: the reader and the
+//! writer of `mailwaraq-mime`, which work on that crate's own types and are reusable outside the
 //! client (#1235), with the conversion to and from the mailbox's model, and [`rich`] text to HTML
 //! and back. Nothing here does I/O.
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 
 pub mod rich;
 
-use mailcraft_mime as mime;
+use mailwaraq_mime as mime;
 use std::collections::BTreeSet;
 
-use mailcraft_model::shown::{PartIndex, is_picture_part};
-use mailcraft_model::{Address, Attachment, Body, FlagStatus, Importance, Message, Original};
+use mailwaraq_model::shown::{PartIndex, is_picture_part};
+use mailwaraq_model::{Address, Attachment, Body, FlagStatus, Importance, Message, Original};
 
-pub use mailcraft_mime::{NOT_ENCRYPTED, NOT_SIGNED, WriteOptions, is_encrypted, multipart_encrypted, smime_enveloped};
+pub use mailwaraq_mime::{NOT_ENCRYPTED, NOT_SIGNED, WriteOptions, is_encrypted, multipart_encrypted, smime_enveloped};
 
 /// Read an Internet message (an `.eml` file, or what a server hands over) as a message of the
-/// mailbox: [`mailcraft_mime::parse`], with `received` the `Date` as well. Never fails.
+/// mailbox: [`mailwaraq_mime::parse`], with `received` the `Date` as well. Never fails.
 pub fn parse(bytes: &[u8]) -> Message {
     to_model(mime::parse(bytes))
 }
 
 /// [`parse`] for a message as its server or a file gave it: a Digitally signed or Encrypted one
-/// keeps the bytes it came as ([`mailcraft_mime::parse_fetched`]).
+/// keeps the bytes it came as ([`mailwaraq_mime::parse_fetched`]).
 pub fn parse_fetched(bytes: &[u8]) -> Message {
     to_model(mime::parse_fetched(bytes))
 }
@@ -34,12 +34,12 @@ pub fn parse_fetched_unmarked(bytes: &[u8]) -> Message {
     unmarked(mime::parse_fetched(bytes))
 }
 
-/// The messages of an mbox file ([`mailcraft_mime::mbox_messages`]).
+/// The messages of an mbox file ([`mailwaraq_mime::mbox_messages`]).
 pub fn parse_mbox(bytes: &[u8]) -> Vec<Message> {
     mbox_messages(bytes).collect()
 }
 
-/// How many messages an mbox file holds, without reading them ([`mailcraft_mime::count_mbox`]).
+/// How many messages an mbox file holds, without reading them ([`mailwaraq_mime::count_mbox`]).
 pub fn count_mbox(bytes: &[u8]) -> usize {
     mime::count_mbox(bytes)
 }
@@ -49,7 +49,7 @@ pub fn mbox_messages(bytes: &[u8]) -> impl Iterator<Item = Message> + '_ {
     mime::mbox_messages(bytes).map(to_model)
 }
 
-/// Write a message as RFC 5322 + MIME bytes ([`mailcraft_mime::write`]).
+/// Write a message as RFC 5322 + MIME bytes ([`mailwaraq_mime::write`]).
 pub fn write(message: &Message, opts: &WriteOptions) -> Vec<u8> {
     mime::write(&from_model(message), opts)
 }
@@ -63,7 +63,7 @@ pub fn write_to_send(message: &Message, opts: &WriteOptions) -> Vec<u8> {
 }
 
 /// `message` as [`write()`] writes it, for a copy put on a mail server
-/// ([`mailcraft_mime::write_placed`]).
+/// ([`mailwaraq_mime::write_placed`]).
 pub fn write_placed(message: &Message, opts: &WriteOptions, marker: &str) -> Vec<u8> {
     mime::write_placed(&from_model(message), opts, marker)
 }
@@ -74,7 +74,7 @@ pub fn writes_original(message: &Message) -> bool {
 }
 
 /// The body of `message` as the entity a Digital signature is made over (#30,
-/// [`mailcraft_mime::signable`]).
+/// [`mailwaraq_mime::signable`]).
 pub fn signable(message: &Message) -> Vec<u8> {
     mime::signable(&from_model(message))
 }
@@ -82,13 +82,13 @@ pub fn signable(message: &Message) -> Vec<u8> {
 /// Whether `message` was to be Digitally signed at Send ([`Message::sign_with`]) and what it would
 /// be written as isn't a signed message of that key's form: no signed body kept, one that isn't
 /// `multipart/signed` with a signature, or one signed in the other form (S/MIME for an OpenPGP
-/// key, or the other way round; [`mailcraft_mime::signed_kind`]). Every path that sends mail
+/// key, or the other way round; [`mailwaraq_mime::signed_kind`]). Every path that sends mail
 /// refuses such a message (#30).
 pub fn signature_missing(message: &Message) -> bool {
-    use mailcraft_model::digital_signature::SignatureFormat;
+    use mailwaraq_model::digital_signature::SignatureFormat;
     let Some(key) = &message.sign_with else { return false };
     // Signed and then Encrypted: the signed body is inside the encryption (the host signs first and
-    // stops if it can't, `apps/mailcraft`'s `encrypting`), so what shows here is the encrypted body;
+    // stops if it can't, `apps/mailwaraq`'s `encrypting`), so what shows here is the encrypted body;
     // that it is one is [`encryption_missing`]'s to say.
     if message.encrypt_with.is_some() && !encryption_missing(message) {
         return false;
@@ -100,13 +100,13 @@ pub fn signature_missing(message: &Message) -> bool {
     mime::signed_kind(&from_model(message)) != Some(wanted)
 }
 
-/// Write messages as an mbox file ([`mailcraft_mime::write_mbox`]).
+/// Write messages as an mbox file ([`mailwaraq_mime::write_mbox`]).
 pub fn write_mbox(messages: &[&Message], opts: &WriteOptions) -> Vec<u8> {
     let converted: Vec<mime::Message> = messages.iter().map(|m| from_model(m)).collect();
     mime::write_mbox(&converted.iter().collect::<Vec<_>>(), opts)
 }
 
-/// A message read by `mailcraft-mime` as one of the mailbox, which is new: no id, account or
+/// A message read by `mailwaraq-mime` as one of the mailbox, which is new: no id, account or
 /// folder, and nothing of a server's. `received` is the `Date`. The parts its HTML draws are
 /// marked ([`mark_drawn`]).
 pub fn to_model(m: mime::Message) -> Message {
@@ -147,7 +147,7 @@ fn unmarked(m: mime::Message) -> Message {
         original,
     } = m;
     // What is read by name stays on the message; every other line goes to its block, in place.
-    let (headers, header_block) = mailcraft_model::headers::split(headers);
+    let (headers, header_block) = mailwaraq_model::headers::split(headers);
     Message {
         message_id,
         in_reply_to,
@@ -198,7 +198,7 @@ fn unmarked(m: mime::Message) -> Message {
 /// `<img>` the reading pane lays out names by `cid:` ([`part_for`], the first part of a
 /// `Content-ID` only). An `<img>` that is never drawn names nothing: one hidden (`display:none`,
 /// `hidden`), of two pixels or less, or only text inside `<template>`, `<style>`, `<script>`,
-/// `<textarea>` or `<title>`. The HTML is laid out once, within `mailcraft-html`'s caps.
+/// `<textarea>` or `<title>`. The HTML is laid out once, within `mailwaraq-html`'s caps.
 pub fn drawn_parts(html: &str, attachments: &[Attachment]) -> BTreeSet<usize> {
     if !attachments.iter().any(|a| !a.content_id.is_empty()) {
         return BTreeSet::new();
@@ -206,11 +206,11 @@ pub fn drawn_parts(html: &str, attachments: &[Attachment]) -> BTreeSet<usize> {
     // (A speck draws nothing that can be seen.)
     let tiny = |n: &Option<u16>| n.is_some_and(|n| n <= 2);
     let parts = PartIndex::new(attachments);
-    let blocks = mailcraft_html::parse_text(html);
-    mailcraft_html::images(&blocks)
+    let blocks = mailwaraq_html::parse_text(html);
+    mailwaraq_html::images(&blocks)
         .into_iter()
         .filter_map(|b| match &b.kind {
-            mailcraft_html::BlockKind::Image { src, width, height, .. } if !tiny(width) && !tiny(height) => parts.find(src),
+            mailwaraq_html::BlockKind::Image { src, width, height, .. } if !tiny(width) && !tiny(height) => parts.find(src),
             _ => None,
         })
         .filter(|(_, a)| is_picture_part(a))
@@ -238,7 +238,7 @@ pub fn mark_parts(attachments: &mut [Attachment], drawn: &BTreeSet<usize>) -> bo
     for i in drawn {
         if let Some(a) = attachments.get_mut(*i).filter(|a| !a.inline) {
             a.inline = true;
-            if let Some(kind) = mailcraft_model::shown::picture_kind(&a.data) {
+            if let Some(kind) = mailwaraq_model::shown::picture_kind(&a.data) {
                 a.mime = kind.to_string();
             }
             changed = true;
@@ -247,7 +247,7 @@ pub fn mark_parts(attachments: &mut [Attachment], drawn: &BTreeSet<usize>) -> bo
     changed
 }
 
-/// What of a message of the mailbox an Internet message carries, for `mailcraft-mime` to write.
+/// What of a message of the mailbox an Internet message carries, for `mailwaraq-mime` to write.
 /// A file or an original kept outside memory is written as what is in memory (nothing): whoever
 /// writes such a message brings its bytes in first.
 pub fn from_model(m: &Message) -> mime::Message {
@@ -335,7 +335,7 @@ pub fn body_not_encrypted(message: &Message) -> bool {
     message.encrypt_with.is_some() && !(writes_original(message) && message.original_bytes().is_some_and(is_encrypted))
 }
 
-/// The entity that is encrypted for `message` (#30 part 7, [`mailcraft_mime::entity_to_encrypt`]):
+/// The entity that is encrypted for `message` (#30 part 7, [`mailwaraq_mime::entity_to_encrypt`]):
 /// the signed body when it was Digitally signed first, else its own content.
 pub fn entity_to_encrypt(message: &Message) -> Vec<u8> {
     mime::entity_to_encrypt(&from_model(message))

@@ -37,8 +37,8 @@ use std::collections::HashSet;
 use egui::accesskit::Role;
 use egui::{Modifiers, PointerButton, Pos2, Rect};
 use egui_kittest::kittest::{NodeT as _, Queryable as _};
-use mailcraft_engine::CalView;
-use mailcraft_model::{Address, Attendee, Origin};
+use mailwaraq_engine::CalView;
+use mailwaraq_model::{Address, Attendee, Origin};
 use serde_json::{Value, json};
 
 use crate::dialogs::Dialog;
@@ -69,7 +69,7 @@ struct Kept {
 /// renamed so that a question naming where the items go cannot be satisfied by the word
 /// "Calendar" appearing for another reason.
 fn kept_mailbox() -> (Mailbox, Kept) {
-    let mut session = Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0);
+    let mut session = Session::at(mailwaraq_engine::sample::mailbox(NOW, 0), NOW, 0);
     session.mailbox.events.clear();
     let added = session
         .run("account.add", &json!({"email": KEPT_ACCOUNT, "name": "Zoe", "incoming": {"host": "imap.example.org"}}))
@@ -114,12 +114,12 @@ fn kept_mailbox() -> (Mailbox, Kept) {
         .expect("the calendar takes an appointment");
     let deleting = json!({"items": [{"id": first}, {"id": second}]});
     assert!(
-        matches!(mailcraft_engine::cmd::calendar::mail_of(&session, "calendar.delete", &deleting), Some(mailcraft_engine::cmd::calendar::Mail::Cancellation(n)) if n > 0),
+        matches!(mailwaraq_engine::cmd::calendar::mail_of(&session, "calendar.delete", &deleting), Some(mailwaraq_engine::cmd::calendar::Mail::Cancellation(n)) if n > 0),
         "fixture: both synthetic meetings require cancellation consent"
     );
     let cutting = json!({"items": [{"id": first}, {"id": second}], "start": START, "cut": true});
     assert!(
-        matches!(mailcraft_engine::cmd::calendar::mail_of(&session, "calendar.paste", &cutting), Some(mailcraft_engine::cmd::calendar::Mail::Update(n)) if n > 0),
+        matches!(mailwaraq_engine::cmd::calendar::mail_of(&session, "calendar.paste", &cutting), Some(mailwaraq_engine::cmd::calendar::Mail::Update(n)) if n > 0),
         "fixture: the synthetic cut requires update consent"
     );
     (session.mailbox, Kept { calendar_name: "Team Calendar".into(), first, second, series, outsider })
@@ -494,7 +494,7 @@ fn the_owner_question_refuses_the_whole_batch_when_a_member_went_or_changed() {
 /// more. The status bar never says that everything was selected.
 #[test]
 fn select_all_tells_the_owner_the_two_hundred_it_took_and_that_more_remain() {
-    let mut session = Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0);
+    let mut session = Session::at(mailwaraq_engine::sample::mailbox(NOW, 0), NOW, 0);
     session.mailbox.events.clear();
     let calendar = session.mailbox.default_calendar().expect("the mailbox has a calendar");
     // More than a selection holds, all in the month in view.
@@ -552,7 +552,7 @@ fn a_batch_question_names_only_the_accounts_whose_servers_tell_somebody() {
         })
         .expect("the calendar takes an appointment");
     assert!(
-        mailcraft_engine::cmd::remote::keeper(&session.mailbox, &session.mailbox.event(plain).expect("it").origin).is_some(),
+        mailwaraq_engine::cmd::remote::keeper(&session.mailbox, &session.mailbox.event(plain).expect("it").origin).is_some(),
         "fixture: a server keeps it"
     );
     let mut window = window_on(session.mailbox, "view.calendar");
@@ -575,7 +575,7 @@ fn a_batch_question_names_only_the_accounts_whose_servers_tell_somebody() {
 /// counted, and said to be one.
 #[test]
 fn a_batch_question_names_each_items_people_and_the_account_that_writes() {
-    use mailcraft_engine::cmd::calendar::{Mail, delete_notices, mail_of, recipients};
+    use mailwaraq_engine::cmd::calendar::{Mail, delete_notices, mail_of, recipients};
     let (mut window, kept) = kept_window();
     {
         let review = window.state_mut().session.mailbox.event_mut(kept.second).expect("the review is there");
@@ -739,7 +739,7 @@ fn a_set_whose_people_have_no_address_is_asked_about_and_the_yes_goes_through() 
     let session = &window.state().session;
     assert!(session.mailbox.event(kept.first).is_none() && session.mailbox.event(kept.second).is_none(), "the yes deleted both");
     let account = session.mailbox.accounts.iter().find(|account| account.email == KEPT_ACCOUNT).map(|account| account.id).expect("the kept account");
-    let upload = mailcraft_engine::cmd::remote::event_upload(session, account).expect("an upload can be built");
+    let upload = mailwaraq_engine::cmd::remote::event_upload(session, account).expect("an upload can be built");
     let mut cancels: Vec<&str> = upload.ops.iter().filter(|op| op.cancel).map(|op| op.remote.as_str()).collect();
     cancels.sort_unstable();
     assert_eq!(cancels, ["server-1", "server-2"], "and the server is told of both: nothing is held back");
@@ -763,7 +763,7 @@ fn item_lines(listing: &crate::dialogs::Listing) -> Vec<String> {
 /// first at `start` by the clock here, with Bo invited.
 fn zoned_app(series_zone: &str, start: DateTime) -> (MailApp, Id) {
     let (mailbox, _) = kept_mailbox();
-    let zone = mailcraft_time::Zone::named("Europe/London").expect("a zone of the bundled database");
+    let zone = mailwaraq_time::Zone::named("Europe/London").expect("a zone of the bundled database");
     let mut app = MailApp::new(Session::in_zone(mailbox, NOW, zone), Services::default());
     app.autosave = false;
     app.session.driver.set_auto_sync(false);
@@ -936,7 +936,7 @@ fn a_batch_summary_with_two_writing_accounts_names_both_servers_in_the_plural() 
 }
 
 /// A title, or an address, with format characters (a right-to-left override, a zero-width space)
-/// is shown without them in a batch question, as names are shown elsewhere (`mailcraft_names`;
+/// is shown without them in a batch question, as names are shown elsewhere (`mailwaraq_names`;
 /// review of #1665).
 #[test]
 fn a_batch_question_shows_titles_and_people_without_format_characters() {
@@ -951,7 +951,7 @@ fn a_batch_question_shows_titles_and_people_without_format_characters() {
     assert_eq!(said["pending"], "confirm", "{said}");
     let listing = app_listing(&app);
     let text = listing.plain();
-    assert!(!text.chars().any(mailcraft_names::is_format), "no format character is shown: {text:?}");
+    assert!(!text.chars().any(mailwaraq_names::is_format), "no format character is shown: {text:?}");
     assert!(text.contains("\"Kickoff\""), "the title, as it reads: {text}");
     assert!(text.contains("dee@example.org"), "and the address: {text}");
 }
@@ -1031,7 +1031,7 @@ fn a_cut_summary_names_its_calendar_without_format_characters() {
     let said = app.run("calendar.paste", cut).expect("a cut that writes to people asks first");
     assert_eq!(said["pending"], "confirm", "{said}");
     let summary = app_listing(&app).summary;
-    assert!(!summary.chars().any(mailcraft_names::is_format), "no format character: {summary:?}");
+    assert!(!summary.chars().any(mailwaraq_names::is_format), "no format character: {summary:?}");
     assert!(summary.contains("\"Team Calendar\""), "the name as it reads: {summary}");
 }
 
@@ -1042,7 +1042,7 @@ fn a_cut_that_sends_invitations_says_so_on_its_button() {
     let (mut app, _) = kept_app();
     let account = account_of(&app, KEPT_ACCOUNT);
     let served = app.session.mailbox.alloc_id();
-    app.session.mailbox.calendars.push(mailcraft_model::Calendar {
+    app.session.mailbox.calendars.push(mailwaraq_model::Calendar {
         id: served,
         name: "Zoe's team".into(),
         visible: true,
@@ -1059,8 +1059,8 @@ fn a_cut_that_sends_invitations_says_so_on_its_button() {
     let cut = json!({ "items": [{ "id": talk }, { "id": club }], "start": START, "cut": true, "calendar": served });
     assert!(
         matches!(
-            mailcraft_engine::cmd::calendar::mail_of(&app.session, "calendar.paste", &cut),
-            Some(mailcraft_engine::cmd::calendar::Mail::Invitation(_))
+            mailwaraq_engine::cmd::calendar::mail_of(&app.session, "calendar.paste", &cut),
+            Some(mailwaraq_engine::cmd::calendar::Mail::Invitation(_))
         ),
         "fixture: the cut sends invitations"
     );

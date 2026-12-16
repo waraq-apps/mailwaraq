@@ -36,10 +36,10 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
 
-use mailcraft_model::contact_sync::ContactField;
-use mailcraft_model::sync::RemoteFlags;
-use mailcraft_model::sync::{DraftState, MovingOut, ServerMessage, same_category};
-use mailcraft_model::{AccountKind, Calendar, Event, Folder, FolderKind, Id, Mailbox, Message, Pending, Queued, RETURNED_LISTINGS, category_key};
+use mailwaraq_model::contact_sync::ContactField;
+use mailwaraq_model::sync::RemoteFlags;
+use mailwaraq_model::sync::{DraftState, MovingOut, ServerMessage, same_category};
+use mailwaraq_model::{AccountKind, Calendar, Event, Folder, FolderKind, Id, Mailbox, Message, Pending, Queued, RETURNED_LISTINGS, category_key};
 
 /// What a change did to the mail of the Microsoft accounts: the messages and folders it changed,
 /// as they were right after it (`None`: it took them away). Nothing for a mailbox without one.
@@ -74,7 +74,7 @@ pub(crate) struct Touched {
     /// What the changes the step added or took away were while they waited for their copy.
     waiting: HashSet<String>,
     /// The Public keys it imported, removed or changed (#30): an undo puts back only those.
-    keys: Vec<mailcraft_model::public_keys::KeyName>,
+    keys: Vec<mailwaraq_model::public_keys::KeyName>,
     /// The events whose categories it changed, with the categories it left them (#661).
     event_categories: BTreeMap<Id, Vec<String>>,
     /// Of those, the ones a change waited to go to the server for once it was made: what it did
@@ -87,11 +87,11 @@ pub(crate) struct Touched {
 
 /// What a change did to one account's own list of categories (#661): each category it made,
 /// changed or took away, or put on or off this computer alone, by
-/// [`mailcraft_model::category_key`], as the change left it (its name and colour, and whether it
+/// [`mailwaraq_model::category_key`], as the change left it (its name and colour, and whether it
 /// was kept here alone; `None` when it was off the list).
 #[derive(Clone, Debug, Default)]
 struct CategoryStep {
-    left: BTreeMap<String, Option<(mailcraft_model::Category, bool)>>,
+    left: BTreeMap<String, Option<(mailwaraq_model::Category, bool)>>,
     /// When it was made, as [`Mailbox::category_stamp`] dates what a server was found to have.
     stamp: u64,
 }
@@ -303,7 +303,7 @@ pub(crate) fn touched(before: &Mailbox, after: &Mailbox) -> Touched {
         t.changed_events.extend(was.keys().chain(is.keys()).filter(|id| was.get(id) != is.get(id)).copied());
     }
     if !t.event_categories.is_empty() {
-        let update = mailcraft_model::remote::EventChangeKind::Update;
+        let update = mailwaraq_model::remote::EventChangeKind::Update;
         // (By the event here and its server's id for it both: another account's server may use
         // the same id.)
         let waiting: HashSet<(Id, &str)> =
@@ -348,7 +348,7 @@ pub(crate) fn touched(before: &Mailbox, after: &Mailbox) -> Touched {
 fn touched_categories(before: &Mailbox, after: &Mailbox) -> BTreeMap<Id, CategoryStep> {
     let mut out: BTreeMap<Id, CategoryStep> = BTreeMap::new();
     let owners: BTreeSet<Id> = before.account_categories.keys().chain(after.account_categories.keys()).copied().collect();
-    let none: Vec<mailcraft_model::Category> = Vec::new();
+    let none: Vec<mailwaraq_model::Category> = Vec::new();
     let no_names: Vec<String> = Vec::new();
     for owner in owners {
         let (was, is) = (before.account_categories.get(&owner).unwrap_or(&none), after.account_categories.get(&owner).unwrap_or(&none));
@@ -379,7 +379,7 @@ fn touched_categories(before: &Mailbox, after: &Mailbox) -> BTreeMap<Id, Categor
 }
 
 /// `list` by [`category_key`], the first of two spellings of one name, as a search of it finds.
-fn by_key(list: &[mailcraft_model::Category]) -> BTreeMap<String, &mailcraft_model::Category> {
+fn by_key(list: &[mailwaraq_model::Category]) -> BTreeMap<String, &mailwaraq_model::Category> {
     let mut keyed = BTreeMap::new();
     for c in list {
         keyed.entry(category_key(&c.name)).or_insert(c);
@@ -418,13 +418,13 @@ fn shown(text: &str) -> String {
 pub(crate) fn said_of(lines: &mut Vec<String>, items: &[String], key: &str, one: &str, many: &str) {
     match items {
         [] => {}
-        [only] => lines.push(mailcraft_i18n::fmt(one, &[(key, &shown(only))])),
-        _ => lines.push(mailcraft_i18n::fmt(many, &[("n", &items.len().to_string())])),
+        [only] => lines.push(mailwaraq_i18n::fmt(one, &[(key, &shown(only))])),
+        _ => lines.push(mailwaraq_i18n::fmt(many, &[("n", &items.len().to_string())])),
     }
 }
 
 impl Said {
-    fn lines(&self, lang: mailcraft_i18n::Lang) -> Vec<String> {
+    fn lines(&self, lang: mailwaraq_i18n::Lang) -> Vec<String> {
         let mut lines = Vec::new();
         match self.deleted.as_slice() {
             [] => {}
@@ -489,7 +489,7 @@ impl Said {
 /// `target`, the mailbox an undo (or redo) goes back to, with the Microsoft accounts' mail kept in
 /// step with `now`; `touched` is what the change being undone did. Answers the mailbox and what
 /// couldn't be undone, in words.
-pub(crate) fn keep_in_step(mut out: Mailbox, touched: &Touched, now: &Mailbox, lang: mailcraft_i18n::Lang) -> (Mailbox, Vec<String>) {
+pub(crate) fn keep_in_step(mut out: Mailbox, touched: &Touched, now: &Mailbox, lang: mailwaraq_i18n::Lang) -> (Mailbox, Vec<String>) {
     // Ids are never given out twice, whatever the undo brings back.
     out.ids_after(now);
     // The certificates Digital signatures brought are what was learnt, not what the owner did
@@ -944,7 +944,7 @@ fn server_lists(out: &mut Mailbox, touched: &Touched, now: &Mailbox, g: &BTreeSe
         // either, so that nothing is deleted there for it: what is only here is nowhere else.
         let only_here = out.local_categories.get(account).cloned().unwrap_or_default();
         if let Some(own) = out.account_categories.get_mut(account) {
-            while own.len() > mailcraft_model::MAX_CATEGORIES {
+            while own.len() > mailwaraq_model::MAX_CATEGORIES {
                 let theirs = own.iter().rposition(|c| on(is, &c.name) && !only_here.iter().any(|n| same_category(n, &c.name)));
                 let Some(gone) = theirs.map(|i| own.remove(i)) else { break };
                 if let Some(synced) = out.synced_categories.get_mut(account) {
@@ -988,7 +988,7 @@ fn server_lists(out: &mut Mailbox, touched: &Touched, now: &Mailbox, g: &BTreeSe
 /// for one it brings back is a rename's way back: should the server not make the one, the other
 /// stays there.
 fn in_step(out: &mut Mailbox, account: Id, now: &Mailbox, step: Option<&CategoryStep>, said: &mut Said) {
-    use mailcraft_model::Category;
+    use mailwaraq_model::Category;
     // (Each list keyed once, each name with its key: a key worked out for each comparison would
     // be millions of them for a full list.)
     let keyed = |list: Option<&Vec<Category>>| list.into_iter().flatten().map(|c| (category_key(&c.name), c.clone())).collect::<Vec<_>>();
@@ -1054,7 +1054,7 @@ fn in_step(out: &mut Mailbox, account: Id, now: &Mailbox, step: Option<&Category
     let was_now = keys_of(&keyed(now.account_categories.get(&account)));
     let (mut synced_keys, mut local_keys) = (keys_of(&synced), local.iter().map(|(k, _)| k.clone()).collect::<HashSet<String>>());
     let touched = |key: &str| keys.is_some_and(|k| k.contains_key(key));
-    while own.len() > mailcraft_model::MAX_CATEGORIES {
+    while own.len() > mailwaraq_model::MAX_CATEGORIES {
         let added = own.iter().rposition(|(k, _)| !touched(k) && synced_keys.contains(k) && !then.contains(k) && !local_keys.contains(k));
         let back = || own.iter().rposition(|(k, _)| touched(k) && !was_now.contains(k));
         let (i, no_room) = match added {
@@ -1164,7 +1164,7 @@ fn leave_alone(out: &mut Mailbox, touched: &Touched, now: &Mailbox, g: &BTreeSet
         let (Some(t), Some(c)) = (out.messages.get(id), now.messages.get(id)) else { continue };
         // A step that left the reminder alone leaves it as it is now (ended, raised, put off);
         // one that changed it goes back to the reminder as it was, with its state now.
-        let undone = if touched.follow_up_changed.contains(id) { mailcraft_model::FollowUp::undone(t.follow_up, c.follow_up) } else { c.follow_up };
+        let undone = if touched.follow_up_changed.contains(id) { mailwaraq_model::FollowUp::undone(t.follow_up, c.follow_up) } else { c.follow_up };
         if undone != t.follow_up
             && let Some(t) = out.messages.get_mut(id)
         {
@@ -1576,13 +1576,13 @@ fn fields(t: &Message, a: &Message, c: &Arc<Message>, now: &Mailbox, g: &BTreeSe
                 }
                 return Some(c.clone());
             };
-            let source = mailcraft_model::sync::fingerprint(placed.id.as_bytes());
+            let source = mailwaraq_model::sync::fingerprint(placed.id.as_bytes());
             // The stamps of the server it leaves stay behind (#781).
-            mailcraft_model::auth_results::forget_stamps(&mut m);
+            mailwaraq_model::auth_results::forget_stamps(&mut m);
             said.queued.push(Queued::PlaceMessage {
                 account: t.account,
                 message: c.id,
-                marker: format!("mailcraft-place-{:x}-u-{source:016x}", c.id),
+                marker: format!("mailwaraq-place-{:x}-u-{source:016x}", c.id),
                 copy: false,
                 from: None,
             });
@@ -1643,7 +1643,7 @@ fn fields(t: &Message, a: &Message, c: &Arc<Message>, now: &Mailbox, g: &BTreeSe
     back!(folder, read, flag, flag_due, importance, pinned, answered, forwarded, draft, held, placed, snooze);
     // A reminder as it was, but what has become of it since (raised, put off) stays (#948).
     if t.follow_up != a.follow_up {
-        m.follow_up = mailcraft_model::FollowUp::undone(t.follow_up, c.follow_up);
+        m.follow_up = mailwaraq_model::FollowUp::undone(t.follow_up, c.follow_up);
     }
     // Categories as a list that others add to too (R3 spec S17): what the change added is taken
     // off and what it took off is put back; one added in Outlook meanwhile stays.

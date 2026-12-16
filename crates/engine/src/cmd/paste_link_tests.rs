@@ -11,15 +11,15 @@
 
 use std::sync::Arc;
 
-use mailcraft_model::RichText;
-use mailcraft_model::rich::{CellAlignment, CellText, ListKind, Paragraph, PastedTable, Run, Style, TableCell};
-use mailcraft_time::{Date, DateTime};
+use mailwaraq_model::RichText;
+use mailwaraq_model::rich::{CellAlignment, CellText, ListKind, Paragraph, PastedTable, Run, Style, TableCell};
+use mailwaraq_time::{Date, DateTime};
 use serde_json::{Value, json};
 
 use crate::{Compose, Session, sample};
 
 /// Longest address a paste makes into a link. A longer one stays text, as it does when plain
-/// text is shown (`mailcraft_html`'s cap for the same addresses).
+/// text is shown (`mailwaraq_html`'s cap for the same addresses).
 const MAX_PASTED_URL: usize = 2048;
 
 fn session() -> Session {
@@ -251,7 +251,7 @@ fn pasted_html_links_an_address_whose_formatting_changes_part_way() {
     require_unlinked(&text, "extra");
     let (keep, _) = place(&text, "https://example.org/extra");
     assert_eq!(text.style_at(keep + 1).link.as_deref(), Some("https://other.example"));
-    let styled = |shown: &str, has: fn(&mailcraft_model::rich::Style) -> bool| {
+    let styled = |shown: &str, has: fn(&mailwaraq_model::rich::Style) -> bool| {
         let (start, end) = place(&text, shown);
         text.all(start, end, has).unwrap_or(false)
     };

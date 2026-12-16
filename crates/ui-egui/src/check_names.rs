@@ -17,9 +17,9 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, TryRecvError};
 
 use egui::Ui;
-use mailcraft_engine::cmd::ews_mail::ews_resolve_request;
-use mailcraft_model::Id;
-use mailcraft_model::sync::{EwsResolveRequest, EwsResolveResult, MAX_CHECK_NAMES, MAX_RESOLVE_TEXT, one_line};
+use mailwaraq_engine::cmd::ews_mail::ews_resolve_request;
+use mailwaraq_model::Id;
+use mailwaraq_model::sync::{EwsResolveRequest, EwsResolveResult, MAX_CHECK_NAMES, MAX_RESOLVE_TEXT, one_line};
 use serde_json::{Map, Value, json};
 
 use crate::MailApp;

@@ -8,7 +8,7 @@
 
 use egui::{Event, Key, Modifiers, PointerButton};
 use egui_kittest::kittest::Queryable;
-use mailcraft_model::{FolderKind, Id};
+use mailwaraq_model::{FolderKind, Id};
 use serde_json::json;
 
 use crate::people_view::testing;

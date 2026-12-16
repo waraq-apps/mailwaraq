@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Writing contacts as vCard 3.0.
 
-use mailcraft_model::Contact;
-use mailcraft_time::Date;
+use mailwaraq_model::Contact;
+use mailwaraq_time::Date;
 
 use crate::lines::fold;
 use crate::text::{escape, multi, single};
@@ -132,14 +132,14 @@ fn card(out: &mut String, c: &Contact) {
     }
     optional(out, "UID", &c.uid);
     if c.favorite {
-        fold(out, "X-MAILCRAFT-FAVORITE:TRUE");
+        fold(out, "X-MAILWARAQ-FAVORITE:TRUE");
     }
     fold(out, "END:VCARD");
 }
 
 #[cfg(test)]
 mod tests {
-    use mailcraft_model::{Labeled, PostalAddress};
+    use mailwaraq_model::{Labeled, PostalAddress};
 
     use super::*;
 
@@ -224,7 +224,7 @@ mod tests {
                 "NOTE:Met at the 2024 symposium.\\nPrefers e-mail\\, not calls.",
                 "CATEGORIES:Research,Field Team\\, West",
                 "UID:7f1c2f6e-0001-4a5b-9c3d-000000000042",
-                "X-MAILCRAFT-FAVORITE:TRUE",
+                "X-MAILWARAQ-FAVORITE:TRUE",
                 "END:VCARD",
             ]
         );

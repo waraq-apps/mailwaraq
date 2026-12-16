@@ -48,7 +48,7 @@ fn session(selected: Selected) -> (Session, [u64; 3]) {
     let mut ids = [0u64; 3];
     for (n, id) in ids.iter_mut().enumerate() {
         let start = DateTime::new(day, 9 + n as u8, 0, 0).expect("a time");
-        let event = mailcraft_model::Event { calendar, title: format!("Item {n}"), start, end: start.add_minutes(30), ..Default::default() };
+        let event = mailwaraq_model::Event { calendar, title: format!("Item {n}"), start, end: start.add_minutes(30), ..Default::default() };
         *id = s.mailbox.add_event(event).expect("the calendar takes an appointment");
     }
     s.sel.event = None;

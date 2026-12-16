@@ -16,7 +16,7 @@
 
 use std::sync::Arc;
 
-use mailcraft_time::Timestamp;
+use mailwaraq_time::Timestamp;
 use serde::{Deserialize, Serialize};
 
 use super::drafts::{AttachmentUp, DraftBody};

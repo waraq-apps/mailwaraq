@@ -173,9 +173,9 @@ fn find_font_files_in(
     }
 }
 
-/// The largest fallback face a print takes ([`mailcraft_print::MAX_FACE_BYTES`]).
+/// The largest fallback face a print takes ([`mailwaraq_print::MAX_FACE_BYTES`]).
 #[cfg(not(target_arch = "wasm32"))]
-const PRINT_FACE_BYTES: u64 = mailcraft_print::MAX_FACE_BYTES as u64;
+const PRINT_FACE_BYTES: u64 = mailwaraq_print::MAX_FACE_BYTES as u64;
 
 /// The folders the fallback faces are looked for in: on Windows the system's fonts folder, else
 /// [`font_dirs`].

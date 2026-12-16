@@ -11,9 +11,9 @@
 //! origin's to another.
 //!
 //! Everything here ships switched off ([`Session::dav_enabled`], read by the host from
-//! `MAILCRAFT_DAV=1`) until the feature is ready.
+//! `MAILWARAQ_DAV=1`) until the feature is ready.
 
-use mailcraft_model::{Account, DavServer};
+use mailwaraq_model::{Account, DavServer};
 use serde_json::{Value, json};
 
 use super::{bad, fail};

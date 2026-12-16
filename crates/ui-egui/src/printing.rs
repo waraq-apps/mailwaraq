@@ -10,10 +10,10 @@ use std::sync::mpsc::{Receiver, TryRecvError};
 use std::sync::{Arc, Mutex};
 
 use egui::{RichText, Ui, vec2};
-use mailcraft_engine::print::{Labels, Request, What};
-use mailcraft_engine::print_views::CalendarStyle;
-use mailcraft_model::Id;
-use mailcraft_print::{Doc, Fonts, Options, Paper};
+use mailwaraq_engine::print::{Labels, Request, What};
+use mailwaraq_engine::print_views::CalendarStyle;
+use mailwaraq_model::Id;
+use mailwaraq_print::{Doc, Fonts, Options, Paper};
 use serde_json::Value;
 
 use crate::MailApp;
@@ -280,7 +280,7 @@ impl PrintDialog {
     /// The dialog for what `params` names (read as `file.print` reads them), else what the
     /// module in view prints; `None` when there is nothing to print (the command then says why).
     pub fn open(app: &MailApp, params: &Value) -> Option<PrintDialog> {
-        let mut request = mailcraft_engine::cmd::file::print_request(&app.session, params).ok()?;
+        let mut request = mailwaraq_engine::cmd::file::print_request(&app.session, params).ok()?;
         request.labels = labels();
         if request.what == What::Messages {
             request.ids = app.session.print_ids(&request.ids).ok()?;
@@ -288,7 +288,7 @@ impl PrintDialog {
         }
         let month = match request.what {
             What::Calendar { style: Some(style), .. } => Some(style == CalendarStyle::Month),
-            What::Calendar { style: None, .. } => Some(app.session.view.calendar == mailcraft_engine::CalView::Month),
+            What::Calendar { style: None, .. } => Some(app.session.view.calendar == mailwaraq_engine::CalView::Month),
             _ => None,
         };
         let ids = request.ids.clone();
@@ -296,7 +296,7 @@ impl PrintDialog {
         // and the fonts are read on a thread of their own, and the dialog opens at once.
         let prepared = app.session.print_prepare(&styled(&request, month)).ok()?;
         let options = app.session.print_options(prepared.docs(), &request);
-        let name = mailcraft_engine::cmd::file::print_name(&app.session, &request);
+        let name = mailwaraq_engine::cmd::file::print_name(&app.session, &request);
         let mut reads: [Option<Read>; 2] = [None, None];
         if let Some(slot) = reads.get_mut(usize::from(month.unwrap_or(false))) {
             *slot = Some(Read::Busy(background("print-read", move || prepared.finish())));
@@ -401,7 +401,7 @@ impl PrintDialog {
             };
             let options = Options { paper: if self.letter { Paper::LETTER } else { Paper::A4 }, ..self.options.clone() };
             let rx = background("print-layout", move || {
-                mailcraft_engine::print::render(&docs, &fonts, &options).map(|(bytes, pages, cut)| (Arc::new(bytes), pages, cut))
+                mailwaraq_engine::print::render(&docs, &fonts, &options).map(|(bytes, pages, cut)| (Arc::new(bytes), pages, cut))
             });
             *slot = Some(Layout::Busy(rx));
         }

@@ -22,10 +22,10 @@ fn swatch<'a>(w: &'a Window, name: &'a str) -> egui_kittest::Node<'a> {
     w.get_by_role_and_label(Role::RadioButton, name)
 }
 
-/// A shot of the window when `MAILCRAFT_SHOTS_DIR` says where (the headless shots are taken the
+/// A shot of the window when `MAILWARAQ_SHOTS_DIR` says where (the headless shots are taken the
 /// same way, in `ui_shot`).
 fn shot(w: &mut Window, name: &str) {
-    if let Ok(dir) = std::env::var("MAILCRAFT_SHOTS_DIR") {
+    if let Ok(dir) = std::env::var("MAILWARAQ_SHOTS_DIR") {
         w.render().unwrap().save(std::path::Path::new(&dir).join(format!("{name}.png"))).unwrap();
     }
 }

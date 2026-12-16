@@ -9,8 +9,8 @@
 //!
 //! It runs inside the test: nothing here leaves the machine.
 
-use mailcraft_oab::test_writer::{details, stored};
-use mailcraft_oab::{PropDef, Record, Value};
+use mailwaraq_oab::test_writer::{details, stored};
+use mailwaraq_oab::{PropDef, Record, Value};
 
 use crate::autodiscover::{ANSWER_SCHEMA, RESPONSE_SCHEMA};
 use crate::http::{HttpRequest, HttpResponse, Method};

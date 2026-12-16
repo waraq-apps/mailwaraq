@@ -2,15 +2,15 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Selection lifecycle and the owner's unsaved-series protection, without a window or server.
 
-use mailcraft_engine::{SelectedEvent, Session, agent::Class};
-use mailcraft_model::{Event, Freq, Recurrence};
-use mailcraft_time::{Date, DateTime};
+use mailwaraq_engine::{SelectedEvent, Session, agent::Class};
+use mailwaraq_model::{Event, Freq, Recurrence};
+use mailwaraq_time::{Date, DateTime};
 use serde_json::json;
 
 const NOW: i64 = 1_791_993_600;
 
 fn session() -> Session {
-    Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0)
+    Session::at(mailwaraq_engine::sample::mailbox(NOW, 0), NOW, 0)
 }
 
 fn add(s: &mut Session, repeats: bool) -> u64 {
@@ -74,23 +74,23 @@ fn explicit_calendar_items_reach_dispatch_without_a_legacy_focus() {
     s.sel.event_day = None;
     s.sel.events.clear();
     let result = s.run("calendar.delete", &json!({"items": [{"id": event}]}));
-    assert!(!matches!(&result, Err(mailcraft_engine::CmdError::Disabled(_))), "explicit items must reach the handler: {result:?}");
+    assert!(!matches!(&result, Err(mailwaraq_engine::CmdError::Disabled(_))), "explicit items must reach the handler: {result:?}");
 }
 
 #[test]
 fn rebasing_the_calendar_never_retargets_a_selected_occurrence_to_the_master() {
     // A pinned offset deliberately overrides the preference. Pin the computer's named zone
     // instead, so this fixture actually changes coordinate systems through view.timeZone.
-    let mut s = Session::in_zone(mailcraft_engine::sample::mailbox(NOW, 0), NOW, mailcraft_time::Zone::UTC);
+    let mut s = Session::in_zone(mailwaraq_engine::sample::mailbox(NOW, 0), NOW, mailwaraq_time::Zone::UTC);
     s.run("view.timeZone", &json!({"zone": "UTC"})).unwrap();
-    assert_eq!(s.zone(), mailcraft_time::Zone::UTC);
+    assert_eq!(s.zone(), mailwaraq_time::Zone::UTC);
     let series = add(&mut s, true);
     let day = Date::new(2026, 11, 11).unwrap();
     s.sel.events = vec![SelectedEvent { id: series, day: Some(day) }];
     s.sel.event = Some(series);
     s.sel.event_day = Some(day);
     s.run("view.timeZone", &json!({"zone": "Asia/Tokyo"})).unwrap();
-    assert_eq!(s.zone(), mailcraft_time::Zone::named("Asia/Tokyo").unwrap(), "the fixture must really rebase");
+    assert_eq!(s.zone(), mailwaraq_time::Zone::named("Asia/Tokyo").unwrap(), "the fixture must really rebase");
     assert!(s.sel.events.is_empty(), "intrinsic keys must not survive a change of coordinate system");
     assert_eq!((s.sel.event, s.sel.event_day), (None, None), "require re-selection rather than silently targeting the first occurrence");
     assert!(s.mailbox.event(series).is_some(), "rebasing selection must not delete the series");
@@ -113,14 +113,14 @@ fn a_fixed_offset_clock_does_not_rebase_or_drop_selection_for_a_zone_preference(
 
 #[test]
 fn rebasing_clears_typed_keys_but_keeps_an_ordinary_focus_at_its_new_start() {
-    let mut s = Session::in_zone(mailcraft_engine::sample::mailbox(NOW, 0), NOW, mailcraft_time::Zone::UTC);
+    let mut s = Session::in_zone(mailwaraq_engine::sample::mailbox(NOW, 0), NOW, mailwaraq_time::Zone::UTC);
     let made = s.run("calendar.new", &json!({"title": "Ordinary zone focus", "start": "2026-11-04T23:30", "end": "2026-11-05T00:15"})).unwrap();
     let id = made["id"].as_u64().unwrap();
     let before = s.mailbox.event(id).unwrap().clone();
     s.run("calendar.select", &json!({"items": [{"id": id}]})).unwrap();
     assert_eq!(s.sel.events, vec![SelectedEvent { id, day: None }]);
     s.run("view.timeZone", &json!({"zone": "Asia/Tokyo"})).unwrap();
-    assert_eq!(s.zone(), mailcraft_time::Zone::named("Asia/Tokyo").unwrap(), "fixture: a real named-zone rebase occurred");
+    assert_eq!(s.zone(), mailwaraq_time::Zone::named("Asia/Tokyo").unwrap(), "fixture: a real named-zone rebase occurred");
     let after = s.mailbox.event(id).unwrap();
     assert_ne!(after.start.date, before.start.date, "fixture: the ordinary focus crosses midnight");
     assert!(s.sel.events.is_empty(), "typed coordinate keys are reset");
@@ -191,7 +191,7 @@ fn a_member_cancelled_by_a_sync_leaves_the_set_and_the_rest_stays_usable() {
 /// selection.rs:284).
 #[test]
 fn an_extend_that_ends_at_the_cap_is_taken_in_either_order() {
-    let cap = mailcraft_engine::MAX_SELECTED_EVENTS;
+    let cap = mailwaraq_engine::MAX_SELECTED_EVENTS;
     let mut s = session();
     let ids = several(&mut s, cap + 1);
     let full: Vec<serde_json::Value> = ids.iter().take(cap).map(|id| json!({"id": id})).collect();

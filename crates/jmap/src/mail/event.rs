@@ -30,9 +30,9 @@
 //! Everything is hostile: a value of the wrong type is as good as none, numbers are bounded, nothing is
 //! indexed; the run cuts every string to size as soon as an event is read ([`RemoteEvent::tidy`]).
 
-use mailcraft_model::remote::{RemoteCalendar, RemoteEvent, RemoteEventKind};
-use mailcraft_model::{Address, Attendee, CalendarOwner, Response, Rgb, Rights, ShowAs};
-use mailcraft_time::{Date, DateTime, Timestamp, Zone};
+use mailwaraq_model::remote::{RemoteCalendar, RemoteEvent, RemoteEventKind};
+use mailwaraq_model::{Address, Attendee, CalendarOwner, Response, Rgb, Rights, ShowAs};
+use mailwaraq_time::{Date, DateTime, Timestamp, Zone};
 use serde_json::{Map, Value};
 
 /// The properties of an event that are read: the organizer's address as draft-35 names it

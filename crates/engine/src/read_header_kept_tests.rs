@@ -5,8 +5,8 @@
 //! grow with it for any other mail. Mail that came before such a rule is mail the rule can't tell
 //! of.
 
-use mailcraft_model::sync::{FolderDelta, SyncResult};
-use mailcraft_model::{Address, FolderKind, Id, Message};
+use mailwaraq_model::sync::{FolderDelta, SyncResult};
+use mailwaraq_model::{Address, FolderKind, Id, Message};
 use serde_json::{Value, json};
 
 use crate::Session;
@@ -110,8 +110,8 @@ fn mail_from_before_a_header_rule_is_left_alone_by_its_exception() {
 /// that its lines ran past 64 KB, which no other rule reads.
 #[test]
 fn a_microsoft_download_keeps_the_header_as_it_came_only_for_a_header_rule() {
-    use mailcraft_model::ServerFolder;
-    use mailcraft_model::sync::{GraphFetchResult, GraphFetched, GraphMailResult, GraphMessage, MessagePage, ServerMessage};
+    use mailwaraq_model::ServerFolder;
+    use mailwaraq_model::sync::{GraphFetchResult, GraphFetched, GraphMailResult, GraphMessage, MessagePage, ServerMessage};
 
     use crate::cmd::graph_mail;
     const ME: &str = "ada@example.org";
@@ -182,7 +182,7 @@ fn an_imap_message_downloaded_again_keeps_the_header_as_it_came_only_for_a_heade
         }
         let id = s.mailbox.messages.values().find(|m| m.uid == 1).unwrap().id;
         assert!(crate::cmd::imap_again::unreadable(s.mailbox.message(id).unwrap()));
-        crate::cmd::imap_again::take_again(&mut s.mailbox, id, mailcraft_mime_model::parse_fetched(bytes));
+        crate::cmd::imap_again::take_again(&mut s.mailbox, id, mailwaraq_mime_model::parse_fetched(bytes));
         let m = s.mailbox.message(id).unwrap();
         assert_eq!(m.subject, "Caf\u{e9}", "{rule}");
         assert_eq!(m.read_header.contains("Subject: Caf"), rule, "{rule}: {:?}", m.read_header);

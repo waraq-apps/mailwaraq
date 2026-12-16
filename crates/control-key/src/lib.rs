@@ -15,7 +15,7 @@ mod tests;
 
 /// The app's settings folder (preferences, logs, key files): macOS
 /// `~/Library/Application Support/MailWaraq`, Windows `%APPDATA%\MailWaraq`, otherwise
-/// `$XDG_CONFIG_HOME/mailcraft` or `~/.config/mailcraft`.
+/// `$XDG_CONFIG_HOME/mailwaraq` or `~/.config/mailwaraq`.
 pub fn settings_dir() -> Option<PathBuf> {
     if cfg!(target_os = "macos") {
         std::env::var_os("HOME").map(|h| PathBuf::from(h).join("Library/Application Support/MailWaraq"))

@@ -4,7 +4,7 @@
 //! it, in HTML or in plain text, nor in what is sent: however the elements that leave it out
 //! nest. The people and addresses are invented.
 
-use mailcraft_model::{Address, Message};
+use mailwaraq_model::{Address, Message};
 use serde_json::json;
 
 use super::quote_tests::{compose, run, session};
@@ -36,7 +36,7 @@ fn message(s: &mut Session, html: &str, text: &str) -> u64 {
         to: vec![Address::new("Avery Quinn", "avery@example.org")],
         subject: "Minutes".into(),
         date: 1_791_000_000,
-        body: mailcraft_model::Body { text: text.into(), html: Some(html.into()) },
+        body: mailwaraq_model::Body { text: text.into(), html: Some(html.into()) },
         ..Default::default()
     };
     s.mailbox.add_message(m).unwrap()
@@ -47,7 +47,7 @@ fn what_the_pane_leaves_out_is_not_quoted_or_sent() {
     for shape in SHAPES {
         let mut s = session();
         let id = minutes(&mut s, shape);
-        let shown = mailcraft_html::blocks_to_text(&mailcraft_html::parse(s.mailbox.message(id).unwrap().body.html.as_deref().unwrap()));
+        let shown = mailwaraq_html::blocks_to_text(&mailwaraq_html::parse(s.mailbox.message(id).unwrap().body.html.as_deref().unwrap()));
         assert!(shown.contains("Hello Avery,"), "{shape}: {shown}");
         // (A template inside SVG or MathML is none, and one inside a hidden block ends with it:
         // the pane shows what follows those; whatever it shows, the quote says, and no more.)
@@ -74,10 +74,10 @@ fn a_message_is_quoted_as_the_pane_it_was_read_in_read_it() {
     let html = "<style>@media (prefers-color-scheme:dark){.d{display:none}}@media (max-width:1279px){.n{display:none}}</style>\
                 <p>Hello Avery,</p><p class=d>Light only</p><p class=n>Wide only</p>";
     for (env, kept, gone) in [
-        (mailcraft_html::Env::for_pane(800.0, true), &[][..], &["Light only", "Wide only"][..]),
-        (mailcraft_html::Env::for_pane(1600.0, true), &["Wide only"][..], &["Light only"][..]),
-        (mailcraft_html::Env::for_pane(800.0, false), &["Light only"][..], &["Wide only"][..]),
-        (mailcraft_html::Env::default(), &["Light only", "Wide only"][..], &[][..]),
+        (mailwaraq_html::Env::for_pane(800.0, true), &[][..], &["Light only", "Wide only"][..]),
+        (mailwaraq_html::Env::for_pane(1600.0, true), &["Wide only"][..], &["Light only"][..]),
+        (mailwaraq_html::Env::for_pane(800.0, false), &["Light only"][..], &["Wide only"][..]),
+        (mailwaraq_html::Env::default(), &["Light only", "Wide only"][..], &[][..]),
     ] {
         for command in ["mail.reply", "mail.replyAll", "mail.forward"] {
             let mut s = session();
@@ -115,7 +115,7 @@ fn the_html_or_the_text_part_is_quoted_as_the_pane_showed_it() {
                 let mut s = session();
                 let id = message(&mut s, html, "SENDER ALTERNATIVE");
                 if let Some(as_text) = said {
-                    s.read_at(id, ReadIn::Pane, mailcraft_html::Env::default(), as_text);
+                    s.read_at(id, ReadIn::Pane, mailwaraq_html::Env::default(), as_text);
                 }
                 let as_text = said.unwrap_or(unread_as_text);
                 run(&mut s, command, json!({"id": id}));
@@ -168,8 +168,8 @@ fn a_message_read_nowhere_is_quoted_as_every_pane_shows_it() {
 /// quotes what every pane shows.
 #[test]
 fn a_reply_quotes_the_message_as_the_place_it_was_asked_for_read_it() {
-    let wide = mailcraft_html::Env::for_pane(1600.0, false);
-    let narrow = mailcraft_html::Env::for_pane(800.0, false);
+    let wide = mailwaraq_html::Env::for_pane(1600.0, false);
+    let narrow = mailwaraq_html::Env::for_pane(800.0, false);
     for command in ["mail.reply", "mail.replyAll", "mail.forward", "mail.replyAndDelete"] {
         for pane_last in [false, true] {
             let mut s = session();
@@ -208,20 +208,20 @@ fn a_reply_quotes_the_message_as_the_place_it_was_asked_for_read_it() {
 /// stays; one forgotten is quoted with what every pane shows, never as a wide light pane reads it.
 #[test]
 fn a_reply_after_many_messages_were_read_quotes_no_more_than_every_pane_shows() {
-    let narrow_dark = mailcraft_html::Env::for_pane(800.0, true);
+    let narrow_dark = mailwaraq_html::Env::for_pane(800.0, true);
     let mut s = session();
     let kept = message(&mut s, LOOKS, "");
     let forgotten = message(&mut s, LOOKS, "");
-    s.read_at(kept, ReadIn::Pane, mailcraft_html::Env::default(), false);
+    s.read_at(kept, ReadIn::Pane, mailwaraq_html::Env::default(), false);
     s.read_at(forgotten, ReadIn::Pane, narrow_dark, false);
     for n in 0..2000u64 {
         s.read_at(1_000_000 + n, ReadIn::Window(n % 3), narrow_dark, false);
         if n % 500 == 0 {
-            s.read_at(kept, ReadIn::Pane, mailcraft_html::Env::default(), false);
+            s.read_at(kept, ReadIn::Pane, mailwaraq_html::Env::default(), false);
         }
     }
     assert!(s.read_as(forgotten, ReadIn::Pane).is_none());
-    assert_eq!(s.read_as(kept, ReadIn::Pane), Some((mailcraft_html::Env::default(), false)));
+    assert_eq!(s.read_as(kept, ReadIn::Pane), Some((mailwaraq_html::Env::default(), false)));
     assert_eq!(quoted_looks(&mut s, "mail.reply", json!({"id": kept})), ["Hello Avery,", "Light only", "Wide only"]);
     assert_eq!(quoted_looks(&mut s, "mail.reply", json!({"id": forgotten})), ["Hello Avery,"]);
 }
@@ -263,7 +263,7 @@ fn a_message_with_more_looks_than_are_told_is_quoted_as_read_or_not_at_all() {
             // Read in a window of its own only, answered from the list.
             let mut s = session();
             let id = message(&mut s, &padded(), text);
-            s.read_at(id, ReadIn::Window(3), mailcraft_html::Env::for_pane(1600.0, false), false);
+            s.read_at(id, ReadIn::Window(3), mailwaraq_html::Env::for_pane(1600.0, false), false);
             run(&mut s, command, json!({"id": id}));
             let q = compose(&s).quote.clone().unwrap();
             assert!(q.html.contains("Hello Avery,") && q.html.contains("Kind regards") && !q.html.contains("Padded"), "{command}: {}", q.html);
@@ -271,9 +271,9 @@ fn a_message_with_more_looks_than_are_told_is_quoted_as_read_or_not_at_all() {
             // Read in the pane, then forgotten.
             let mut s = session();
             let id = message(&mut s, &padded(), text);
-            s.read_at(id, ReadIn::Pane, mailcraft_html::Env::for_pane(800.0, false), false);
+            s.read_at(id, ReadIn::Pane, mailwaraq_html::Env::for_pane(800.0, false), false);
             for n in 0..1100u64 {
-                s.read_at(1_000_000 + n, ReadIn::Pane, mailcraft_html::Env::default(), false);
+                s.read_at(1_000_000 + n, ReadIn::Pane, mailwaraq_html::Env::default(), false);
             }
             run(&mut s, command, json!({"id": id}));
             let q = compose(&s).quote.clone().unwrap();
@@ -290,16 +290,16 @@ fn a_reply_from_where_it_wasnt_read_quotes_no_more_than_the_place_that_showed_ht
     for command in ["mail.reply", "mail.forward"] {
         let mut s = session();
         let id = message(&mut s, LOOKS, "TEXT ONLY");
-        s.read_at(id, ReadIn::Pane, mailcraft_html::Env::for_pane(800.0, false), true);
-        s.read_at(id, ReadIn::Window(7), mailcraft_html::Env::for_pane(1600.0, false), false);
+        s.read_at(id, ReadIn::Pane, mailwaraq_html::Env::for_pane(800.0, false), true);
+        s.read_at(id, ReadIn::Window(7), mailwaraq_html::Env::for_pane(1600.0, false), false);
         assert_eq!(quoted_looks(&mut s, command, json!({"id": id, "window": 8})), ["Hello Avery,", "Light only"], "{command}");
         let c = compose(&s).clone();
         assert!(!c.body.plain().contains("TEXT ONLY") && !c.quote.unwrap().text.contains("TEXT ONLY"), "{command}");
         // The same width and theme in both.
         let mut s = session();
         let id = message(&mut s, "<p>HTML ONLY</p>", "TEXT ONLY");
-        s.read_at(id, ReadIn::Pane, mailcraft_html::Env::default(), true);
-        s.read_at(id, ReadIn::Window(7), mailcraft_html::Env::default(), false);
+        s.read_at(id, ReadIn::Pane, mailwaraq_html::Env::default(), true);
+        s.read_at(id, ReadIn::Window(7), mailwaraq_html::Env::default(), false);
         run(&mut s, command, json!({"id": id, "window": 8}));
         let c = compose(&s).clone();
         let q = c.quote.clone().unwrap();

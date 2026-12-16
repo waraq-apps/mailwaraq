@@ -25,7 +25,7 @@ const OWN_FIELDS: [&str; 17] = [
     "keywords",
     "status",
     "x-status",
-    "x-mailcraft-flag",
+    "x-mailwaraq-flag",
     "mime-version",
 ];
 
@@ -35,7 +35,7 @@ const OWN_FIELDS: [&str; 17] = [
 /// written from the message's flag, and `X-MailWaraq-Not-Downloaded` travels: it tells another
 /// program that what it has is only the header of a message too large to download.
 fn private(lower: &str) -> bool {
-    lower.starts_with("x-mailcraft-") && lower != "x-mailcraft-not-downloaded"
+    lower.starts_with("x-mailwaraq-") && lower != "x-mailwaraq-not-downloaded"
 }
 
 /// Longest physical line a body may have without a transfer encoding (RFC 5322 §2.1.1).
@@ -117,7 +117,7 @@ pub fn writes_original(message: &Message) -> bool {
 /// The header fields [`write()`] writes from the message, before `MIME-Version` and the content
 /// fields.
 fn write_header(out: &mut Vec<u8>, message: &Message, opts: &WriteOptions) {
-    write_field(out, "Date", &mailcraft_time::format_rfc5322(message.date, opts.offset_minutes));
+    write_field(out, "Date", &mailwaraq_time::format_rfc5322(message.date, opts.offset_minutes));
     addresses(out, "From", std::slice::from_ref(&message.from));
     addresses(out, "To", &message.to);
     addresses(out, "Cc", &message.cc);

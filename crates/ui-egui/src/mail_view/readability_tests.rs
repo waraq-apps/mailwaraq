@@ -4,7 +4,7 @@
 //! other row wears a band, starting afresh under each heading, and a message with nothing to
 //! preview has its two lines in the middle of its row rather than a blank under them.
 
-use mailcraft_engine::Session;
+use mailwaraq_engine::Session;
 use serde_json::json;
 
 use super::*;
@@ -36,7 +36,7 @@ fn window(app: MailApp) -> Window {
 }
 
 fn app() -> MailApp {
-    let mut app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
+    let mut app = MailApp::new(Session::at(mailwaraq_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
     app.autosave = false;
     app.session.driver.set_auto_sync(false);
     app.overlay_scroll_bars = false;
@@ -199,14 +199,14 @@ fn an_empty_rows_lines_ease_up_when_its_body_arrives() {
 
 #[test]
 fn results_on_the_server_alternate_too() {
-    use mailcraft_model::sync::{FolderListing, GraphFolder, GraphMailResult, GraphMessage, GraphSearchResult, ServerMessage};
+    use mailwaraq_model::sync::{FolderListing, GraphFolder, GraphMailResult, GraphMessage, GraphSearchResult, ServerMessage};
     const OWNER: &str = "owner@example.org";
     let mut app = app();
     app.execute("view.shadeRows", json!({"value": true})).unwrap();
     // A Microsoft account with its Inbox, searched everywhere for what nothing here says.
     let s = &mut app.session;
     let owner = s.run("account.add", &json!({"email": OWNER, "kind": "microsoft"})).unwrap()["id"].as_u64().unwrap();
-    let inbox = GraphFolder { id: "in".into(), name: "Inbox".into(), kind: mailcraft_model::FolderKind::Inbox, ..Default::default() };
+    let inbox = GraphFolder { id: "in".into(), name: "Inbox".into(), kind: mailwaraq_model::FolderKind::Inbox, ..Default::default() };
     let listing = FolderListing { folders: vec![inbox], complete: true };
     let result = GraphMailResult { account: owner, email: OWNER.into(), listing: Some(listing), ..Default::default() };
     s.run("sync.applyGraph", &json!({"result": result})).unwrap();

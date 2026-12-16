@@ -8,7 +8,7 @@
 //!
 //! The date is the session's clock (or the instant `at` names: the dialog's, so that OK puts in
 //! what it showed) in the zone the calendar is shown in ([`Session::local`]), written in the
-//! interface language the way of the system's region ([`Session::dated`], `mailcraft_i18n::date`): a
+//! interface language the way of the system's region ([`Session::dated`], `mailwaraq_i18n::date`): a
 //! person reads it in the message. All three work on the signature open in File › Signatures
 //! instead, as the other editing commands do ([`Session::doc`]). Spelling then checks that
 //! signature and does not report the Subject of a message that is also open.
@@ -18,10 +18,10 @@
 
 use std::collections::BTreeSet;
 
-use mailcraft_i18n::date::{self, Day};
-use mailcraft_model::RichText;
-use mailcraft_spell::MAX_ISSUES;
-use mailcraft_time::Timestamp;
+use mailwaraq_i18n::date::{self, Day};
+use mailwaraq_model::RichText;
+use mailwaraq_spell::MAX_ISSUES;
+use mailwaraq_time::Timestamp;
 use serde_json::{Value, json};
 use unicode_segmentation::UnicodeSegmentation;
 
@@ -175,7 +175,7 @@ fn spell_answer(found: &SpellingFound) -> Value {
     json!({
         "language": "en-US",
         "dictionary": "built-in",
-        "version": mailcraft_spell::EN_US_VERSION,
+        "version": mailwaraq_spell::EN_US_VERSION,
         "partial": found.partial,
         "issues": found.issues,
     })
@@ -185,7 +185,7 @@ fn spell_answer(found: &SpellingFound) -> Value {
 fn accept_language(v: &Value) -> Result<(), crate::CmdError> {
     match v.get("language") {
         None | Some(Value::Null) => Ok(()),
-        Some(Value::String(lang)) if lang.eq_ignore_ascii_case("en-US") || lang.eq_ignore_ascii_case(mailcraft_spell::EN_US_TAG) => Ok(()),
+        Some(Value::String(lang)) if lang.eq_ignore_ascii_case("en-US") || lang.eq_ignore_ascii_case(mailwaraq_spell::EN_US_TAG) => Ok(()),
         Some(_) => Err(bad("only en-US (the built-in dictionary) is available")),
     }
 }
@@ -229,7 +229,7 @@ fn take(found: &mut SpellingFound, report: spelling::Report, location: &str, ori
             found.partial = true;
             return Ok(true);
         }
-        let suggestions = mailcraft_spell::en_us().map(|dict| dict.suggest(&issue.word, extra)).unwrap_or_default();
+        let suggestions = mailwaraq_spell::en_us().map(|dict| dict.suggest(&issue.word, extra)).unwrap_or_default();
         found.issues.push(json!({
             "location": location,
             "from": origin.saturating_add(issue.span.start),
@@ -251,7 +251,7 @@ fn spelling(s: &mut Session, v: &Value) -> CmdResult {
     let ignored = word_list(v, "ignore")?.into_iter().collect::<BTreeSet<_>>();
     let filter = Filter { custom: &custom, ignored: &ignored, ignore_uppercase: false, ignore_numbers: false };
     let extra: Vec<&str> = custom.iter().map(String::as_str).collect();
-    let host = mailcraft_spell::BuiltIn;
+    let host = mailwaraq_spell::BuiltIn;
     let mut found = SpellingFound { issues: Vec::new(), partial: false };
 
     // File › Signatures edits `signature_edit` while a message may still be open. The Subject
@@ -259,7 +259,7 @@ fn spelling(s: &mut Session, v: &Value) -> CmdResult {
     if s.signature_edit.is_none() && include_subject {
         let subject = s.compose.as_ref().map(|compose| compose.subject.clone());
         if let Some(subject) = subject {
-            let report = spelling::check_plain(&host, mailcraft_spell::EN_US_TAG, &subject, &filter);
+            let report = spelling::check_plain(&host, mailwaraq_spell::EN_US_TAG, &subject, &filter);
             if take(&mut found, report, "subject", 0, &extra)? {
                 return Ok(spell_answer(&found));
             }
@@ -275,7 +275,7 @@ fn spelling(s: &mut Session, v: &Value) -> CmdResult {
         if origin >= end_at {
             break;
         }
-        let report = spelling::check_paragraph(&host, mailcraft_spell::EN_US_TAG, paragraph, &filter);
+        let report = spelling::check_paragraph(&host, mailwaraq_spell::EN_US_TAG, paragraph, &filter);
         if take(&mut found, report, "body", origin, &extra)? {
             break;
         }

@@ -3,7 +3,7 @@
 //! A saved search whose folder was removed is not marked together with the one for the folder
 //! in view.
 
-use mailcraft_model::SearchFavorite;
+use mailwaraq_model::SearchFavorite;
 
 use super::{saved_search_exact, saved_search_on};
 

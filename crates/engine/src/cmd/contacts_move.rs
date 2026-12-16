@@ -23,8 +23,8 @@
 
 use std::collections::{HashMap, HashSet};
 
-use mailcraft_model::contact_sync::ContactChangeKind;
-use mailcraft_model::{Contact, Id, Mailbox, Origin};
+use mailwaraq_model::contact_sync::ContactChangeKind;
+use mailwaraq_model::{Contact, Id, Mailbox, Origin};
 use serde_json::{Value, json};
 
 use super::contacts_remote::{called, home, note_contact, server_copy};

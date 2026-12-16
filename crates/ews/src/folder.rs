@@ -4,7 +4,7 @@
 //! says of each. It is how an account is tested: if the Inbox can be had, the address, the
 //! credentials and the service all work.
 
-use mailcraft_model::Rights;
+use mailwaraq_model::Rights;
 
 use crate::error::Error;
 use crate::reply::Reply;

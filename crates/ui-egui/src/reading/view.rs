@@ -20,8 +20,8 @@ use std::collections::HashSet;
 use std::sync::{Arc, Mutex};
 
 use egui::{Color32, Rect, Sense, Stroke, Ui, pos2, vec2};
-use mailcraft_html::{Block, BlockKind, Env, Marker};
-use mailcraft_model::Message;
+use mailwaraq_html::{Block, BlockKind, Env, Marker};
+use mailwaraq_model::Message;
 
 use super::Place;
 use super::colors::Paper;
@@ -91,16 +91,16 @@ impl Doc {
     /// The same for a body of a width and a theme (`env`): the message's `@media` is tested
     /// against it.
     pub fn of_in(message: &Message, can_download: bool, env: Env) -> Doc {
-        let lists: Arc<[String]> = message.body.html.as_deref().map(mailcraft_html::media_lists).unwrap_or_default().into();
+        let lists: Arc<[String]> = message.body.html.as_deref().map(mailwaraq_html::media_lists).unwrap_or_default().into();
         let responsive = !lists.is_empty();
-        let parsed = message.body.html.as_deref().map(|html| mailcraft_html::parse_in(html, &env));
+        let parsed = message.body.html.as_deref().map(|html| mailwaraq_html::parse_in(html, &env));
         // HTML that came to nothing (only scripts, only pictures that can't be shown) falls back to
-        // the text: decided as for everyone who reads the message (`mailcraft_html::shows_html`).
+        // the text: decided as for everyone who reads the message (`mailwaraq_html::shows_html`).
         let shows =
-            |blocks: &[Block]| mailcraft_html::shows_html(blocks, &message.body.text, can_download, |src| images::attachment(message, src).is_some());
+            |blocks: &[Block]| mailwaraq_html::shows_html(blocks, &message.body.text, can_download, |src| images::attachment(message, src).is_some());
         let (blocks, sender_dark, from_text) = match parsed {
             Some(read) if shows(&read.blocks) => (read.blocks, read.dark_design, false),
-            _ => (mailcraft_html::text_blocks(&message.body.text), false, true),
+            _ => (mailwaraq_html::text_blocks(&message.body.text), false, true),
         };
         Doc { lists, responsive, sender_dark, from_text, ..Doc::from_blocks(blocks) }
     }
@@ -109,9 +109,9 @@ impl Doc {
     pub(super) fn from_blocks(blocks: Vec<Block>) -> Doc {
         let mut doc = Doc::default();
         let mut seen = HashSet::new();
-        for picture in mailcraft_html::images(&blocks) {
+        for picture in mailwaraq_html::images(&blocks) {
             let BlockKind::Image { src, width, height, .. } = &picture.kind else { continue };
-            if mailcraft_html::is_embedded(src) {
+            if mailwaraq_html::is_embedded(src) {
                 continue;
             }
             doc.remote_pictures += 1;
@@ -119,7 +119,7 @@ impl Doc {
             // parser drops those; this is the second look). Nor is anything asked for that is
             // not on the web.
             let src = src.trim();
-            if !mailcraft_html::is_offered(src, *width, *height) || !seen.insert(src) {
+            if !mailwaraq_html::is_offered(src, *width, *height) || !seen.insert(src) {
                 continue;
             }
             if doc.remote.len() < super::remote::MAX_PER_MESSAGE {
@@ -200,7 +200,7 @@ impl Look {
     }
 
     fn of(lists: &[String], env: Env) -> Look {
-        Look { verdicts: mailcraft_html::media_verdicts(lists, &env), dark: env.dark() }
+        Look { verdicts: mailwaraq_html::media_verdicts(lists, &env), dark: env.dark() }
     }
 }
 
@@ -291,7 +291,7 @@ pub(crate) fn forget(ctx: &egui::Context, gone: impl Fn(&Message) -> bool) {
 
 impl Store {
     fn of(ctx: &egui::Context) -> Arc<Mutex<Store>> {
-        ctx.data_mut(|d| d.get_temp_mut_or_default::<Arc<Mutex<Store>>>(egui::Id::unique("mailcraft-reading-bodies")).clone())
+        ctx.data_mut(|d| d.get_temp_mut_or_default::<Arc<Mutex<Store>>>(egui::Id::unique("mailwaraq-reading-bodies")).clone())
     }
 
     /// Let go of every body laid out, and the messages they were laid out from (the window is out
@@ -488,8 +488,8 @@ pub fn show(app: &mut MailApp, ui: &mut Ui, message: &Arc<Message>, place: Place
     // theme, its HTML or its text part, as shown. (Its text part is a choice only beside HTML: one
     // drawn before its body came is not quoted as text once the HTML is there.)
     let here = match place {
-        Place::Pane => Some(mailcraft_engine::ReadIn::Pane),
-        Place::Window(n) => Some(mailcraft_engine::ReadIn::Window(n)),
+        Place::Pane => Some(mailwaraq_engine::ReadIn::Pane),
+        Place::Window(n) => Some(mailwaraq_engine::ReadIn::Window(n)),
         Place::Quote | Place::Preview => None,
     };
     if let Some(here) = here {
@@ -632,7 +632,7 @@ pub fn page(app: &MailApp, place: Place, ui: &mut Ui) -> egui::Frame {
 }
 
 /// Look at what is laid out of a message's body where it is shown, when it is shown there.
-pub(super) fn with_laid<R>(ctx: &egui::Context, place: Place, message: mailcraft_model::Id, read: impl FnOnce(&Laid) -> R) -> Option<R> {
+pub(super) fn with_laid<R>(ctx: &egui::Context, place: Place, message: mailwaraq_model::Id, read: impl FnOnce(&Laid) -> R) -> Option<R> {
     let store = Store::of(ctx);
     let store = store.lock().unwrap_or_else(|e| e.into_inner());
     store.entries.iter().find(|e| e.place == place && e.message.id == message).map(|e| read(&e.laid))
@@ -641,13 +641,13 @@ pub(super) fn with_laid<R>(ctx: &egui::Context, place: Place, message: mailcraft
 /// What is kept of a message's body where it is shown in the reading pane, for tests: its
 /// layout and where it was last painted.
 #[cfg(test)]
-pub fn kept<R>(ctx: &egui::Context, message: mailcraft_model::Id, read: impl FnOnce(&Laid, egui::Pos2) -> R) -> Option<R> {
+pub fn kept<R>(ctx: &egui::Context, message: mailwaraq_model::Id, read: impl FnOnce(&Laid, egui::Pos2) -> R) -> Option<R> {
     kept_at(ctx, Place::Pane, message, read)
 }
 
 /// The same for any place a message is shown in.
 #[cfg(test)]
-pub fn kept_at<R>(ctx: &egui::Context, place: Place, message: mailcraft_model::Id, read: impl FnOnce(&Laid, egui::Pos2) -> R) -> Option<R> {
+pub fn kept_at<R>(ctx: &egui::Context, place: Place, message: mailwaraq_model::Id, read: impl FnOnce(&Laid, egui::Pos2) -> R) -> Option<R> {
     let store = Store::of(ctx);
     let store = store.lock().unwrap();
     store.entries.iter().find(|e| e.place == place && e.message.id == message).map(|e| read(&e.laid, e.origin))
@@ -661,7 +661,7 @@ pub fn kept_count(ctx: &egui::Context) -> usize {
 
 /// The look of the blocks in use for a message shown at `place`, for tests.
 #[cfg(test)]
-pub fn current_look(ctx: &egui::Context, place: Place, message: mailcraft_model::Id) -> Option<Look> {
+pub fn current_look(ctx: &egui::Context, place: Place, message: mailwaraq_model::Id) -> Option<Look> {
     let store = Store::of(ctx);
     let store = store.lock().unwrap();
     store.entries.iter().find(|e| e.place == place && e.message.id == message).map(|e| e.look.clone())
@@ -669,7 +669,7 @@ pub fn current_look(ctx: &egui::Context, place: Place, message: mailcraft_model:
 
 /// The blocks in use for a message shown at `place`, for tests.
 #[cfg(test)]
-pub fn current_doc(ctx: &egui::Context, place: Place, message: mailcraft_model::Id) -> Option<Arc<Doc>> {
+pub fn current_doc(ctx: &egui::Context, place: Place, message: mailwaraq_model::Id) -> Option<Arc<Doc>> {
     let store = Store::of(ctx);
     let store = store.lock().unwrap();
     store.entries.iter().find(|e| e.place == place && e.message.id == message).map(|e| e.doc.clone())
@@ -791,7 +791,7 @@ pub fn paint(
                         painter.rect_stroke(rect, 2.0, Stroke::new(1.0, picture.paper.line(t)), egui::StrokeKind::Inside);
                         ctx.request_repaint();
                     }
-                    Picture::Failed => stand_in(&painter, rect, mailcraft_html::stand_in_label(&picture.alt).unwrap_or(""), picture.paper, t, false),
+                    Picture::Failed => stand_in(&painter, rect, mailwaraq_html::stand_in_label(&picture.alt).unwrap_or(""), picture.paper, t, false),
                 }
                 if let (Some(marks), Some(_)) = (&marks, part(1)) {
                     painter.rect_filled(rect, 0.0, marks.veil);
@@ -837,7 +837,7 @@ pub fn paint(
         }
     }
     let link =
-        hover.as_ref().and_then(|hover| hover.link.clone()).filter(|url| mailcraft_html::is_safe_url(url) && !mailcraft_html::is_embedded(url));
+        hover.as_ref().and_then(|hover| hover.link.clone()).filter(|url| mailwaraq_html::is_safe_url(url) && !mailwaraq_html::is_embedded(url));
     // The pointer says what it would do: follow a link, or select text (as it does all over the
     // body, the way a page of a word processor has it); over a picture it is the plain arrow.
     if dragging {
@@ -916,7 +916,7 @@ fn clipped(text: &str, max: usize) -> std::borrow::Cow<'_, str> {
 /// address as it is. Each line at most [`TIP_ADDRESS`] characters.
 pub(super) fn link_tip(href: &str) -> String {
     let as_is = || clipped(href, TIP_ADDRESS).into_owned();
-    let Some(link) = mailcraft_link::WebLink::parse(href.trim()) else { return as_is() };
+    let Some(link) = mailwaraq_link::WebLink::parse(href.trim()) else { return as_is() };
     let goes = crate::i18n::fmt(tl!("Goes to {host}"), &[("host", clipped(link.host(), TIP_ADDRESS).as_ref())]);
     format!("{goes}\n{}", clipped(link.as_str(), TIP_ADDRESS))
 }

@@ -3,13 +3,13 @@
 //! A Microsoft account's list of categories kept in step with its server both ways (#661): what
 //! is sent, what the server's answers and lists do here, read-only lists, undo.
 
-use mailcraft_model::remote::{
+use mailwaraq_model::remote::{
     CategoriesDownload, CategoriesUploaded, CategoryChange, CategoryChangeKind, CategoryOutcome, CategoryResult, EventOutcome, EventResult,
     EventsUploaded,
 };
-use mailcraft_model::remote_tasks::{TaskOutcome, TaskResult, TasksUploaded};
-use mailcraft_model::sync::{MessageChange, MessageChangeDone, MessageOutcome, ServerMessage};
-use mailcraft_model::{
+use mailwaraq_model::remote_tasks::{TaskOutcome, TaskResult, TasksUploaded};
+use mailwaraq_model::sync::{MessageChange, MessageChangeDone, MessageOutcome, ServerMessage};
+use mailwaraq_model::{
     Action, Calendar, Category, Condition, Contact, Event, FolderKind, GREY_CATEGORY, Id, Mailbox, Message, Origin, Rgb, Rights, Rule, Task,
     TaskFields,
 };
@@ -80,7 +80,7 @@ fn took(s: &mut Session, account: Id, sent: &[CategoryChange]) {
 fn swept(s: &mut Session, account: Id) {
     for mail in [true, false] {
         while let Some(next) = if mail { s.mailbox.mail_rename(account) } else { s.mailbox.events_rename(account) } {
-            let came = mailcraft_model::remote::CategoryRenamed { from: next.from, to: next.to, done: true, ..Default::default() };
+            let came = mailwaraq_model::remote::CategoryRenamed { from: next.from, to: next.to, done: true, ..Default::default() };
             s.mailbox.take_renamed(account, mail, &came);
         }
     }
@@ -325,7 +325,7 @@ fn a_category_kept_here_alone_goes_to_outlook_only_when_asked() {
     s.run("category.addToOutlook", &json!({"account": a, "name": "still local"})).unwrap();
     assert!(!s.mailbox.category_is_local(a, "Still local"));
     let nearest = s.mailbox.category_color_of(a, "Still local");
-    assert!(mailcraft_model::outlook_colors::outlook_preset(nearest).is_some());
+    assert!(mailwaraq_model::outlook_colors::outlook_preset(nearest).is_some());
     assert_eq!(changes(&mut s, a), [change(CategoryChangeKind::Create, "Still local", nearest)]);
     // One that is Outlook's already, or none at all, is refused.
     assert!(s.run("category.addToOutlook", &json!({"account": a, "name": "Red category"})).is_err());
@@ -398,7 +398,7 @@ fn full(s: &mut Session, a: Id) {
     let mut long = s.mailbox.categories_of(a).to_vec();
     let mut local = s.mailbox.local_categories.get(&a).cloned().unwrap_or_default();
     let mut i = 0;
-    while long.len() < mailcraft_model::MAX_CATEGORIES {
+    while long.len() < mailwaraq_model::MAX_CATEGORIES {
         long.push(tag(&format!("Here {i}"), GREEN));
         local.push(format!("Here {i}"));
         i += 1;
@@ -462,7 +462,7 @@ fn a_file_whose_list_is_cut_as_it_opens_deletes_nothing_there() {
     let (mut s, a) = rig(vec![tag("Red category", RED), tag("Far", RED)], true);
     let mut long = vec![tag("Red category", RED)];
     let mut local = Vec::new();
-    for i in 0..mailcraft_model::MAX_CATEGORIES - 1 {
+    for i in 0..mailwaraq_model::MAX_CATEGORIES - 1 {
         long.push(tag(&format!("Here {i}"), GREEN));
         local.push(format!("Here {i}"));
     }
@@ -495,7 +495,7 @@ fn a_rename_of_a_name_outlook_hasnt_got_yet_leaves_nothing_waiting_in_the_file()
 }
 
 #[test]
-fn a_rename_mailcraft_closes_on_keeps_the_old_name_in_outlook_when_the_server_wont_make_the_new_one() {
+fn a_rename_mailwaraq_closes_on_keeps_the_old_name_in_outlook_when_the_server_wont_make_the_new_one() {
     let (mut s, a) = rig(vec![tag("Red category", RED), tag("Old", GREEN)], true);
     s.run("category.rename", &json!({"account": a, "from": "Old", "to": "New"})).unwrap();
     // Saved and opened again before the job ran.
@@ -668,7 +668,7 @@ fn a_file_from_an_older_build_with_a_name_in_two_spellings_sends_nothing_for_it(
 
 #[test]
 fn a_category_with_no_colour_in_outlook_keeps_none_and_can_be_made_gray() {
-    let none = mailcraft_model::outlook_colors::NO_COLOR;
+    let none = mailwaraq_model::outlook_colors::NO_COLOR;
     let (mut s, a) = rig(vec![tag("Red category", RED), tag("Plain", none)], true);
     s.run("category.rename", &json!({"account": a, "from": "Plain", "to": "Clear"})).unwrap();
     assert_eq!(changes(&mut s, a), [change(CategoryChangeKind::Create, "Clear", none)]);
@@ -750,7 +750,7 @@ fn another_address_is_another_mailbox_and_nothing_of_the_old_ones_list_goes_to_i
 #[test]
 fn a_list_cut_to_size_is_not_taken_for_the_servers_whole_list() {
     let (mut s, a) = rig(vec![tag("Red category", RED), tag("Keep", GREEN)], true);
-    let mut long: Vec<Category> = (0..mailcraft_model::remote::MAX_REMOTE_CATEGORIES).map(|i| tag(&format!("There {i}"), GREEN)).collect();
+    let mut long: Vec<Category> = (0..mailwaraq_model::remote::MAX_REMOTE_CATEGORIES).map(|i| tag(&format!("There {i}"), GREEN)).collect();
     long.push(tag("Red category", RED));
     long.push(tag("Keep", GREEN));
     read(&mut s, a, long);
@@ -1046,7 +1046,7 @@ fn an_undo_at_the_limit_never_drops_a_category_kept_here_alone() {
     let sent = changes(&mut s, a);
     took(&mut s, a, &sent);
     read(&mut s, a, vec![tag("Red category", RED), tag("V", v), tag("W", RED)]);
-    assert_eq!(s.mailbox.categories_of(a).len(), mailcraft_model::MAX_CATEGORIES);
+    assert_eq!(s.mailbox.categories_of(a).len(), mailwaraq_model::MAX_CATEGORIES);
     s.run("edit.undo", &json!({})).unwrap();
     assert!(s.mailbox.category_of(a, &here).is_some(), "{here} dropped");
     assert_eq!(s.mailbox.local_categories.get(&a).map_or(0, Vec::len), locals, "a category kept here alone was dropped");
@@ -1063,7 +1063,7 @@ fn a_redo_at_the_limit_never_drops_a_category_kept_here_alone() {
     let here = last_here(&s, a);
     s.run("edit.redo", &json!({})).unwrap();
     assert!(s.mailbox.category_of(a, &here).is_some(), "{here} dropped");
-    assert_eq!(s.mailbox.categories_of(a).len(), mailcraft_model::MAX_CATEGORIES);
+    assert_eq!(s.mailbox.categories_of(a).len(), mailwaraq_model::MAX_CATEGORIES);
 }
 
 #[test]
@@ -1090,7 +1090,7 @@ fn at_the_limit_what_outlook_added_since_waits_and_its_older_ones_stay() {
     s.run("category.remove", &json!({"account": a, "name": "W"})).unwrap();
     answer(&mut s, a, CategoryChangeKind::Delete, "W", RED, CategoryResult::Refused);
     assert_eq!(names(&s, a).last().map(String::as_str), Some("W"));
-    assert_eq!(s.mailbox.categories_of(a).len(), mailcraft_model::MAX_CATEGORIES);
+    assert_eq!(s.mailbox.categories_of(a).len(), mailwaraq_model::MAX_CATEGORIES);
     s.run("edit.undo", &json!({})).unwrap();
     s.run("edit.undo", &json!({})).unwrap();
     assert!(s.mailbox.category_of(a, "X").is_some());
@@ -1151,7 +1151,7 @@ fn at_the_limit_an_undo_never_drops_a_category_still_to_go_to_outlook() {
     took(&mut s, a, &sent);
     // Put on the list by no step of the owner's (a rule, say), and not sent yet.
     s.mailbox.set_category(a, "V", GREEN).unwrap();
-    assert_eq!(s.mailbox.categories_of(a).len(), mailcraft_model::MAX_CATEGORIES);
+    assert_eq!(s.mailbox.categories_of(a).len(), mailwaraq_model::MAX_CATEGORIES);
     s.run("edit.undo", &json!({})).unwrap();
     assert!(s.mailbox.category_of(a, "V").is_some(), "dropped: it was nowhere else");
     assert_eq!(changes(&mut s, a), [change(CategoryChangeKind::Create, "V", GREEN)]);
@@ -1168,7 +1168,7 @@ fn at_the_limit_an_undo_of_a_rename_keeps_the_new_name_outlook_changed_since() {
     }
     assert!(changes(&mut s, a).is_empty());
     read(&mut s, a, vec![tag("Red category", RED), tag("New", BLUE)]);
-    assert_eq!(s.mailbox.categories_of(a).len(), mailcraft_model::MAX_CATEGORIES);
+    assert_eq!(s.mailbox.categories_of(a).len(), mailwaraq_model::MAX_CATEGORIES);
     s.run("edit.undo", &json!({})).unwrap();
     // No room for the old name to come back: it waits, and Outlook's New stays as it is.
     assert_eq!(s.mailbox.category_color_of(a, "New"), BLUE);
@@ -1366,7 +1366,7 @@ fn at_the_limit_an_undo_that_cant_put_one_back_says_so() {
     s.run("category.remove", &json!({"account": a, "name": here})).unwrap();
     // Put on the list by no step of the owner's (a rule, say), not sent yet.
     s.mailbox.set_category(a, "V", GREEN).unwrap();
-    assert_eq!(s.mailbox.categories_of(a).len(), mailcraft_model::MAX_CATEGORIES);
+    assert_eq!(s.mailbox.categories_of(a).len(), mailwaraq_model::MAX_CATEGORIES);
     let out = s.run("edit.undo", &json!({})).unwrap();
     assert!(s.mailbox.category_of(a, "V").is_some());
     assert_eq!(out["notUndone"], json!([format!("The category '{here}' couldn't be put back: the list of categories is full.")]));
@@ -1375,7 +1375,7 @@ fn at_the_limit_an_undo_that_cant_put_one_back_says_so() {
 #[test]
 fn an_undo_from_before_the_first_read_at_the_limit_keeps_whats_here_alone_through_a_reopen() {
     let mut s = Session::at(Mailbox::with_local_account("", ""), NOW, 0);
-    s.mailbox.categories = (0..mailcraft_model::MAX_CATEGORIES - 2).map(|i| tag(&format!("Here {i}"), GREEN)).collect();
+    s.mailbox.categories = (0..mailwaraq_model::MAX_CATEGORIES - 2).map(|i| tag(&format!("Here {i}"), GREEN)).collect();
     s.mailbox.categories.push(tag("A", GREEN));
     let a = s.run("account.add", &json!({"email": "a@example.org", "kind": "microsoft"})).unwrap()["id"].as_u64().unwrap();
     s.run("sync.categoryWrites", &json!({"account": a, "allowed": true})).unwrap();
@@ -1386,10 +1386,10 @@ fn an_undo_from_before_the_first_read_at_the_limit_keeps_whats_here_alone_throug
     s.mailbox.set_category(a, "Trip", GREEN).unwrap();
     answer(&mut s, a, CategoryChangeKind::Create, "Trip", GREEN, CategoryResult::Refused);
     assert!(s.mailbox.category_is_local(a, "Trip"));
-    assert_eq!(s.mailbox.categories_of(a).len(), mailcraft_model::MAX_CATEGORIES);
+    assert_eq!(s.mailbox.categories_of(a).len(), mailwaraq_model::MAX_CATEGORIES);
     s.run("edit.undo", &json!({})).unwrap();
     assert!(s.mailbox.category_is_local(a, "Trip"));
-    assert!(s.mailbox.categories_of(a).len() <= mailcraft_model::MAX_CATEGORIES);
+    assert!(s.mailbox.categories_of(a).len() <= mailwaraq_model::MAX_CATEGORIES);
     // What its server lists waits, and nothing is deleted there for it.
     assert!(changes(&mut s, a).is_empty(), "{:?}", changes(&mut s, a));
     let opened = crate::io::read_mailbox(&serde_json::to_vec(&s.mailbox).unwrap()).unwrap();
@@ -1429,7 +1429,7 @@ fn what_outlook_was_found_to_have_after_a_step_is_still_known_after_its_undo() {
 #[test]
 fn an_undo_from_before_the_first_read_at_the_limit_keeps_what_is_still_to_go() {
     let mut s = Session::at(Mailbox::with_local_account("", ""), NOW, 0);
-    s.mailbox.categories = (0..mailcraft_model::MAX_CATEGORIES - 2).map(|i| tag(&format!("Here {i}"), GREEN)).collect();
+    s.mailbox.categories = (0..mailwaraq_model::MAX_CATEGORIES - 2).map(|i| tag(&format!("Here {i}"), GREEN)).collect();
     s.mailbox.categories.push(tag("A", GREEN));
     let a = s.run("account.add", &json!({"email": "a@example.org", "kind": "microsoft"})).unwrap()["id"].as_u64().unwrap();
     s.run("sync.categoryWrites", &json!({"account": a, "allowed": true})).unwrap();
@@ -1494,7 +1494,7 @@ fn a_new_name_on_an_event_contact_or_todo_made_there_is_undone_there_and_redone(
         s.run(command, &json!({"id": id, "category": "Fresh"})).unwrap();
         let sent = changes(&mut s, a);
         assert_eq!(sent.len(), 1, "{command}: {sent:?}");
-        assert!(mailcraft_model::outlook_colors::outlook_preset(sent[0].color).is_some(), "{command}: not one of Outlook's colours");
+        assert!(mailwaraq_model::outlook_colors::outlook_preset(sent[0].color).is_some(), "{command}: not one of Outlook's colours");
         took(&mut s, a, &sent);
         read(&mut s, a, vec![tag("Red category", RED), tag("Fresh", sent[0].color)]);
         // An agent's undo of it takes a category away there: asked as Delete.
@@ -1795,7 +1795,7 @@ fn deleted_by_the_jobs(s: &mut Session, a: Id) -> Vec<String> {
         }
         let made: Vec<&str> = sent.iter().filter(|c| c.kind == CategoryChangeKind::Create).map(|c| c.name.as_str()).collect();
         for c in sent.iter().filter(|c| c.kind == CategoryChangeKind::Delete) {
-            if !made.iter().any(|n| mailcraft_model::sync::same_category(n, &c.name)) {
+            if !made.iter().any(|n| mailwaraq_model::sync::same_category(n, &c.name)) {
                 out.push(c.name.clone());
             }
         }
@@ -1812,7 +1812,7 @@ fn said_and_deleted(s: &mut Session, a: Id, redo: bool) -> (Vec<String>, Vec<Str
     let anyway = deleted_by_the_jobs(&mut without, a);
     s.run(if redo { "edit.redo" } else { "edit.undo" }, &json!({})).unwrap();
     let mut deleted: Vec<String> =
-        deleted_by_the_jobs(s, a).into_iter().filter(|n| !anyway.iter().any(|w| mailcraft_model::sync::same_category(w, n))).collect();
+        deleted_by_the_jobs(s, a).into_iter().filter(|n| !anyway.iter().any(|w| mailwaraq_model::sync::same_category(w, n))).collect();
     said.sort();
     deleted.sort();
     (said, deleted)
@@ -1915,7 +1915,7 @@ fn server_event(s: &mut Session, account: Id, categories: &[&str]) -> Id {
 
 #[test]
 fn a_category_on_more_server_events_than_can_wait_is_refused_saying_so() {
-    let max = mailcraft_model::remote::MAX_EVENT_CHANGES;
+    let max = mailwaraq_model::remote::MAX_EVENT_CHANGES;
     let (mut s, a) = rig(vec![tag("Red category", RED), tag("Old", GREEN)], true);
     let calendar = s.mailbox.alloc_id();
     let origin = Origin { account: a, id: "cal".into(), ..Default::default() };
@@ -2003,7 +2003,7 @@ fn a_rename_deletes_the_old_name_in_outlook_only_once_the_todo_there_has_the_new
 fn owned_by(s: &mut Session, event: Id, address: &str) {
     let calendar = s.mailbox.event(event).unwrap().calendar;
     s.mailbox.calendars.iter_mut().find(|c| c.id == calendar).unwrap().owner =
-        Some(mailcraft_model::CalendarOwner { address: address.into(), name: "A".into() });
+        Some(mailwaraq_model::CalendarOwner { address: address.into(), name: "A".into() });
 }
 
 #[test]
@@ -2023,7 +2023,7 @@ fn the_owners_own_calendar_named_as_theirs_by_graph_follows_a_rename_and_the_old
 fn main_calendar_owned_by(s: &mut Session, account: Id, address: &str) {
     let id = s.mailbox.alloc_id();
     let origin = Origin { account, ..Default::default() };
-    let owner = Some(mailcraft_model::CalendarOwner { address: address.into(), name: "A".into() });
+    let owner = Some(mailwaraq_model::CalendarOwner { address: address.into(), name: "A".into() });
     s.mailbox.calendars.push(Calendar { id, name: "Calendar".into(), visible: true, origin, owner, ..Default::default() });
 }
 
@@ -2312,7 +2312,7 @@ fn an_undo_of_a_shared_mailboxs_event_edit_that_went_tells_its_server_again() {
 /// for each category of each item took about 7 s here, the lookup about 0.2 s.)
 #[test]
 fn a_read_of_many_names_in_other_letters_respells_many_items_in_one_pass() {
-    let max = mailcraft_model::remote::MAX_REMOTE_CATEGORIES;
+    let max = mailwaraq_model::remote::MAX_REMOTE_CATEGORIES;
     let name = |i: usize| format!("a category with a long name that many of them begin with, number {i:03}");
     let (mut s, a) = rig((0..max).map(|i| tag(&name(i), GREEN)).collect(), true);
     let folder = s.mailbox.folder_of_kind(a, FolderKind::Inbox).unwrap();
@@ -2418,7 +2418,7 @@ fn a_rename_or_a_removal_leaves_a_shared_mailboxs_items_and_other_peoples_calend
         let colleague = server_event(&mut s, a, &["Old"]);
         let calendar = s.mailbox.event(colleague).unwrap().calendar;
         s.mailbox.calendars.iter_mut().find(|c| c.id == calendar).unwrap().owner =
-            Some(mailcraft_model::CalendarOwner { address: "ben@example.org".into(), name: "Ben".into() });
+            Some(mailwaraq_model::CalendarOwner { address: "ben@example.org".into(), name: "Ben".into() });
         // The owner's own calendar, whose owner Graph says is the account itself.
         let mine = server_event(&mut s, a, &["Old"]);
         owned_by(&mut s, mine, "A@example.org");
@@ -2603,7 +2603,7 @@ fn an_agents_deletion_of_a_category_a_shared_to_do_has_needs_delete_too_when_it_
 }
 
 #[test]
-fn an_agent_is_refused_at_once_a_change_of_a_list_mailcraft_may_not_change_in_outlook() {
+fn an_agent_is_refused_at_once_a_change_of_a_list_mailwaraq_may_not_change_in_outlook() {
     let (mut s, a) = rig_with_local();
     s.run("sync.categoryWrites", &json!({"account": a, "allowed": false})).unwrap();
     let lists =
@@ -2786,9 +2786,9 @@ fn a_deletion_waits_only_for_an_item_still_to_change_there() {
 fn an_agent_asks_before_a_new_or_changed_todo_or_event_makes_a_category_in_outlook() {
     let (mut s, a) = rig(vec![tag("Red category", RED)], true);
     s.mailbox.accounts.iter_mut().find(|x| x.id == a).unwrap().oauth =
-        Some(mailcraft_model::OAuth { provider: mailcraft_model::OAuthProvider::Microsoft, ..Default::default() });
+        Some(mailwaraq_model::OAuth { provider: mailwaraq_model::OAuthProvider::Microsoft, ..Default::default() });
     // (Where the owner's to-dos go: a new one there asks nothing for that.)
-    s.mailbox.local_tasks = mailcraft_model::LocalTasks::SendTo(a);
+    s.mailbox.local_tasks = mailwaraq_model::LocalTasks::SendTo(a);
     let items = items_of(&mut s, a);
     let (event, task) = (items[0].1, items[2].1);
     let calendar = s.mailbox.event(event).unwrap().calendar;
@@ -2949,7 +2949,7 @@ fn a_change_of_which_rules_run_asks_for_the_categories_the_rules_may_then_give()
         actions,
         ..Default::default()
     };
-    let high = mailcraft_model::Importance::High;
+    let high = mailwaraq_model::Importance::High;
     s.mailbox.rules = vec![
         rule(901, false, false, vec![Condition::SubjectContains(vec!["x".into()])], vec![Action::SetImportance(high)]),
         rule(902, true, true, vec![Condition::SubjectContains(vec!["y".into()])], vec![Action::Flag]),
@@ -3020,7 +3020,7 @@ fn an_undo_or_redo_of_a_rule_change_asks_for_the_categories_the_rules_may_then_g
 #[test]
 fn deleting_a_server_rule_that_lets_another_give_a_new_category_asks_send_and_delete() {
     let (mut s, a) = rig(vec![tag("Red category", RED)], true);
-    let server = mailcraft_model::ServerRule { id: "srv-1".into(), synced_enabled: true, ..Default::default() };
+    let server = mailwaraq_model::ServerRule { id: "srv-1".into(), synced_enabled: true, ..Default::default() };
     s.mailbox.rules = vec![
         Rule {
             id: 911,
@@ -3030,7 +3030,7 @@ fn deleting_a_server_rule_that_lets_another_give_a_new_category_asks_send_and_de
             account: a,
             conditions: vec![Condition::SubjectContains(vec!["y".into()])],
             actions: vec![Action::Flag],
-            keep: mailcraft_model::Keep::Server,
+            keep: mailwaraq_model::Keep::Server,
             server: Some(server),
             ..Default::default()
         },
@@ -3090,7 +3090,7 @@ fn a_rule_call_or_an_undo_asked_about_for_something_else_needs_settings_too() {
     assert!(crate::agent::describe(&s, "edit.undo", &json!({})).contains("the rules, signatures or Safe and Blocked Senders"));
     // And a change that writes to people that it puts back is said as well.
     if let Some(step) = s.history.last_mut() {
-        step.mailbox.event_changes.push(mailcraft_model::remote::EventChange { account: a, send: true, ..Default::default() });
+        step.mailbox.event_changes.push(mailwaraq_model::remote::EventChange { account: a, send: true, ..Default::default() });
     }
     assert!(s.undo_sends_items(false));
     assert!(crate::agent::describe(&s, "edit.undo", &json!({})).contains("a change to a meeting"));
@@ -3184,9 +3184,9 @@ fn an_agent_asks_before_one_day_of_a_series_makes_a_category_in_outlook() {
     let (mut s, a) = rig(vec![tag("Red category", RED)], true);
     let series = server_event(&mut s, a, &[]);
     let e = s.mailbox.event_mut(series).unwrap();
-    e.start = mailcraft_time::parse_iso("2027-01-04T09:00").unwrap().0;
-    e.end = mailcraft_time::parse_iso("2027-01-04T09:30").unwrap().0;
-    e.recurrence = Some(mailcraft_model::Recurrence { count: Some(5), ..mailcraft_model::Recurrence::every(mailcraft_model::Freq::Daily) });
+    e.start = mailwaraq_time::parse_iso("2027-01-04T09:00").unwrap().0;
+    e.end = mailwaraq_time::parse_iso("2027-01-04T09:30").unwrap().0;
+    e.recurrence = Some(mailwaraq_model::Recurrence { count: Some(5), ..mailwaraq_model::Recurrence::every(mailwaraq_model::Freq::Daily) });
     let mine = s.mailbox.alloc_id();
     s.mailbox.calendars.push(Calendar { id: mine, name: "Mine".into(), visible: true, ..Default::default() });
     for calendar in [Some(json!(mine)), Some(json!(999_999)), None] {
@@ -3235,7 +3235,7 @@ fn a_meeting_with_a_contact_kept_on_this_computer_is_not_said_to_make_a_category
     let (mut s, a) = rig(vec![tag("Red category", RED)], true);
     let event = server_event(&mut s, a, &[]);
     let calendar = s.mailbox.event(event).unwrap().calendar;
-    let pat = mailcraft_model::Labeled { label: "work".into(), value: "pat@example.org".into() };
+    let pat = mailwaraq_model::Labeled { label: "work".into(), value: "pat@example.org".into() };
     let contact = s.mailbox.add_contact(Contact { display_name: "Pat".into(), emails: vec![pat], ..Default::default() });
     let params = json!({"id": contact, "title": "M", "calendar": calendar, "send": false, "categories": ["Travel"]});
     let said = crate::agent::describe(&s, "people.meeting", &params);
@@ -3305,7 +3305,7 @@ fn a_rule_that_copies_mail_into_another_account_names_the_category_its_outlook_g
 #[test]
 fn changing_the_time_zone_beside_a_rule_that_gives_a_category_new_in_outlook_asks_as_a_send() {
     let (mut s, a) = rig(vec![tag("Red category", RED)], true);
-    (s.clock.offset, s.clock.zone) = (None, Some(mailcraft_time::Zone::named("Europe/London").unwrap()));
+    (s.clock.offset, s.clock.zone) = (None, Some(mailwaraq_time::Zone::named("Europe/London").unwrap()));
     s.run("view.timeZone", &json!({"zone": "Europe/London"})).unwrap();
     let params = json!({"name": "Tag new reports", "account": a, "server": false,
         "conditions": [{"type": "subjectContains", "value": "report"}, {"type": "receivedBetween", "value": {"from": "2026-11-11"}}],
@@ -3701,7 +3701,7 @@ fn made_by_rules(s: &Session, a: Id) -> std::collections::BTreeSet<String> {
     let inbox = probe.folder_of_kind(a, FolderKind::Inbox).unwrap();
     let email = probe.account(a).unwrap().email.clone();
     let mut ids: Vec<Id> = probe.messages.values().filter(|m| m.folder == inbox).map(|m| m.id).collect();
-    let to = vec![mailcraft_model::Address { name: String::new(), email }];
+    let to = vec![mailwaraq_model::Address { name: String::new(), email }];
     ids.push(probe.add_message(Message { folder: inbox, account: a, subject: "x".into(), to, ..Default::default() }).unwrap());
     for id in ids {
         probe.apply_rules(id, &s.rule_clock());

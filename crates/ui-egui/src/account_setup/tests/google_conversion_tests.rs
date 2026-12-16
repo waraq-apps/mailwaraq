@@ -6,7 +6,7 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
 use crate::SecretStore;
-use mailcraft_model::sync::Tokens as SignedIn;
+use mailwaraq_model::sync::Tokens as SignedIn;
 
 use super::*;
 
@@ -17,7 +17,7 @@ impl SecretStore for Stored {
     fn get(&self, key: &str) -> Option<String> {
         self.0.lock().unwrap().get(key).cloned()
     }
-    fn set(&self, key: &str, secret: &str) -> Result<(), mailcraft_host::SecretError> {
+    fn set(&self, key: &str, secret: &str) -> Result<(), mailwaraq_host::SecretError> {
         self.0.lock().unwrap().insert(key.into(), secret.into());
         Ok(())
     }
@@ -459,7 +459,7 @@ fn conversion_waits_for_an_unsaved_colour() {
     let requested = sign_ins(&mut a, None);
     let mut w = AccountSetup::open(&a, &json!({"id":id})).unwrap();
     let was = a.session.mailbox.account(id).unwrap().color;
-    w.color = Some((was, Some(mailcraft_model::Rgb(0x12, 0x34, 0x56))));
+    w.color = Some((was, Some(mailwaraq_model::Rgb(0x12, 0x34, 0x56))));
     assert!(!w.act(&mut a, Action::ConvertToGoogle));
     assert_eq!(w.page, Page::Settings);
     assert!(w.error.contains("Save or discard"), "{}", w.error);
@@ -524,8 +524,8 @@ fn a_late_answer_is_judged_by_the_client_the_sign_in_started_with() {
     assert!(!w.act(&mut a, Action::ConvertToGoogle));
     let mut other = a.session.mailbox.account(id).unwrap().clone();
     other.id = id + 1000;
-    other.oauth = Some(mailcraft_model::OAuth {
-        provider: mailcraft_model::OAuthProvider::Google,
+    other.oauth = Some(mailwaraq_model::OAuth {
+        provider: mailwaraq_model::OAuthProvider::Google,
         client_id: "synthetic-native.apps.googleusercontent.com".into(),
         ..Default::default()
     });
@@ -563,7 +563,7 @@ fn a_late_answer_for_a_user_still_signed_in_with_the_default_client_is_kept() {
     assert!(!w.act(&mut a, Action::ConvertToGoogle));
     let mut other = a.session.mailbox.account(id).unwrap().clone();
     other.id = id + 1000;
-    other.oauth = Some(mailcraft_model::OAuth { provider: mailcraft_model::OAuthProvider::Google, ..Default::default() });
+    other.oauth = Some(mailwaraq_model::OAuth { provider: mailwaraq_model::OAuthProvider::Google, ..Default::default() });
     a.session.mailbox.accounts.push(other);
     a.ui.google_client_id = "synthetic-other.apps.googleusercontent.com".into();
     a.execute("account.remove", json!({"id": id})).unwrap();

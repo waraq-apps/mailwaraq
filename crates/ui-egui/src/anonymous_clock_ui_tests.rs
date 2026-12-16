@@ -26,8 +26,8 @@
 
 use egui::accesskit::Role;
 use egui_kittest::kittest::{NodeT as _, Queryable as _};
-use mailcraft_engine::Session;
-use mailcraft_time::Zone;
+use mailwaraq_engine::Session;
+use mailwaraq_time::Zone;
 
 use crate::dialogs::Dialog;
 use crate::people_view::testing::{dialog, now};
@@ -234,7 +234,7 @@ fn anonymous_clock_null_question_with_moving_rules(temporary: bool) {
     use std::sync::Arc;
     use std::sync::atomic::{AtomicBool, AtomicI32, Ordering};
 
-    use mailcraft_model::{Freq, Recurrence};
+    use mailwaraq_model::{Freq, Recurrence};
 
     // Minutes east of UTC the host reports once its rules have moved.
     const MOVED: i32 = 60;

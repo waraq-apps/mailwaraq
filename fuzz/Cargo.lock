@@ -1315,56 +1315,56 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
 
 [[package]]
-name = "mailcraft-assuan"
+name = "mailwaraq-assuan"
 version = "0.16.0"
 dependencies = [
  "thiserror",
 ]
 
 [[package]]
-name = "mailcraft-ber"
+name = "mailwaraq-ber"
 version = "0.16.0"
 
 [[package]]
-name = "mailcraft-charset"
+name = "mailwaraq-charset"
 version = "0.16.0"
 dependencies = [
  "encoding_rs",
 ]
 
 [[package]]
-name = "mailcraft-dav"
+name = "mailwaraq-dav"
 version = "0.16.0"
 dependencies = [
- "mailcraft-link",
- "mailcraft-model",
- "mailcraft-names",
+ "mailwaraq-link",
+ "mailwaraq-model",
+ "mailwaraq-names",
  "quick-xml",
 ]
 
 [[package]]
-name = "mailcraft-engine"
+name = "mailwaraq-engine"
 version = "0.16.0"
 dependencies = [
  "image",
  "libc",
  "log",
- "mailcraft-ber",
- "mailcraft-charset",
- "mailcraft-html",
- "mailcraft-i18n",
- "mailcraft-ical",
- "mailcraft-mime",
- "mailcraft-mime-model",
- "mailcraft-model",
- "mailcraft-names",
- "mailcraft-openpgp",
- "mailcraft-print",
- "mailcraft-pst",
- "mailcraft-smime",
- "mailcraft-spell",
- "mailcraft-time",
- "mailcraft-vcard",
+ "mailwaraq-ber",
+ "mailwaraq-charset",
+ "mailwaraq-html",
+ "mailwaraq-i18n",
+ "mailwaraq-ical",
+ "mailwaraq-mime",
+ "mailwaraq-mime-model",
+ "mailwaraq-model",
+ "mailwaraq-names",
+ "mailwaraq-openpgp",
+ "mailwaraq-print",
+ "mailwaraq-pst",
+ "mailwaraq-smime",
+ "mailwaraq-spell",
+ "mailwaraq-time",
+ "mailwaraq-vcard",
  "ring",
  "serde",
  "serde_json",
@@ -1376,88 +1376,88 @@ dependencies = [
 ]
 
 [[package]]
-name = "mailcraft-ews"
+name = "mailwaraq-ews"
 version = "0.16.0"
 dependencies = [
  "hmac 0.13.0",
  "log",
- "mailcraft-mime-model",
- "mailcraft-model",
- "mailcraft-oab",
- "mailcraft-smime",
- "mailcraft-time",
+ "mailwaraq-mime-model",
+ "mailwaraq-model",
+ "mailwaraq-oab",
+ "mailwaraq-smime",
+ "mailwaraq-time",
  "md-5 0.11.0",
  "md4",
  "quick-xml",
 ]
 
 [[package]]
-name = "mailcraft-fuzz"
+name = "mailwaraq-fuzz"
 version = "0.0.0"
 dependencies = [
  "libfuzzer-sys",
- "mailcraft-assuan",
- "mailcraft-charset",
- "mailcraft-dav",
- "mailcraft-engine",
- "mailcraft-ews",
- "mailcraft-html",
- "mailcraft-i18n",
- "mailcraft-ical",
- "mailcraft-jmap",
- "mailcraft-link",
- "mailcraft-mime",
- "mailcraft-mime-model",
- "mailcraft-model",
- "mailcraft-oab",
- "mailcraft-openpgp",
- "mailcraft-proto",
- "mailcraft-pst",
- "mailcraft-smime",
- "mailcraft-spell",
- "mailcraft-tnef",
- "mailcraft-vcard",
- "mailcraft-zimbra",
+ "mailwaraq-assuan",
+ "mailwaraq-charset",
+ "mailwaraq-dav",
+ "mailwaraq-engine",
+ "mailwaraq-ews",
+ "mailwaraq-html",
+ "mailwaraq-i18n",
+ "mailwaraq-ical",
+ "mailwaraq-jmap",
+ "mailwaraq-link",
+ "mailwaraq-mime",
+ "mailwaraq-mime-model",
+ "mailwaraq-model",
+ "mailwaraq-oab",
+ "mailwaraq-openpgp",
+ "mailwaraq-proto",
+ "mailwaraq-pst",
+ "mailwaraq-smime",
+ "mailwaraq-spell",
+ "mailwaraq-tnef",
+ "mailwaraq-vcard",
+ "mailwaraq-zimbra",
  "serde_json",
  "zeroize",
 ]
 
 [[package]]
-name = "mailcraft-html"
+name = "mailwaraq-html"
 version = "0.16.0"
 dependencies = [
- "mailcraft-link",
- "mailcraft-names",
+ "mailwaraq-link",
+ "mailwaraq-names",
  "serde",
 ]
 
 [[package]]
-name = "mailcraft-i18n"
+name = "mailwaraq-i18n"
 version = "0.16.0"
 
 [[package]]
-name = "mailcraft-ical"
+name = "mailwaraq-ical"
 version = "0.16.0"
 dependencies = [
- "mailcraft-model",
- "mailcraft-time",
+ "mailwaraq-model",
+ "mailwaraq-time",
 ]
 
 [[package]]
-name = "mailcraft-jmap"
+name = "mailwaraq-jmap"
 version = "0.16.0"
 dependencies = [
  "log",
- "mailcraft-jmap-types",
- "mailcraft-mime-model",
- "mailcraft-model",
- "mailcraft-time",
+ "mailwaraq-jmap-types",
+ "mailwaraq-mime-model",
+ "mailwaraq-model",
+ "mailwaraq-time",
  "serde",
  "serde_json",
 ]
 
 [[package]]
-name = "mailcraft-jmap-types"
+name = "mailwaraq-jmap-types"
 version = "0.16.0"
 dependencies = [
  "serde",
@@ -1465,64 +1465,64 @@ dependencies = [
 ]
 
 [[package]]
-name = "mailcraft-link"
+name = "mailwaraq-link"
 version = "0.16.0"
 dependencies = [
- "mailcraft-names",
+ "mailwaraq-names",
 ]
 
 [[package]]
-name = "mailcraft-mime"
+name = "mailwaraq-mime"
 version = "0.16.0"
 dependencies = [
- "mailcraft-ber",
- "mailcraft-charset",
- "mailcraft-html",
- "mailcraft-time",
- "mailcraft-tnef",
+ "mailwaraq-ber",
+ "mailwaraq-charset",
+ "mailwaraq-html",
+ "mailwaraq-time",
+ "mailwaraq-tnef",
  "thiserror",
 ]
 
 [[package]]
-name = "mailcraft-mime-model"
+name = "mailwaraq-mime-model"
 version = "0.16.0"
 dependencies = [
- "mailcraft-html",
- "mailcraft-mime",
- "mailcraft-model",
- "mailcraft-time",
+ "mailwaraq-html",
+ "mailwaraq-mime",
+ "mailwaraq-model",
+ "mailwaraq-time",
 ]
 
 [[package]]
-name = "mailcraft-model"
+name = "mailwaraq-model"
 version = "0.16.0"
 dependencies = [
- "mailcraft-charset",
- "mailcraft-html",
- "mailcraft-i18n",
- "mailcraft-link",
- "mailcraft-names",
- "mailcraft-time",
+ "mailwaraq-charset",
+ "mailwaraq-html",
+ "mailwaraq-i18n",
+ "mailwaraq-link",
+ "mailwaraq-names",
+ "mailwaraq-time",
  "serde",
  "serde_json",
  "thiserror",
 ]
 
 [[package]]
-name = "mailcraft-names"
+name = "mailwaraq-names"
 version = "0.16.0"
 
 [[package]]
-name = "mailcraft-oab"
+name = "mailwaraq-oab"
 version = "0.16.0"
 
 [[package]]
-name = "mailcraft-openpgp"
+name = "mailwaraq-openpgp"
 version = "0.16.0"
 dependencies = [
  "aes-kw",
  "hkdf",
- "mailcraft-names",
+ "mailwaraq-names",
  "pgp",
  "rand_core 0.6.4",
  "sha2 0.10.9",
@@ -1532,36 +1532,36 @@ dependencies = [
 ]
 
 [[package]]
-name = "mailcraft-print"
+name = "mailwaraq-print"
 version = "0.16.0"
 dependencies = [
  "flate2",
  "image",
- "mailcraft-html",
- "mailcraft-link",
+ "mailwaraq-html",
+ "mailwaraq-link",
  "pdf-writer",
  "skrifa",
  "subsetter",
 ]
 
 [[package]]
-name = "mailcraft-proto"
+name = "mailwaraq-proto"
 version = "0.16.0"
 dependencies = [
  "log",
- "mailcraft-charset",
- "mailcraft-i18n",
+ "mailwaraq-charset",
+ "mailwaraq-i18n",
 ]
 
 [[package]]
-name = "mailcraft-pst"
+name = "mailwaraq-pst"
 version = "0.16.0"
 dependencies = [
- "mailcraft-charset",
+ "mailwaraq-charset",
 ]
 
 [[package]]
-name = "mailcraft-smime"
+name = "mailwaraq-smime"
 version = "0.16.0"
 dependencies = [
  "aes 0.9.4",
@@ -1572,10 +1572,10 @@ dependencies = [
  "der 0.8.3",
  "des 0.9.0",
  "hmac 0.13.0",
- "mailcraft-ber",
- "mailcraft-charset",
- "mailcraft-model",
- "mailcraft-time",
+ "mailwaraq-ber",
+ "mailwaraq-charset",
+ "mailwaraq-model",
+ "mailwaraq-time",
  "p256 0.14.0",
  "p384 0.14.0",
  "pbkdf2",
@@ -1590,11 +1590,11 @@ dependencies = [
 ]
 
 [[package]]
-name = "mailcraft-spell"
+name = "mailwaraq-spell"
 version = "0.16.0"
 
 [[package]]
-name = "mailcraft-time"
+name = "mailwaraq-time"
 version = "0.16.0"
 dependencies = [
  "jiff",
@@ -1603,29 +1603,29 @@ dependencies = [
 ]
 
 [[package]]
-name = "mailcraft-tnef"
+name = "mailwaraq-tnef"
 version = "0.16.0"
 dependencies = [
- "mailcraft-charset",
- "mailcraft-pst",
+ "mailwaraq-charset",
+ "mailwaraq-pst",
 ]
 
 [[package]]
-name = "mailcraft-vcard"
+name = "mailwaraq-vcard"
 version = "0.16.0"
 dependencies = [
- "mailcraft-charset",
- "mailcraft-model",
- "mailcraft-names",
- "mailcraft-time",
+ "mailwaraq-charset",
+ "mailwaraq-model",
+ "mailwaraq-names",
+ "mailwaraq-time",
 ]
 
 [[package]]
-name = "mailcraft-zimbra"
+name = "mailwaraq-zimbra"
 version = "0.16.0"
 dependencies = [
- "mailcraft-ews",
- "mailcraft-model",
+ "mailwaraq-ews",
+ "mailwaraq-model",
  "serde_json",
 ]
 

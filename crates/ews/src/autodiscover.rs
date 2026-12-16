@@ -51,9 +51,9 @@
 use std::collections::VecDeque;
 use std::fmt;
 
-pub use mailcraft_model::is_exchange_online;
-use mailcraft_model::provider;
-use mailcraft_model::{is_microsoft_domain, is_within};
+pub use mailwaraq_model::is_exchange_online;
+use mailwaraq_model::provider;
+use mailwaraq_model::{is_microsoft_domain, is_within};
 
 use crate::http::{HttpExchange, HttpRequest, HttpResponse, Method, Secret, TransportError, check_endpoint};
 use crate::xml::{self, Node};

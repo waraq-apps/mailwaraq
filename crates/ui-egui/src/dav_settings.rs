@@ -18,8 +18,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, Sender, TryRecvError};
 
 use egui::Ui;
-use mailcraft_engine::cmd::dav_account::may_have;
-use mailcraft_model::{Account, AccountKind, DavFindFailure, DavFindQuestion, DavFound, DavProblem, Id, origin_of};
+use mailwaraq_engine::cmd::dav_account::may_have;
+use mailwaraq_model::{Account, AccountKind, DavFindFailure, DavFindQuestion, DavFound, DavProblem, Id, origin_of};
 use serde_json::json;
 
 use crate::dav_find::{DavFindEvent, DavFindJob};
@@ -41,7 +41,7 @@ pub struct DavSettings {
     /// The servers want a password of their own (not the account's mail password).
     pub(crate) separate: bool,
     /// They always do, whatever the box says: the account's mail secret never goes to them
-    /// ([`mailcraft_model::Account::mail_secret_never_to_dav`]).
+    /// ([`mailwaraq_model::Account::mail_secret_never_to_dav`]).
     pub(crate) forced: bool,
     /// The password for [`DavSettings::password_origin`], when the servers have their own.
     pub(crate) password: String,
@@ -61,7 +61,7 @@ pub struct DavSettings {
     /// with and the hosts the owner said yes to in its questions. A home Find found elsewhere isn't
     /// kept ([`DavSettings::unseen_origins`], #2412).
     seen: Vec<String>,
-    /// The mailbox it was opened in ([`mailcraft_engine::Session::openings`]): in another, whose
+    /// The mailbox it was opened in ([`mailwaraq_engine::Session::openings`]): in another, whose
     /// account may have the same id (#503), it does nothing and goes (#2412).
     opening: u64,
 }

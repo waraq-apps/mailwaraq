@@ -6,8 +6,8 @@
 
 use std::sync::atomic::AtomicBool;
 
-use mailcraft_model::FolderKind;
-use mailcraft_model::sync::{ChangeOutcome, EwsMailRequest, EwsMailResult, FolderChange};
+use mailwaraq_model::FolderKind;
+use mailwaraq_model::sync::{ChangeOutcome, EwsMailRequest, EwsMailResult, FolderChange};
 
 use crate::changes::{CreateFolder, MoveFolder};
 use crate::run::sync_store;

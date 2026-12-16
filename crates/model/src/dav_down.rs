@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! What a host asks of a calendar server, and what it brings back (#209, spec C5, ADR 0026): plain
 //! data between the engine (`sync.davRequest`, `sync.applyDav`) and a host with sockets
-//! (`mailcraft-net`), as [`crate::remote`] is for Microsoft Graph.
+//! (`mailwaraq-net`), as [`crate::remote`] is for Microsoft Graph.
 //!
 //! Everything in a [`DavDownload`] is hostile: it comes from a server through a host, or from a
 //! command's parameters. The engine cuts it to size and checks every address against the

@@ -6,8 +6,8 @@
 //! name or a size from a message is never trusted: names are made safe by the engine, sizes are
 //! capped, and a picture is a picture by its own bytes.
 
-use mailcraft_engine::opening::{self, Verdict};
-use mailcraft_engine::{Part, Session};
+use mailwaraq_engine::opening::{self, Verdict};
+use mailwaraq_engine::{Part, Session};
 use serde_json::json;
 
 use crate::fetch_api::in_opening;
@@ -237,7 +237,7 @@ impl Core {
         if !is_icalendar(&file.bytes) {
             return Err(bad("that attachment is not a calendar file"));
         }
-        let params = json!({"name": file.check.name, "data": mailcraft_engine::cmd::base64_encode(&file.bytes)});
+        let params = json!({"name": file.check.name, "data": mailwaraq_engine::cmd::base64_encode(&file.bytes)});
         self.call(move |s| {
             // (The mailbox may have been replaced since the read: the file is not brought into another.)
             if s.openings() != opening {

@@ -1,14 +1,14 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! An Exchange server account (#252, E6), as the engine works out what a host should read and
-//! takes in what it brings back, with results made by hand. (Against `mailcraft-ews`'s stand-in:
-//! `apps/mailcraft/src/ews_mail_flow.rs`.)
+//! takes in what it brings back, with results made by hand. (Against `mailwaraq-ews`'s stand-in:
+//! `apps/mailwaraq/src/ews_mail_flow.rs`.)
 
-use mailcraft_model::sync::{
+use mailwaraq_model::sync::{
     EwsFolderDeltas, EwsMessagePage, GraphFetched, GraphFolder, GraphMessage, MessageChange, MessageChangeDone, MessageOutcome, ReadState,
     ServerMessage,
 };
-use mailcraft_model::{Address, FlagStatus, Message};
+use mailwaraq_model::{Address, FlagStatus, Message};
 use serde_json::json;
 
 use super::*;
@@ -346,7 +346,7 @@ fn an_account_keeps_no_more_sync_state_in_all_than_is_taken_in() {
         let id = s.mailbox.folder_by_server(account, &format!("X{n}")).unwrap();
         // (Each state is within its own size; together they are past the account's.)
         if let Some(server) = s.mailbox.folder_mut(id).unwrap().server.as_mut() {
-            server.sync_state = "s".repeat(mailcraft_model::sync::MAX_EWS_STATE);
+            server.sync_state = "s".repeat(mailwaraq_model::sync::MAX_EWS_STATE);
         }
     }
     let before = s.mailbox.clone();
@@ -542,8 +542,8 @@ fn kept(sizes: &[usize], hierarchy: &str) -> (Session, Id) {
 
 #[test]
 fn an_account_keeps_exactly_the_most_sync_state_and_not_a_byte_more() {
-    let one = mailcraft_model::sync::MAX_EWS_STATE;
-    let cap = mailcraft_model::sync::MAX_EWS_STATE_BYTES;
+    let one = mailwaraq_model::sync::MAX_EWS_STATE;
+    let cap = mailwaraq_model::sync::MAX_EWS_STATE_BYTES;
     assert_eq!(cap, 32 * one);
     // 32 MiB exactly (32 folders at 1 MiB): a piece is taken in; 32 MiB and a byte (a 33rd folder
     // with a state of one byte): it is refused.
@@ -559,7 +559,7 @@ fn an_account_keeps_exactly_the_most_sync_state_and_not_a_byte_more() {
 
 #[test]
 fn the_new_states_of_a_result_are_counted_with_the_ones_kept() {
-    let one = mailcraft_model::sync::MAX_EWS_STATE;
+    let one = mailwaraq_model::sync::MAX_EWS_STATE;
     // 31 folders at 1 MiB, one at 1 MiB less 10 bytes: 10 bytes under the most.
     let mut sizes = vec![one; 31];
     sizes.push(one - 10);
@@ -588,7 +588,7 @@ fn the_new_states_of_a_result_are_counted_with_the_ones_kept() {
 
 #[test]
 fn the_folder_lists_state_is_counted_too() {
-    let one = mailcraft_model::sync::MAX_EWS_STATE;
+    let one = mailwaraq_model::sync::MAX_EWS_STATE;
     // 31 folders at 1 MiB and one at 1 MiB - 1, and a folder list at "H" (a byte): the most exactly.
     let mut sizes = vec![one; 31];
     sizes.push(one - 1);
@@ -852,9 +852,9 @@ fn a_saved_file_holds_nothing_of_the_archive() {
     assert!(!written.contains("Taxes 2019") && !written.contains("AH-1"));
     assert!(written.contains("archiveOf"));
     // Nor does a copy saved elsewhere (Save As, a backup), #1818 review.
-    let dir = std::env::temp_dir().join(format!("mailcraft-archive-copy-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("mailwaraq-archive-copy-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("copy.mailcraft");
+    let path = dir.join("copy.mailwaraq");
     crate::store::save_single(&path, &s.mailbox).unwrap();
     // (Read as written: opening it would take the archive's folders away by itself.)
     let bytes = std::fs::read(&path).unwrap();
@@ -904,11 +904,11 @@ fn an_archive_said_to_be_in_exchange_online_goes() {
     assert!(!s.mailbox.account(account).unwrap().ews.as_ref().unwrap().cloud_archive);
     // Once it has gone up, the edit is taken and the archive goes.
     let changes = ews_mail_request(&s, archive, false).unwrap().changes;
-    let done: Vec<mailcraft_model::sync::FolderChangeDone> = changes
+    let done: Vec<mailwaraq_model::sync::FolderChangeDone> = changes
         .into_iter()
-        .map(|change| mailcraft_model::sync::FolderChangeDone {
+        .map(|change| mailwaraq_model::sync::FolderChangeDone {
             change,
-            outcome: mailcraft_model::sync::ChangeOutcome::Done { folder: folder("A1", "", "2020", FolderKind::Custom) },
+            outcome: mailwaraq_model::sync::ChangeOutcome::Done { folder: folder("A1", "", "2020", FolderKind::Custom) },
         })
         .collect();
     apply_ews_mail(&mut s, EwsMailResult { changes: done, ..piece(archive) }).unwrap();
@@ -937,11 +937,11 @@ fn a_refused_change_is_said_but_is_no_failed_read() {
     s.run("folder.rename", &json!({"id": year, "name": "2020"})).unwrap();
     let changes = ews_mail_request(&s, archive, false).unwrap().changes;
     assert!(!changes.is_empty());
-    let refused: Vec<mailcraft_model::sync::FolderChangeDone> = changes
+    let refused: Vec<mailwaraq_model::sync::FolderChangeDone> = changes
         .into_iter()
-        .map(|change| mailcraft_model::sync::FolderChangeDone {
+        .map(|change| mailwaraq_model::sync::FolderChangeDone {
             change,
-            outcome: mailcraft_model::sync::ChangeOutcome::Refused { why: "a name that is taken".into() },
+            outcome: mailwaraq_model::sync::ChangeOutcome::Refused { why: "a name that is taken".into() },
         })
         .collect();
     let said = apply_ews_mail(&mut s, EwsMailResult { changes: refused, ..piece(archive) }).unwrap();
@@ -1098,7 +1098,7 @@ fn a_todo_keeps_its_message_moved_into_the_archive() {
     let inbox_id = s.mailbox.folder(inbox).unwrap().server.as_ref().unwrap().id.clone();
     read(&mut s, account, page(&inbox_id, vec![mail("M1", "Kickoff", 1_700_000_000)], true, true), "S1");
     let m = here(&s, account, "M1").unwrap().id;
-    let task = s.mailbox.add_task(mailcraft_model::Task { title: "Kickoff".into(), message: Some(m), ..Default::default() });
+    let task = s.mailbox.add_task(mailwaraq_model::Task { title: "Kickoff".into(), message: Some(m), ..Default::default() });
     apply_ews_mail(&mut s, probed(account, ArchiveSeen::Present)).unwrap();
     let archive = s.mailbox.archive_of(account).unwrap().id;
     let deltas = EwsFolderDeltas { changed: vec![folder("A1", "", "2019", FolderKind::Custom)], afresh: true, ..Default::default() };
@@ -1159,7 +1159,7 @@ fn a_todo_waiting_for_its_archived_message_isnt_taken_by_another_accounts_copy()
     let inbox_id = s.mailbox.folder(inbox).unwrap().server.as_ref().unwrap().id.clone();
     read(&mut s, account, page(&inbox_id, vec![mail("M1", "Kickoff", 1_700_000_000)], true, true), "S1");
     let m = here(&s, account, "M1").unwrap().id;
-    let task = s.mailbox.add_task(mailcraft_model::Task { title: "Kickoff".into(), message: Some(m), ..Default::default() });
+    let task = s.mailbox.add_task(mailwaraq_model::Task { title: "Kickoff".into(), message: Some(m), ..Default::default() });
     apply_ews_mail(&mut s, probed(account, ArchiveSeen::Present)).unwrap();
     let archive = s.mailbox.archive_of(account).unwrap().id;
     let deltas = EwsFolderDeltas { changed: vec![folder("A1", "", "2019", FolderKind::Custom)], afresh: true, ..Default::default() };
@@ -1344,7 +1344,7 @@ fn mail_in_the_archive_is_answered_from_its_owner() {
     // Here whole, as its first opening brings it.
     let held = s.mailbox.message_mut(m).unwrap();
     held.unfetched = false;
-    held.body = mailcraft_model::Body { text: "The figures.".into(), html: None };
+    held.body = mailwaraq_model::Body { text: "The figures.".into(), html: None };
     for command in ["mail.reply", "mail.replyAll", "mail.forward", "mail.forwardAsAttachment"] {
         s.run(command, &json!({"id": m})).unwrap();
         let c = s.compose.as_ref().unwrap();

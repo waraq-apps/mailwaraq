@@ -244,18 +244,18 @@ fn the_header_sensitivity_size_and_kind_of_a_message_are_read() {
 }
 
 #[test]
-fn a_header_rule_reads_the_headers_mail_came_with_and_not_mailcrafts_own() {
+fn a_header_rule_reads_the_headers_mail_came_with_and_not_mailwaraqs_own() {
     // As a .pst import and a copy put on a server leave them: lines the mail wasn't sent with,
     // which the server's own rule never sees.
     let m = Message {
         headers: vec![
             ("X-MailWaraq-Pst-Item".into(), "5a110e93c0ffee00c0ffee00c0ffee00:00200024".into()),
-            ("x-mailcraft-place".into(), "pst-marker".into()),
+            ("x-mailwaraq-place".into(), "pst-marker".into()),
             ("X-Mailer".into(), "Harbor Mail 3".into()),
         ],
         ..Default::default()
     };
-    for word in ["pst", "mailcraft", "00200024", "marker"] {
+    for word in ["pst", "mailwaraq", "00200024", "marker"] {
         assert!(!Condition::HeaderContains(words(&[word])).matches(&m), "{word}");
     }
     assert!(Condition::HeaderContains(words(&["harbor"])).matches(&m));
@@ -297,8 +297,8 @@ fn a_header_word_in_other_letters_is_found_whatever_the_case() {
 }
 
 #[test]
-fn a_text_rule_doesnt_read_mailcrafts_note_in_place_of_a_message_too_large_to_download() {
-    // As `mailcraft-net` keeps such a message: its header, and a note in place of its text.
+fn a_text_rule_doesnt_read_mailwaraqs_note_in_place_of_a_message_too_large_to_download() {
+    // As `mailwaraq-net` keeps such a message: its header, and a note in place of its text.
     let note = format!(
         "{NOT_DOWNLOADED_NOTE} it is 60 MB on the server. The message itself, with anything attached to it, is still on the server. Read it there on the web.\n"
     );

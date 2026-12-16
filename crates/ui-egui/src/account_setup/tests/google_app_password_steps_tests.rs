@@ -7,7 +7,7 @@ use super::*;
 
 fn registered() -> MailApp {
     let mut app = app(false);
-    app.services.google_client_id = "mailcraft-example.apps.googleusercontent.com".into();
+    app.services.google_client_id = "mailwaraq-example.apps.googleusercontent.com".into();
     app.services.google_client_secret = "synthetic-public-desktop-registration".into();
     app
 }

@@ -2,7 +2,7 @@
 
 > **Last reviewed:** 2026-11-17 · **Last updated:** 2026-11-26 · **Change:** minor
 
-The Android app (`apps/mailcraft-android`) is a Gradle project over the Rust library of
+The Android app (`apps/mailwaraq-android`) is a Gradle project over the Rust library of
 `crates/mobile`, which `cargo-ndk` builds; the Kotlin bindings are generated from that library at
 build time ([architecture.md](architecture.md)). It needs the Android SDK (`ANDROID_HOME`) with
 `platforms;android-36`, `build-tools;36.0.0` and `ndk;28.2.13676358`, the Rust targets
@@ -14,7 +14,7 @@ Java 21 for the screenshot tests (the app targets 17).
 `cargo xtask mobile` is what CI's `android-app` job runs: the debug and release builds, Android Lint
 and detekt as errors, the unit tests, the screenshot tests (`verifyPaparazziDebug`; after a change
 to a screen, `./gradlew recordPaparazziDebug` draws them again), the licences of what ships and
-the check that no Google Play Services or Firebase is in it. From `apps/mailcraft-android`, the
+the check that no Google Play Services or Firebase is in it. From `apps/mailwaraq-android`, the
 Gradle tasks run one by one too: `./gradlew testDebugUnitTest detekt lintDebug verifyPaparazziDebug`.
 
 ## How long Send/Receive takes
@@ -24,7 +24,7 @@ The app writes a line to the device's log for each part of Send/Receive: an acco
 and requests of each phase), each calendar-and-contacts or to-do job, how long a pull to refresh
 waited for its mail, and each round. The lines hold numbers, account numbers and fixed words only,
 never an address, a folder's name, a subject, a link or a token. Read them with
-`adb logcat -s MailCraftSync`.
+`adb logcat -s MailWaraqSync`.
 
 A pull to refresh in one account's folder brings that account's mail, its Outbox included, and the
 spinner stops once that mail is in; a search of every account brings every account's. The
@@ -46,7 +46,7 @@ hand (Actions › Android end to end) and from the release workflow, never on a 
 (`.github/workflows/android-e2e.yml`).
 
 Nothing reaches Microsoft or any real account. The test needs a build made with
-`-Pmailcraft.e2e=true`, which builds the Rust library with its `e2e` feature (for the emulator's
+`-Pmailwaraq.e2e=true`, which builds the Rust library with its `e2e` feature (for the emulator's
 x86_64 alone): that library sends the sign-in's token endpoint and every call to Microsoft Graph to
 the stand-in on the device's own loopback address, `127.0.0.1:8780`, and names the sign-in page at
 `https://stand-in.invalid`, a name that is never found. The test plays that page: it takes the
@@ -64,12 +64,12 @@ echo no | avdmanager create avd -n mc-e2e -k "system-images;android-35;aosp_atd;
 
 # The emulator, and the stand-in with the run's data (in two other terminals).
 emulator -avd mc-e2e -no-snapshot -no-audio
-cargo run -p mailcraft-net --features stand-in --example standin -- --port 8780 --e2e
+cargo run -p mailwaraq-net --features stand-in --example standin -- --port 8780 --e2e
 
 # The emulator's 127.0.0.1:8780 is this computer's; then the test, on the emulator alone.
 adb -s emulator-5554 reverse tcp:8780 tcp:8780
-cd apps/mailcraft-android
-ANDROID_SERIAL=emulator-5554 ./gradlew -Pmailcraft.e2e=true connectedDebugAndroidTest
+cd apps/mailwaraq-android
+ANDROID_SERIAL=emulator-5554 ./gradlew -Pmailwaraq.e2e=true connectedDebugAndroidTest
 ```
 
 `ANDROID_SERIAL` keeps Gradle to the emulator when a phone is connected too. Start the stand-in
@@ -85,5 +85,5 @@ makes one, and not taken from the stand-in.
 
 | Date | Change | Summary |
 |---|---|---|
-| 2026-11-26 | minor | #1981: the Send/Receive timings in the device log (`adb logcat -s MailCraftSync`), and what a pull to refresh brings and waits for |
+| 2026-11-26 | minor | #1981: the Send/Receive timings in the device log (`adb logcat -s MailWaraqSync`), and what a pull to refresh brings and waits for |
 | 2026-11-17 | minor | MB3.15: how the app is built and checked, and the end-to-end run on an emulator against the Graph stand-in |

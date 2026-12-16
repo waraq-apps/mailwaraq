@@ -132,8 +132,8 @@ impl Columns {
 
 /// Whether a folder holds mail going out: Sent Items, Drafts and the Outbox. Its rows name who
 /// the mail is to, and arranging by From arranges by them.
-pub fn is_outgoing(f: &mailcraft_model::Folder) -> bool {
-    matches!(f.kind, mailcraft_model::FolderKind::Sent | mailcraft_model::FolderKind::Drafts | mailcraft_model::FolderKind::Outbox)
+pub fn is_outgoing(f: &mailwaraq_model::Folder) -> bool {
+    matches!(f.kind, mailwaraq_model::FolderKind::Sent | mailwaraq_model::FolderKind::Drafts | mailwaraq_model::FolderKind::Outbox)
 }
 
 /// What a row of mail going out to nobody yet is headed by, as the row says it.
@@ -141,7 +141,7 @@ pub const NO_RECIPIENTS: &str = "(no recipients)";
 
 /// The name a row is arranged by under From, and its heading: the recipients in a folder of
 /// mail going out, else the sender.
-pub fn person(mb: &mailcraft_model::Mailbox, m: &mailcraft_model::Message) -> String {
+pub fn person(mb: &mailwaraq_model::Mailbox, m: &mailwaraq_model::Message) -> String {
     if mb.folder(m.folder).is_some_and(is_outgoing) {
         let names: Vec<&str> = m.to.iter().map(|a| a.display()).collect();
         if names.is_empty() { NO_RECIPIENTS.to_string() } else { names.join("; ") }
@@ -151,7 +151,7 @@ pub fn person(mb: &mailcraft_model::Mailbox, m: &mailcraft_model::Message) -> St
 }
 
 /// [`person`] in lower case, to sort by.
-pub fn person_key(mb: &mailcraft_model::Mailbox, m: &mailcraft_model::Message) -> String {
+pub fn person_key(mb: &mailwaraq_model::Mailbox, m: &mailwaraq_model::Message) -> String {
     person(mb, m).to_lowercase()
 }
 
@@ -159,7 +159,7 @@ pub fn person_key(mb: &mailcraft_model::Mailbox, m: &mailcraft_model::Message) -
 /// ([`server_answer`]); a draft as it sorts ([`sorts_with_files`]); otherwise the calendar part of meeting mail is not one (the row wears the
 /// meeting's mark for it), any other calendar file is, and a message not fetched yet goes by the
 /// server.
-pub fn has_files(m: &mailcraft_model::Message) -> bool {
+pub fn has_files(m: &mailwaraq_model::Message) -> bool {
     if let Some(has) = server_answer(m) {
         return has;
     }
@@ -173,7 +173,7 @@ pub fn has_files(m: &mailcraft_model::Message) -> bool {
 /// Whether a message has files by its parts, while their bytes are here: the calendar part of
 /// meeting mail is not one (the row wears the meeting's mark for it), any other calendar file
 /// is, and a message not fetched yet goes by the server.
-pub(crate) fn by_parts(m: &mailcraft_model::Message) -> bool {
+pub(crate) fn by_parts(m: &mailwaraq_model::Message) -> bool {
     let index = m.attachments.iter().position(crate::session::is_calendar_part);
     match index.and_then(|i| Some((i, m.attachments.get(i)?))) {
         Some((index, a)) if is_meeting_mail(&a.data) => m.listed_attachments().any(|(other, _)| other != index),
@@ -193,11 +193,11 @@ pub(crate) fn by_parts(m: &mailcraft_model::Message) -> bool {
 /// picture the HTML doesn't show, or one whose bytes aren't a picture, sorts without files while
 /// its row wears the paperclip; a part said to be some other type whose bytes are a picture the
 /// HTML shows sorts with files while its row has none.
-pub fn sorts_with_files(m: &mailcraft_model::Message) -> bool {
+pub fn sorts_with_files(m: &mailwaraq_model::Message) -> bool {
     server_answer(m).unwrap_or_else(|| {
         (m.unfetched && m.attachments_on_server)
             || m.attachments.iter().any(|a| {
-                !crate::session::is_calendar_part(a) && !(a.inline && !a.content_id.is_empty() && mailcraft_model::shown::declares_picture(a))
+                !crate::session::is_calendar_part(a) && !(a.inline && !a.content_id.is_empty() && mailwaraq_model::shown::declares_picture(a))
             })
     })
 }
@@ -205,7 +205,7 @@ pub fn sorts_with_files(m: &mailcraft_model::Message) -> bool {
 /// What the message's server last said of whether it has attachments (or, once some were removed
 /// here, what its parts said then), while that speaks for it: not for a draft, which is written
 /// here and goes up later, so that the server's answer lags behind its files.
-fn server_answer(m: &mailcraft_model::Message) -> Option<bool> {
+fn server_answer(m: &mailwaraq_model::Message) -> Option<bool> {
     m.attachments_changed_here.or(m.server_attachments).filter(|_| !m.draft)
 }
 

@@ -6,9 +6,9 @@
 
 use std::sync::Arc;
 
-use mailcraft_engine::Session;
-use mailcraft_model::sync::{FolderDelta, GmailSorted, SyncResult};
-use mailcraft_model::{Address, FolderKind, GmailCategory, Message};
+use mailwaraq_engine::Session;
+use mailwaraq_model::sync::{FolderDelta, GmailSorted, SyncResult};
+use mailwaraq_model::{Address, FolderKind, GmailCategory, Message};
 use serde_json::{Value, json};
 
 use crate::fake_tests::{FakePlatform, block_on, sample_core};
@@ -228,7 +228,7 @@ fn categories_are_listed_with_their_colours() {
 fn deleting_a_conversation_row_takes_the_messages_it_stands_for() {
     use crate::fake_tests::now;
     let core = Core::start(FakePlatform::new(), || {
-        let mut mailbox = mailcraft_engine::sample::mailbox(now(), 0);
+        let mut mailbox = mailwaraq_engine::sample::mailbox(now(), 0);
         let inbox = mailbox.inbox().unwrap();
         for date in [now() - 100, now() - 10] {
             mailbox.add_message(Message { folder: inbox, subject: "Zebra planning".into(), date, ..Default::default() }).unwrap();
@@ -263,7 +263,7 @@ fn an_account_says_its_kind_and_a_refresh_with_no_server_is_refused() {
 fn zebra_core() -> Arc<Core> {
     use crate::fake_tests::now;
     Core::start(FakePlatform::new(), || {
-        let mut mailbox = mailcraft_engine::sample::mailbox(now(), 0);
+        let mut mailbox = mailwaraq_engine::sample::mailbox(now(), 0);
         let inbox = mailbox.inbox().unwrap();
         for (date, read) in [(now() - 100, false), (now() - 50, true), (now() - 10, false)] {
             mailbox.add_message(Message { folder: inbox, subject: "Zebra planning".into(), date, read, ..Default::default() }).unwrap();
@@ -298,7 +298,7 @@ fn a_conversation_row_names_its_messages_under_a_filter_and_under_a_search() {
 fn a_conversation_longer_than_a_row_carries_is_named_whole_by_its_members() {
     use crate::fake_tests::now;
     let core = Core::start(FakePlatform::new(), || {
-        let mut mailbox = mailcraft_engine::sample::mailbox(now(), 0);
+        let mut mailbox = mailwaraq_engine::sample::mailbox(now(), 0);
         let inbox = mailbox.inbox().unwrap();
         for n in 0..250 {
             mailbox.add_message(Message { folder: inbox, subject: "Zebra herd".into(), date: now() - 1000 - n, ..Default::default() }).unwrap();
@@ -331,7 +331,7 @@ fn a_conversation_longer_than_a_row_carries_is_named_whole_by_its_members() {
 /// out on the session's thread, not in time.
 #[test]
 fn a_phone_search_reads_within_a_budget_and_says_what_it_left() {
-    use mailcraft_model::shown::remembered;
+    use mailwaraq_model::shown::remembered;
     const MESSAGES: usize = 12;
     let core = sample_core();
     let folder = inbox(&core);
@@ -351,7 +351,7 @@ fn a_phone_search_reads_within_a_budget_and_says_what_it_left() {
                 folder,
                 subject: format!("Statement {i}"),
                 date: 1_800_000_000 - i64::try_from(i).unwrap() * 60,
-                body: mailcraft_model::Body { text: String::new(), html: Some(html) },
+                body: mailwaraq_model::Body { text: String::new(), html: Some(html) },
                 ..Default::default()
             };
             s.mailbox.add_message(m).unwrap();
@@ -387,14 +387,14 @@ fn a_phone_search_reads_within_a_budget_and_says_what_it_left() {
 /// grow between pages.
 #[test]
 fn a_phone_search_reads_bodies_kept_on_disk_and_counts_what_it_left() {
-    use mailcraft_engine::io::OpenProgress;
-    use mailcraft_engine::store::{self, INLINE_MAX};
+    use mailwaraq_engine::io::OpenProgress;
+    use mailwaraq_engine::store::{self, INLINE_MAX};
     const MESSAGES: usize = 30;
-    let dir = std::env::temp_dir().join(format!("mailcraft-mobile-disk-search-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("mailwaraq-mobile-disk-search-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("mailbox.mailcraft");
-    let mut mb = mailcraft_model::Mailbox::with_local_account("Avery", "avery@example.org");
+    let path = dir.join("mailbox.mailwaraq");
+    let mut mb = mailwaraq_model::Mailbox::with_local_account("Avery", "avery@example.org");
     let account = mb.accounts[0].id;
     // (Sent Items: the newest of the Inbox are brought in as the mailbox opens.)
     let folder = mb.folder_of_kind(account, FolderKind::Sent).unwrap();
@@ -406,7 +406,7 @@ fn a_phone_search_reads_bodies_kept_on_disk_and_counts_what_it_left() {
             folder,
             subject: format!("Letter {i}"),
             date: 1_800_000_000 - i64::try_from(i).unwrap() * 60,
-            body: mailcraft_model::Body { text: String::new(), html: Some(html) },
+            body: mailwaraq_model::Body { text: String::new(), html: Some(html) },
             ..Default::default()
         };
         mb.add_message(m).unwrap();

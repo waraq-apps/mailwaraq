@@ -24,8 +24,8 @@
 
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use mailcraft_model::FolderKind;
-use mailcraft_model::sync::{
+use mailwaraq_model::FolderKind;
+use mailwaraq_model::sync::{
     FolderListing, GraphFetchResult, GraphFetched, GraphMessage, MAX_LISTED_FOLDERS, MAX_ZIMBRA_PIECE_BYTES, ZimbraFetchRequest, ZimbraMailRequest,
     ZimbraMailResult, ZimbraMessagePage, ZimbraResume, zimbra_message_bytes,
 };
@@ -124,7 +124,7 @@ fn blank(request: &ZimbraMailRequest) -> ZimbraMailResult {
         account: request.account,
         email: request.email.clone(),
         url: request.url.clone(),
-        from: if mailcraft_model::ZimbraServer::token_ok(&request.token) { request.token.clone() } else { String::new() },
+        from: if mailwaraq_model::ZimbraServer::token_ok(&request.token) { request.token.clone() } else { String::new() },
         ..ZimbraMailResult::default()
     }
 }
@@ -197,7 +197,7 @@ async fn run<E: HttpExchange>(
     let user = login(&request.username, &request.email);
     let signed_in = run.ask(Phase::SignIn, auth::request(&run.base, &user, password)).await?;
     run.token = auth::answer(&signed_in).map_err(|e| Phase::SignIn.failed(e))?;
-    let token_ok = !request.token.is_empty() && mailcraft_model::ZimbraServer::token_ok(&request.token);
+    let token_ok = !request.token.is_empty() && mailwaraq_model::ZimbraServer::token_ok(&request.token);
     if token_ok {
         let listing = folder_listing(&run, request, emit).await?;
         match changes(&run, request, &listing, emit).await {
@@ -492,7 +492,7 @@ async fn afresh<E: HttpExchange>(
     let started = run.ask(Phase::Changes, delta::request(&run.base, &run.token, "")).await?;
     let token = delta::answer(&started, true).map_err(|e| Phase::Changes.failed(e))?.token;
     let listing = folder_listing(run, request, emit).await?;
-    let mut order: Vec<&mailcraft_model::sync::GraphFolder> = listing.folders.iter().collect();
+    let mut order: Vec<&mailwaraq_model::sync::GraphFolder> = listing.folders.iter().collect();
     order.sort_by_key(|f| turn(f.kind));
     // Every folder read from its beginning: a fresh read is taken only when the token `request`
     // named can't be used, and the saved cursors were made under it, so going on from one would

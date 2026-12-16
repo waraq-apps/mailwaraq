@@ -19,7 +19,7 @@
 
 use std::time::Duration;
 
-use mailcraft_model::update::{Asset, Release, Version, is_file_name};
+use mailwaraq_model::update::{Asset, Release, Version, is_file_name};
 use serde_json::Value;
 
 use crate::NetError;
@@ -216,7 +216,7 @@ mod tests {
     use super::*;
     use crate::fake::{FakeHttp, json_answer};
 
-    const REPO: &str = "https://github.com/UCS-Care-Group/mailcraft";
+    const REPO: &str = "https://github.com/waraq-apps/mailwaraq";
 
     fn answer(release: &Value) -> Vec<u8> {
         json_answer("200 OK", &release.to_string())
@@ -232,9 +232,9 @@ mod tests {
             "name": format!("MailWaraq {tag}"),
             "prerelease": false,
             "draft": false,
-            "html_url": format!("https://github.com/UCS-Care-Group/mailcraft/releases/tag/{tag}"),
+            "html_url": format!("https://github.com/waraq-apps/mailwaraq/releases/tag/{tag}"),
             "body": "What's new: faster search.",
-            "assets": [{"name": "mailcraft.dmg", "browser_download_url": "https://github.com/x"}],
+            "assets": [{"name": "mailwaraq.dmg", "browser_download_url": "https://github.com/x"}],
         })
     }
 
@@ -251,7 +251,7 @@ mod tests {
             let server = FakeHttp::answering(answer(&release_of(tag)));
             let got = ask(&server, false).unwrap();
             assert_eq!(got.version, Version::parse(tag).unwrap(), "{tag}");
-            assert_eq!(got.page, format!("https://github.com/UCS-Care-Group/mailcraft/releases/tag/{tag}"));
+            assert_eq!(got.page, format!("https://github.com/waraq-apps/mailwaraq/releases/tag/{tag}"));
             assert!(!got.security);
         }
     }
@@ -263,7 +263,7 @@ mod tests {
         assert_eq!(server.asked(), 1);
         let sent = server.request(0);
         let mut lines = sent.split("\r\n");
-        assert_eq!(lines.next(), Some("GET /repos/UCS-Care-Group/mailcraft/releases/latest HTTP/1.1"));
+        assert_eq!(lines.next(), Some("GET /repos/waraq-apps/mailwaraq/releases/latest HTTP/1.1"));
         // Exactly these headers, and no body.
         let headers: Vec<&str> = lines.take_while(|l| !l.is_empty()).collect();
         let host = format!("Host: 127.0.0.1:{}", server.port);
@@ -343,13 +343,13 @@ mod tests {
         (url, served)
     }
 
-    const RENAMED_REPO: &str = "https://github.com/UCSLabs/mailcraft";
+    const RENAMED_REPO: &str = "https://github.com/waraq-apps/mailwaraq";
 
     fn release_under(owner: &str, tag: &str) -> Vec<u8> {
         let mut release = release_of(tag);
-        release["html_url"] = Value::String(format!("https://github.com/{owner}/mailcraft/releases/tag/{tag}"));
-        release["assets"] = serde_json::json!([{"name": "mailcraft.msi", "size": 1,
-            "browser_download_url": format!("https://github.com/{owner}/mailcraft/releases/download/{tag}/mailcraft.msi")}]);
+        release["html_url"] = Value::String(format!("https://github.com/{owner}/mailwaraq/releases/tag/{tag}"));
+        release["assets"] = serde_json::json!([{"name": "mailwaraq.msi", "size": 1,
+            "browser_download_url": format!("https://github.com/{owner}/mailwaraq/releases/download/{tag}/mailwaraq.msi")}]);
         answer(&release)
     }
 
@@ -358,18 +358,18 @@ mod tests {
         // After the rename: the new name answers, and the old is never asked.
         let (url, served) = answering_in_turn(vec![release_under("UCSLabs", "v0.9.0")]);
         let got = latest_of(&url, &[RENAMED_REPO, REPO], false).unwrap();
-        assert_eq!(got.page, "https://github.com/UCSLabs/mailcraft/releases/tag/v0.9.0");
+        assert_eq!(got.page, "https://github.com/waraq-apps/mailwaraq/releases/tag/v0.9.0");
         assert_eq!(got.assets.len(), 1);
-        assert_eq!(served.join().unwrap(), ["GET /repos/UCSLabs/mailcraft/releases/latest HTTP/1.1"]);
+        assert_eq!(served.join().unwrap(), ["GET /repos/waraq-apps/mailwaraq/releases/latest HTTP/1.1"]);
 
         // Before it: no such repository under the new name, so the old one is asked.
         let (url, served) = answering_in_turn(vec![json_answer("404 Not Found", "{}"), release_under("UCS-Care-Group", "v0.9.0")]);
         let got = latest_of(&url, &[RENAMED_REPO, REPO], false).unwrap();
-        assert_eq!(got.page, "https://github.com/UCS-Care-Group/mailcraft/releases/tag/v0.9.0");
+        assert_eq!(got.page, "https://github.com/waraq-apps/mailwaraq/releases/tag/v0.9.0");
         assert_eq!(got.assets.len(), 1);
         assert_eq!(
             served.join().unwrap(),
-            ["GET /repos/UCSLabs/mailcraft/releases/latest HTTP/1.1", "GET /repos/UCS-Care-Group/mailcraft/releases/latest HTTP/1.1",]
+            ["GET /repos/waraq-apps/mailwaraq/releases/latest HTTP/1.1", "GET /repos/waraq-apps/mailwaraq/releases/latest HTTP/1.1",]
         );
 
         // Neither has one: GitHub has no release.
@@ -391,7 +391,7 @@ mod tests {
         let (url, served) = answering_in_turn(vec![json_answer("404 Not Found", "{}"), release_under("UCSLabs", "v0.9.0")]);
         let got = latest_of(&url, &[RENAMED_REPO, REPO], false).unwrap();
         assert!(got.assets.is_empty());
-        assert_eq!(got.page, "https://github.com/UCS-Care-Group/mailcraft/releases/tag/v0.9.0");
+        assert_eq!(got.page, "https://github.com/waraq-apps/mailwaraq/releases/tag/v0.9.0");
         served.join().unwrap();
     }
 
@@ -438,15 +438,15 @@ mod tests {
 
     #[test]
     fn a_wrong_link_is_replaced_by_the_one_made_from_the_tag() {
-        let made = "https://github.com/UCS-Care-Group/mailcraft/releases/tag/v0.9.0";
+        let made = "https://github.com/waraq-apps/mailwaraq/releases/tag/v0.9.0";
         for wrong in [
-            "https://evil.example/UCS-Care-Group/mailcraft/releases/tag/v0.9.0",
-            "http://github.com/UCS-Care-Group/mailcraft/releases/tag/v0.9.0",
-            "https://github.com/someone-else/mailcraft/releases/tag/v0.9.0",
-            "https://github.com/UCS-Care-Group/mailcraft/releases/tag/v0.9.1",
-            "https://github.com/UCS-Care-Group/mailcraft/releases/tag/V0.9.0",
-            "https://github.com/UCS-Care-Group/mailcraft/releases/tag/v0.9.0?download=1",
-            "https://github.com/UCS-Care-Group/mailcraft/releases/download/v0.9.0/setup.exe",
+            "https://evil.example/waraq-apps/mailwaraq/releases/tag/v0.9.0",
+            "http://github.com/waraq-apps/mailwaraq/releases/tag/v0.9.0",
+            "https://github.com/someone-else/mailwaraq/releases/tag/v0.9.0",
+            "https://github.com/waraq-apps/mailwaraq/releases/tag/v0.9.1",
+            "https://github.com/waraq-apps/mailwaraq/releases/tag/V0.9.0",
+            "https://github.com/waraq-apps/mailwaraq/releases/tag/v0.9.0?download=1",
+            "https://github.com/waraq-apps/mailwaraq/releases/download/v0.9.0/setup.exe",
             "javascript:alert(1)",
             "",
         ] {
@@ -498,22 +498,22 @@ mod tests {
 
     #[test]
     fn the_files_of_the_release_are_read_and_checked() {
-        let download = |name: &str| format!("https://github.com/UCS-Care-Group/mailcraft/releases/download/v0.9.0/{name}");
+        let download = |name: &str| format!("https://github.com/waraq-apps/mailwaraq/releases/download/v0.9.0/{name}");
         let mut release = release_of("v0.9.0");
         release["assets"] = serde_json::json!([
             {"name": "SHA256SUMS.txt", "size": 2000, "browser_download_url": download("SHA256SUMS.txt")},
             {"name": "SHA256SUMS.txt.sig", "size": 89, "browser_download_url": download("SHA256SUMS.txt.sig")},
-            {"name": "mailcraft-0.9.0-linux-x86_64.AppImage", "size": 40_000_000u64, "browser_download_url": download("mailcraft-0.9.0-linux-x86_64.AppImage")},
+            {"name": "mailwaraq-0.9.0-linux-x86_64.AppImage", "size": 40_000_000u64, "browser_download_url": download("mailwaraq-0.9.0-linux-x86_64.AppImage")},
             // Another case of the repository's name is the same repository.
-            {"name": "mailcraft-0.9.0-windows-x64.msi", "size": 9, "browser_download_url": "https://github.com/ucs-care-group/MailWaraq/releases/download/v0.9.0/mailcraft-0.9.0-windows-x64.msi"},
+            {"name": "mailwaraq-0.9.0-windows-x64.msi", "size": 9, "browser_download_url": "https://github.com/ucs-care-group/MailWaraq/releases/download/v0.9.0/mailwaraq-0.9.0-windows-x64.msi"},
             // Left out: another host, another repository, another tag, another name, no size, a bad name.
-            {"name": "evil.msi", "size": 9, "browser_download_url": "https://evil.example/UCS-Care-Group/mailcraft/releases/download/v0.9.0/evil.msi"},
-            {"name": "other.msi", "size": 9, "browser_download_url": "https://github.com/someone/mailcraft/releases/download/v0.9.0/other.msi"},
-            {"name": "old.msi", "size": 9, "browser_download_url": "https://github.com/UCS-Care-Group/mailcraft/releases/download/v0.1.0/old.msi"},
+            {"name": "evil.msi", "size": 9, "browser_download_url": "https://evil.example/waraq-apps/mailwaraq/releases/download/v0.9.0/evil.msi"},
+            {"name": "other.msi", "size": 9, "browser_download_url": "https://github.com/someone/mailwaraq/releases/download/v0.9.0/other.msi"},
+            {"name": "old.msi", "size": 9, "browser_download_url": "https://github.com/waraq-apps/mailwaraq/releases/download/v0.1.0/old.msi"},
             {"name": "named.msi", "size": 9, "browser_download_url": download("renamed.msi")},
             {"name": "sizeless.msi", "browser_download_url": download("sizeless.msi")},
             {"name": "../up.msi", "size": 9, "browser_download_url": download("../up.msi")},
-            {"name": "http.msi", "size": 9, "browser_download_url": "http://github.com/UCS-Care-Group/mailcraft/releases/download/v0.9.0/http.msi"},
+            {"name": "http.msi", "size": 9, "browser_download_url": "http://github.com/waraq-apps/mailwaraq/releases/download/v0.9.0/http.msi"},
             {"name": "query.msi", "size": 9, "browser_download_url": format!("{}?x=1", download("query.msi"))},
             // A name that comes twice is neither.
             {"name": "twice.dmg", "size": 9, "browser_download_url": download("twice.dmg")},
@@ -523,9 +523,9 @@ mod tests {
         let server = FakeHttp::answering(answer(&release));
         let got = ask(&server, false).unwrap();
         let names: Vec<&str> = got.assets.iter().map(|a| a.name.as_str()).collect();
-        assert_eq!(names, ["SHA256SUMS.txt", "SHA256SUMS.txt.sig", "mailcraft-0.9.0-linux-x86_64.AppImage", "mailcraft-0.9.0-windows-x64.msi"]);
+        assert_eq!(names, ["SHA256SUMS.txt", "SHA256SUMS.txt.sig", "mailwaraq-0.9.0-linux-x86_64.AppImage", "mailwaraq-0.9.0-windows-x64.msi"]);
         assert_eq!(got.assets[2].size, 40_000_000);
-        assert_eq!(got.assets[2].url, download("mailcraft-0.9.0-linux-x86_64.AppImage"));
+        assert_eq!(got.assets[2].url, download("mailwaraq-0.9.0-linux-x86_64.AppImage"));
         // Not a list at all: no files.
         let mut release = release_of("v0.9.0");
         release["assets"] = serde_json::json!({"name": "x"});
@@ -544,13 +544,13 @@ mod tests {
     #[test]
     fn the_shipped_release_keys_are_keys() {
         for key in RELEASE_KEYS {
-            assert!(mailcraft_charset::base64::STANDARD.decode(key).is_ok_and(|k| k.len() == 32), "{key}");
+            assert!(mailwaraq_charset::base64::STANDARD.decode(key).is_ok_and(|k| k.len() == 32), "{key}");
         }
     }
 
     #[test]
     fn only_a_repository_on_github_is_asked_about() {
-        assert_eq!(owner_and_repo(REPO), Some(("UCS-Care-Group", "mailcraft")));
+        assert_eq!(owner_and_repo(REPO), Some(("UCS-Care-Group", "mailwaraq")));
         assert_eq!(owner_and_repo("https://github.com/a/b.git"), Some(("a", "b")));
         assert_eq!(owner_and_repo("https://github.com/a/b/"), Some(("a", "b")));
         for bad in [

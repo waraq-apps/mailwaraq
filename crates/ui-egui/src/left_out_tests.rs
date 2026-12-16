@@ -3,15 +3,15 @@
 //! #1581: File › Info says, for as long as it is so, how many messages of an account were left
 //! out for failing to download, and offers to try them again.
 
-use mailcraft_engine::Session;
-use mailcraft_model::sync::MAX_TRIES;
-use mailcraft_model::{Folder, FolderKind, Id};
+use mailwaraq_engine::Session;
+use mailwaraq_model::sync::MAX_TRIES;
+use mailwaraq_model::{Folder, FolderKind, Id};
 use serde_json::json;
 
 use crate::{MailApp, Services};
 
 fn window() -> (MailApp, Id) {
-    let mut app = MailApp::new(Session::at(mailcraft_model::Mailbox::with_local_account("", ""), 1_791_993_600, 0), Services::default());
+    let mut app = MailApp::new(Session::at(mailwaraq_model::Mailbox::with_local_account("", ""), 1_791_993_600, 0), Services::default());
     app.autosave = false;
     let incoming = json!({"host": "imap.mail.example", "security": "tls"});
     let account = app.execute("account.add", json!({"email": "noor@example.org", "incoming": incoming})).unwrap()["id"].as_u64().unwrap();

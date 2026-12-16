@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! The menus of the macOS menu bar (#253), as data: which commands each menu holds, in what
 //! order, with the label and ⌘ key each shows and whether it can run now. The desktop app
-//! (`apps/mailcraft/src/menubar.rs`, macOS only) turns this into native menus and hands the item
+//! (`apps/mailwaraq/src/menubar.rs`, macOS only) turns this into native menus and hands the item
 //! chosen back to [`run`]; nothing here touches the operating system, so the table is tested on
 //! every platform.
 //!

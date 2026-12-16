@@ -11,7 +11,7 @@
 //! after a change here) the window hands the host a [`TasksJob`] with what is to be told to the
 //! server (`sync.taskChanges`); the host tells it, then reads the lists and tasks whole, and the
 //! window takes in what the server made of the changes (`sync.applyTaskChanges`) and then what it
-//! has (`sync.applyTasks`). The merge is the engine's ([`mailcraft_engine::cmd::tasks_remote`]).
+//! has (`sync.applyTasks`). The merge is the engine's ([`mailwaraq_engine::cmd::tasks_remote`]).
 //!
 //! **The permission.** Reading and changing the lists takes `Tasks.ReadWrite`. A new sign-in's
 //! page asks for it beside the rest, as an extra a page that won't have it is asked again without
@@ -22,17 +22,17 @@
 //! stands, with Ask again. A no that is not the owner's to change is said as for the Favorites
 //! ([`crate::favorites_sync::NEEDS_APPROVAL`]…).
 
-use mailcraft_engine::cmd::tasks_remote;
-use mailcraft_engine::sync_driver::{TasksFacts, TasksQuestion};
-use mailcraft_host::tasks_job::TasksJobs;
-use mailcraft_model::{Id, LocalTasks};
+use mailwaraq_engine::cmd::tasks_remote;
+use mailwaraq_engine::sync_driver::{TasksFacts, TasksQuestion};
+use mailwaraq_host::tasks_job::TasksJobs;
+use mailwaraq_model::{Id, LocalTasks};
 use serde_json::json;
 
 use crate::dialogs::{Dialog, Question};
 use crate::{MailApp, now_ms};
 
-pub(crate) use mailcraft_engine::sync_driver::{Permission, fingerprint};
-pub use mailcraft_host::tasks::{TasksJob, TasksResult};
+pub(crate) use mailwaraq_engine::sync_driver::{Permission, fingerprint};
+pub use mailwaraq_host::tasks::{TasksJob, TasksResult};
 
 /// The state of the to-do jobs, in the window.
 #[derive(Default)]
@@ -53,7 +53,7 @@ impl TaskSync {
 impl MailApp {
     /// Look whether any account's to-dos are due, and start a job when they are. Called every
     /// frame. (Public for a host's tests, which have no window.) What is due is the engine's to
-    /// say ([`mailcraft_engine::Session::tasks_due`]); this starts the job on the host.
+    /// say ([`mailwaraq_engine::Session::tasks_due`]); this starts the job on the host.
     pub fn tasks_tick_at(&mut self, now: f64) -> bool {
         self.session.driver.tasks.clock = now;
         self.tasks_ask_tick();
@@ -85,7 +85,7 @@ impl MailApp {
         let kept = self.tokens.get(&account).map(|t| t.refresh.clone()).filter(|r| !r.is_empty());
         let refresh = kept.or_else(|| self.remembered("refresh", owner));
         let offline = self.offline();
-        let ids = mailcraft_engine::sync_driver::ClientIds {
+        let ids = mailwaraq_engine::sync_driver::ClientIds {
             microsoft_chosen: &self.ui.microsoft_client_id,
             microsoft_built_in: &self.services.microsoft_client_id,
             google_chosen: &self.ui.google_client_id,
@@ -93,7 +93,7 @@ impl MailApp {
         };
         let graph = self.services.graph_tasks.as_ref().filter(|_| !offline);
         // What the job is handed, the delete marked as gone and the engine told are the host's.
-        let oauth = |oauth| mailcraft_engine::sync_driver::effective_oauth(oauth, &ids);
+        let oauth = |oauth| mailwaraq_engine::sync_driver::effective_oauth(oauth, &ids);
         self.tasks.jobs.start(&mut self.session, account, |_| refresh, oauth, now, |job| graph.map(|graph| graph(job)))
     }
 

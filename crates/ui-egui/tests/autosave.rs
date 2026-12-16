@@ -9,10 +9,10 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
-use mailcraft_engine::io::{BackgroundSave, SaveProgress, SaveReport, SaveStage};
-use mailcraft_engine::{Session, store};
-use mailcraft_model::{Attachment, Mailbox, Message};
-use mailcraft_ui_egui::{MailApp, Services};
+use mailwaraq_engine::io::{BackgroundSave, SaveProgress, SaveReport, SaveStage};
+use mailwaraq_engine::{Session, store};
+use mailwaraq_model::{Attachment, Mailbox, Message};
+use mailwaraq_ui_egui::{MailApp, Services};
 use serde_json::json;
 
 /// Wednesday 2026-10-14 16:00 UTC.
@@ -23,7 +23,7 @@ struct Temp(PathBuf);
 
 impl Temp {
     fn new(name: &str) -> Temp {
-        let dir = std::env::temp_dir().join(format!("mailcraft-autosave-{}-{name}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("mailwaraq-autosave-{}-{name}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         Temp(dir)
@@ -39,7 +39,7 @@ impl Drop for Temp {
 /// The sample mailbox and one message with a sizeable file, kept in `path` and saved by itself
 /// through `saver`.
 fn app(path: &Path, saver: Box<dyn BackgroundSave>) -> MailApp {
-    let mut mailbox = mailcraft_engine::sample::mailbox(NOW, 0);
+    let mut mailbox = mailwaraq_engine::sample::mailbox(NOW, 0);
     let scan = Attachment::new("scan.pdf", "application/pdf", (0..50_000u32).map(|i| (i * 31 % 251) as u8).collect());
     mailbox.add_message(Message { folder: mailbox.inbox().unwrap(), subject: "Scan".into(), attachments: vec![scan], ..Default::default() }).unwrap();
     let mut session = Session::at(mailbox, NOW, 0);
@@ -77,7 +77,7 @@ fn unread(app: &MailApp) -> u64 {
 #[test]
 fn changes_are_written_in_the_background_and_quitting_writes_the_rest() {
     let tmp = Temp::new("background");
-    let path = tmp.0.join("mailbox.mailcraft");
+    let path = tmp.0.join("mailbox.mailwaraq");
     let ctx = egui::Context::default();
     let mut app = app(&path, Box::new(store::Saver::spawn(|| {}).unwrap()));
 
@@ -146,7 +146,7 @@ impl BackgroundSave for Handle {
 #[test]
 fn the_window_never_writes_itself_and_a_failure_is_told_and_tried_again() {
     let tmp = Temp::new("scripted");
-    let path = tmp.0.join("mailbox.mailcraft");
+    let path = tmp.0.join("mailbox.mailwaraq");
     let ctx = egui::Context::default();
     let script = Arc::new(Scripted::default());
     let mut app = app(&path, Box::new(Handle(script.clone())));
@@ -169,7 +169,7 @@ fn the_window_never_writes_itself_and_a_failure_is_told_and_tried_again() {
     assert!(status.contains("the disk is full"), "{status}");
     assert!(app.session.dirty);
     // An answer about some other mailbox file, or an older state, doesn't make this one saved.
-    script.answers.lock().unwrap().push(SaveReport { path: tmp.0.join("other.mailcraft"), rev, result: Ok(()) });
+    script.answers.lock().unwrap().push(SaveReport { path: tmp.0.join("other.mailwaraq"), rev, result: Ok(()) });
     answer(rev - 1, Ok(()));
     app.logic(&ctx);
     assert!(app.session.dirty);
@@ -185,7 +185,7 @@ fn the_window_never_writes_itself_and_a_failure_is_told_and_tried_again() {
 #[test]
 fn a_long_save_shows_how_far_it_has_got_and_closing_waits_for_it_with_the_window() {
     let tmp = Temp::new("long");
-    let path = tmp.0.join("mailbox.mailcraft");
+    let path = tmp.0.join("mailbox.mailwaraq");
     let ctx = egui::Context::default();
     let script = Arc::new(Scripted::default());
     let mut app = app(&path, Box::new(Handle(script.clone())));
@@ -212,7 +212,7 @@ fn a_long_save_shows_how_far_it_has_got_and_closing_waits_for_it_with_the_window
     assert!(!app.close_requested());
     assert!(!app.quit_requested);
     app.logic(&ctx);
-    assert!(!app.quit_requested && app.saving_text().unwrap().ends_with("MailCraft closes when it is done"));
+    assert!(!app.quit_requested && app.saving_text().unwrap().ends_with("MailWaraq closes when it is done"));
     assert!(!path.exists());
     // Written: the window closes.
     progress(None);
@@ -237,7 +237,7 @@ fn closing_again_while_it_waits_keeps_waiting_and_never_leaves_the_last_changes_
     // Review of R6.3: a second Close used to close at once, and quitting gave up on the save
     // after two minutes, without the last changes. It goes on waiting now, saying so.
     let tmp = Temp::new("twice");
-    let path = tmp.0.join("mailbox.mailcraft");
+    let path = tmp.0.join("mailbox.mailwaraq");
     let ctx = egui::Context::default();
     let script = Arc::new(Scripted::default());
     let mut app = app(&path, Box::new(Handle(script.clone())));
@@ -251,7 +251,7 @@ fn closing_again_while_it_waits_keeps_waiting_and_never_leaves_the_last_changes_
         app.logic(&ctx);
         assert!(!app.quit_requested);
     }
-    assert!(app.saving_text().unwrap().ends_with("MailCraft closes when it is done"));
+    assert!(app.saving_text().unwrap().ends_with("MailWaraq closes when it is done"));
     assert_eq!(app.saving_inspect()["closing"], json!(true));
     // Written: it closes, and the close request that follows goes through.
     *script.progress.lock().unwrap() = None;
@@ -266,7 +266,7 @@ fn closing_during_a_download_closes_once_what_it_was_closed_with_is_written() {
     // Review of R6.3: closing waited for the mailbox as it is *now*, and a download changes it
     // every page: the window never closed. It waits for the state it was closed with.
     let tmp = Temp::new("download-close");
-    let path = tmp.0.join("mailbox.mailcraft");
+    let path = tmp.0.join("mailbox.mailwaraq");
     let ctx = egui::Context::default();
     let script = Arc::new(Scripted::default());
     let mut app = app(&path, Box::new(Handle(script.clone())));
@@ -294,7 +294,7 @@ fn a_save_that_fails_while_closing_keeps_the_window_open_until_closed_again() {
     // Review of R6.3: closing went on waiting after a save that failed, and the window closed
     // by itself later, after some other save went through.
     let tmp = Temp::new("close-fails");
-    let path = tmp.0.join("mailbox.mailcraft");
+    let path = tmp.0.join("mailbox.mailwaraq");
     let ctx = egui::Context::default();
     let script = Arc::new(Scripted::default());
     let mut app = app(&path, Box::new(Handle(script.clone())));
@@ -332,7 +332,7 @@ fn a_close_held_by_a_question_waits_for_the_saver_again_next_time() {
     // close held by "discard the draft?" and asked for again later skipped the wait for a save
     // the saver was in the middle of by then.
     let tmp = Temp::new("close-held");
-    let path = tmp.0.join("mailbox.mailcraft");
+    let path = tmp.0.join("mailbox.mailwaraq");
     let ctx = egui::Context::default();
     let script = Arc::new(Scripted::default());
     let mut app = app(&path, Box::new(Handle(script.clone())));
@@ -344,8 +344,8 @@ fn a_close_held_by_a_question_waits_for_the_saver_again_next_time() {
     assert!(!app.close_requested());
     // Meanwhile a message is being written, and something is typed into it. (With no Drafts to
     // save it to, so that closing asks about it rather than saving it unasked, #286.)
-    for f in app.session.mailbox.folders.iter_mut().filter(|f| f.kind == mailcraft_model::FolderKind::Drafts) {
-        f.kind = mailcraft_model::FolderKind::Custom;
+    for f in app.session.mailbox.folders.iter_mut().filter(|f| f.kind == mailwaraq_model::FolderKind::Drafts) {
+        f.kind = mailwaraq_model::FolderKind::Custom;
     }
     app.session.run("mail.new", &json!({})).unwrap();
     app.session.compose.as_mut().unwrap().dirty = true;
@@ -382,13 +382,13 @@ fn save_new_and_open_never_write_on_the_window_while_the_saver_is_busy() {
     // The saver is in the middle of a save that takes minutes (it never finishes here): nothing
     // the window does writes the file itself or waits for the disk.
     let tmp = Temp::new("busy");
-    let (path, other) = (tmp.0.join("mailbox.mailcraft"), tmp.0.join("other.mailcraft"));
+    let (path, other) = (tmp.0.join("mailbox.mailwaraq"), tmp.0.join("other.mailwaraq"));
     let ctx = egui::Context::default();
     let script = Arc::new(Scripted::default());
     *script.progress.lock().unwrap() = Some(SaveProgress { stage: SaveStage::Messages, done: 5, total: 200_000, millis: 60_000 });
     let mut app = app(&path, Box::new(Handle(script.clone())));
     // Another mailbox to open, written before the window's saver was busy.
-    store::save(&other, &mailcraft_engine::sample::mailbox(NOW, 0)).unwrap();
+    store::save(&other, &mailwaraq_engine::sample::mailbox(NOW, 0)).unwrap();
     let id = unread(&app);
     app.execute("mail.markRead", json!({"id": id})).unwrap();
     let rev = app.session.rev();
@@ -438,11 +438,11 @@ fn open_during_a_download_runs_once_the_saver_is_done_and_says_so() {
     // changes every page, and never ran. It runs once the saver is done with the file (it is
     // handed nothing newer meanwhile), writing what changed since itself.
     let tmp = Temp::new("download-open");
-    let (path, other) = (tmp.0.join("mailbox.mailcraft"), tmp.0.join("other.mailcraft"));
+    let (path, other) = (tmp.0.join("mailbox.mailwaraq"), tmp.0.join("other.mailwaraq"));
     let ctx = egui::Context::default();
     let script = Arc::new(Scripted::default());
     let mut app = app(&path, Box::new(Handle(script.clone())));
-    store::save(&other, &mailcraft_engine::sample::mailbox(NOW, 0)).unwrap();
+    store::save(&other, &mailwaraq_engine::sample::mailbox(NOW, 0)).unwrap();
     let busy = SaveProgress { stage: SaveStage::Messages, done: 5, total: 200_000, millis: 60_000 };
     let id = unread(&app);
     app.execute("mail.markRead", json!({"id": id})).unwrap();
@@ -476,7 +476,7 @@ fn open_during_a_download_runs_once_the_saver_is_done_and_says_so() {
 fn closing_while_the_content_folder_is_swept_closes_at_once_and_a_change_still_waits_to_be_written() {
     // #586: a sweep writes nothing of the mailbox; the window closed only once it was over.
     let tmp = Temp::new("sweep-close");
-    let path = tmp.0.join("mailbox.mailcraft");
+    let path = tmp.0.join("mailbox.mailwaraq");
     let ctx = egui::Context::default();
     let script = Arc::new(Scripted::default());
     let mut app = app(&path, Box::new(Handle(script.clone())));
@@ -498,11 +498,11 @@ fn open_waits_for_a_sweep_of_the_content_folder_too() {
     // Review of R6.3: the saver said it was free while it swept the content folder, which holds
     // the file; an Open run then waited for it, gave up, and was lost.
     let tmp = Temp::new("sweep-open");
-    let (path, other) = (tmp.0.join("mailbox.mailcraft"), tmp.0.join("other.mailcraft"));
+    let (path, other) = (tmp.0.join("mailbox.mailwaraq"), tmp.0.join("other.mailwaraq"));
     let ctx = egui::Context::default();
     let script = Arc::new(Scripted::default());
     let mut app = app(&path, Box::new(Handle(script.clone())));
-    store::save(&other, &mailcraft_engine::sample::mailbox(NOW, 0)).unwrap();
+    store::save(&other, &mailwaraq_engine::sample::mailbox(NOW, 0)).unwrap();
     let sweeping = SaveProgress { stage: SaveStage::Sweeping, done: 0, total: 0, millis: 5_000 };
     *script.progress.lock().unwrap() = Some(sweeping);
     // A sweep on its own is nothing to tell.
@@ -527,12 +527,12 @@ fn closing_while_an_open_waits_for_the_saver_closes_and_opens_nothing_on_the_way
     // #134: an Open and a Close both waiting for the background save, the Open ran first when
     // the save was done, and the window then closed on the other mailbox. Closing wins now.
     let tmp = Temp::new("open-then-close");
-    let (path, other) = (tmp.0.join("mailbox.mailcraft"), tmp.0.join("other.mailcraft"));
+    let (path, other) = (tmp.0.join("mailbox.mailwaraq"), tmp.0.join("other.mailwaraq"));
     let ctx = egui::Context::default();
     let script = Arc::new(Scripted::default());
     let busy = SaveProgress { stage: SaveStage::Messages, done: 5, total: 200_000, millis: 60_000 };
     let mut app = app(&path, Box::new(Handle(script.clone())));
-    store::save(&other, &mailcraft_engine::sample::mailbox(NOW, 0)).unwrap();
+    store::save(&other, &mailwaraq_engine::sample::mailbox(NOW, 0)).unwrap();
     let id = unread(&app);
     app.execute("mail.markRead", json!({"id": id})).unwrap();
     let rev = app.session.rev();
@@ -548,7 +548,7 @@ fn closing_while_an_open_waits_for_the_saver_closes_and_opens_nothing_on_the_way
     assert_eq!((&saving["closing"], &saving["pending"]), (&json!(true), &json!(null)));
     // An agent answered `"pending": "save"` hears that the Open gave way.
     assert_eq!((&saving["last"]["command"], &saving["last"]["ok"]), (&json!("file.open"), &json!(false)));
-    assert!(app.saving_text().unwrap().ends_with("MailCraft closes when it is done"));
+    assert!(app.saving_text().unwrap().ends_with("MailWaraq closes when it is done"));
 
     // Written: the window closes on the mailbox it had, and the other one never opened.
     *script.progress.lock().unwrap() = None;
@@ -566,12 +566,12 @@ fn closing_while_an_open_waits_for_the_saver_closes_and_opens_nothing_on_the_way
 fn an_open_asked_for_while_closing_waits_is_refused_and_an_open_alone_never_closes() {
     // #134, the other way round: closing waits for the save, then File › Open is asked for.
     let tmp = Temp::new("close-then-open");
-    let (path, other) = (tmp.0.join("mailbox.mailcraft"), tmp.0.join("other.mailcraft"));
+    let (path, other) = (tmp.0.join("mailbox.mailwaraq"), tmp.0.join("other.mailwaraq"));
     let ctx = egui::Context::default();
     let script = Arc::new(Scripted::default());
     let busy = SaveProgress { stage: SaveStage::Messages, done: 5, total: 200_000, millis: 60_000 };
     let mut app = app(&path, Box::new(Handle(script.clone())));
-    store::save(&other, &mailcraft_engine::sample::mailbox(NOW, 0)).unwrap();
+    store::save(&other, &mailwaraq_engine::sample::mailbox(NOW, 0)).unwrap();
     let id = unread(&app);
     app.execute("mail.markRead", json!({"id": id})).unwrap();
     let rev = app.session.rev();

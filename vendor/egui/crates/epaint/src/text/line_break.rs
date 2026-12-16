@@ -69,19 +69,19 @@ pub enum LineBreakKind {
 /// [`crate::text::Fonts::set_line_breaker`] (`egui::Context::set_line_breaker` in egui).
 ///
 /// ## Example
-/// A line breaker on top of `craft_text::segment`, whose `Break::offset` is also the byte
+/// A line breaker on top of `waraq_text::segment`, whose `Break::offset` is also the byte
 /// offset where the next line starts:
 ///
 /// ```ignore
 /// use epaint::text::{LineBreak, LineBreaker};
 ///
-/// struct CraftLineBreaker;
+/// struct WaraqLineBreaker;
 ///
-/// impl LineBreaker for CraftLineBreaker {
+/// impl LineBreaker for WaraqLineBreaker {
 ///     fn line_breaks(&self, text: &str, language: Option<&str>, out: &mut Vec<LineBreak>) {
-///         let options = craft_text::segment::Options::for_language(language);
+///         let options = waraq_text::segment::Options::for_language(language);
 ///         out.extend(
-///             craft_text::segment::line_breaks(text, &options)
+///             waraq_text::segment::line_breaks(text, &options)
 ///                 .into_iter()
 ///                 .map(|b| {
 ///                     if b.mandatory {
@@ -94,7 +94,7 @@ pub enum LineBreakKind {
 ///     }
 /// }
 ///
-/// ctx.set_line_breaker(std::sync::Arc::new(CraftLineBreaker));
+/// ctx.set_line_breaker(std::sync::Arc::new(WaraqLineBreaker));
 /// ```
 pub trait LineBreaker: Send + Sync {
     /// Append to `out` the places where a row of `text` may end.

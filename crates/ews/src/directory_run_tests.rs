@@ -5,8 +5,8 @@
 use std::future::{Future, ready};
 use std::sync::Mutex;
 
-use mailcraft_model::Importance;
-use mailcraft_model::remote::{EventChangeKind, EventFields, EventOp, EventTime, RemoteContact};
+use mailwaraq_model::Importance;
+use mailwaraq_model::remote::{EventChangeKind, EventFields, EventOp, EventTime, RemoteContact};
 
 use super::*;
 
@@ -26,8 +26,8 @@ impl crate::http::HttpExchange for RefusedUpdate {
 #[test]
 fn an_event_update_refused_inside_http_success_is_denied() {
     let client = crate::Client::new("http://127.0.0.1/EWS/Exchange.asmx", crate::Secret::new("test")).unwrap();
-    let request = mailcraft_model::sync::EwsDirectoryRequest {
-        changes: Some(mailcraft_model::remote::EventsUpload {
+    let request = mailwaraq_model::sync::EwsDirectoryRequest {
+        changes: Some(mailwaraq_model::remote::EventsUpload {
             ops: vec![EventOp {
                 kind: EventChangeKind::Update,
                 remote: "event-id".into(),
@@ -67,7 +67,7 @@ fn an_event_to_make_has_the_fields_it_was_sent_with() {
 fn a_stand_in_answers_a_directory_read() {
     let standin = crate::standin::StandIn::new();
     let client = crate::Client::new("http://127.0.0.1/EWS/Exchange.asmx", crate::Secret::new(crate::standin::AUTHORIZATION)).unwrap();
-    let request = mailcraft_model::sync::EwsDirectoryRequest {
+    let request = mailwaraq_model::sync::EwsDirectoryRequest {
         account: 1,
         email: "ada@example.org".into(),
         url: "http://127.0.0.1/EWS/Exchange.asmx".into(),
@@ -100,7 +100,7 @@ impl crate::http::HttpExchange for Logged {
 fn a_calendar_read_asks_for_the_calendars_alone() {
     let logged = Logged { standin: crate::standin::StandIn::new(), bodies: Mutex::new(Vec::new()) };
     let client = crate::Client::new("http://127.0.0.1/EWS/Exchange.asmx", crate::Secret::new(crate::standin::AUTHORIZATION)).unwrap();
-    let request = mailcraft_model::sync::EwsDirectoryRequest {
+    let request = mailwaraq_model::sync::EwsDirectoryRequest {
         account: 1,
         email: "ada@example.org".into(),
         url: "http://127.0.0.1/EWS/Exchange.asmx".into(),
@@ -168,10 +168,10 @@ impl crate::http::HttpExchange for TruncatedCalendar {
 fn an_overlapping_long_event_does_not_hide_the_next_appointment() {
     let client = crate::Client::new("http://127.0.0.1/EWS/Exchange.asmx", crate::Secret::new(crate::standin::AUTHORIZATION)).unwrap();
     let server = TruncatedCalendar(crate::standin::StandIn::new());
-    let request = mailcraft_model::sync::EwsDirectoryRequest {
+    let request = mailwaraq_model::sync::EwsDirectoryRequest {
         calendars: true,
-        from: mailcraft_time::iso_to_timestamp("2026-11-01T00:00:00Z", 0).unwrap(),
-        to: mailcraft_time::iso_to_timestamp("2026-11-03T00:00:00Z", 0).unwrap(),
+        from: mailwaraq_time::iso_to_timestamp("2026-11-01T00:00:00Z", 0).unwrap(),
+        to: mailwaraq_time::iso_to_timestamp("2026-11-03T00:00:00Z", 0).unwrap(),
         ..Default::default()
     };
     let cancel = std::sync::atomic::AtomicBool::new(false);
@@ -209,11 +209,11 @@ impl crate::http::HttpExchange for CalendarRefused {
 fn a_calendar_part_that_fails_leaves_the_mail_run_whole() {
     let exchange = CalendarRefused(crate::standin::StandIn::new());
     let client = crate::Client::new("https://mail.example.org/EWS/Exchange.asmx", crate::Secret::new(crate::standin::AUTHORIZATION)).unwrap();
-    let request = mailcraft_model::sync::EwsMailRequest {
+    let request = mailwaraq_model::sync::EwsMailRequest {
         email: "ada@example.org".into(),
         url: "https://mail.example.org/EWS/Exchange.asmx".into(),
         list_folders: true,
-        directory: Some(Box::new(mailcraft_model::sync::EwsDirectoryRequest {
+        directory: Some(Box::new(mailwaraq_model::sync::EwsDirectoryRequest {
             account: 1,
             email: "ada@example.org".into(),
             calendars: true,
@@ -328,7 +328,7 @@ impl crate::http::HttpExchange for WithContacts {
 /// engine lets a whole read settle — it is never sent again on its own.
 #[test]
 fn a_contact_create_whose_answer_was_lost_waits_for_a_read() {
-    use mailcraft_model::contact_sync::{ContactChangeKind, ContactOp, ContactResult, ContactsUpload};
+    use mailwaraq_model::contact_sync::{ContactChangeKind, ContactOp, ContactResult, ContactsUpload};
     struct LostCreate(crate::standin::StandIn);
     impl crate::http::HttpExchange for LostCreate {
         async fn exchange(&self, request: &crate::http::HttpRequest) -> Result<crate::http::HttpResponse, crate::http::TransportError> {
@@ -340,7 +340,7 @@ fn a_contact_create_whose_answer_was_lost_waits_for_a_read() {
     }
     let exchange = LostCreate(crate::standin::StandIn::new());
     let client = crate::Client::new("http://127.0.0.1/EWS/Exchange.asmx", crate::Secret::new(crate::standin::AUTHORIZATION)).unwrap();
-    let request = mailcraft_model::sync::EwsDirectoryRequest {
+    let request = mailwaraq_model::sync::EwsDirectoryRequest {
         account: 1,
         email: "ada@example.org".into(),
         contact_changes: Some(ContactsUpload {
@@ -395,7 +395,7 @@ fn a_run_reads_no_more_contact_notes_than_one_run_may_hold() {
     }
     let exchange = BigNotes(crate::standin::StandIn::new());
     let client = crate::Client::new("http://127.0.0.1/EWS/Exchange.asmx", crate::Secret::new(crate::standin::AUTHORIZATION)).unwrap();
-    let request = mailcraft_model::sync::EwsDirectoryRequest {
+    let request = mailwaraq_model::sync::EwsDirectoryRequest {
         account: 1,
         email: "ada@example.org".into(),
         calendars: false,
@@ -454,7 +454,7 @@ fn a_run_counts_full_dictionaries_against_its_budget() {
     }
     let exchange = BigDictionaries(crate::standin::StandIn::new());
     let client = crate::Client::new("http://127.0.0.1/EWS/Exchange.asmx", crate::Secret::new(crate::standin::AUTHORIZATION)).unwrap();
-    let request = mailcraft_model::sync::EwsDirectoryRequest {
+    let request = mailwaraq_model::sync::EwsDirectoryRequest {
         account: 1,
         email: "ada@example.org".into(),
         calendars: false,
@@ -521,7 +521,7 @@ fn a_run_carries_the_whole_set_of_address_books() {
     let read = |last: &'static str| {
         let exchange = TwoBooks { stand_in: crate::standin::StandIn::new(), last };
         let client = crate::Client::new("http://127.0.0.1/EWS/Exchange.asmx", crate::Secret::new(crate::standin::AUTHORIZATION)).unwrap();
-        let request = mailcraft_model::sync::EwsDirectoryRequest {
+        let request = mailwaraq_model::sync::EwsDirectoryRequest {
             account: 1,
             email: "ada@example.org".into(),
             calendars: false,
@@ -548,7 +548,7 @@ fn a_run_carries_the_whole_set_of_address_books() {
 /// One the run stopped before was never sent at all: it stays queued and tries again.
 #[test]
 fn a_contact_create_the_connection_died_on_waits_for_a_read() {
-    use mailcraft_model::contact_sync::{ContactChangeKind, ContactOp, ContactResult, ContactsUpload};
+    use mailwaraq_model::contact_sync::{ContactChangeKind, ContactOp, ContactResult, ContactsUpload};
     struct Dropped(crate::standin::StandIn);
     impl crate::http::HttpExchange for Dropped {
         async fn exchange(&self, request: &crate::http::HttpRequest) -> Result<crate::http::HttpResponse, crate::http::TransportError> {
@@ -560,7 +560,7 @@ fn a_contact_create_the_connection_died_on_waits_for_a_read() {
     }
     let exchange = Dropped(crate::standin::StandIn::new());
     let client = crate::Client::new("http://127.0.0.1/EWS/Exchange.asmx", crate::Secret::new(crate::standin::AUTHORIZATION)).unwrap();
-    let request = mailcraft_model::sync::EwsDirectoryRequest {
+    let request = mailwaraq_model::sync::EwsDirectoryRequest {
         account: 1,
         email: "ada@example.org".into(),
         contact_changes: Some(ContactsUpload {
@@ -600,7 +600,7 @@ fn a_contact_create_the_connection_died_on_waits_for_a_read() {
 fn the_address_books_come_down_with_their_folder_and_the_moment_they_were_read() {
     let exchange = WithContacts::new();
     let client = crate::Client::new("http://127.0.0.1/EWS/Exchange.asmx", crate::Secret::new(crate::standin::AUTHORIZATION)).unwrap();
-    let request = mailcraft_model::sync::EwsDirectoryRequest {
+    let request = mailwaraq_model::sync::EwsDirectoryRequest {
         account: 1,
         email: "ada@example.org".into(),
         url: "http://127.0.0.1/EWS/Exchange.asmx".into(),
@@ -629,7 +629,7 @@ fn the_address_books_come_down_with_their_folder_and_the_moment_they_were_read()
 /// blind; a deletion with its version is acknowledged.
 #[test]
 fn contact_changes_go_up_and_a_change_without_a_version_never_reaches_the_server() {
-    use mailcraft_model::contact_sync::{ContactChangeKind, ContactOp, ContactResult, ContactsUpload};
+    use mailwaraq_model::contact_sync::{ContactChangeKind, ContactOp, ContactResult, ContactsUpload};
     let op = |kind: ContactChangeKind, contact: u64, remote: &str, change_key: &str| ContactOp {
         kind,
         contact,
@@ -639,7 +639,7 @@ fn contact_changes_go_up_and_a_change_without_a_version_never_reaches_the_server
     };
     let exchange = WithContacts::new();
     let client = crate::Client::new("http://127.0.0.1/EWS/Exchange.asmx", crate::Secret::new(crate::standin::AUTHORIZATION)).unwrap();
-    let request = mailcraft_model::sync::EwsDirectoryRequest {
+    let request = mailwaraq_model::sync::EwsDirectoryRequest {
         account: 1,
         email: "ada@example.org".into(),
         contact_changes: Some(ContactsUpload {
@@ -724,7 +724,7 @@ fn a_run_reads_no_more_calendar_notes_than_one_run_may_hold_and_deletes_nothing(
     }
     let exchange = BigCalendars(crate::standin::StandIn::new());
     let client = crate::Client::new("http://127.0.0.1/EWS/Exchange.asmx", crate::Secret::new(crate::standin::AUTHORIZATION)).unwrap();
-    let request = mailcraft_model::sync::EwsDirectoryRequest {
+    let request = mailwaraq_model::sync::EwsDirectoryRequest {
         account: 1,
         email: "ada@example.org".into(),
         calendars: true,
@@ -762,8 +762,8 @@ fn the_event_budget_counts_events_and_everything_kept_of_them() {
     assert!(room.spent() && !room.spend(&small), "and not one more");
     let invited = |n: usize| RemoteEvent {
         attendees: (0..n)
-            .map(|k| mailcraft_model::Attendee {
-                address: mailcraft_model::Address::new("n".repeat(200), format!("p{k}@example.org")),
+            .map(|k| mailwaraq_model::Attendee {
+                address: mailwaraq_model::Address::new("n".repeat(200), format!("p{k}@example.org")),
                 ..Default::default()
             })
             .collect(),
@@ -797,12 +797,12 @@ fn a_contact_that_does_not_fit_spends_the_room_whole() {
 #[test]
 fn a_download_cut_to_size_is_not_whole() {
     let full = |n: usize| EventsDownload { complete: true, events: vec![RemoteEvent::default(); n], ..Default::default() };
-    let mut at_cap = full(mailcraft_model::remote::MAX_EVENTS);
+    let mut at_cap = full(mailwaraq_model::remote::MAX_EVENTS);
     cap_download(&mut at_cap);
-    assert!(at_cap.complete && at_cap.events.len() == mailcraft_model::remote::MAX_EVENTS, "a download at its size is left whole");
-    let mut over = full(mailcraft_model::remote::MAX_EVENTS + 1);
+    assert!(at_cap.complete && at_cap.events.len() == mailwaraq_model::remote::MAX_EVENTS, "a download at its size is left whole");
+    let mut over = full(mailwaraq_model::remote::MAX_EVENTS + 1);
     cap_download(&mut over);
-    assert!(!over.complete && over.events.len() == mailcraft_model::remote::MAX_EVENTS);
+    assert!(!over.complete && over.events.len() == mailwaraq_model::remote::MAX_EVENTS);
 }
 
 /// A stand-in whose mailbox has a calendar and an address book of its own, one of each the owner
@@ -850,10 +850,10 @@ impl crate::http::HttpExchange for WithDeleted {
     }
 }
 
-fn read_with_deleted(refuse_deleted: bool) -> mailcraft_model::sync::EwsDirectoryResult {
+fn read_with_deleted(refuse_deleted: bool) -> mailwaraq_model::sync::EwsDirectoryResult {
     let exchange = WithDeleted::new(refuse_deleted);
     let client = crate::Client::new("http://127.0.0.1/EWS/Exchange.asmx", crate::Secret::new(crate::standin::AUTHORIZATION)).unwrap();
-    let request = mailcraft_model::sync::EwsDirectoryRequest {
+    let request = mailwaraq_model::sync::EwsDirectoryRequest {
         account: 1,
         email: "ada@example.org".into(),
         url: "http://127.0.0.1/EWS/Exchange.asmx".into(),

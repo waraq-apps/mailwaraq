@@ -11,10 +11,10 @@ use std::sync::Mutex;
 use crate::fetch::Access;
 use crate::secrets::{SecretError, SecretStore};
 use crate::sync::{Adopted, Context, SendReceive};
-use mailcraft_engine::Session;
-use mailcraft_engine::sync_driver::ClientIds;
-use mailcraft_model::sync::Tokens;
-use mailcraft_model::{AccountKind, Mailbox, OAuth, OAuthProvider};
+use mailwaraq_engine::Session;
+use mailwaraq_engine::sync_driver::ClientIds;
+use mailwaraq_model::sync::Tokens;
+use mailwaraq_model::{AccountKind, Mailbox, OAuth, OAuthProvider};
 
 #[derive(Default)]
 struct Store(Mutex<HashMap<String, String>>);

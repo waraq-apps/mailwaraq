@@ -5,7 +5,7 @@
 //! [`crate::fonts`]'s business, and tested there.
 
 use egui::FontFamily;
-use mailcraft_model::rich::Built;
+use mailwaraq_model::rich::Built;
 
 use super::{SystemFont, document_family, face_files, first_face, font_definitions_with};
 
@@ -14,7 +14,7 @@ const A_FONT: &[u8] = include_bytes!("../../../assets/fonts/Inter-Regular.ttf");
 
 /// A folder of `files`, and its path.
 fn folder(tag: &str, files: &[&str]) -> std::path::PathBuf {
-    let dir = std::env::temp_dir().join(format!("mailcraft-doc-fonts-{tag}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("mailwaraq-doc-fonts-{tag}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     for name in files {

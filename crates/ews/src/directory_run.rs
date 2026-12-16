@@ -22,10 +22,10 @@
 use std::collections::HashSet;
 use std::sync::atomic::AtomicBool;
 
-use mailcraft_model::contact_sync::{
+use mailwaraq_model::contact_sync::{
     ContactChangeKind, ContactField, ContactOp, ContactOutcome, ContactResult, ContactsUploaded, FolderOwner, MAIN_FOLDER_NAME, RemoteContactFolder,
 };
-use mailcraft_model::remote::{
+use mailwaraq_model::remote::{
     CalendarsDownload, ContactsDownload, EventChangeKind, EventOp, EventOutcome, EventResult, EventsDownload, EventsUploaded, RemoteCalendar,
     RemoteContact, RemoteEvent, RemoteEventKind,
 };
@@ -45,10 +45,10 @@ const MAX_FOLDERS_LISTED: usize = 1_000;
 const MAX_SERIES: usize = 5_000;
 /// Most `GetItem` requests one calendar's read makes ([`Run::read_whole`]): every event a read
 /// keeps, and no more.
-const MAX_GET_BATCHES: usize = mailcraft_model::remote::MAX_EVENTS.div_ceil(directory::GET_BATCH);
+const MAX_GET_BATCHES: usize = mailwaraq_model::remote::MAX_EVENTS.div_ceil(directory::GET_BATCH);
 /// Most `GetItem` requests one contacts folder's read makes ([`Run::read_contacts_whole`]):
 /// every contact a read keeps, and no more.
-const MAX_CONTACT_BATCHES: usize = mailcraft_model::remote::MAX_CONTACTS.div_ceil(directory::GET_BATCH);
+const MAX_CONTACT_BATCHES: usize = mailwaraq_model::remote::MAX_CONTACTS.div_ceil(directory::GET_BATCH);
 
 /// What one run may hold of the contacts it reads: their number across all its folders, and
 /// the bytes of everything kept of them together. What a broken or hostile server can make a run read, it
@@ -98,7 +98,7 @@ fn kept_bytes(c: &RemoteContact) -> usize {
 }
 /// What one run may hold of the events it reads: their number across all its calendars, and the
 /// bytes of everything kept of them together. Each calendar is bounded on its own
-/// ([`mailcraft_model::remote::MAX_EVENTS`], and each event's text and lists by the reader), but
+/// ([`mailwaraq_model::remote::MAX_EVENTS`], and each event's text and lists by the reader), but
 /// a broken or hostile server listing many full calendars would make one run hold them all at
 /// once. A person's own calendars stay far below this. Once the budget is spent, what is left is
 /// not read, and neither the calendar list nor any download cut short is taken as whole.
@@ -149,16 +149,16 @@ impl EventsRoom {
 /// The bytes an event holds: the event itself, and every string and list kept of it.
 fn event_bytes(e: &RemoteEvent) -> usize {
     let text = |s: &String| s.len().saturating_add(size_of::<String>());
-    let address = |a: &mailcraft_model::Address| text(&a.name).saturating_add(text(&a.email));
+    let address = |a: &mailwaraq_model::Address| text(&a.name).saturating_add(text(&a.email));
     let strings = [&e.id, &e.change_key, &e.uid, &e.title, &e.location, &e.description, &e.start_zone, &e.end_zone, &e.series, &e.token];
     let own = strings
         .into_iter()
         .chain(&e.categories)
         .chain(e.online.iter().map(|o| &o.join_url))
         .fold(size_of::<RemoteEvent>(), |sum, s| sum.saturating_add(text(s)));
-    let people = e.attendees.iter().map(|a| address(&a.address).saturating_add(size_of::<mailcraft_model::Attendee>()));
-    let proposals = e.proposals.iter().map(|p| address(&p.from).saturating_add(size_of::<mailcraft_model::remote::RemoteProposal>()));
-    let rule = e.recurrence.iter().map(|r| r.by_day.len().saturating_mul(size_of::<mailcraft_time::Weekday>()));
+    let people = e.attendees.iter().map(|a| address(&a.address).saturating_add(size_of::<mailwaraq_model::Attendee>()));
+    let proposals = e.proposals.iter().map(|p| address(&p.from).saturating_add(size_of::<mailwaraq_model::remote::RemoteProposal>()));
+    let rule = e.recurrence.iter().map(|r| r.by_day.len().saturating_mul(size_of::<mailwaraq_time::Weekday>()));
     people.chain(proposals).chain(rule).chain(e.organizer.iter().map(address)).fold(own, usize::saturating_add)
 }
 /// Most changes one run carries of each kind.
@@ -168,10 +168,10 @@ const MAX_CHANGES: usize = 5_000;
 pub async fn sync_directory<E: HttpExchange>(
     client: &Client,
     exchange: &E,
-    request: &mailcraft_model::sync::EwsDirectoryRequest,
+    request: &mailwaraq_model::sync::EwsDirectoryRequest,
     cancel: &AtomicBool,
     wait: &mut dyn FnMut(u32) -> bool,
-) -> mailcraft_model::sync::EwsDirectoryResult {
+) -> mailwaraq_model::sync::EwsDirectoryResult {
     let mut run = Run {
         client,
         exchange,
@@ -189,7 +189,7 @@ pub async fn sync_directory<E: HttpExchange>(
         page_said: false,
         store: crate::folder::Store::Primary,
     };
-    let mut out = mailcraft_model::sync::EwsDirectoryResult {
+    let mut out = mailwaraq_model::sync::EwsDirectoryResult {
         account: request.account,
         email: request.email.clone(),
         url: request.url.clone(),
@@ -208,12 +208,12 @@ pub async fn sync_directory<E: HttpExchange>(
             }
         }
     }
-    out.errors.truncate(mailcraft_model::sync::MAX_EWS_ERRORS);
+    out.errors.truncate(mailwaraq_model::sync::MAX_EWS_ERRORS);
     out
 }
 
 /// What a stop says, in words that name nothing of the server.
-fn stop_line(stop: Stop, out: &mut mailcraft_model::sync::EwsDirectoryResult) {
+fn stop_line(stop: Stop, out: &mut mailwaraq_model::sync::EwsDirectoryResult) {
     match stop {
         Stop::Cancelled => {}
         Stop::Auth => out.auth_refused = true,
@@ -227,15 +227,15 @@ fn stop_line(stop: Stop, out: &mut mailcraft_model::sync::EwsDirectoryResult) {
 impl<E: HttpExchange> Run<'_, E> {
     async fn directory(
         &mut self,
-        request: &mailcraft_model::sync::EwsDirectoryRequest,
-        out: &mut mailcraft_model::sync::EwsDirectoryResult,
+        request: &mailwaraq_model::sync::EwsDirectoryRequest,
+        out: &mut mailwaraq_model::sync::EwsDirectoryResult,
     ) -> Result<(), Asked> {
         let mailbox = request.mailbox.trim();
         let mailbox = (!mailbox.is_empty()).then_some(mailbox);
         // What was changed here goes first, as mail does.
         if let Some(upload) = &request.changes {
             let mut uploaded = EventsUploaded { account: request.account, email: request.email.clone(), ..Default::default() };
-            let owner = mailcraft_model::Address::new(&request.name, &request.email);
+            let owner = mailwaraq_model::Address::new(&request.name, &request.email);
             let mut pushing =
                 Pushing { zone: &upload.zone, owner: &owner, mailbox: mailbox.unwrap_or(""), before: Default::default(), after: Default::default() };
             let mut stopped: Option<Stop> = None;
@@ -419,21 +419,21 @@ impl<E: HttpExchange> Run<'_, E> {
     /// calendar whose events can't be read is said and left as it is here; the others are read.
     async fn read_calendars(
         &mut self,
-        request: &mailcraft_model::sync::EwsDirectoryRequest,
+        request: &mailwaraq_model::sync::EwsDirectoryRequest,
         mailbox: Option<&str>,
-        out: &mut mailcraft_model::sync::EwsDirectoryResult,
+        out: &mut mailwaraq_model::sync::EwsDirectoryResult,
     ) -> Result<(), Asked> {
         let (default, folders, complete) = self.folders_of(DistinguishedFolder::Calendar, directory::CALENDAR_CLASS, mailbox).await?;
         let mut list = CalendarsDownload {
             account: request.account,
             email: request.email.clone(),
-            complete: complete && folders.len() <= mailcraft_model::remote::MAX_REMOTE_CALENDARS,
+            complete: complete && folders.len() <= mailwaraq_model::remote::MAX_REMOTE_CALENDARS,
             ..Default::default()
         };
         // (The stretch as asked for: a request's own check keeps it ordered and bounded.)
         let (from, to) = (request.from, request.to.max(request.from.saturating_add(1)));
         let mut room = EventsRoom::new();
-        for folder in folders.iter().take(mailcraft_model::remote::MAX_REMOTE_CALENDARS) {
+        for folder in folders.iter().take(mailwaraq_model::remote::MAX_REMOTE_CALENDARS) {
             let main = default.as_ref().is_some_and(|default| default.id == folder.id);
             // (The main calendar's events come with no calendar id, as a Microsoft account's do;
             // the list names it by its real id, and `apply_calendars` makes its origin empty.)
@@ -482,17 +482,17 @@ impl<E: HttpExchange> Run<'_, E> {
     /// was read — when the folders or a folder's contacts aren't whole, its downloads say so.
     async fn read_contacts(
         &mut self,
-        request: &mailcraft_model::sync::EwsDirectoryRequest,
+        request: &mailwaraq_model::sync::EwsDirectoryRequest,
         mailbox: Option<&str>,
-        out: &mut mailcraft_model::sync::EwsDirectoryResult,
+        out: &mut mailwaraq_model::sync::EwsDirectoryResult,
     ) -> Result<(), Asked> {
         let (default, folders, listed) = self.folders_of(DistinguishedFolder::Contacts, directory::CONTACTS_CLASS, mailbox).await?;
         // (More folders than one read keeps: which are missing is not known, so no folder's list
         // may remove contacts here.)
-        let whole_books = listed && folders.len() <= mailcraft_model::contact_sync::MAX_CONTACT_FOLDERS;
+        let whole_books = listed && folders.len() <= mailwaraq_model::contact_sync::MAX_CONTACT_FOLDERS;
         let mut listed_books: Vec<String> = Vec::new();
         let mut room = ContactsRoom::new();
-        for folder in folders.iter().take(mailcraft_model::contact_sync::MAX_CONTACT_FOLDERS) {
+        for folder in folders.iter().take(mailwaraq_model::contact_sync::MAX_CONTACT_FOLDERS) {
             let main = default.as_ref().is_some_and(|default| default.id == folder.id);
             // (The main folder is named by nothing of its own, as a Microsoft account's contacts
             // are; the list still carries the name the server gives it.)
@@ -538,7 +538,7 @@ impl<E: HttpExchange> Run<'_, E> {
         if whole_books {
             // (The whole set of books, kept apart from what was read of them: a book the server
             // no longer lists is gone, and the merge may say so; a partial listing says nothing.)
-            out.contact_listed = vec![mailcraft_model::sync::JmapContactPlace { owner: FolderOwner::Own, state: String::new(), books: listed_books }];
+            out.contact_listed = vec![mailwaraq_model::sync::JmapContactPlace { owner: FolderOwner::Own, state: String::new(), books: listed_books }];
         }
         Ok(())
     }
@@ -560,7 +560,7 @@ impl<E: HttpExchange> Run<'_, E> {
             // (A contact the server listed that couldn't be read: the list isn't whole.)
             capped |= page.ids.len() < page.contacts;
             for contact in page.ids {
-                if ids.len() < mailcraft_model::remote::MAX_CONTACTS {
+                if ids.len() < mailwaraq_model::remote::MAX_CONTACTS {
                     ids.push(contact);
                 } else {
                     // (More than are read: the list is not whole.)
@@ -768,7 +768,7 @@ impl<E: HttpExchange> Run<'_, E> {
         }
         // What the stretch may hold besides the series, so that all of it is within what a
         // download is taken with.
-        let left = mailcraft_model::remote::MAX_EVENTS.saturating_sub(download.events.len());
+        let left = mailwaraq_model::remote::MAX_EVENTS.saturating_sub(download.events.len());
         // CalendarView has no offset. A long appointment can overlap both halves of a
         // truncated view, so cover both time ranges and keep each returned item only once.
         let mut windows = vec![(from, to)];
@@ -1076,10 +1076,10 @@ impl<E: HttpExchange> Run<'_, E> {
     /// is deleted again, and nobody hears of it.
     async fn answer(&mut self, op: &EventOp, target: &str, key: &str) -> Result<(), Asked> {
         let answer = match op.response {
-            mailcraft_model::Response::Accepted => Answer::Accept,
-            mailcraft_model::Response::Tentative => Answer::Tentative,
-            mailcraft_model::Response::Declined => Answer::Decline,
-            mailcraft_model::Response::None => return Err(Asked::Bad),
+            mailwaraq_model::Response::Accepted => Answer::Accept,
+            mailwaraq_model::Response::Tentative => Answer::Tentative,
+            mailwaraq_model::Response::Declined => Answer::Decline,
+            mailwaraq_model::Response::None => return Err(Asked::Bad),
         };
         let element = directory::meeting_answer(answer, target, key, &op.comment, op.send);
         let saved = self.ask_once(&element, &|reply| directory::answered(reply)).await?;
@@ -1127,7 +1127,7 @@ impl<E: HttpExchange> Run<'_, E> {
         if uid.is_empty() {
             return Ok(None);
         }
-        let (from, to) = (op.occurrence.saturating_sub(mailcraft_time::DAY), op.occurrence.saturating_add(mailcraft_time::DAY));
+        let (from, to) = (op.occurrence.saturating_sub(mailwaraq_time::DAY), op.occurrence.saturating_add(mailwaraq_time::DAY));
         let find = directory::FindItems::new(&op.calendar, 0, directory::MAX_PAGE).in_mailbox(pushing.mailbox).view(from, to);
         // (In another mailbox's calendar, plain, as its read is: a server may answer a view
         // there that asks for more with an empty page, which would be taken for "no such day".
@@ -1216,7 +1216,7 @@ impl<E: HttpExchange> Run<'_, E> {
 /// in, and the version each series had before this run changed it.
 struct Pushing<'a> {
     zone: &'a str,
-    owner: &'a mailcraft_model::Address,
+    owner: &'a mailwaraq_model::Address,
     mailbox: &'a str,
     /// The version a series had before this run's own change to it, by the series' id.
     before: std::collections::HashMap<String, String>,
@@ -1250,9 +1250,9 @@ fn took(ids: &[String], items: Vec<directory::Got>, out: &mut Vec<RemoteEvent>, 
 /// Cut `download` to what a download is taken with: one cut is not whole, so nothing cut is
 /// taken for gone.
 fn cap_download(download: &mut EventsDownload) {
-    if download.events.len() > mailcraft_model::remote::MAX_EVENTS {
+    if download.events.len() > mailwaraq_model::remote::MAX_EVENTS {
         download.complete = false;
-        download.events.truncate(mailcraft_model::remote::MAX_EVENTS);
+        download.events.truncate(mailwaraq_model::remote::MAX_EVENTS);
     }
 }
 
@@ -1299,7 +1299,7 @@ const CHANGED_THERE: &str = "it was changed on the server meanwhile";
 
 /// Among `items`, the occurrence of the series `uid` that the series has at `at`: by its original
 /// time when it was moved, else its start.
-fn nearest_occurrence(items: &[RemoteEvent], uid: &str, at: mailcraft_time::Timestamp) -> Option<(String, String)> {
+fn nearest_occurrence(items: &[RemoteEvent], uid: &str, at: mailwaraq_time::Timestamp) -> Option<(String, String)> {
     items
         .iter()
         .filter(|item| matches!(item.kind, RemoteEventKind::Occurrence | RemoteEventKind::Exception) && item.uid == uid)
@@ -1424,7 +1424,7 @@ fn event_from_fields(op: &EventOp) -> RemoteEvent {
         attendees: fields.attendees.clone().unwrap_or_default(),
         categories: fields.categories.clone().unwrap_or_default(),
         importance: fields.importance.unwrap_or_default(),
-        options: mailcraft_model::ResponseOptions {
+        options: mailwaraq_model::ResponseOptions {
             request_responses: fields.request_responses.unwrap_or(true),
             allow_proposals: fields.allow_proposals.unwrap_or(true),
         },
@@ -1434,7 +1434,7 @@ fn event_from_fields(op: &EventOp) -> RemoteEvent {
 
 /// `CreateItem` with a `ForwardItem` for a meeting sent on to other people, in the schema's order
 /// (the people, then the item it forwards, then the note).
-fn forward_item(id: &str, to: &[mailcraft_model::Address], comment: &str) -> Element {
+fn forward_item(id: &str, to: &[mailwaraq_model::Address], comment: &str) -> Element {
     let recipients =
         to.iter().filter(|address| address.is_valid()).take(directory::MAX_FORWARD).fold(Element::new("t:ToRecipients"), |list, address| {
             let mut mailbox = Element::new("t:Mailbox");

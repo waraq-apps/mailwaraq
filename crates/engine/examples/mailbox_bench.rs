@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! How long keeping a real-sized mailbox on disk takes.
 //!
-//! `cargo run --release -p mailcraft-engine --example mailbox_bench [-- --messages 5000 --attachments 300 --keep DIR --split-only]`
-//! `cargo run --release -p mailcraft-engine --example mailbox_bench -- --open DIR`
-//! `cargo run --release -p mailcraft-engine --example mailbox_bench -- --open COPY --keep-offline 1m`
-//! `cargo run --release -p mailcraft-engine --example mailbox_bench -- --messages 50000 --exchange-headers --split-only --keep DIR`
+//! `cargo run --release -p mailwaraq-engine --example mailbox_bench [-- --messages 5000 --attachments 300 --keep DIR --split-only]`
+//! `cargo run --release -p mailwaraq-engine --example mailbox_bench -- --open DIR`
+//! `cargo run --release -p mailwaraq-engine --example mailbox_bench -- --open COPY --keep-offline 1m`
+//! `cargo run --release -p mailwaraq-engine --example mailbox_bench -- --messages 50000 --exchange-headers --split-only --keep DIR`
 //!
 //! `--exchange-headers`: every message carries about 6 KB of header lines of the kind Exchange
 //! writes on all its mail (the trace, the spam filters' reports, signatures, its own stamps),
@@ -22,12 +22,12 @@
 //! and HTML bodies, 300 attachments from 20 KB to 5 MB, about 300 MB in all), then times saving and
 //! opening it both ways: as one self-contained file (how every save used to go, and how an export
 //! still does), and as the desktop app keeps it, with the content in a folder beside the mailbox
-//! file (`mailcraft_engine::store`). Everything is written under the system's temporary folder and
+//! file (`mailwaraq_engine::store`). Everything is written under the system's temporary folder and
 //! removed afterwards; `--keep DIR` writes into `DIR` instead and leaves both mailboxes there, to try
-//! the app on (`mailcraft --mailbox DIR/single.mailcraft`). `--split-only` leaves the single file
+//! the app on (`mailwaraq --mailbox DIR/single.mailwaraq`). `--split-only` leaves the single file
 //! out (for a mailbox too large to serialise whole in memory).
 //!
-//! `--open DIR` only opens `DIR/mailbox.mailcraft` (one `--keep` left), in a process that has done
+//! `--open DIR` only opens `DIR/mailbox.mailwaraq` (one `--keep` left), in a process that has done
 //! nothing else, and says how long that took and how much memory the process holds after it
 //! (resident, and its peak; Linux): what a person opening that mailbox waits for and pays (R6.1).
 //! Then, as the window goes on: the first message list, a read mark saved (the first save after
@@ -49,9 +49,9 @@
 use std::path::Path;
 use std::time::{Duration, Instant};
 
-use mailcraft_engine::Session;
-use mailcraft_engine::io;
-use mailcraft_model::{Address, Attachment, FolderKind, Mailbox, Message};
+use mailwaraq_engine::Session;
+use mailwaraq_engine::io;
+use mailwaraq_model::{Address, Attachment, FolderKind, Mailbox, Message};
 
 /// xorshift64*: the same mailbox every run.
 struct Rng(u64);
@@ -400,7 +400,7 @@ fn dir_size(dir: &Path) -> (u64, u64) {
 /// The mailbox as one self-contained file: what every save wrote before the content moved out.
 fn single_file(mailbox: &Mailbox, dir: &Path, keep: bool) -> Result<(), String> {
     println!("\nOne self-contained file (attachments as base64 inside it)");
-    let path = dir.join("single.mailcraft");
+    let path = dir.join("single.mailwaraq");
     let (bytes, serialise) = timed(|| io::write_mailbox(mailbox));
     let bytes = bytes?;
     let (written, write) = timed(|| std::fs::write(&path, &bytes));
@@ -431,10 +431,10 @@ fn single_file(mailbox: &Mailbox, dir: &Path, keep: bool) -> Result<(), String> 
 
 /// The mailbox as the desktop app keeps it: the mailbox file, and the content in a folder beside it.
 fn split(mailbox: &Mailbox, dir: &Path) -> Result<(), String> {
-    use mailcraft_engine::io::BackgroundSave as _;
-    use mailcraft_engine::store;
-    println!("\nThe mailbox file with its content folder (mailbox.mailcraft + mailbox.mailcraft.blobs/)");
-    let path = dir.join("mailbox.mailcraft");
+    use mailwaraq_engine::io::BackgroundSave as _;
+    use mailwaraq_engine::store;
+    println!("\nThe mailbox file with its content folder (mailbox.mailwaraq + mailbox.mailwaraq.blobs/)");
+    let path = dir.join("mailbox.mailwaraq");
     // Before R6.3 the window copied the mailbox each time it handed it to the saver (every few
     // seconds until it heard back), and, closed or told to Save or Open while the saver was at
     // the first save, saved in place: that took its turn after the saver's, so the window waited
@@ -443,7 +443,7 @@ fn split(mailbox: &Mailbox, dir: &Path) -> Result<(), String> {
     drop(copy);
     let aside = dir.join("in-place");
     std::fs::create_dir_all(&aside).map_err(|e| e.to_string())?;
-    let (saved, in_place) = timed(|| store::save(&aside.join("mailbox.mailcraft"), mailbox));
+    let (saved, in_place) = timed(|| store::save(&aside.join("mailbox.mailwaraq"), mailbox));
     saved?;
     let _ = std::fs::remove_dir_all(&aside);
     println!("  before: a first save in place {}   <- the window waited for this (closing, Save, Open)", ms(in_place));
@@ -606,8 +606,8 @@ fn memory_free() -> Option<u64> {
 
 /// Open the mailbox kept in `dir` and nothing else: how long it takes, and what it costs.
 fn open_only(dir: &Path) -> Result<(), String> {
-    use mailcraft_engine::store;
-    let path = dir.join("mailbox.mailcraft");
+    use mailwaraq_engine::store;
+    let path = dir.join("mailbox.mailwaraq");
     let before = memory();
     let (opened, took) = timed(|| store::open(&path));
     let opened = opened?;
@@ -700,10 +700,10 @@ fn open_only(dir: &Path) -> Result<(), String> {
 /// to its headers and preview: how long that takes, and the disk the mailbox takes before and
 /// after. It changes the mailbox in `dir` for good: run it on a copy.
 fn keep_offline_only(dir: &Path, keep: &str) -> Result<(), String> {
-    use mailcraft_engine::store;
-    use mailcraft_model::sync::ServerMessage;
-    use mailcraft_model::{AccountKind, ServerFolder};
-    let path = dir.join("mailbox.mailcraft");
+    use mailwaraq_engine::store;
+    use mailwaraq_model::sync::ServerMessage;
+    use mailwaraq_model::{AccountKind, ServerFolder};
+    let path = dir.join("mailbox.mailwaraq");
     let disk = |what: &str| {
         let (content, files) = dir_size(&store::blob_dir(&path));
         let file = std::fs::metadata(&path).map_or(0, |m| m.len());
@@ -800,7 +800,7 @@ fn run() -> Result<(), String> {
     println!("a snapshot (clone of the mailbox) {}", ms(clone));
     drop(copy);
     let keep = args.iter().position(|a| a == "--keep").and_then(|i| args.get(i + 1)).map(std::path::PathBuf::from);
-    let dir = keep.clone().unwrap_or_else(|| std::env::temp_dir().join(format!("mailcraft-bench-{}", std::process::id())));
+    let dir = keep.clone().unwrap_or_else(|| std::env::temp_dir().join(format!("mailwaraq-bench-{}", std::process::id())));
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     let single =
         if split_only { Ok(()) } else { single_file(&mailbox, &dir, keep.is_some()).map(|()| println!("  peak memory so far          {}", peak())) };

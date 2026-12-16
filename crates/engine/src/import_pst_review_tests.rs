@@ -9,8 +9,8 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
-use mailcraft_model::{Mailbox, Message};
-use mailcraft_pst::test_writer::MessageSpec;
+use mailwaraq_model::{Mailbox, Message};
+use mailwaraq_pst::test_writer::MessageSpec;
 use serde_json::json;
 
 use crate::Session;
@@ -40,7 +40,7 @@ fn batches_for(s: &Session, pst: &str) -> (Vec<crate::import_pst::Batch>, crate:
     let outcome = crate::import_pst::read(
         std::io::Cursor::new(std::fs::read(pst).unwrap()),
         &job,
-        mailcraft_pst::Limits::default(),
+        mailwaraq_pst::Limits::default(),
         &crate::import_pst::Progress::default(),
         &mut |b| {
             batches.push(b);
@@ -191,7 +191,7 @@ fn cancelling_midway_keeps_what_is_in_with_its_content() {
         Ok(())
     };
     let outcome =
-        crate::import_pst::read(std::io::Cursor::new(std::fs::read(&pst).unwrap()), &job, mailcraft_pst::Limits::default(), &progress, &mut sink)
+        crate::import_pst::read(std::io::Cursor::new(std::fs::read(&pst).unwrap()), &job, mailwaraq_pst::Limits::default(), &progress, &mut sink)
             .unwrap();
     assert!(outcome.report.cancelled);
     crate::import_pst::finish(&mut s, &place, outcome, false).unwrap();
@@ -297,7 +297,7 @@ fn saving_to_another_path_links_the_content_instead_of_reading_it() {
     let mut s = kept_session(&dir);
     let pst = dir.pst(&distinct(6, 5000));
     import(&mut s, &pst).unwrap();
-    let other: PathBuf = dir.0.join("copy").join("other.mailcraft");
+    let other: PathBuf = dir.0.join("copy").join("other.mailwaraq");
     std::fs::create_dir_all(other.parent().unwrap()).unwrap();
     s.run("file.save", &json!({"path": other.display().to_string()})).unwrap();
     // Still kept outside memory here, and the copy has the same content beside it.
@@ -345,14 +345,14 @@ fn a_disk_that_refuses_leaves_the_attachments_in_memory_and_under_the_budget() {
     let blocker = dir.0.join("blocker");
     std::fs::write(&blocker, b"x").unwrap();
     let mut s = Session::at(Mailbox::with_local_account("", ""), now(), 0);
-    s.path = Some(blocker.join("mailbox.mailcraft"));
+    s.path = Some(blocker.join("mailbox.mailwaraq"));
     let pst = dir.pst(&distinct(3, 3000));
     assert_eq!(import(&mut s, &pst).unwrap()["added"], 3);
     assert!(s.mailbox.messages.values().all(|m| m.attachments[0].kept.is_none() && m.attachments[0].data.len() == 3000));
     // Six of 400 KB do not fit the budget in memory, and say so.
     let big = dir.pst(&distinct(6, 400 << 10));
     let mut t = Session::at(Mailbox::with_local_account("", ""), now(), 0);
-    t.path = Some(blocker.join("mailbox.mailcraft"));
+    t.path = Some(blocker.join("mailbox.mailwaraq"));
     assert!(import(&mut t, &big).unwrap_err().to_string().contains("too large to import"));
 }
 
@@ -366,7 +366,7 @@ fn a_self_contained_copy_past_the_old_memory_cap_streams_without_loading_the_ses
     import(&mut s, &pst).unwrap();
     assert_eq!(in_memory(&s), 0);
     let before: Vec<_> = s.mailbox.messages.iter().map(|(id, m)| (*id, m.attachments[0].kept)).collect();
-    let copy = dir.0.join("copy.mailcraft");
+    let copy = dir.0.join("copy.mailwaraq");
     let result = s.run("file.saveAs", &json!({"path": copy.display().to_string()})).unwrap();
     assert_eq!(result["copy"], true);
     let loaded = crate::io::open_path(&copy).unwrap();
@@ -379,7 +379,7 @@ fn a_self_contained_copy_past_the_old_memory_cap_streams_without_loading_the_ses
     assert_eq!(before, after, "the mailbox is as it was");
     assert_eq!(in_memory(&s), 0);
     // Saving to another folder (content linked) still works too.
-    let other = dir.0.join("elsewhere.mailcraft");
+    let other = dir.0.join("elsewhere.mailwaraq");
     s.run("file.save", &json!({"path": other.display().to_string()})).unwrap();
     assert!(other.exists());
 }
@@ -395,7 +395,7 @@ fn a_mailbox_is_not_moved_to_another_file_while_an_import_is_putting_mail_in() {
     s.staged_pst = Some(Staged::Batch(batches.next().unwrap()));
     s.run("file.importPst", &params).unwrap();
     assert!(s.importing_pst());
-    let other = dir.0.join("other.mailcraft").display().to_string();
+    let other = dir.0.join("other.mailwaraq").display().to_string();
     let err = s.run("file.save", &json!({"path": other})).unwrap_err().to_string();
     assert!(err.contains("being imported"), "{err}");
     let err = s.run("file.saveAs", &json!({"path": other})).unwrap_err().to_string();

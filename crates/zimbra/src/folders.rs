@@ -5,8 +5,8 @@
 //! chat history, saved searches and folders shared from other mailboxes; a folder of mail inside
 //! one of them is still listed, under the nearest folder of mail above it.
 
-use mailcraft_model::FolderKind;
-use mailcraft_model::sync::{GraphFolder, MAX_LISTED_FOLDERS};
+use mailwaraq_model::FolderKind;
+use mailwaraq_model::sync::{GraphFolder, MAX_LISTED_FOLDERS};
 use serde_json::{Value, json};
 
 use crate::error::Error;

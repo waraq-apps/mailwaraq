@@ -5,8 +5,8 @@
 //!
 //! The people, hosts and addresses are invented.
 
-use mailcraft_model::sync::{FolderDelta, SyncResult};
-use mailcraft_model::{Address, Body, FolderKind, Id, Message};
+use mailwaraq_model::sync::{FolderDelta, SyncResult};
+use mailwaraq_model::{Address, Body, FolderKind, Id, Message};
 use serde_json::{Value, json};
 
 use crate::Session;
@@ -180,7 +180,7 @@ fn the_knowledge_follows_another_mailbox() {
     let (mut s, _) = imap(vec![]);
     s.run("people.new", &json!({"displayName": "Lin Zhao", "email": "lin.zhao@harborworks.example"})).unwrap();
     assert!(s.knows("lin.zhao@harborworks.example"));
-    s.replace_mailbox(mailcraft_model::Mailbox::with_local_account("", ""), None);
+    s.replace_mailbox(mailwaraq_model::Mailbox::with_local_account("", ""), None);
     assert!(!s.knows("lin.zhao@harborworks.example"));
 }
 
@@ -202,7 +202,7 @@ fn hostile_messages_never_panic_mail_get() {
 fn banner_dismissed(s: &mut Session, subject: &str) -> bool {
     let m = s.mailbox.messages.get(&id_of(s, subject)).unwrap().clone();
     let warnings = s.sender_warnings(&m, true);
-    mailcraft_model::sender_warnings::dismissed(&warnings, &m.warnings_dismissed)
+    mailwaraq_model::sender_warnings::dismissed(&warnings, &m.warnings_dismissed)
 }
 
 #[test]

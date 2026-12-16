@@ -10,10 +10,10 @@ use std::collections::VecDeque;
 use std::sync::mpsc;
 use std::sync::{Arc, Mutex};
 
-use mailcraft_engine::Session;
-use mailcraft_model::Id;
-use mailcraft_model::auto_replies::{AutoReplies, AutoReplyStatus, ExternalAudience};
-use mailcraft_model::sync::Tokens;
+use mailwaraq_engine::Session;
+use mailwaraq_model::Id;
+use mailwaraq_model::auto_replies::{AutoReplies, AutoReplyStatus, ExternalAudience};
+use mailwaraq_model::sync::Tokens;
 use serde_json::json;
 
 use crate::auto_replies::{Again, AutoRepliesJob, AutoRepliesResult, Draft, Permission, Trouble, Unchanged};
@@ -28,11 +28,11 @@ type Answers = Arc<Mutex<VecDeque<AutoRepliesResult>>>;
 type SignIns = Arc<Mutex<Vec<(Id, bool)>>>;
 
 fn tokens(refresh: &str) -> Tokens {
-    Tokens { access: "a".into(), refresh: refresh.into(), expires_at: mailcraft_time::now() + 3_600, ..Default::default() }
+    Tokens { access: "a".into(), refresh: refresh.into(), expires_at: mailwaraq_time::now() + 3_600, ..Default::default() }
 }
 
 fn window() -> (MailApp, Id, Answers, Jobs, SignIns) {
-    let mut app = MailApp::new(Session::at(mailcraft_model::Mailbox::with_local_account("", ""), NOW, 0), Services::default());
+    let mut app = MailApp::new(Session::at(mailwaraq_model::Mailbox::with_local_account("", ""), NOW, 0), Services::default());
     app.autosave = false;
     app.session.driver.set_auto_sync(true);
     let added = app.execute("account.add", json!({"email": OWNER, "incoming": {"host": "outlook.example.org"}, "auth": "oauth2"})).unwrap();
@@ -319,7 +319,7 @@ fn another_mailbox_forgets_what_waited_and_what_was_on_its_way() {
         app.execute("account.setAutomaticReplies", json!({"account": owner, "status": "disabled"})).unwrap();
         let before = jobs.lock().unwrap().len();
         // Another mailbox, whose account has the same id.
-        app.session.replace_mailbox(mailcraft_model::Mailbox::with_local_account("", ""), None);
+        app.session.replace_mailbox(mailwaraq_model::Mailbox::with_local_account("", ""), None);
         if noticed_first {
             app.drop_secrets_if_replaced();
         }

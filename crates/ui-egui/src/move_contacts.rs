@@ -6,11 +6,11 @@
 //! runs `people.moveToFolder`.
 
 use egui::{RichText, Ui};
-use mailcraft_engine::cmd::contacts_move::{NAMED, already_in};
-use mailcraft_engine::cmd::contacts_remote::home;
-use mailcraft_engine::cmd::people::contact_accounts;
-use mailcraft_model::contact_sync::{ContactFolder, FolderOwner};
-use mailcraft_model::{Id, Mailbox};
+use mailwaraq_engine::cmd::contacts_move::{NAMED, already_in};
+use mailwaraq_engine::cmd::contacts_remote::home;
+use mailwaraq_engine::cmd::people::contact_accounts;
+use mailwaraq_model::contact_sync::{ContactFolder, FolderOwner};
+use mailwaraq_model::{Id, Mailbox};
 use serde_json::{Value, json};
 
 use crate::MailApp;

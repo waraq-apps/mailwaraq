@@ -2,13 +2,13 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! The contacts part of a calendar job (#1917) when the sign-in doesn't cover changing contacts:
 //! nothing goes up, each change waits, and the window is told to ask. (What goes up when it does
-//! is in mailcraft-net's graph/contacts_tests.rs, against a stand-in for Graph.)
+//! is in mailwaraq-net's graph/contacts_tests.rs, against a stand-in for Graph.)
 
 use std::cell::Cell;
 
-use mailcraft_model::contact_sync::{ContactChangeKind, ContactOp, ContactResult, ContactsUpload, FolderOwner};
-use mailcraft_net::NetError;
-use mailcraft_net::oauth::GraphTokens;
+use mailwaraq_model::contact_sync::{ContactChangeKind, ContactOp, ContactResult, ContactsUpload, FolderOwner};
+use mailwaraq_net::NetError;
+use mailwaraq_net::oauth::GraphTokens;
 
 use super::{contacts_part, keep_newest, refused_folders};
 use crate::graph::ContactsAsk;
@@ -57,7 +57,7 @@ fn nothing_waiting_and_nothing_to_read_asks_for_no_token() {
 
 #[test]
 fn the_contacts_refresh_token_is_never_dropped() {
-    use mailcraft_model::sync::Tokens;
+    use mailwaraq_model::sync::Tokens;
     let newer = || Some(Tokens { access: "c-access".into(), refresh: "re-fresh-9".into(), ..Default::default() });
     // A run that used the token it was handed has none of its own: the contacts' go back whole.
     let mut kept = None;
@@ -73,7 +73,7 @@ fn the_contacts_refresh_token_is_never_dropped() {
 
 #[test]
 fn a_shared_folder_that_refused_a_change_is_read_as_one_that_can_only_be_read() {
-    use mailcraft_model::contact_sync::{ContactFolder, ContactOutcome, ContactsUploaded};
+    use mailwaraq_model::contact_sync::{ContactFolder, ContactOutcome, ContactsUploaded};
     let sales = FolderOwner::Mailbox("sales@example.org".into());
     let folder =
         |remote: &str, owner: &FolderOwner| ContactFolder { remote: remote.into(), owner: owner.clone(), writable: true, ..Default::default() };

@@ -6,12 +6,12 @@
 //! through `execute` (`tasks.new`, `tasks.edit`, `tasks.complete`, `tasks.delete`), and the
 //! owner's answer about the tasks that exist only on this phone is `tasks.sendLocal`.
 
-use mailcraft_engine::Session;
-use mailcraft_engine::cmd::contacts_remote::{default_contact_folder, home, not_sent, read_only};
-use mailcraft_engine::cmd::people::contact_accounts;
-use mailcraft_engine::cmd::tasks_remote::{local_task_count, task_accounts};
-use mailcraft_model::contact_sync::{ContactFolder, FolderOwner, MAIN_FOLDER_NAME, local_only};
-use mailcraft_model::{Id, Labeled, LocalTasks, Mailbox};
+use mailwaraq_engine::Session;
+use mailwaraq_engine::cmd::contacts_remote::{default_contact_folder, home, not_sent, read_only};
+use mailwaraq_engine::cmd::people::contact_accounts;
+use mailwaraq_engine::cmd::tasks_remote::{local_task_count, task_accounts};
+use mailwaraq_model::contact_sync::{ContactFolder, FolderOwner, MAIN_FOLDER_NAME, local_only};
+use mailwaraq_model::{Id, Labeled, LocalTasks, Mailbox};
 
 use crate::queries::{account_kind, bad, task_record};
 use crate::records::{AccountRecord, AlreadyThere, ContactFolderRecord, ContactFolders, LabeledRecord, PersonDetail, TaskDetail, TaskSetup};
@@ -158,7 +158,7 @@ impl Core {
     /// about; `None` when there is nobody. The move itself never asks.
     pub async fn already_in(&self, ids: Vec<u64>, folder: u64) -> Result<Option<AlreadyThere>, CoreError> {
         self.call(move |s| {
-            let there = mailcraft_engine::cmd::contacts_move::already_in(&s.mailbox, &ids, folder).and_then(|(_, there)| s.mailbox.contact(there));
+            let there = mailwaraq_engine::cmd::contacts_move::already_in(&s.mailbox, &ids, folder).and_then(|(_, there)| s.mailbox.contact(there));
             Ok(there.map(|c| AlreadyThere { id: c.id, name: text::clip(&c.name(), MAX_NAME) }))
         })
         .await

@@ -6,8 +6,8 @@
 
 use std::sync::{Arc, Mutex};
 
-use mailcraft_model::remote_rules::{RemoteRule, RuleOp, RuleOpKind, RuleResult, RulesUpload};
-use mailcraft_model::{Action, Condition, Importance, Sensitivity};
+use mailwaraq_model::remote_rules::{RemoteRule, RuleOp, RuleOpKind, RuleResult, RulesUpload};
+use mailwaraq_model::{Action, Condition, Importance, Sensitivity};
 use serde_json::{Value, json};
 
 use super::rules::{push_rules_at, rule_body, rule_of, rules_at};
@@ -281,7 +281,7 @@ fn an_exchange_organisations_own_address_is_a_part_not_known_here() {
 /// is never written back with it.
 #[test]
 fn an_address_longer_than_a_rule_here_holds_is_a_part_not_known_here() {
-    let long = format!("{}@example.org", "a".repeat(mailcraft_model::MAX_ADDRESS));
+    let long = format!("{}@example.org", "a".repeat(mailwaraq_model::MAX_ADDRESS));
     let graph = json!({"id": "A7", "displayName": "Ann", "sequence": 1, "isEnabled": true,
         "conditions": {"fromAddresses": [{"emailAddress": {"name": "Ann", "address": long}}]}, "actions": {"markAsRead": true}});
     assert_eq!(rule_of(&graph).unwrap().unknown, ["fromAddresses"]);
@@ -333,8 +333,8 @@ fn two_exceptions_of_a_kind_go_up_as_one_and_two_conditions_never_do() {
     assert!(rule_body(&rule).is_err(), "both must hold, which the server's one list can't say");
     // What the server's rules can't do isn't sent.
     for (conditions, actions) in [
-        (vec![Condition::ReceivedBetween { from: None, to: mailcraft_model::time::Date::new(2026, 12, 31) }], vec![Action::MarkRead]),
-        (vec![Condition::ToMe], vec![Action::FlagFor(mailcraft_model::FlagDue::Today)]),
+        (vec![Condition::ReceivedBetween { from: None, to: mailwaraq_model::time::Date::new(2026, 12, 31) }], vec![Action::MarkRead]),
+        (vec![Condition::ToMe], vec![Action::FlagFor(mailwaraq_model::FlagDue::Today)]),
         (vec![Condition::ToMe], vec![Action::ClearFlag]),
         (vec![Condition::ToMe], vec![Action::ClearCategories]),
     ] {

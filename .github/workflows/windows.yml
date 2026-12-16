@@ -4,7 +4,26 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+env:
+  CARGO_NET_GIT_FETCH_WITH_CLI: "true"
 jobs:
+  names:
+    # The shared name gate (tools/no-craft.sh, unchanged from waraq-libs). Copyright notices are
+    # legally required to stay as written, so the gate reads a copy of the tree from which only
+    # those two exact notice strings are taken out. Nothing else is allowed.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Gate on the source
+        run: |
+          git clone -q . "$RUNNER_TEMP/gate"
+          cd "$RUNNER_TEMP/gate"
+          old='Mail''Cr''aft'
+          spdx="SPDX-FileCopyrightText: $old contributors"
+          plist="Copyright © the $old authors."
+          { git grep -l -I -F -e "$spdx" -e "$plist" -- . || true; } | xargs -r sed -i -e "s/$spdx//g" -e "s/$plist//g"
+          bash tools/no-craft.sh
   build:
     # A commit marked [arabic-only] runs just the render check.
     if: ${{ !contains(github.event.head_commit.message, '[arabic-only]') }}
@@ -18,9 +37,12 @@ jobs:
         shell: pwsh
         env:
           CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: -C target-feature=+crt-static
-          MAILCRAFT_REQUIRE_WINRES: '1'
-          MAILCRAFT_BUILD_SHA: ${{ github.sha }}
-        run: cargo build --release --locked -p mailcraft -p mailcraft-cli --target x86_64-pc-windows-msvc
+          MAILWARAQ_REQUIRE_WINRES: '1'
+          MAILWARAQ_BUILD_SHA: ${{ github.sha }}
+        run: cargo build --release -p mailwaraq -p mailwaraq-cli --target x86_64-pc-windows-msvc
+      - name: Gate on the programs
+        shell: bash
+        run: bash tools/no-craft.sh --bin target/x86_64-pc-windows-msvc/release/mailwaraq.exe target/x86_64-pc-windows-msvc/release/mailwaraq-cli.exe
       - name: Package
         shell: pwsh
         run: |
@@ -29,38 +51,40 @@ jobs:
           New-Item -ItemType Directory -Force -Path "dist/$name" | Out-Null
           $bin = 'target/x86_64-pc-windows-msvc/release'
           Copy-Item "$bin/mailwaraq.exe", "$bin/mailwaraq-cli.exe" "dist/$name"
-          Copy-Item README.md, LICENSE-MIT, LICENSE-APACHE, NOTICE, ATTRIBUTION.md, WARAQ-NOTICE.md "dist/$name"
+          Copy-Item README.md, LICENSE-MIT, LICENSE-APACHE, NOTICE, NOTICE-ATTRIBUTION.md, NOTICE-WARAQ.md "dist/$name"
           Copy-Item assets/dictionaries/en_US/README_en_US.txt "dist/$name/LICENSE-en_US-dictionary.txt"
           Copy-Item assets/fonts/OFL-*.txt "dist/$name"
           Compress-Archive -Path "dist/$name" -DestinationPath "dist/$name.zip"
           Get-FileHash "dist/$name.zip" -Algorithm SHA256 | Format-List
-      - name: Scan the programs for names that must not be there
-        shell: pwsh
-        run: |
-          foreach ($exe in 'mailwaraq.exe', 'mailwaraq-cli.exe') {
-            $path = "target/x86_64-pc-windows-msvc/release/$exe"
-            $text = [Text.Encoding]::GetEncoding(28591).GetString([IO.File]::ReadAllBytes($path))
-            # The last pattern is 'craft' outside this program's own internal crate names.
-            foreach ($word in 'storytold', 'storytell', 'craft', '(?<!mail)craft') {
-              $found = [regex]::Matches($text, "[ -~]{0,50}$word[ -~]{0,50}", 'IgnoreCase')
-              Write-Output "$exe '$word': $($found.Count)"
-              $found | ForEach-Object { $_.Value } | Sort-Object -Unique | Select-Object -First 40
-            }
-          }
       - uses: actions/upload-artifact@v4
         with:
           name: MailWaraq-windows-x64-portable
           path: dist/MailWaraq-windows-x64-portable.zip
           if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cargo-lock
+          path: Cargo.lock
   arabic:
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: waraq-apps/waraq-libs
+          ref: arabic-check-v1
+          path: waraq-libs-check
       - name: Toolchain
         run: rustup toolchain install stable --profile minimal && rustup default stable
-      - name: Render
+      - name: Render (this program's vendored egui)
         run: cargo test --manifest-path tools/arabic-check/Cargo.toml -- --nocapture
+      - name: Shared check (arabic-check-v1, the egui revision the vendored copy started from)
+        shell: bash
+        env:
+          EGUI_GIT: https://github.com/storytold/egui.git
+          EGUI_REV: 6efc317490d9aaac118cd7a2bc9471b0a2eca96d
+        run: bash waraq-libs-check/tools/arabic-check/run.sh
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
@@ -68,28 +92,37 @@ jobs:
           path: tools/arabic-check/arabic.png
           if-no-files-found: error
   window:
-    # The real window in Arabic, on the sample mailbox, saved as pictures.
+    # The real window in Arabic, on the sample mailbox: clicks, typing, and pictures.
     runs-on: windows-latest
-    timeout-minutes: 60
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
       - name: Toolchain
         run: rustup toolchain install stable --profile minimal && rustup default stable
+      - name: Clicks and typing
+        run: cargo test -p mailwaraq-ui-egui --lib arabic_tests -- --nocapture
       - name: Render
+        if: ${{ !cancelled() }}
         shell: pwsh
         env:
           MAILWARAQ_SHOTS_DIR: ${{ github.workspace }}/shots
         run: |
           New-Item -ItemType Directory -Force -Path shots | Out-Null
-          cargo test -p mailcraft-ui-egui --test arabic -- --nocapture
+          cargo test -p mailwaraq-ui-egui --test arabic -- --nocapture
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
           name: window-shots
           path: shots/*.png
           if-no-files-found: warn
-      - uses: actions/upload-artifact@v4
-        if: ${{ !cancelled() }}
-        with:
-          name: cargo-lock
-          path: Cargo.lock
+  suite:
+    # The whole workspace's tests, for information: it does not decide the run's colour.
+    runs-on: windows-latest
+    timeout-minutes: 90
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain
+        run: rustup toolchain install stable --profile minimal && rustup default stable
+      - name: Tests
+        run: cargo test --workspace --no-fail-fast

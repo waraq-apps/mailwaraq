@@ -6,9 +6,9 @@
 
 use std::sync::mpsc::Receiver;
 
-use mailcraft_engine::Session;
-use mailcraft_engine::agent::Class;
-use mailcraft_model::{FolderKind, Id};
+use mailwaraq_engine::Session;
+use mailwaraq_engine::agent::Class;
+use mailwaraq_model::{FolderKind, Id};
 use serde_json::{Value, json};
 
 use crate::agent_gate::answer;
@@ -20,7 +20,7 @@ use crate::{MailApp, Services};
 const NOW: i64 = 1_791_993_600;
 
 fn app() -> MailApp {
-    let mut a = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
+    let mut a = MailApp::new(Session::at(mailwaraq_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
     a.autosave = false;
     a
 }
@@ -444,7 +444,7 @@ fn the_appointment_is_known_however_its_number_is_written() {
 }
 
 /// A message from Bo with a calendar part saying `method` of the meeting `uid`, to `owner`.
-fn meeting_mail(method: &str, uid: &str, owner: &str) -> mailcraft_model::Message {
+fn meeting_mail(method: &str, uid: &str, owner: &str) -> mailwaraq_model::Message {
     let ics = [
         "BEGIN:VCALENDAR",
         "VERSION:2.0",
@@ -461,15 +461,15 @@ fn meeting_mail(method: &str, uid: &str, owner: &str) -> mailcraft_model::Messag
         "END:VCALENDAR",
     ]
     .join("\r\n");
-    mailcraft_model::Message {
+    mailwaraq_model::Message {
         message_id: format!("{method}.{uid}@example.org"),
-        from: mailcraft_model::Address::new("Bo Marsh", "bo@example.org"),
-        to: vec![mailcraft_model::Address::new("", owner)],
+        from: mailwaraq_model::Address::new("Bo Marsh", "bo@example.org"),
+        to: vec![mailwaraq_model::Address::new("", owner)],
         subject: format!("{method}: Design review"),
         date: NOW - 3_600,
         received: NOW - 3_600,
-        attachments: vec![mailcraft_model::Attachment::new("invite.ics", "text/calendar", (ics + "\r\n").into_bytes())],
-        ..mailcraft_model::Message::default()
+        attachments: vec![mailwaraq_model::Attachment::new("invite.ics", "text/calendar", (ics + "\r\n").into_bytes())],
+        ..mailwaraq_model::Message::default()
     }
 }
 
@@ -481,7 +481,7 @@ fn a_meeting_called_off(w: &mut testing::Window) -> (Id, Id) {
     let inbox = w.state().session.mailbox.folder_of_kind(account, FolderKind::Inbox).unwrap();
     let mut deliver = |method: &str| {
         let m = meeting_mail(method, "uid-agent-494", &owner);
-        let id = w.state_mut().session.mailbox.add_message(mailcraft_model::Message { folder: inbox, ..m }).unwrap();
+        let id = w.state_mut().session.mailbox.add_message(mailwaraq_model::Message { folder: inbox, ..m }).unwrap();
         w.state_mut().session.mailbox_changed();
         id
     };
@@ -639,9 +639,9 @@ fn a_merge_that_takes_away_a_contact_being_changed_is_undone() {
 #[test]
 fn another_mailbox_doesnt_wait_for_a_save_for_an_agent() {
     let mut a = app();
-    let path = std::env::temp_dir().join(format!("mailcraft-agent-494-{}.mailcraft", std::process::id()));
+    let path = std::env::temp_dir().join(format!("mailwaraq-agent-494-{}.mailwaraq", std::process::id()));
     a.session.path = Some(path);
-    a.services.saver = Some(Box::new(mailcraft_engine::store::Saver::spawn(|| {}).unwrap()));
+    a.services.saver = Some(Box::new(mailwaraq_engine::store::Saver::spawn(|| {}).unwrap()));
     a.execute("mail.markRead", json!({"id": received(&a)})).unwrap();
     assert!(a.waits_for_save());
     // It would run once the mailbox is written, when the owner may be writing a message.
@@ -788,7 +788,7 @@ fn ticking_completed_on_a_task_is_a_change() {
 
 #[test]
 fn an_undo_doesnt_ask_about_an_appointment_a_download_brought_since() {
-    use mailcraft_model::remote::{EventsDownload, RemoteEvent};
+    use mailwaraq_model::remote::{EventsDownload, RemoteEvent};
     let mut w = testing::window("view.calendar");
     let today = testing::now();
     let s = &mut w.state_mut().session;
@@ -836,14 +836,14 @@ fn an_undo_doesnt_ask_about_an_appointment_a_download_brought_since() {
 
 #[test]
 fn an_undo_after_the_computer_moved_zone_unseen_asks_about_the_window_it_closes() {
-    use mailcraft_model::remote::{EventsDownload, RemoteEvent};
+    use mailwaraq_model::remote::{EventsDownload, RemoteEvent};
     let mut w = testing::window("view.calendar");
     let today = testing::now();
     // This computer's own zone, as the program runs (not a fixed offset).
     {
         let s = &mut w.state_mut().session;
         s.clock.offset = None;
-        s.clock.zone = mailcraft_time::Zone::named("America/New_York");
+        s.clock.zone = mailwaraq_time::Zone::named("America/New_York");
         s.settle_zone();
     }
     w.run_steps(2);
@@ -881,7 +881,7 @@ fn an_undo_after_the_computer_moved_zone_unseen_asks_about_the_window_it_closes(
     // The computer is carried to London, and the agent's request comes before the next frame
     // (`MailApp::logic` handles it before `ui` follows the zone): the undo would put every
     // event back as it was by New York's clock, and the appointment in the window would go.
-    w.state_mut().session.clock.zone = mailcraft_time::Zone::named("Europe/London");
+    w.state_mut().session.clock.zone = mailwaraq_time::Zone::named("Europe/London");
     let (now, _) = allowed(w.state_mut(), "edit.undo", json!({}), Class::ALL.to_vec());
     assert!(now.is_none(), "asked first");
     assert!(question(w.state()).unwrap().1.contains("(moved)\u{201d} is closed without saving"));
@@ -896,14 +896,14 @@ fn an_undo_after_the_computer_moved_zone_unseen_asks_about_the_window_it_closes(
 
 #[test]
 fn a_yes_after_the_zone_moved_while_the_question_was_up_is_asked_again_by_the_new_zone() {
-    use mailcraft_model::remote::{EventsDownload, RemoteEvent};
+    use mailwaraq_model::remote::{EventsDownload, RemoteEvent};
     let mut w = testing::window("view.calendar");
     let today = testing::now();
     // This computer's own zone, as the program runs (not a fixed offset).
     {
         let s = &mut w.state_mut().session;
         s.clock.offset = None;
-        s.clock.zone = mailcraft_time::Zone::named("America/New_York");
+        s.clock.zone = mailwaraq_time::Zone::named("America/New_York");
         s.settle_zone();
     }
     w.run_steps(2);
@@ -944,7 +944,7 @@ fn a_yes_after_the_zone_moved_while_the_question_was_up_is_asked_again_by_the_ne
     // The computer is carried to London while the question is up, and the owner says yes before
     // a frame follows: asked again by London's clock, the undo would take "Standup" away for good,
     // which the question didn't name.
-    w.state_mut().session.clock.zone = mailcraft_time::Zone::named("Europe/London");
+    w.state_mut().session.clock.zone = mailwaraq_time::Zone::named("Europe/London");
     answer(w.state_mut(), true);
     let reply = rx.try_recv().unwrap();
     assert_eq!(reply["ok"], false, "{reply}");

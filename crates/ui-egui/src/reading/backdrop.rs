@@ -1,11 +1,11 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Pictures behind a box (#601): a table's, a cell's, a block's or the body's, from its
-//! `background` attribute or its style (`mailcraft_html::BgPicture`).
+//! `background` attribute or its style (`mailwaraq_html::BgPicture`).
 //!
 //! The picture is one of the message's own (attached, `cid:`, or written into it, `data:`) and
 //! nothing else: one on the web is never fetched for a background, whatever the owner allows, as
-//! only an `<img>`'s address is (the parser keeps none, `mailcraft_html::BgPicture`). It is painted over the box's colour and under what the box holds, clipped to
+//! only an `<img>`'s address is (the parser keeps none, `mailwaraq_html::BgPicture`). It is painted over the box's colour and under what the box holds, clipped to
 //! the box (to its rectangle: rounded corners are not cut off it), at the size and place its
 //! style asks, once or repeated across and down. The copies are counted for the part of the
 //! box in view: past [`MAX_TILES`] they are drawn larger, as few as cover it, so a picture of a
@@ -26,7 +26,7 @@
 //! alone.
 
 use egui::{Color32, Rect, Vec2, pos2, vec2};
-use mailcraft_html::{BgOffset, BgSize, Length};
+use mailwaraq_html::{BgOffset, BgSize, Length};
 
 use super::layout::BackdropItem;
 use crate::theme::Tokens;

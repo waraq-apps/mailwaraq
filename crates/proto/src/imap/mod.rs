@@ -32,7 +32,7 @@ pub use utf7::{decode_utf7, encode_utf7};
 
 use crate::line::Wire;
 use crate::{MAX_LINE, MAX_LITERAL, ProtoError, Secrets, for_trace, tidy, xoauth2};
-use mailcraft_i18n::{Arg, Text, said};
+use mailwaraq_i18n::{Arg, Text, said};
 
 /// Most responses the server may send to one command.
 const MAX_RESPONSES: usize = 250_000;

@@ -19,8 +19,8 @@
 use egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT as _, Queryable as _};
-use mailcraft_model::{Calendar, Freq, Recurrence, Rights};
-use mailcraft_time::{Timestamp, Zone};
+use mailwaraq_model::{Calendar, Freq, Recurrence, Rights};
+use mailwaraq_time::{Timestamp, Zone};
 use serde_json::json;
 
 use super::super::{CLIP_ID, Clip, Slot, paste_calendar};
@@ -35,7 +35,7 @@ const MENU_LAST: &str = "Save as iCalendar…";
 /// The week in the sample's calendar, ready to be clicked: what [`super::calendar`] is, without
 /// the fixed offset that window pins.
 fn week() -> Window {
-    let mut w = window_on(mailcraft_engine::sample::mailbox(now(), 0), "view.calendar");
+    let mut w = window_on(mailwaraq_engine::sample::mailbox(now(), 0), "view.calendar");
     ready(&mut w);
     w
 }
@@ -51,9 +51,9 @@ fn ready(w: &mut Window) {
 /// A window on `mailbox` whose calendar is shown in `zone`'s clock: the zone has to be the
 /// session's own (`Session::in_zone`), because a session pinned to an offset (`Session::at`,
 /// which the other fixtures use) keeps that offset whatever the options say.
-fn window_in(mailbox: mailcraft_model::Mailbox, zone: &str) -> Window {
+fn window_in(mailbox: mailwaraq_model::Mailbox, zone: &str) -> Window {
     let zone = Zone::named(zone).expect("a zone of the bundled database");
-    let mut app = MailApp::new(mailcraft_engine::Session::in_zone(mailbox, now(), zone), Services::default());
+    let mut app = MailApp::new(mailwaraq_engine::Session::in_zone(mailbox, now(), zone), Services::default());
     app.autosave = false;
     app.execute("view.calendar", json!({})).expect("the calendar view opens");
     let mut w = Harness::builder()
@@ -143,7 +143,7 @@ fn question(w: &Window) -> Option<String> {
 /// than on the occurrence lands an hour out.
 #[test]
 fn a_cut_occurrence_lands_at_the_time_asked_for_across_the_change_of_the_clocks() {
-    let mut mailbox = mailcraft_engine::sample::mailbox(now(), 0);
+    let mut mailbox = mailwaraq_engine::sample::mailbox(now(), 0);
     let calendar = mailbox.default_calendar().expect("the sample has a calendar");
     // 2026-01-07 05:00 in Berlin, which reads 2026-01-06 23:00 in New York.
     let first = at(date(1, 6), 23, 0);
@@ -244,7 +244,7 @@ fn a_cut_occurrence_lands_at_the_time_asked_for_across_the_change_of_the_clocks(
 /// calendar, so the item of the other block never arrives.
 #[test]
 fn a_set_of_two_blocks_pastes_into_the_block_the_time_was_picked_in() {
-    let mut mailbox = mailcraft_engine::sample::mailbox(now(), 0);
+    let mut mailbox = mailwaraq_engine::sample::mailbox(now(), 0);
     let own = mailbox.default_calendar().expect("the sample has a calendar");
     let there = 900;
     mailbox.calendars.push(Calendar { id: there, name: "Second".into(), visible: true, rights: Rights::Edit, ..Default::default() });
@@ -573,7 +573,7 @@ enum ZonedAnswer {
 /// from 3 September 2026 (09:00 in New York), and an appointment from 11:00 to 11:30 on `day` to
 /// read the 12:00 row of that day off. Answers the window and the series' id.
 fn london_series(day: Date) -> (Window, Id) {
-    let mut mailbox = mailcraft_engine::sample::mailbox(now(), 0);
+    let mut mailbox = mailwaraq_engine::sample::mailbox(now(), 0);
     let calendar = mailbox.default_calendar().expect("the sample has a calendar");
     let first = at(date(9, 3), 9, 0);
     let series = mailbox
@@ -646,9 +646,9 @@ fn cut_and_paste_at_noon(w: &mut Window, series: Id, day: Date, route: ZonedRout
 /// "series"`): by as much as the day that was cut, read from the series' own first time of day
 /// on the day it is shown (main's clipboard kept `DateTime { date: shown, ..series.start }`), to
 /// the time picked. Run on the mailbox as it was, in a session of the window's clock.
-fn as_main_moved_it(mailbox: &mailcraft_model::Mailbox, before: &Event, shown: Date, picked: DateTime) -> Event {
+fn as_main_moved_it(mailbox: &mailwaraq_model::Mailbox, before: &Event, shown: Date, picked: DateTime) -> Event {
     let zone = Zone::named("America/New_York").expect("a zone of the bundled database");
-    let mut main = mailcraft_engine::Session::in_zone(mailbox.clone(), now(), zone);
+    let mut main = mailwaraq_engine::Session::in_zone(mailbox.clone(), now(), zone);
     let by = DateTime { date: shown, ..before.start }.minutes_until(picked);
     let start = crate::calendar_view::iso_minute(before.start.add_minutes(by));
     main.run("calendar.move", &json!({ "id": before.id, "start": start, "scope": "series" })).expect("main's move of the whole series");

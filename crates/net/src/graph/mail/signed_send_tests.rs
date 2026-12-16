@@ -9,10 +9,10 @@ use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 use std::time::Duration;
 
-use mailcraft_model::digital_signature::SignatureFormat;
-use mailcraft_model::signing::SigningKey;
-use mailcraft_model::sync::{GraphMailRequest, GraphMailResult, SendOutcome, SendUp};
-use mailcraft_model::{Address, Body, Message, Original};
+use mailwaraq_model::digital_signature::SignatureFormat;
+use mailwaraq_model::signing::SigningKey;
+use mailwaraq_model::sync::{GraphMailRequest, GraphMailResult, SendOutcome, SendUp};
+use mailwaraq_model::{Address, Body, Message, Original};
 
 use super::whole_run;
 use crate::graph::pace::{Gate, Retry};
@@ -48,11 +48,11 @@ fn message(signed: bool) -> (Message, Vec<u8>) {
         sign_with: Some(key()),
         ..Message::default()
     };
-    let entity = mailcraft_mime_model::signable(&m);
+    let entity = mailwaraq_mime_model::signable(&m);
     if !signed {
         return (m, entity);
     }
-    let body = mailcraft_mime::multipart_signed(&entity, mailcraft_mime::SignatureKind::Smime, "sha-256", &[0x30, 0x03, 0x02, 0x01, 0x01])
+    let body = mailwaraq_mime::multipart_signed(&entity, mailwaraq_mime::SignatureKind::Smime, "sha-256", &[0x30, 0x03, 0x02, 0x01, 0x01])
         .unwrap_or_else(|e| panic!("{e}"));
     (Message { original: Original::new(body), ..m }, entity)
 }
@@ -66,8 +66,8 @@ fn a_signed_message_goes_with_send_mail_byte_for_byte() {
     let state = server.state();
     let sent = state.sent.first().cloned().unwrap_or_default();
     assert_eq!(sent.how, "sendMail");
-    let parts = mailcraft_mime::signed_parts(&sent.mime).unwrap_or_else(|| panic!("sent signed: {}", String::from_utf8_lossy(&sent.mime)));
-    assert_eq!(parts.kind, mailcraft_mime::SignedKind::SmimeDetached);
+    let parts = mailwaraq_mime::signed_parts(&sent.mime).unwrap_or_else(|| panic!("sent signed: {}", String::from_utf8_lossy(&sent.mime)));
+    assert_eq!(parts.kind, mailwaraq_mime::SignedKind::SmimeDetached);
     assert_eq!(parts.content, entity, "what was signed went byte for byte");
     assert!(parts.whole);
 }
@@ -86,7 +86,7 @@ fn a_signed_message_saved_as_a_draft_goes_as_its_own_bytes_and_the_draft_is_take
     let state = server.state();
     assert!(!state.mailbox.messages.contains_key(&draft), "the server's draft is gone");
     assert_eq!(state.sent.iter().map(|s| s.how.as_str()).collect::<Vec<_>>(), ["sendMail"], "never the draft's send, which rebuilds it");
-    let parts = state.sent.first().and_then(|s| mailcraft_mime::signed_parts(&s.mime)).unwrap_or_else(|| panic!("signed"));
+    let parts = state.sent.first().and_then(|s| mailwaraq_mime::signed_parts(&s.mime)).unwrap_or_else(|| panic!("signed"));
     assert_eq!(parts.content, entity);
 }
 

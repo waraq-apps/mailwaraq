@@ -5,7 +5,7 @@
 
 use std::sync::Arc;
 
-use mailcraft_model::Mailbox;
+use mailwaraq_model::Mailbox;
 
 use crate::fake_tests::{FakePlatform, block_on, now};
 use crate::{ComposeStart, ComposeView, Core};
@@ -13,7 +13,7 @@ use crate::{ComposeStart, ComposeView, Core};
 fn core() -> Arc<Core> {
     Core::start(FakePlatform::new(), || {
         let mb = Mailbox::with_local_account("Avery", "avery@example.org");
-        mailcraft_engine::Session::at(mb, now(), 0)
+        mailwaraq_engine::Session::at(mb, now(), 0)
     })
     .unwrap()
 }

@@ -4,9 +4,9 @@
 
 use std::collections::BTreeMap;
 
-use mailcraft_model::zoned::instant_of;
-use mailcraft_model::{Address, Event, Importance, OnlineMeeting, OnlineProvider, Response, ShowAs, Task};
-use mailcraft_time::{Date, DateTime, Timestamp, Zone};
+use mailwaraq_model::zoned::instant_of;
+use mailwaraq_model::{Address, Event, Importance, OnlineMeeting, OnlineProvider, Response, ShowAs, Task};
+use mailwaraq_time::{Date, DateTime, Timestamp, Zone};
 
 use crate::WriteOptions;
 use crate::lines::{fold, param_value};
@@ -19,8 +19,8 @@ use crate::zones::{tzid, write_zone};
 ///
 /// Times are written floating (no zone), just as the events have them; all-day events as dates.
 /// ([`write_in`] writes them in their zones, which is what a file for another program wants.) An
-/// event without a uid gets `mailcraft-<id>@mailcraft.local`, a to-do
-/// `mailcraft-task-<id>@mailcraft.local`. Text is escaped; control characters other than line
+/// event without a uid gets `mailwaraq-<id>@mailwaraq.local`, a to-do
+/// `mailwaraq-task-<id>@mailwaraq.local`. Text is escaped; control characters other than line
 /// breaks and tabs are dropped. A to-do's link to a message isn't written.
 pub fn write(events: &[&Event], tasks: &[&Task], opts: &WriteOptions) -> String {
     write_in(events, tasks, opts, None)
@@ -31,7 +31,7 @@ pub fn write(events: &[&Event], tasks: &[&Task], opts: &WriteOptions) -> String 
 const SERIES_YEARS: i32 = 10;
 
 /// [`write()`], with every time in its zone: `zone` is the zone the calendar is shown in, which
-/// is the one the events' wall-clock times are by ([`Mailbox::zone`](mailcraft_model::Mailbox)).
+/// is the one the events' wall-clock times are by ([`Mailbox::zone`](mailwaraq_model::Mailbox)).
 ///
 /// A timed event is written by the clock of its own zone when it has one
 /// ([`Event::start_zone`]), else of `zone`, as `DTSTART;TZID=…`, and the text carries a
@@ -154,7 +154,7 @@ fn write_event(out: &mut String, e: &Event, stamp: &str, zone: Option<Zone>) {
     fold(out, "BEGIN:VEVENT");
     let uid = e.uid.trim();
     if uid.is_empty() {
-        text(out, "UID", &format!("mailcraft-{}@mailcraft.local", e.id));
+        text(out, "UID", &format!("mailwaraq-{}@mailwaraq.local", e.id));
     } else {
         text(out, "UID", uid);
     }
@@ -293,7 +293,7 @@ fn write_task(out: &mut String, t: &Task, stamp: &str) {
     fold(out, "BEGIN:VTODO");
     let uid = t.uid.trim();
     if uid.is_empty() {
-        text(out, "UID", &format!("mailcraft-task-{}@mailcraft.local", t.id));
+        text(out, "UID", &format!("mailwaraq-task-{}@mailwaraq.local", t.id));
     } else {
         text(out, "UID", uid);
     }
@@ -334,8 +334,8 @@ fn write_task(out: &mut String, t: &Task, stamp: &str) {
 
 #[cfg(test)]
 mod tests {
-    use mailcraft_model::{Attendee, Freq, Recurrence};
-    use mailcraft_time::{Date, Weekday};
+    use mailwaraq_model::{Attendee, Freq, Recurrence};
+    use mailwaraq_time::{Date, Weekday};
 
     use super::*;
 
@@ -446,7 +446,7 @@ mod tests {
             event_lines(&e).get(3..12).unwrap(),
             [
                 "BEGIN:VEVENT",
-                "UID:mailcraft-7@mailcraft.local",
+                "UID:mailwaraq-7@mailwaraq.local",
                 "DTSTAMP:20261011T120000Z",
                 "DTSTART:20261012T090000",
                 "DTEND:20261012T090000",
@@ -459,7 +459,7 @@ mod tests {
         let free = Event { show_as: ShowAs::Free, uid: "   ".into(), ..e.clone() };
         let lines = event_lines(&free);
         assert!(lines.contains(&"TRANSP:TRANSPARENT".to_string()) && lines.contains(&"X-MICROSOFT-CDO-BUSYSTATUS:FREE".to_string()));
-        assert!(lines.contains(&"UID:mailcraft-7@mailcraft.local".to_string()));
+        assert!(lines.contains(&"UID:mailwaraq-7@mailwaraq.local".to_string()));
         // An organizer with nothing in it isn't one.
         let blank = Event { organizer: Some(Address::default()), ..e };
         assert!(!event_lines(&blank).iter().any(|l| l.starts_with("ORGANIZER")));
@@ -596,7 +596,7 @@ mod tests {
         let plain = Task { id: 5, importance: Importance::Low, ..Default::default() };
         assert_eq!(
             task_lines(&plain).get(3..9).unwrap(),
-            ["BEGIN:VTODO", "UID:mailcraft-task-5@mailcraft.local", "DTSTAMP:20261011T120000Z", "SUMMARY:", "STATUS:NEEDS-ACTION", "PRIORITY:9"]
+            ["BEGIN:VTODO", "UID:mailwaraq-task-5@mailwaraq.local", "DTSTAMP:20261011T120000Z", "SUMMARY:", "STATUS:NEEDS-ACTION", "PRIORITY:9"]
         );
     }
 

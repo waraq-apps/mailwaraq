@@ -13,9 +13,9 @@
 use std::sync::Arc;
 
 use egui::{Modifiers, PointerButton, Pos2, Rect};
-use mailcraft_engine::SelectedEvent;
-use mailcraft_model::{Event, Id};
-use mailcraft_time::{Date, DateTime};
+use mailwaraq_engine::SelectedEvent;
+use mailwaraq_model::{Event, Id};
+use mailwaraq_time::{Date, DateTime};
 use serde_json::json;
 
 use super::HOUR_H;

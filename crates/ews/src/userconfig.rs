@@ -24,7 +24,7 @@
 //! signature with a logo in it is often the one past the size, and its text alone would then be
 //! taken for the owner's signature).
 
-use mailcraft_model::sync::EwsSignature;
+use mailwaraq_model::sync::EwsSignature;
 
 use crate::error::{Error, ResponseCode};
 use crate::folder::DistinguishedFolder;

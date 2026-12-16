@@ -2,12 +2,12 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Contacts going up to their servers (#1917): the queue, the answers, the merge, undo.
 
-use mailcraft_model::contact_sync::{
+use mailwaraq_model::contact_sync::{
     ContactChangeKind, ContactField, ContactOp, ContactOutcome, ContactResult, ContactsUpload, ContactsUploaded, FolderOwner, MAX_CONTACT_CHANGES,
     RemoteContactFolder,
 };
-use mailcraft_model::remote::{ContactsDownload, RemoteContact};
-use mailcraft_model::{Id, Labeled};
+use mailwaraq_model::remote::{ContactsDownload, RemoteContact};
+use mailwaraq_model::{Id, Labeled};
 use serde_json::{Value, json};
 
 use crate::{CmdError, Session};
@@ -347,7 +347,7 @@ fn undo_after_a_change_went_up_sends_the_opposite() {
 #[test]
 fn a_full_queue_refuses_the_change_and_changes_nothing() {
     let (mut s, account) = session();
-    let filler = mailcraft_model::contact_sync::ContactChange { account, contact: 9_999_999, ..Default::default() };
+    let filler = mailwaraq_model::contact_sync::ContactChange { account, contact: 9_999_999, ..Default::default() };
     s.mailbox.contact_changes = vec![filler; MAX_CONTACT_CHANGES];
     let snapshot = s.mailbox.clone();
     match s.run("people.edit", &json!({"id": called(&s, "Bo"), "last": "Marsh"})) {
@@ -368,7 +368,7 @@ fn the_queue_outlives_a_restart() {
     let op = upload(&mut s, account).ops.remove(0);
     answer(&mut s, account, &op, ContactResult::Failed, "");
     let text = serde_json::to_string(&s.mailbox).unwrap();
-    let mut back: mailcraft_model::Mailbox = serde_json::from_str(&text).unwrap();
+    let mut back: mailwaraq_model::Mailbox = serde_json::from_str(&text).unwrap();
     assert!(back.repair().is_empty());
     assert_eq!((&back.contact_changes, &back.contact_folders), (&s.mailbox.contact_changes, &s.mailbox.contact_folders));
 }
@@ -468,7 +468,7 @@ fn an_undo_with_no_room_to_tell_the_server_leaves_the_contact_as_it_is() {
     let dee = run(&mut s, "people.new", json!({"first": "Dee"}))["id"].as_u64().unwrap();
     let op = upload(&mut s, account).ops.remove(0);
     answer(&mut s, account, &op, ContactResult::Done, "c-dee");
-    let filler = mailcraft_model::contact_sync::ContactChange { account, contact: 9_999_999, ..Default::default() };
+    let filler = mailwaraq_model::contact_sync::ContactChange { account, contact: 9_999_999, ..Default::default() };
     s.mailbox.contact_changes = vec![filler; MAX_CONTACT_CHANGES];
     let queue = s.mailbox.contact_changes.clone();
     // Undoing the new contact would need a deletion sent: it stays, on the server and here.
@@ -609,7 +609,7 @@ fn a_new_contact_not_sent_yet_is_not_taken_for_one_the_server_lists() {
 fn a_download_cut_short_keeps_where_its_list_was_read_up_to() {
     let (mut s, account) = session();
     run(&mut s, "sync.applyContacts", json!({"download": ContactsDownload { delta: "d-1".into(), ..team(true, vec![], account) }}));
-    let many: Vec<RemoteContact> = (0..=mailcraft_model::remote::MAX_CONTACTS).map(|n| person(&format!("c-{n}"), "P")).collect();
+    let many: Vec<RemoteContact> = (0..=mailwaraq_model::remote::MAX_CONTACTS).map(|n| person(&format!("c-{n}"), "P")).collect();
     let cut = ContactsDownload { delta: "d-2".into(), complete: false, ..team(true, many, account) };
     super::merge_contacts(&mut s.mailbox, &cut).unwrap();
     assert!(s.mailbox.contact_folders.iter().any(|f| f.remote == "f-team" && f.delta == "d-1"));
@@ -785,7 +785,7 @@ fn what_graph_has_no_place_for_survives_a_round_trip() {
     let here = s.mailbox.contact(bo).unwrap().clone();
     let op = upload(&mut s, account).ops.remove(0);
     // What goes up is what fits, in order.
-    let places = mailcraft_model::contact_sync::graph_places(&op.values.emails, &op.values.phones, &op.values.addresses, &op.values.websites);
+    let places = mailwaraq_model::contact_sync::graph_places(&op.values.emails, &op.values.phones, &op.values.addresses, &op.values.websites);
     assert_eq!((places.emails, places.mobile, places.business_phones.len()), (vec![0, 1, 2], Some(0), 0));
     answer(&mut s, account, &op, ContactResult::Done, "");
     // The server's copy: the first three addresses and the first mobile number.

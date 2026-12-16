@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! What an account's server keeps besides its mail: the calendar and the contacts.
 //!
-//! As with mail, the engine never talks to a server. A host with sockets (`mailcraft-net`, which
+//! As with mail, the engine never talks to a server. A host with sockets (`mailwaraq-net`, which
 //! asks Microsoft Graph) brings an [`EventsDownload`] or a [`ContactsDownload`], and
 //! `sync.applyEvents` and `sync.applyContacts` ([`apply_events`], [`apply_contacts`]) merge it
 //! into the mailbox: what is new is added, what changed is updated, and what the server no longer
@@ -46,7 +46,7 @@
 //! its change here at once and notes an [`EventChange`] in [`Mailbox::event_changes`]
 //! ([`note_created`], [`note_changed`], [`note_deleted`]). `sync.eventChanges`
 //! ([`event_upload`]) says what the server is to be told, a host carries that out
-//! (`mailcraft-net`: Microsoft Graph), and `sync.applyEventChanges`
+//! (`mailwaraq-net`: Microsoft Graph), and `sync.applyEventChanges`
 //! ([`apply_event_outcomes`]) takes in what the server said: the new event's id, the new change
 //! key, or the refusal. What couldn't be sent waits and is tried again, later each time; what the
 //! server refuses for good is put back as it was, and says so. Until a change has gone through, a
@@ -76,18 +76,18 @@
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use mailcraft_model::remote::EventZones;
-use mailcraft_model::remote::{
+use mailwaraq_model::remote::EventZones;
+use mailwaraq_model::remote::{
     CalendarsDownload, CategoriesDownload, ContactsDownload, EventChange, EventChangeKind, EventCheck, EventFields, EventOp, EventOutcome,
     EventReminder, EventRepeat, EventResult, EventTime, EventWall, EventsDownload, EventsUpload, EventsUploaded, FavoritesDownload, FavoritesOutcome,
     MAX_CHECK_AGE, MAX_CHECK_TRIES, MAX_EVENT_CHANGES, MAX_EVENT_CHECKS, MAX_EVENT_OPS, MAX_EVENTS, MAX_FAVORITE_DEPTH, MAX_KEY, RemoteContact,
     RemoteEvent, RemoteEventKind, RemoteFavorite, clean_key, id_tag,
 };
-use mailcraft_model::zoned;
-use mailcraft_model::{
+use mailwaraq_model::zoned;
+use mailwaraq_model::{
     Account, Attendee, Calendar, Contact, Event, FolderKind, Id, Importance, Mailbox, OnlineMeeting, Origin, Proposal, Response, Rights,
 };
-use mailcraft_time::{Date, DateTime, Timestamp, Weekday, Zone};
+use mailwaraq_time::{Date, DateTime, Timestamp, Weekday, Zone};
 use serde_json::{Value, json};
 
 use super::{bad, fail};
@@ -262,7 +262,7 @@ pub(crate) fn changeable(mailbox: &Mailbox, origin: &Origin, what: &'static str)
     let who = who(account);
     Err(failed!(
         "This {what} is kept by the server of {who}. Changes made here are not sent back yet, so it can't be changed or deleted here.",
-        what = mailcraft_i18n::Arg::words(what),
+        what = mailwaraq_i18n::Arg::words(what),
         who
     ))
 }
@@ -271,7 +271,7 @@ pub(crate) fn changeable(mailbox: &Mailbox, origin: &Origin, what: &'static str)
 /// Asked twice, so a time near a daylight-saving change still gets its own offset.
 #[allow(dead_code)] // (An event's own times are read through `Event::instants`, which knows which of two it is.)
 fn instant_of(wall: DateTime, offset_at: &dyn Fn(Timestamp) -> i32) -> Timestamp {
-    // As everything that reads a wall-clock time reads it (`mailcraft_model::zoned`): the first
+    // As everything that reads a wall-clock time reads it (`mailwaraq_model::zoned`): the first
     // of two instants the clocks show a time at, in whichever zone.
     zoned::instant_at(wall, offset_at)
 }
@@ -283,7 +283,7 @@ fn zones_from_remote(start: &str, end: &str, at: (Timestamp, Timestamp), repeats
 }
 
 /// The day of `series` that an occurrence at `instant` is, as the series names its days
-/// ([`mailcraft_model::zoned`]): for a series that repeats in a zone of its own, by that zone.
+/// ([`mailwaraq_model::zoned`]): for a series that repeats in a zone of its own, by that zone.
 fn series_day_at(series: &Event, instant: Timestamp, offset_at: &dyn Fn(Timestamp) -> i32) -> Date {
     if series.all_day { occurrence_day(true, instant, offset_at) } else { series.occurrence_day(instant, offset_at) }
 }
@@ -357,7 +357,7 @@ fn remote_times(remote: &RemoteEvent, offset_at: &dyn Fn(Timestamp) -> i32) -> (
 pub fn server_time(event: &Event, offset_at: &dyn Fn(Timestamp) -> i32) -> EventTime {
     if event.all_day {
         let start = event.start.to_timestamp(0);
-        return EventTime { start, end: event.end.to_timestamp(0).max(start.saturating_add(mailcraft_time::DAY)), all_day: true };
+        return EventTime { start, end: event.end.to_timestamp(0).max(start.saturating_add(mailwaraq_time::DAY)), all_day: true };
     }
     // (Which of two instants a time in an hour that comes twice is, the event says.)
     let (start, end) = event.instants(offset_at);
@@ -552,7 +552,7 @@ pub fn event_from_remote(remote: &RemoteEvent, owner: &str, offset_at: &dyn Fn(T
     let (start, end) = remote_times(remote, offset_at);
     // Somebody else's meeting: the server says so, or else the organizer's address does.
     let other =
-        |organizer: &mailcraft_model::Address| !organizer.email.trim().is_empty() && !organizer.email.trim().eq_ignore_ascii_case(owner.trim());
+        |organizer: &mailwaraq_model::Address| !organizer.email.trim().is_empty() && !organizer.email.trim().eq_ignore_ascii_case(owner.trim());
     let guest = match remote.is_organizer {
         Some(organizes) => !organizes,
         None => !owner.trim().is_empty() && remote.organizer.as_ref().is_some_and(other),
@@ -611,7 +611,7 @@ pub fn event_from_remote(remote: &RemoteEvent, owner: &str, offset_at: &dyn Fn(T
 
 /// The other times people proposed for a server's meeting, by the clock here.
 fn proposals_from_remote(remote: &RemoteEvent, offset_at: &dyn Fn(Timestamp) -> i32) -> Vec<Proposal> {
-    let local = |proposal: &mailcraft_model::remote::RemoteProposal| {
+    let local = |proposal: &mailwaraq_model::remote::RemoteProposal| {
         let (start, end) = local_times(proposal.start, proposal.end, false, offset_at);
         Proposal { from: proposal.from.clone(), start, end }
     };
@@ -635,7 +635,7 @@ pub fn series_from_remote(remote: &RemoteEvent, owner: &str, offset_at: &dyn Fn(
     let mut event = event_from_remote(remote, owner, offset_at);
     let Some(mut rule) = remote.recurrence.clone() else { return event };
     // A series whose zone is known repeats by that zone's clock, and its rule counts that
-    // zone's days as it stands (`mailcraft_model::zoned`): nothing of it is shifted.
+    // zone's days as it stands (`mailwaraq_model::zoned`): nothing of it is shifted.
     if !remote.all_day {
         (event.start_zone, event.end_zone) = zones_from_remote(&remote.start_zone, "", (remote.start, remote.end.max(remote.start)), true, offset_at);
     }
@@ -759,7 +759,7 @@ pub(crate) fn server_calendar(mailbox: &Mailbox) -> Option<&Calendar> {
     mailbox
         .accounts
         .iter()
-        .filter(|account| !account.is_shared() && account.kind != mailcraft_model::AccountKind::Jmap)
+        .filter(|account| !account.is_shared() && account.kind != mailwaraq_model::AccountKind::Jmap)
         .find_map(|account| mailbox.calendars.iter().find(|calendar| calendar.origin.account == account.id && calendar.origin.id.is_empty()))
 }
 
@@ -814,7 +814,7 @@ pub fn ensure_shared_calendars(s: &mut Session) -> bool {
         .iter()
         .filter(|account| account.is_shared() && mailbox.owner_of(account.id).is_some())
         .filter(|account| !mailbox.calendars.iter().any(|calendar| calendar.origin.account == account.id && calendar.origin.id.is_empty()))
-        .map(|account| (account.id, account.email.trim().chars().take(mailcraft_model::MAX_NAME).collect()))
+        .map(|account| (account.id, account.email.trim().chars().take(mailwaraq_model::MAX_NAME).collect()))
         .collect();
     let mut added = false;
     for (account, name) in wanted {
@@ -855,7 +855,7 @@ fn new_token(event: Id, salt: u64) -> String {
     };
     let nth = MADE.fetch_add(1, Ordering::Relaxed);
     // The clock as the machine has it, not as a test may have stopped it.
-    let a = mix(mailcraft_time::now().unsigned_abs() ^ mix(event) ^ nth.rotate_left(40));
+    let a = mix(mailwaraq_time::now().unsigned_abs() ^ mix(event) ^ nth.rotate_left(40));
     let b = mix(a ^ salt.rotate_left(17) ^ nth);
     format!("{:08x}-{:04x}-4{:03x}-a{:03x}-{:012x}", a >> 32, (a >> 16) & 0xFFFF, a & 0xFFF, (b >> 48) & 0xFFF, b & 0xFFFF_FFFF_FFFF)
 }
@@ -892,7 +892,7 @@ pub(crate) fn writable(mailbox: &Mailbox, calendar: Id) -> Result<(), CmdError> 
             Err(failed!("The calendar \"{name}\" is on a calendar server: this version reads it but can't send changes to it yet.", name = c.name))
         }
         // A JMAP account's calendar (#1072): read down, and this version sends nothing up.
-        Some(c) if !c.can_edit() && keeper(mailbox, &c.origin).is_some_and(|a| a.kind == mailcraft_model::AccountKind::Jmap) => {
+        Some(c) if !c.can_edit() && keeper(mailbox, &c.origin).is_some_and(|a| a.kind == mailwaraq_model::AccountKind::Jmap) => {
             Err(failed!("The calendar \"{name}\" is on a JMAP server: this version reads it but can't send changes to it yet.", name = c.name))
         }
         Some(c) if !c.can_edit() && keeper(mailbox, &c.origin).is_some() => {
@@ -1656,7 +1656,7 @@ pub fn apply_event_outcomes(s: &mut Session, uploaded: &EventsUploaded) -> Resul
     let mut told = false;
     // The versions of each series this upload started from or went past, by the series. (The
     // outcomes are in the order the changes were made, which the chain follows: pinned by
-    // `two_occurrences_of_one_series_go_up_in_one_run` in mailcraft-ews.)
+    // `two_occurrences_of_one_series_go_up_in_one_run` in mailwaraq-ews.)
     let mut left_behind: HashMap<String, Vec<String>> = HashMap::new();
     for outcome in uploaded.outcomes.iter().take(MAX_OUTCOMES) {
         let mut outcome = outcome.clone();
@@ -2037,7 +2037,7 @@ pub(crate) fn note_responded(mailbox: &mut Mailbox, before: &Event, response: Re
 /// The answer that was just noted for a meeting ([`note_responded`], [`note_occurrence_gone`])
 /// proposes another time to its organizer. It is mail to the organizer, so it goes only with the
 /// owner's yes: an answer that wasn't noted as one to send is left as it is.
-pub(crate) fn propose_with_answer(mailbox: &mut Mailbox, proposed: mailcraft_model::remote::EventTime) {
+pub(crate) fn propose_with_answer(mailbox: &mut Mailbox, proposed: mailwaraq_model::remote::EventTime) {
     if let Some(change) = mailbox.event_changes.last_mut().filter(|change| change.kind == EventChangeKind::Respond && change.send) {
         change.proposed = Some(proposed);
     }
@@ -2050,7 +2050,7 @@ pub(crate) fn note_forward(
     s: &mut Session,
     event: &Event,
     occurrence: Option<Date>,
-    to: Vec<mailcraft_model::Address>,
+    to: Vec<mailwaraq_model::Address>,
     comment: &str,
 ) -> Result<(), CmdError> {
     let Some(account) = keeper(&s.mailbox, &event.origin).map(|account| account.id) else { return Ok(()) };
@@ -2796,7 +2796,7 @@ fn settle_calendars(mailbox: &mut Mailbox) {
     // (A JMAP account's calendars are only read, #1072: new events still go to the mailbox's own,
     // which stays as it is beside them.)
     let takes_events =
-        |mailbox: &Mailbox, calendar: &Calendar| keeper(mailbox, &calendar.origin).is_some_and(|a| a.kind != mailcraft_model::AccountKind::Jmap);
+        |mailbox: &Mailbox, calendar: &Calendar| keeper(mailbox, &calendar.origin).is_some_and(|a| a.kind != mailwaraq_model::AccountKind::Jmap);
     if !mailbox.calendars.iter().any(|calendar| takes_events(mailbox, calendar)) {
         return;
     }
@@ -3735,14 +3735,14 @@ pub fn apply_calendars(s: &mut Session, download: &CalendarsDownload) -> CmdResu
     // all of them, those that came from it go below; the main one stays. Its run says so only when
     // every account's list came back whole, as a list. Any other host's empty list takes nothing
     // away (Graph never calls one complete): one empty answer is no reason to lose every calendar.
-    let none_listed = kind == mailcraft_model::AccountKind::Jmap && download.complete && download.calendars.is_empty();
+    let none_listed = kind == mailwaraq_model::AccountKind::Jmap && download.complete && download.calendars.is_empty();
     let mut download = download.clone();
     download.tidy();
     // Calendars opened by address (#70) come from the host, never from a server's list, and
     // only for an address the owner opened under this account.
-    let opened: Vec<mailcraft_model::OpenedCalendar> = s.mailbox.account(account).map(|a| a.opened_calendars.clone()).unwrap_or_default();
-    let is_opened = |id: &str| mailcraft_model::remote::opened_address(id).is_some_and(|a| opened.iter().any(|o| o.address.eq_ignore_ascii_case(&a)));
-    download.calendars.retain(|calendar| !calendar.id.starts_with(mailcraft_model::remote::OPENED_PREFIX) || is_opened(&calendar.id));
+    let opened: Vec<mailwaraq_model::OpenedCalendar> = s.mailbox.account(account).map(|a| a.opened_calendars.clone()).unwrap_or_default();
+    let is_opened = |id: &str| mailwaraq_model::remote::opened_address(id).is_some_and(|a| opened.iter().any(|o| o.address.eq_ignore_ascii_case(&a)));
+    download.calendars.retain(|calendar| !calendar.id.starts_with(mailwaraq_model::remote::OPENED_PREFIX) || is_opened(&calendar.id));
     // The copy of a shared mailbox's calendar that the owner hid (#70: the server lists it too,
     // under Shared Calendars) is neither kept nor shown; the shared mailbox has its own.
     if let Some(owner) = s.mailbox.account(account).filter(|a| !a.is_shared()) {
@@ -3784,7 +3784,7 @@ pub fn apply_calendars(s: &mut Session, download: &CalendarsDownload) -> CmdResu
             }
         } else if mailbox.calendars.len() < MAX_CALENDARS {
             // (One opened by address has the colour and the tick the owner's list gave it.)
-            let own = opened.iter().find(|o| mailcraft_model::remote::opened_address(&remote.id).is_some_and(|a| o.address.eq_ignore_ascii_case(&a)));
+            let own = opened.iter().find(|o| mailwaraq_model::remote::opened_address(&remote.id).is_some_and(|a| o.address.eq_ignore_ascii_case(&a)));
             let color = own.map(|o| o.color).or(remote.color).unwrap_or_else(|| super::calendar::next_color(mailbox));
             let id = mailbox.alloc_id();
             let origin = Origin { account, id: named, ..Default::default() };
@@ -3894,12 +3894,12 @@ pub(crate) fn forget_calendars(mailbox: &mut Mailbox, ids: &[Id]) -> usize {
 
 /// Take in the mailbox's own categories as an account's server has them
 /// ([`CategoriesDownload`]): a Microsoft account's go on its own list (#633), kept in step with
-/// its server both ways (#661, [`mailcraft_model::Mailbox::take_server_categories`]): what wasn't
+/// its server both ways (#661, [`mailwaraq_model::Mailbox::take_server_categories`]): what wasn't
 /// changed here since the last read follows the server, and what was changed here and not sent
 /// yet stays. Any other account's go on the shared list, in the server's colours. Not an undo
 /// step.
 pub fn apply_categories(s: &mut Session, download: &CategoriesDownload) -> CmdResult {
-    let microsoft = owner(&s.mailbox, download.account, &download.email)?.kind == mailcraft_model::AccountKind::Microsoft;
+    let microsoft = owner(&s.mailbox, download.account, &download.email)?.kind == mailwaraq_model::AccountKind::Microsoft;
     let mut download = download.clone();
     download.tidy();
     let changed = if microsoft {
@@ -3920,7 +3920,7 @@ pub fn apply_categories(s: &mut Session, download: &CategoriesDownload) -> CmdRe
                 let old = s.mailbox.category(&category.name).map(|have| have.name.clone()).unwrap_or_default();
                 let _ = s.mailbox.rename_category(0, &old, &category.name);
             }
-            if (have.is_some() || s.mailbox.categories.len() < mailcraft_model::MAX_CATEGORIES)
+            if (have.is_some() || s.mailbox.categories.len() < mailwaraq_model::MAX_CATEGORIES)
                 && s.mailbox.set_category(0, &category.name, category.color).is_ok()
             {
                 changed += 1;
@@ -3965,7 +3965,7 @@ fn folder_of_favorite(mailbox: &Mailbox, account: Id, favorite: &RemoteFavorite)
 /// where it is, and one the mailbox doesn't have is left out (and counted). When the server has
 /// no list, or it may not be read, what was kept of one goes, and the favourites marked here
 /// are what the pane shows; when it couldn't be read this time, nothing changes. The marks made
-/// here ([`mailcraft_model::Folder::favorite`]) are never touched. Not an undo step.
+/// here ([`mailwaraq_model::Folder::favorite`]) are never touched. Not an undo step.
 pub fn apply_favorites(s: &mut Session, download: &FavoritesDownload) -> CmdResult {
     let account = owner(&s.mailbox, download.account, &download.email)?.id;
     let mut download = download.clone();

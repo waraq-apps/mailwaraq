@@ -4,7 +4,7 @@
 
 use egui::{PointerButton, Rect};
 use egui_kittest::kittest::Queryable;
-use mailcraft_model::{FolderKind, Id};
+use mailwaraq_model::{FolderKind, Id};
 use serde_json::json;
 
 use crate::people_view::testing::{self, Window, click};
@@ -13,7 +13,7 @@ use crate::people_view::testing::{self, Window, click};
 /// reading pane shows.
 fn target(h: &Window) -> Id {
     let mb = &h.state().session.mailbox;
-    let from_owner = |m: &mailcraft_model::Message| mb.accounts.iter().any(|a| a.email.eq_ignore_ascii_case(&m.from.email));
+    let from_owner = |m: &mailwaraq_model::Message| mb.accounts.iter().any(|a| a.email.eq_ignore_ascii_case(&m.from.email));
     mb.messages
         .values()
         .filter(|m| !m.draft && !from_owner(m) && mb.folder(m.folder).is_some_and(|f| f.kind == FolderKind::Inbox))
@@ -31,7 +31,7 @@ fn window() -> Window {
     app.run("mail.select", json!({"id": a})).unwrap();
     // The tests click React on this message: the sample's must not be one the engine refuses.
     let m = app.session.mailbox.message(a).cloned().unwrap();
-    assert_eq!(mailcraft_engine::cmd::react::refusal(&mut app.session, &m), None, "the sample message can be reacted to");
+    assert_eq!(mailwaraq_engine::cmd::react::refusal(&mut app.session, &m), None, "the sample message can be reacted to");
     h.run_steps(5);
     h
 }
@@ -45,7 +45,7 @@ fn option(h: &Window, index: u64) -> Rect {
 }
 
 /// The reactions in the mailbox: its sent mail with `reaction` set.
-fn reactions(h: &Window) -> Vec<mailcraft_model::Message> {
+fn reactions(h: &Window) -> Vec<mailwaraq_model::Message> {
     h.state().session.mailbox.messages.values().filter(|m| m.reaction).map(|m| m.as_ref().clone()).collect()
 }
 
@@ -137,7 +137,7 @@ fn the_row_shows_the_sender_not_the_reply_to() {
     let id = target(&h);
     let from = {
         let m = h.state_mut().session.mailbox.message_mut(id).unwrap();
-        m.reply_to = vec![mailcraft_model::Address::new("", "x@attacker.example")];
+        m.reply_to = vec![mailwaraq_model::Address::new("", "x@attacker.example")];
         m.from.email.clone()
     };
     h.run_steps(5);
@@ -158,10 +158,10 @@ fn the_row_shows_the_sender_not_the_reply_to() {
 #[test]
 fn a_long_name_is_cut_in_the_row_and_the_address_kept() {
     let long = "N".repeat(500);
-    let a = mailcraft_model::Address::new(&long, "bo@example.org");
+    let a = mailwaraq_model::Address::new(&long, "bo@example.org");
     let row = super::react::shown(&a);
     assert!(row.chars().count() < 80, "{}", row.len());
     assert!(row.ends_with("<bo@example.org>") && row.contains('\u{2026}'));
-    assert_eq!(super::react::shown(&mailcraft_model::Address::new("", "bo@example.org")), "bo@example.org");
-    assert_eq!(super::react::shown(&mailcraft_model::Address::new("Bo", "bo@example.org")), "Bo <bo@example.org>");
+    assert_eq!(super::react::shown(&mailwaraq_model::Address::new("", "bo@example.org")), "bo@example.org");
+    assert_eq!(super::react::shown(&mailwaraq_model::Address::new("Bo", "bo@example.org")), "Bo <bo@example.org>");
 }

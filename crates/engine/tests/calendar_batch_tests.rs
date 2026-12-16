@@ -6,17 +6,17 @@
 //! Synthetic events on `example.org` only, with a fixed clock and zone; no files, servers or
 //! accounts with a real server. These are integration tests of the public engine API.
 
-use mailcraft_engine::time::{Date, DateTime, Zone};
-use mailcraft_engine::{SelectedEvent, Session};
-use mailcraft_model::remote::{EventChange, MAX_EVENT_CHANGES};
-use mailcraft_model::{Address, Attendee, Calendar, Event, Freq, Origin, Recurrence, Rgb, Rights};
+use mailwaraq_engine::time::{Date, DateTime, Zone};
+use mailwaraq_engine::{SelectedEvent, Session};
+use mailwaraq_model::remote::{EventChange, MAX_EVENT_CHANGES};
+use mailwaraq_model::{Address, Attendee, Calendar, Event, Freq, Origin, Recurrence, Rgb, Rights};
 use serde_json::json;
 
 /// Wednesday 2026-10-14 16:00 UTC: the fixed clock the engine's calendar tests use.
 const NOW: i64 = 1_791_993_600;
 
 fn session() -> Session {
-    Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0)
+    Session::at(mailwaraq_engine::sample::mailbox(NOW, 0), NOW, 0)
 }
 
 fn d(year: i32, month: u8, day: u8) -> Date {
@@ -67,7 +67,7 @@ fn day_and_displayed(s: &Session, series: &Event, from: Date, to: Date) -> (Date
 }
 
 /// Every occurrence of `series` the calendar shows here between `from` and `to`.
-fn occurrences_shown(s: &Session, series: &Event, from: Date, to: Date) -> Vec<mailcraft_model::Occurrence> {
+fn occurrences_shown(s: &Session, series: &Event, from: Date, to: Date) -> Vec<mailwaraq_model::Occurrence> {
     series.occurrences_in(from, to, &|instant| s.offset_at(instant))
 }
 
@@ -78,7 +78,7 @@ fn a_daily_series_occurrence_is_deleted_by_its_own_day_and_its_neighbour_stays()
     // before the date it is shown on. (The weeks are March's: in January both clocks agree about
     // every date, so the disagreement this guards against can't arise then.)
     let mut s =
-        Session::in_zone(mailcraft_engine::sample::mailbox(NOW, 0), NOW, Zone::named("America/New_York").expect("a zone of the bundled database"));
+        Session::in_zone(mailwaraq_engine::sample::mailbox(NOW, 0), NOW, Zone::named("America/New_York").expect("a zone of the bundled database"));
     let start = at(d(2026, 1, 6), 23, 0);
     let series = add_event(
         &mut s,
@@ -337,7 +337,7 @@ fn a_batch_delete_of_two_meetings_asks_about_both_at_once() {
     s.run("calendar.delete", &json!({"items": items, "send": true})).expect("both are cancelled");
     assert!(s.mailbox.event(ids[0]).is_none() && s.mailbox.event(ids[1]).is_none());
     let approved: Vec<&EventChange> =
-        s.mailbox.event_changes.iter().filter(|c| c.send && matches!(c.kind, mailcraft_model::remote::EventChangeKind::Delete)).collect();
+        s.mailbox.event_changes.iter().filter(|c| c.send && matches!(c.kind, mailwaraq_model::remote::EventChangeKind::Delete)).collect();
     assert_eq!(approved.len(), 2, "one cancellation each, both approved: {:?}", s.mailbox.event_changes);
 }
 
@@ -453,11 +453,11 @@ fn a_cut_without_a_start_asks_about_no_mail() {
         })
         .expect("a server calendar takes a meeting");
     let with = json!({"items": [{"id": meeting}], "start": "2026-11-13T10:00", "cut": true});
-    assert!(mailcraft_engine::cmd::calendar::mail_of(&s, "calendar.paste", &with).is_some(), "fixture: a cut of the meeting tells its people");
+    assert!(mailwaraq_engine::cmd::calendar::mail_of(&s, "calendar.paste", &with).is_some(), "fixture: a cut of the meeting tells its people");
     for without in [json!({"items": [{"id": meeting}], "cut": true}), json!({"items": [{"id": meeting}], "cut": true, "start": "soon"})] {
         let mut probe = Session::at(s.mailbox.clone(), NOW, 0);
         assert!(probe.run("calendar.paste", &without).is_err(), "fixture: the command refuses {without}");
-        assert_eq!(mailcraft_engine::cmd::calendar::mail_of(&s, "calendar.paste", &without), None, "no mail is asked about for {without}");
+        assert_eq!(mailwaraq_engine::cmd::calendar::mail_of(&s, "calendar.paste", &without), None, "no mail is asked about for {without}");
     }
 }
 

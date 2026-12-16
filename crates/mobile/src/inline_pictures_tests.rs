@@ -6,8 +6,8 @@
 
 use std::sync::Arc;
 
-use mailcraft_engine::Session;
-use mailcraft_model::{Attachment, FolderKind, Message};
+use mailwaraq_engine::Session;
+use mailwaraq_model::{Attachment, FolderKind, Message};
 
 use crate::Core;
 use crate::fake_tests::{FakePlatform, block_on, now};
@@ -22,11 +22,11 @@ fn picture(name: &str, content_id: &str) -> Attachment {
 fn core(html: &str, attachments: Vec<Attachment>) -> (Arc<Core>, u64) {
     let html = html.to_string();
     let core = Core::start(FakePlatform::new(), move || {
-        let mut mb = mailcraft_model::Mailbox::with_local_account("Avery", "avery@example.org");
+        let mut mb = mailwaraq_model::Mailbox::with_local_account("Avery", "avery@example.org");
         let account = mb.accounts[0].id;
         let folder = mb.folder_of_kind(account, FolderKind::Inbox).unwrap();
         let mut m = Message { account, folder, subject: "Signature".into(), ..Message::default() };
-        m.body = mailcraft_model::Body { text: "Regards".into(), html: Some(html) };
+        m.body = mailwaraq_model::Body { text: "Regards".into(), html: Some(html) };
         m.attachments = attachments;
         mb.add_message(m).unwrap();
         Session::at(mb, now(), 0)

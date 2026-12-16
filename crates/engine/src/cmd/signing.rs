@@ -3,21 +3,21 @@
 //! Digital signatures made at send (#30 R16, R16a, R19, R23).
 //!
 //! An account names the key it signs with and whether it always signs
-//! ([`mailcraft_model::signing::AccountSigning`], `account.setSigning`, the window's only: an agent
+//! ([`mailwaraq_model::signing::AccountSigning`], `account.setSigning`, the window's only: an agent
 //! never chooses a key). A message being written follows that setting until the owner (or an
 //! agent, R23) turns Sign on or off for it (`compose.sign`); an open message follows a change of
 //! the setting meanwhile, because what it will be is worked out from both at Send and not before
 //! ([`will_sign`]). At Send the message waiting in the Outbox is given the key it goes signed
-//! with ([`mailcraft_model::Message::sign_with`]); the host signs it on its way out and nothing
+//! with ([`mailwaraq_model::Message::sign_with`]); the host signs it on its way out and nothing
 //! sends it unsigned. A message that couldn't be signed is held in the Outbox with why
 //! ([`hold_unsigned`]), never sent in the clear.
 //!
-//! The engine holds no key and makes no signature: those are the host's (`apps/mailcraft`), which
+//! The engine holds no key and makes no signature: those are the host's (`apps/mailwaraq`), which
 //! the browser build has none of.
 
-use mailcraft_model::digital_signature::SignatureFormat;
-use mailcraft_model::signing::{SigningKey, Unsigned};
-use mailcraft_model::{Account, AccountKind, FolderKind, Id, Mailbox};
+use mailwaraq_model::digital_signature::SignatureFormat;
+use mailwaraq_model::signing::{SigningKey, Unsigned};
+use mailwaraq_model::{Account, AccountKind, FolderKind, Id, Mailbox};
 use serde_json::{Value, json};
 
 use super::{bad, fail, needs_compose};
@@ -132,7 +132,7 @@ fn set_signing(s: &mut Session, v: &Value) -> CmdResult {
 /// Hold in the Outbox of `account` the messages its host couldn't Digitally sign, each with why:
 /// none of them went, and none goes again by itself (Send Again sends it). Whether anything
 /// changed; a line for the owner for each.
-pub fn hold_unsigned(mb: &mut Mailbox, account: Id, unsigned: &[Unsigned], lang: mailcraft_i18n::Lang, said: &mut Vec<String>) -> bool {
+pub fn hold_unsigned(mb: &mut Mailbox, account: Id, unsigned: &[Unsigned], lang: mailwaraq_i18n::Lang, said: &mut Vec<String>) -> bool {
     let outbox = mb.folder_of_kind(account, FolderKind::Outbox);
     let mut changed = false;
     for u in unsigned {
@@ -160,9 +160,9 @@ pub fn hold_unsigned(mb: &mut Mailbox, account: Id, unsigned: &[Unsigned], lang:
         // didn't go this time either.
         if m.held.is_empty() {
             m.held = if u.encrypting {
-                mailcraft_i18n::fmt(lang.t("It couldn't be Encrypted: {why}. It wasn't sent; Send Again tries again."), &[("why", &why)])
+                mailwaraq_i18n::fmt(lang.t("It couldn't be Encrypted: {why}. It wasn't sent; Send Again tries again."), &[("why", &why)])
             } else {
-                mailcraft_i18n::fmt(lang.t("It couldn't be Digitally signed: {why}. It wasn't sent; Send Again tries again."), &[("why", &why)])
+                mailwaraq_i18n::fmt(lang.t("It couldn't be Digitally signed: {why}. It wasn't sent; Send Again tries again."), &[("why", &why)])
             };
         }
         let subject: String = m.subject.chars().filter(|c| !c.is_control()).take(60).collect();
@@ -172,7 +172,7 @@ pub fn hold_unsigned(mb: &mut Mailbox, account: Id, unsigned: &[Unsigned], lang:
         } else {
             lang.t("'{subject}' couldn't be Digitally signed, so it wasn't sent: {why}. It is held in the Outbox.")
         };
-        said.push(mailcraft_i18n::fmt(template, &[("subject", &subject), ("why", &why)]));
+        said.push(mailwaraq_i18n::fmt(template, &[("subject", &subject), ("why", &why)]));
     }
     changed
 }
@@ -188,13 +188,13 @@ pub fn hold_unsigned(mb: &mut Mailbox, account: Id, unsigned: &[Unsigned], lang:
 /// A message with Sign on from an account that can't sign (a JMAP account's, moved into its
 /// Outbox from another account) carries [`no_usable_key`]'s too: its run refuses it, held with
 /// why, rather than sending it unsigned.
-pub fn decided(mb: &Mailbox, m: mailcraft_model::Message, now: i64) -> mailcraft_model::Message {
+pub fn decided(mb: &Mailbox, m: mailwaraq_model::Message, now: i64) -> mailwaraq_model::Message {
     // (And, once it is known whom it goes to, what it is Encrypted to.)
     super::encrypting::decided(mb, signing_decided(mb, m), now)
 }
 
 /// [`decided`]'s signing half alone: the key `m` goes signed with.
-fn signing_decided(mb: &Mailbox, mut m: mailcraft_model::Message) -> mailcraft_model::Message {
+fn signing_decided(mb: &Mailbox, mut m: mailwaraq_model::Message) -> mailwaraq_model::Message {
     if m.sign_with.is_none()
         && let Some(account) = mb.account(m.account).filter(|a| a.signing.signs(m.sign))
     {

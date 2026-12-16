@@ -192,12 +192,12 @@ impl FontIndex {
             .filter_map(|f| {
                 // A name a `font-family` couldn't be written with (too long, or a character CSS
                 // and HTML can't carry) is left out — such a family still draws a message naming it.
-                let usable = mailcraft_model::rich::Font::parse(&f.display).is_some_and(|p| p.key() == f.display.to_lowercase());
+                let usable = mailwaraq_model::rich::Font::parse(&f.display).is_some_and(|p| p.key() == f.display.to_lowercase());
                 usable.then(|| Listed { name: f.display.clone(), folded: f.display.to_lowercase() })
             })
             .collect();
         listed.sort_by(|a, b| (a.folded.as_str(), a.name.as_str()).cmp(&(b.folded.as_str(), b.name.as_str())));
-        let menu = listed.iter().filter(|l| mailcraft_model::rich::Built::from_loose(&l.folded).is_none()).cloned().collect();
+        let menu = listed.iter().filter(|l| mailwaraq_model::rich::Built::from_loose(&l.folded).is_none()).cloned().collect();
         self.listed = listed;
         self.menu = menu;
     }

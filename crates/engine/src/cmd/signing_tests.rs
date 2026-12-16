@@ -3,9 +3,9 @@
 //! #30 part 5: Sign in a message being written, an account's key and Always, and a message to
 //! be signed that its host couldn't sign held in the Outbox.
 
-use mailcraft_model::signing::Unsigned;
-use mailcraft_model::sync::SyncResult;
-use mailcraft_model::{FolderKind, Id};
+use mailwaraq_model::signing::Unsigned;
+use mailwaraq_model::sync::SyncResult;
+use mailwaraq_model::{FolderKind, Id};
 use serde_json::json;
 
 use crate::Session;
@@ -133,8 +133,8 @@ fn a_message_held_unsigned_is_among_the_runs_problems() {
 /// either.
 #[test]
 fn a_message_to_be_signed_without_a_usable_key_is_never_handed_out_unsigned() {
-    use mailcraft_model::digital_signature::SignatureFormat;
-    use mailcraft_model::signing::{AccountSigning, SigningKey};
+    use mailwaraq_model::digital_signature::SignatureFormat;
+    use mailwaraq_model::signing::{AccountSigning, SigningKey};
     let (mut s, a) = imap();
     s.run("mail.new", &json!({"to": "maya@lumen.example", "subject": "Unreadable key", "account": a})).unwrap();
     let id = s.run("compose.send", &json!({})).unwrap()["id"].as_u64().unwrap();
@@ -152,7 +152,7 @@ fn a_message_to_be_signed_without_a_usable_key_is_never_handed_out_unsigned() {
         let m = sync_request(&s, a).unwrap().outbox.into_iter().find(|m| m.id == id).unwrap();
         let key = m.sign_with.clone().expect("never handed out without a key to sign with");
         assert!(key.checked().is_none(), "{signing:?}: nothing can sign with it");
-        assert!(mailcraft_mime_model::signature_missing(&m), "{signing:?}: every sending path refuses it");
+        assert!(mailwaraq_mime_model::signature_missing(&m), "{signing:?}: every sending path refuses it");
     }
     // The host says it couldn't sign it: held with a notice.
     let unsigned = vec![Unsigned { message: id, why: crate::cmd::signing::NO_USABLE_KEY.into(), encrypting: false }];
@@ -213,7 +213,7 @@ fn send_again_signs_with_the_key_chosen_since() {
 /// run refuses it and holds it, never sending it unsigned.
 #[test]
 fn sign_on_in_an_account_that_cant_sign_is_never_offered_unsigned() {
-    use mailcraft_model::{Account, AccountKind, JmapServer, Mailbox};
+    use mailwaraq_model::{Account, AccountKind, JmapServer, Mailbox};
     let mut mb = Mailbox::with_local_account("Ada Lovelace", "ada@example.org");
     let server = JmapServer { session: "https://jmap.example/.well-known/jmap".into(), bearer: true };
     let jmap = mb.add_account(Account { email: "ada@jmap.example".into(), kind: AccountKind::Jmap, jmap: Some(server), ..Default::default() });
@@ -225,7 +225,7 @@ fn sign_on_in_an_account_that_cant_sign_is_never_offered_unsigned() {
     let up = request.sends.iter().find(|up| up.message == id).unwrap();
     let m = up.mime.as_ref().unwrap();
     assert!(m.sign_with.as_ref().is_some_and(|k| k.checked().is_none()), "to be signed, with no key that can sign");
-    assert!(mailcraft_mime_model::signature_missing(m), "so every path that sends refuses it");
+    assert!(mailwaraq_mime_model::signature_missing(m), "so every path that sends refuses it");
 }
 
 /// Review of #1036: a message held because it couldn't be signed keeps the requirement the run
@@ -248,7 +248,7 @@ fn a_message_held_unsigned_stays_to_be_signed_after_the_account_stops_signing() 
     s.run("mail.sendAgain", &json!({"id": id})).unwrap();
     let m = sync_request(&s, a).unwrap().outbox.into_iter().find(|m| m.id == id).unwrap();
     assert_eq!(m.sign_with, Some(crate::cmd::signing::no_usable_key()), "still to be signed, with a key nothing signs with");
-    assert!(mailcraft_mime_model::signature_missing(&m));
+    assert!(mailwaraq_mime_model::signature_missing(&m));
 
     // Sign off for a message: never given a requirement, held or not.
     let (mut s, a) = imap();

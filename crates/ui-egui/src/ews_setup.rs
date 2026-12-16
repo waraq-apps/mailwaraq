@@ -17,7 +17,7 @@ use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 use std::sync::mpsc::Receiver;
 
-use mailcraft_model::Id;
+use mailwaraq_model::Id;
 
 use crate::MailApp;
 
@@ -201,7 +201,7 @@ impl MailApp {
 /// File › Info under an Exchange server account's card (#252): where it connects, as whom, how the
 /// last run signed in, the certificate it trusts (with Forget), and a certificate that needs the
 /// owner's say again (with a way to answer).
-pub(crate) fn info_rows(app: &mut MailApp, ui: &mut egui::Ui, t: &crate::theme::Tokens, a: &mailcraft_model::Account) {
+pub(crate) fn info_rows(app: &mut MailApp, ui: &mut egui::Ui, t: &crate::theme::Tokens, a: &mailwaraq_model::Account) {
     use crate::forms::kit::shown;
     use crate::theme::regular;
     use serde_json::json;
@@ -233,7 +233,7 @@ pub(crate) fn info_rows(app: &mut MailApp, ui: &mut egui::Ui, t: &crate::theme::
         ui.horizontal(|ui| {
             ui.add_space(36.0);
             // (A mailbox file can say anything: only 64 hexadecimal digits are set out in pairs.)
-            let text = if mailcraft_model::EwsServer::check_fingerprint(&server.trusted).is_ok() {
+            let text = if mailwaraq_model::EwsServer::check_fingerprint(&server.trusted).is_ok() {
                 crate::account_setup::grouped(&server.trusted)
             } else {
                 shown(&server.trusted, 120)

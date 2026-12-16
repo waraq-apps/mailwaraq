@@ -1,5 +1,5 @@
 [package]
-name = "mailcraft-dav"
+name = "mailwaraq-dav"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -15,13 +15,13 @@ workspace = true
 stand-in = []
 
 [dependencies]
-mailcraft-link = { workspace = true }
-mailcraft-model = { workspace = true }
-mailcraft-names = { workspace = true }
+mailwaraq-link = { workspace = true }
+mailwaraq-model = { workspace = true }
+mailwaraq-names = { workspace = true }
 quick-xml = { workspace = true }
 
 [dev-dependencies]
-mailcraft-ical = { workspace = true }
-mailcraft-vcard = { workspace = true }
-mailcraft-time = { workspace = true }
+mailwaraq-ical = { workspace = true }
+mailwaraq-vcard = { workspace = true }
+mailwaraq-time = { workspace = true }
 proptest = { workspace = true }

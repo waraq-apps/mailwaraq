@@ -9,7 +9,7 @@
 //! here and nowhere else (`MailApp::dav_password_from`): the one held for that origin in this session,
 //! else the one the credential store gave for it, else, only when the owner didn't give these
 //! servers a password of their own and the origin is one the settings name
-//! ([`mailcraft_model::DavServer::may_use_mail_password`]), the account's mail password. The host
+//! ([`mailwaraq_model::DavServer::may_use_mail_password`]), the account's mail password. The host
 //! sends one only in answer to that origin's own challenge. A password that was accepted is held
 //! for the session under its origin, unless a forget is pending for its name
 //! ([`MailApp::dav_forget_pending`]), and kept in the credential store when the owner lets
@@ -23,14 +23,14 @@
 //! owner is told of trouble once for each account and kind, naming the account as the folder pane
 //! does and nothing of the server.
 //!
-//! Switched off ([`mailcraft_engine::Session::dav_enabled`]) it does nothing.
+//! Switched off ([`mailwaraq_engine::Session::dav_enabled`]) it does nothing.
 
 use std::collections::HashMap;
 use std::collections::hash_map::RandomState;
 use std::hash::BuildHasher;
 use std::sync::mpsc::Receiver;
 
-use mailcraft_model::{DavAsk, DavDownload, DavProblem, Id};
+use mailwaraq_model::{DavAsk, DavDownload, DavProblem, Id};
 use serde_json::{Value, json};
 
 use crate::{MailApp, now_ms};
@@ -84,7 +84,7 @@ pub(crate) struct DavSync {
     pub(crate) refused: HashMap<Id, (u64, f64)>,
     /// The key of those hashes: this window's own, never written anywhere.
     key: RandomState,
-    /// The settings the job in flight was asked under ([`mailcraft_model::DavServer::identity`]).
+    /// The settings the job in flight was asked under ([`mailwaraq_model::DavServer::identity`]).
     sent_under: String,
     /// Whether the account's servers had a password of their own when the job in flight was
     /// asked: one that comes back under the other rule says nothing of what to hold.
@@ -115,7 +115,7 @@ impl MailApp {
 
     /// The account's mail password as the window has it: typed this session, or what the
     /// background read of the store brought. Never one that goes to no calendar or contacts
-    /// server, an Exchange server account's or a token ([`mailcraft_model::Account::mail_secret_never_to_dav`]).
+    /// server, an Exchange server account's or a token ([`mailwaraq_model::Account::mail_secret_never_to_dav`]).
     pub(crate) fn mail_password_at_hand(&self, account: Id) -> Option<String> {
         let a = self.session.mailbox.account(account)?;
         if a.mail_secret_never_to_dav() {
@@ -142,7 +142,7 @@ impl DavSync {
 }
 
 impl MailApp {
-    /// The password the account has for `origin` ([`mailcraft_model::origin_of`] form), by the rules
+    /// The password the account has for `origin` ([`mailwaraq_model::origin_of`] form), by the rules
     /// in the module's note. `None` when the owner has to be asked.
     pub(crate) fn dav_password(&self, account: Id, origin: &str) -> Option<String> {
         self.dav_password_from(account, origin).map(|(password, _)| password)

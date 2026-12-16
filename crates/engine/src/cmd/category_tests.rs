@@ -3,8 +3,8 @@
 //! Each Microsoft account's own list of categories (#633): what a read of a server's list does to
 //! it, and the commands that name a list.
 
-use mailcraft_model::remote::CategoriesDownload;
-use mailcraft_model::{AccountKind, Calendar, Category, Contact, Event, FolderKind, GREY_CATEGORY, Id, Mailbox, Message, Origin, Rgb, Rights, Task};
+use mailwaraq_model::remote::CategoriesDownload;
+use mailwaraq_model::{AccountKind, Calendar, Category, Contact, Event, FolderKind, GREY_CATEGORY, Id, Mailbox, Message, Origin, Rgb, Rights, Task};
 use serde_json::json;
 
 use crate::Session;
@@ -671,7 +671,7 @@ fn list_of(command: &str, account: Id) -> Id {
 /// `account` keeps its to-dos with Microsoft, so `tasks.new` may put one there.
 fn keeps_tasks(s: &mut Session, account: Id) {
     let a = s.mailbox.accounts.iter_mut().find(|x| x.id == account).unwrap();
-    a.oauth.get_or_insert_with(Default::default).provider = mailcraft_model::OAuthProvider::Microsoft;
+    a.oauth.get_or_insert_with(Default::default).provider = mailwaraq_model::OAuthProvider::Microsoft;
 }
 
 const KINDS: [&str; 3] = ["calendar", "people", "tasks"];
@@ -752,7 +752,7 @@ fn a_name_in_other_capitals_of_any_alphabet_is_the_lists_own_and_carried_once() 
         s.mailbox.set_category(list, "Été", RED).unwrap();
         s.run(command, &json!({"id": id, "categories": ["ÉTÉ", "été", "Été"]})).unwrap();
         assert_eq!(carried_by(&s, command, id), ["Été"], "{command}");
-        let same = |c: &&mailcraft_model::Category| mailcraft_model::sync::same_category(&c.name, "été");
+        let same = |c: &&mailwaraq_model::Category| mailwaraq_model::sync::same_category(&c.name, "été");
         assert_eq!(s.mailbox.categories_of(list).iter().filter(same).count(), 1, "{command}");
     }
 }
@@ -902,7 +902,7 @@ fn a_full_list_isnt_what_an_edit_that_fails_anyway_is_told() {
     }
     let event = event_of(&mut s, a);
     let e = s.mailbox.event_mut(event).unwrap();
-    e.attendees = vec![mailcraft_model::Attendee { address: mailcraft_model::Address::new("", "pat@example.org"), ..Default::default() }];
+    e.attendees = vec![mailwaraq_model::Attendee { address: mailwaraq_model::Address::new("", "pat@example.org"), ..Default::default() }];
     // The people invited would hear of a new time: that is asked first.
     let err = s.run("calendar.edit", &json!({"id": event, "start": "2027-01-04T10:00", "categories": ["One more"]})).unwrap_err();
     assert!(!err.to_string().contains("too many categories"), "{err}");
@@ -975,7 +975,7 @@ fn two_long_names_the_item_carries_that_differ_only_past_the_cut_both_stay() {
     // From an `.ics`, say: two names that are the same for their first 120 characters.
     let start = format!("Project {}", "a".repeat(112));
     let (one, two) = (format!("{start} north"), format!("{start} south"));
-    assert_eq!(start.chars().count(), mailcraft_model::MAX_NAME);
+    assert_eq!(start.chars().count(), mailwaraq_model::MAX_NAME);
     let came = vec![one.clone(), two.clone()];
     for (command, id) in &items {
         match *command {
@@ -1020,10 +1020,10 @@ fn a_full_list_isnt_what_one_day_of_a_meeting_that_needs_send_is_told() {
     }
     let series = event_of(&mut s, a);
     let e = s.mailbox.event_mut(series).unwrap();
-    e.start = mailcraft_time::parse_iso("2027-01-04T09:00").unwrap().0;
-    e.end = mailcraft_time::parse_iso("2027-01-04T09:30").unwrap().0;
-    e.recurrence = Some(mailcraft_model::Recurrence { count: Some(5), ..mailcraft_model::Recurrence::every(mailcraft_model::Freq::Daily) });
-    e.attendees = vec![mailcraft_model::Attendee { address: mailcraft_model::Address::new("", "pat@example.org"), ..Default::default() }];
+    e.start = mailwaraq_time::parse_iso("2027-01-04T09:00").unwrap().0;
+    e.end = mailwaraq_time::parse_iso("2027-01-04T09:30").unwrap().0;
+    e.recurrence = Some(mailwaraq_model::Recurrence { count: Some(5), ..mailwaraq_model::Recurrence::every(mailwaraq_model::Freq::Daily) });
+    e.attendees = vec![mailwaraq_model::Attendee { address: mailwaraq_model::Address::new("", "pat@example.org"), ..Default::default() }];
     let before = state(&s);
     // A new title for the day would be mail to those invited: that is asked before the list.
     let v = json!({"id": series, "occurrence": "2027-01-05", "title": "Stand-up, later", "categories": ["One more"]});
@@ -1075,8 +1075,8 @@ fn many_copies_of_a_long_name_and_its_beginning_are_quick() {
 /// A note and a journal entry (#1051), kept on this computer, with `categories`.
 fn note_and_entry(s: &mut Session, categories: &[&str]) -> (Id, Id) {
     let categories: Vec<String> = categories.iter().map(|c| c.to_string()).collect();
-    let note = s.mailbox.add_note(mailcraft_model::Note { text: "Call back".into(), categories: categories.clone(), ..Default::default() });
-    let entry = s.mailbox.add_journal(mailcraft_model::JournalEntry { subject: "Call".into(), categories, ..Default::default() });
+    let note = s.mailbox.add_note(mailwaraq_model::Note { text: "Call back".into(), categories: categories.clone(), ..Default::default() });
+    let entry = s.mailbox.add_journal(mailwaraq_model::JournalEntry { subject: "Call".into(), categories, ..Default::default() });
     (note, entry)
 }
 

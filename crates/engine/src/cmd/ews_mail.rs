@@ -5,7 +5,7 @@
 //!
 //! As for IMAP, Microsoft Graph and JMAP, the engine never talks to a server: [`ews_mail_request`]
 //! (`sync.ewsRequest`) says what a run should read, a host that can reach the server does it
-//! (`mailcraft_ews::sync_mail`, on a background thread), and [`apply_ews_mail`]
+//! (`mailwaraq_ews::sync_mail`, on a background thread), and [`apply_ews_mail`]
 //! (`sync.applyEws`) takes in what it brought back, piece by piece. The same goes for messages
 //! fetched whole: [`ews_fetch_request`] (`sync.ewsFetchRequest`) and [`apply_ews_fetch`]
 //! (`sync.applyEwsFetch`). All four are the host's side of a synchronisation, never an agent's.
@@ -19,7 +19,7 @@
 //! account's is. Undo is a reverse change, which the next run sends.
 //!
 //! **What comes back is hostile** (a host may hand over anything): the model holds a piece to
-//! sizes ([`mailcraft_model::sync::EwsMailResult::check`]), then [`super::ews_down::bounded`] cuts
+//! sizes ([`mailwaraq_model::sync::EwsMailResult::check`]), then [`super::ews_down::bounded`] cuts
 //! its text to what is shown and passes over what has an id that is no id. A piece that had to be
 //! cut removes nothing, as a run that went wrong removes nothing.
 //!
@@ -31,12 +31,12 @@
 //! with a message while it is where it is. A mark the server changed comes down, but for one
 //! changed here since the server last said. No server id and no sync state is logged.
 
-use mailcraft_model::sync::{
+use mailwaraq_model::sync::{
     ArchiveSeen, ChangeOutcome, EwsFetchRequest, EwsFolderState, EwsMailRequest, EwsMailResult, EwsResolveRequest, EwsScope, FolderChange,
     FolderChangeDone, GraphFetchResult, MAX_DRAFTS, MAX_EWS_STATE_BYTES, MAX_EWS_STATES, MAX_FOLDER_CHANGES, MAX_MESSAGE_CHANGES, MAX_RESOLVE_TEXT,
     MAX_RESOLVE_TEXTS, MessageOutcome, SendOutcome, SyncPhase, one_line,
 };
-use mailcraft_model::{Account, AccountKind, EwsServer, FolderKind, Id, Mailbox};
+use mailwaraq_model::{Account, AccountKind, EwsServer, FolderKind, Id, Mailbox};
 use serde_json::{Value, json};
 
 use super::graph_down::{self, Down};
@@ -433,7 +433,7 @@ fn receiving(mb: &Mailbox, account: Id, email: &str, url: &str, username: &str) 
 /// run that went well, the messages that a fresh read left out are removed. Not an undo step: the
 /// server is the source of truth, but for what was changed here since it last said.
 ///
-/// The piece is held to sizes first ([`mailcraft_model::sync::EwsMailResult::check`], then
+/// The piece is held to sizes first ([`mailwaraq_model::sync::EwsMailResult::check`], then
 /// [`ews_down::bounded`]); a piece that had to be cut, a run that went wrong, was stopped, or was
 /// not a read of every folder removes nothing.
 ///
@@ -531,14 +531,14 @@ const MAX_RUN_FOLDERS: usize = 4_096;
 
 /// The end of a clean run of an online archive (#1834 review): of its messages, those the
 /// server said are gone from a folder this run read go, and no other.
-fn sweep_read(mb: &mut mailcraft_model::Mailbox, account: Id, read: &std::collections::HashSet<String>, down: &mut graph_down::Down) {
+fn sweep_read(mb: &mut mailwaraq_model::Mailbox, account: Id, read: &std::collections::HashSet<String>, down: &mut graph_down::Down) {
     let before = mb.messages.len();
     mb.messages.retain(|_, m| !(m.account == account && m.server.as_ref().is_some_and(|s| s.gone && read.contains(&s.folder))));
     down.removed += before - mb.messages.len();
 }
 
 fn take_in(s: &mut Session, result: EwsMailResult) -> CmdResult {
-    result.check().map_err(|why| failed!("the result {why}", why = mailcraft_i18n::Arg::words(why)))?;
+    result.check().map_err(|why| failed!("the result {why}", why = mailwaraq_i18n::Arg::words(why)))?;
     let account = result.account;
     let name = receiving(&s.mailbox, account, &result.email, &result.url, &result.username)?;
     let (mut result, cut) = ews_down::bounded(result);
@@ -690,7 +690,7 @@ fn take_in(s: &mut Session, result: EwsMailResult) -> CmdResult {
     // (An online archive is only ever read in part, its folder list and the folders opened, so a
     // run of it is never `whole`: what the folders it read said is gone goes when it went well.
     // Only those folders mark anything gone, so nothing of a folder not read goes, #1834 review.)
-    let archive = s.mailbox.account(account).is_some_and(mailcraft_model::Account::is_archive);
+    let archive = s.mailbox.account(account).is_some_and(mailwaraq_model::Account::is_archive);
     // Whether this piece's reading failed: the server's errors, a sign-in turned down, a folder or
     // a page that couldn't be read or taken in. A change of the owner's the server refused is
     // said, but is no failed read (#1834 review); the window judges a read by this too.
@@ -726,10 +726,10 @@ fn take_in(s: &mut Session, result: EwsMailResult) -> CmdResult {
     }
     let lang = s.interface_language;
     if result.auth_refused {
-        errors.insert(0, mailcraft_i18n::fmt(lang.t("The server turned down the sign-in for {name}: sign in again"), &[("name", &name)]));
+        errors.insert(0, mailwaraq_i18n::fmt(lang.t("The server turned down the sign-in for {name}: sign in again"), &[("name", &name)]));
     }
     if !result.untrusted.is_empty() {
-        errors.insert(0, mailcraft_i18n::fmt(lang.t("The certificate of the server of {name} needs your say"), &[("name", &name)]));
+        errors.insert(0, mailwaraq_i18n::fmt(lang.t("The certificate of the server of {name} needs your say"), &[("name", &name)]));
     }
     // The folders that hold a change that can't be taken in stay where they were, and are named as
     // the owner knows them (no id, no state): one line each, up to a few.
@@ -740,7 +740,7 @@ fn take_in(s: &mut Session, result: EwsMailResult) -> CmdResult {
         .take(MAX_BLOCKED_SHOWN)
         .collect();
     for folder in &blocked {
-        errors.push(mailcraft_i18n::fmt(lang.t("{folder} couldn't be read from the server"), &[("folder", folder)]));
+        errors.push(mailwaraq_i18n::fmt(lang.t("{folder} couldn't be read from the server"), &[("folder", folder)]));
     }
     // Send/Receive Progress: where the run is, what it brought, what went wrong.
     let step = match (&result.progress, &result.folders) {

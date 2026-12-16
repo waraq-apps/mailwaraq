@@ -15,7 +15,7 @@
 //! when it refuses (its status, the short name of the refusal and its words) is what the owner
 //! needs here, so it is kept: one line, cut to size, and never with anything of the token in it.
 
-use mailcraft_time::{DAY, DateTime, Timestamp};
+use mailwaraq_time::{DAY, DateTime, Timestamp};
 use ring::rand::SecureRandom as _;
 use serde_json::{Value, json};
 
@@ -177,7 +177,7 @@ pub(super) fn check_calendar_at(base: &str, token: &str, now: Timestamp, zone: &
         made.insert("transactionId".into(), json!(mark(now)));
     }
     let (status, answer, said) = ask("POST", EVENTS, Some(made.to_string()));
-    let id = mailcraft_model::remote::clean_key(text(&answer, "id"));
+    let id = mailwaraq_model::remote::clean_key(text(&answer, "id"));
     check.token_refused |= status == 401;
     match ((200..300).contains(&status), id.is_empty()) {
         (true, false) => check.steps.push(step(0, true, status, format!("sent: {}", span(start)))),

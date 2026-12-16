@@ -2618,7 +2618,7 @@ impl Builder {
             compose_grid: match self.compose_tables {
                 ComposeTables::Off => false,
                 ComposeTables::All => true,
-                ComposeTables::Marked => tag.attr("data-mailcraft-grid").as_deref() == Some("1"),
+                ComposeTables::Marked => tag.attr("data-mailwaraq-grid").as_deref() == Some("1"),
             },
             width: sized(&css, tag.attr("width").and_then(|w| style::attr_length(&w))),
             background: css.background.or_else(|| tag.attr("bgcolor").and_then(|c| style::attr_color(&c))).filter(|bg| Some(*bg) != self.backdrop()),
@@ -3746,7 +3746,7 @@ fn safe_url(raw: Option<String>) -> Option<String> {
 /// [`safe_url`] for the owner's own HTML: tabs and line breaks removed as there, then `accept`.
 fn own_url(raw: Option<String>, accept: fn(&str) -> Option<String>) -> Option<String> {
     let url: String = raw?.chars().filter(|c| !matches!(c, '\t' | '\n' | '\r')).collect();
-    accept(url.trim()).filter(|url| url.len() <= mailcraft_link::MAX_LINK)
+    accept(url.trim()).filter(|url| url.len() <= mailwaraq_link::MAX_LINK)
 }
 
 /// The address of a picture, when it may be used: [`safe_url`], and besides an address that

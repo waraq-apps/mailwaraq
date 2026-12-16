@@ -3,8 +3,8 @@
 //! Calendars down from a calendar server (#209 D5): what is asked, what is taken in, and what is
 //! never believed.
 
-use mailcraft_model::{DavChange, DavDownload, DavListing, DavProblem, DavRead, DavReadState, Id, Rights};
-use mailcraft_time::Date;
+use mailwaraq_model::{DavChange, DavDownload, DavListing, DavProblem, DavRead, DavReadState, Id, Rights};
+use mailwaraq_time::Date;
 use serde_json::{Value, json};
 
 use crate::Session;
@@ -40,7 +40,7 @@ fn gone(name: &str) -> DavChange {
 
 fn listing() -> DavListing {
     DavListing {
-        calendars: vec![mailcraft_model::DavCalendar { href: COLLECTION.into(), name: "Work".into(), read_only: false, ..Default::default() }],
+        calendars: vec![mailwaraq_model::DavCalendar { href: COLLECTION.into(), name: "Work".into(), read_only: false, ..Default::default() }],
         complete: true,
         capped: false,
     }
@@ -170,7 +170,7 @@ fn a_deletion_is_believed_only_from_a_whole_listing_or_the_servers_own_word() {
     }
     // A listing too long to be one is none.
     let mut long = read(vec![], true, false, "");
-    long.members = Some((0..=mailcraft_model::dav_down::MAX_RESOURCES).map(|n| format!("{COLLECTION}{n}.ics")).collect());
+    long.members = Some((0..=mailwaraq_model::dav_down::MAX_RESOURCES).map(|n| format!("{COLLECTION}{n}.ics")).collect());
     apply(&mut s, id, None, vec![long]);
     assert_eq!(titles(&s), vec!["A", "B"]);
     // A whole one removes what isn't in it (even when fetching what changed stopped short).
@@ -249,8 +249,8 @@ fn an_address_off_the_collection_or_the_origin_is_never_taken_in() {
     assert_eq!(titles(&s), vec!["Fine"]);
     // Nor does a listing make a calendar of one.
     let mut l = listing();
-    l.calendars.push(mailcraft_model::DavCalendar { href: "https://evil.example.net/cal/x/".into(), name: "Evil".into(), ..Default::default() });
-    l.calendars.push(mailcraft_model::DavCalendar { href: "https://outlook.office365.com/cal/x/".into(), name: "MS".into(), ..Default::default() });
+    l.calendars.push(mailwaraq_model::DavCalendar { href: "https://evil.example.net/cal/x/".into(), name: "Evil".into(), ..Default::default() });
+    l.calendars.push(mailwaraq_model::DavCalendar { href: "https://outlook.office365.com/cal/x/".into(), name: "MS".into(), ..Default::default() });
     apply(&mut s, id, Some(l), vec![]);
     assert!(s.mailbox.calendars.iter().all(|c| c.name != "Evil" && c.name != "MS"));
 }
@@ -304,7 +304,7 @@ fn documents_are_kept_as_they_came_within_their_caps_and_go_with_their_event() {
     let dir = std::env::temp_dir().join(format!("mc-dav-raw-{}-{:?}", std::process::id(), std::thread::current().id()).replace(['(', ')'], ""));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
-    let file = dir.join("mailbox.mailcraft");
+    let file = dir.join("mailbox.mailwaraq");
     let (mut s, id) = session();
     s.path = Some(file.clone());
     let a = format!("{COLLECTION}a.ics");
@@ -335,7 +335,7 @@ fn an_account_keeps_at_most_sixty_four_megabytes_and_lets_the_oldest_past_events
     let dir = std::env::temp_dir().join(format!("mc-dav-cap-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
-    let file = dir.join("mailbox.mailcraft");
+    let file = dir.join("mailbox.mailwaraq");
     let doc = "y".repeat(1_000_000);
     let hrefs: Vec<String> = (0..70).map(|i| format!("{COLLECTION}{i}.ics")).collect();
     // Document i is of an event that ended at time i.
@@ -404,8 +404,8 @@ fn the_problem_and_the_wait_are_answered_and_the_wait_is_capped() {
 }
 
 fn graph_data(s: &mut Session, account: Id) -> (Id, Id) {
-    use mailcraft_model::remote::{EventChange, EventChangeKind};
-    use mailcraft_model::{Calendar, Event, Origin, Task};
+    use mailwaraq_model::remote::{EventChange, EventChangeKind};
+    use mailwaraq_model::{Calendar, Event, Origin, Task};
     let calendar = s.mailbox.alloc_id();
     s.mailbox.calendars.push(Calendar {
         id: calendar,
@@ -490,7 +490,7 @@ fn five_thousand_changes_look_at_the_documents_folder_once() {
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let (mut s, id) = session();
-    s.path = Some(dir.join("mailbox.mailcraft"));
+    s.path = Some(dir.join("mailbox.mailwaraq"));
     apply(&mut s, id, Some(listing()), vec![]);
     let changes: Vec<DavChange> =
         (0..5_000).map(|i| change(&format!("{i}.ics"), "\"1\"", &event(&format!("u{i}"), 2 + (i % 25) as u32, "E"))).collect();
@@ -510,7 +510,7 @@ fn the_oldest_events_of_this_run_go_first_when_the_documents_do_not_fit() {
     let dir = std::env::temp_dir().join(format!("mc-dav-evict-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
-    let file = dir.join("mailbox.mailcraft");
+    let file = dir.join("mailbox.mailwaraq");
     let (mut s, id) = session();
     s.path = Some(file.clone());
     // 70 documents of almost a megabyte in one read: event i is in the year 2000 + i.
@@ -534,7 +534,7 @@ fn removing_an_account_takes_its_kept_documents() {
     let dir = std::env::temp_dir().join(format!("mc-dav-remove-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
-    let file = dir.join("mailbox.mailcraft");
+    let file = dir.join("mailbox.mailwaraq");
     let (mut s, id) = session();
     s.path = Some(file.clone());
     apply(&mut s, id, Some(listing()), vec![read(vec![change("a.ics", "\"1\"", &event("a", 2, "A"))], true, true, "")]);
@@ -558,10 +558,10 @@ fn the_mailbox_keeps_a_calendar_of_its_own_when_the_server_goes() {
     // Only the server's calendar, and a copy of one on the web (which is nobody's to put events in).
     s.mailbox.calendars.retain(|c| c.origin.account == id);
     let copy = s.mailbox.alloc_id();
-    s.mailbox.calendars.push(mailcraft_model::Calendar {
+    s.mailbox.calendars.push(mailwaraq_model::Calendar {
         id: copy,
         name: "Holidays".into(),
-        subscription: Some(mailcraft_model::subscription::Subscription::default()),
+        subscription: Some(mailwaraq_model::subscription::Subscription::default()),
         ..Default::default()
     });
     s.run("account.davOff", &json!({"id": id})).unwrap();
@@ -603,7 +603,7 @@ fn a_document_older_than_everything_held_makes_no_room_and_is_not_kept() {
     let dir = std::env::temp_dir().join(format!("mc-dav-newest-first-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
-    let file = dir.join("mailbox.mailcraft");
+    let file = dir.join("mailbox.mailwaraq");
     let doc = "y".repeat(1_000_000);
     let hrefs: Vec<String> = (0..70).map(|i| format!("{COLLECTION}{i}.ics")).collect();
     // Newest first: document 0 is of the event that ends last.
@@ -622,7 +622,7 @@ fn a_document_is_let_go_of_whether_or_not_it_was_there_when_the_folder_was_liste
     let dir = std::env::temp_dir().join(format!("mc-dav-late-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
-    let file = dir.join("mailbox.mailcraft");
+    let file = dir.join("mailbox.mailwaraq");
     let href = format!("{COLLECTION}a.ics");
     let mut store = crate::dav_raw::Store::open(&file, 1);
     // Written by another store after this one listed the folder.
@@ -670,10 +670,10 @@ fn i1_a_listing_longer_than_is_taken_in_removes_no_calendar() {
     assert!(s.mailbox.calendars.iter().any(|c| c.origin.account == id));
     // The server lists more than are taken in, the held one last, and says it is complete.
     let mut long = DavListing { complete: true, capped: false, calendars: Vec::new() };
-    for n in 0..mailcraft_model::DavServer::MAX_COLLECTIONS {
-        long.calendars.push(mailcraft_model::DavCalendar { href: format!("https://dav.example.org/cal/ada/c{n:03}/"), ..Default::default() });
+    for n in 0..mailwaraq_model::DavServer::MAX_COLLECTIONS {
+        long.calendars.push(mailwaraq_model::DavCalendar { href: format!("https://dav.example.org/cal/ada/c{n:03}/"), ..Default::default() });
     }
-    long.calendars.push(mailcraft_model::DavCalendar { href: "https://dav.example.org/cal/ada/zz-last/".into(), ..Default::default() });
+    long.calendars.push(mailwaraq_model::DavCalendar { href: "https://dav.example.org/cal/ada/zz-last/".into(), ..Default::default() });
     apply(&mut s, id, Some(long), vec![]);
     assert!(
         s.mailbox.account(id).unwrap().dav.as_ref().unwrap().collections.iter().any(|c| c.href.ends_with("zz-last/")),
@@ -686,7 +686,7 @@ fn i2_the_token_does_not_move_past_changes_that_were_not_taken_in() {
     let (mut s, id) = session();
     apply(&mut s, id, Some(listing()), vec![read(vec![], true, true, "t1")]);
     let changes: Vec<DavChange> =
-        (0..mailcraft_model::dav_down::MAX_CHANGES + 1).map(|n| change(&format!("{n}.ics"), "\"1\"", &event(&format!("u{n}"), 2, "E"))).collect();
+        (0..mailwaraq_model::dav_down::MAX_CHANGES + 1).map(|n| change(&format!("{n}.ics"), "\"1\"", &event(&format!("u{n}"), 2, "E"))).collect();
     apply(&mut s, id, None, vec![read(changes, false, true, "t2")]);
     let state = &s.mailbox.account(id).unwrap().dav.as_ref().unwrap().collections[0];
     assert_eq!(state.sync_token, "t1", "the last change was never taken in: the token stays where it was");
@@ -737,7 +737,7 @@ fn i3_the_events_are_looked_at_once_for_a_whole_store_however_many_documents_are
     let dir = std::env::temp_dir().join(format!("mc-dav-once-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
-    let file = dir.join("mailbox.mailcraft");
+    let file = dir.join("mailbox.mailwaraq");
     let doc = "y".repeat(1_000_000);
     let hrefs: Vec<String> = (0..120).map(|i| format!("{COLLECTION}{i}.ics")).collect();
     // Newest first: from the cap on, every one that comes is older than all that is held.
@@ -793,7 +793,7 @@ fn r_a_read_that_stopped_short_with_no_token_leaves_the_token_where_it_was() {
 
 #[test]
 fn r_a_calendar_the_server_no_longer_lists_stays_while_something_in_it_waits_to_be_sent() {
-    use mailcraft_model::remote::{EventChange, EventChangeKind};
+    use mailwaraq_model::remote::{EventChange, EventChangeKind};
     let (mut s, id) = session();
     apply(&mut s, id, Some(listing()), vec![read(vec![change("a.ics", "\"1\"", &event("a", 2, "A"))], true, true, "")]);
     let event = *s.mailbox.events.keys().next().unwrap();
@@ -822,10 +822,10 @@ fn r_a_calendar_that_replaces_one_finds_room_when_the_calendars_are_at_their_cap
     apply(&mut s, id, Some(listing()), vec![]);
     {
         let d = s.mailbox.account_mut(id).unwrap().dav.as_mut().unwrap();
-        while d.collections.len() < mailcraft_model::DavServer::MAX_COLLECTIONS {
+        while d.collections.len() < mailwaraq_model::DavServer::MAX_COLLECTIONS {
             let n = d.collections.len();
             d.collections
-                .push(mailcraft_model::DavCollectionState { href: format!("https://dav.example.org/cal/ada/old{n}/"), ..Default::default() });
+                .push(mailwaraq_model::DavCollectionState { href: format!("https://dav.example.org/cal/ada/old{n}/"), ..Default::default() });
         }
     }
     let mut new = listing();
@@ -840,13 +840,13 @@ fn r_a_calendar_that_replaces_one_finds_room_when_the_calendars_are_at_their_cap
 /// An event of the server's put straight into the mailbox, in the account's calendar.
 fn held(s: &mut Session, id: Id, key: &str, description: String) -> Id {
     let calendar = s.mailbox.calendars.iter().find(|c| c.origin.account == id).unwrap().id;
-    let origin = mailcraft_model::Origin { account: id, id: key.into(), change_key: "\"1\"".into(), ..Default::default() };
-    s.mailbox.add_event(mailcraft_model::Event { calendar, title: key.into(), description, origin, ..Default::default() }).unwrap()
+    let origin = mailwaraq_model::Origin { account: id, id: key.into(), change_key: "\"1\"".into(), ..Default::default() };
+    s.mailbox.add_event(mailwaraq_model::Event { calendar, title: key.into(), description, origin, ..Default::default() }).unwrap()
 }
 
 #[test]
 fn r6_event_text_past_the_accounts_budget_is_not_taken_in_nothing_held_goes_and_it_is_said() {
-    use mailcraft_model::dav_down::MAX_ACCOUNT_TEXT;
+    use mailwaraq_model::dav_down::MAX_ACCOUNT_TEXT;
     let (mut s, id) = session();
     apply(&mut s, id, Some(listing()), vec![read(vec![change("a.ics", "\"1\"", &event("a", 2, "A"))], false, true, "tok-1")]);
     // What is held already comes to all but a few bytes of the budget.
@@ -872,7 +872,7 @@ fn r6_a_read_asked_for_before_the_server_was_put_away_and_set_again_is_not_taken
     let (mut s, id) = session();
     let homes = json!({"id": id, "calendarHomes": ["https://dav.example.org/cal/ada/"]});
     let stale = |s: &mut Session| {
-        let ask: mailcraft_model::DavAsk = serde_json::from_value(s.run("sync.davRequest", &json!({})).unwrap()["ask"].clone()).unwrap();
+        let ask: mailwaraq_model::DavAsk = serde_json::from_value(s.run("sync.davRequest", &json!({})).unwrap()["ask"].clone()).unwrap();
         DavDownload {
             account: id,
             email: ask.email,
@@ -913,10 +913,10 @@ fn r6_format_characters_are_stripped_and_every_text_is_capped() {
     apply(&mut s, id, Some(listing()), vec![read(vec![change("a.ics", "\"1\"", &doc)], true, true, "")]);
     let e = s.mailbox.events.values().find(|e| e.origin.account == id).unwrap();
     for text in [&e.title, &e.location, &e.description, &e.uid] {
-        assert!(!text.chars().any(mailcraft_names::is_format), "{text:?}");
+        assert!(!text.chars().any(mailwaraq_names::is_format), "{text:?}");
     }
     assert_eq!(e.title, "Payfdp.exe");
-    assert!(e.uid.chars().count() <= mailcraft_model::remote::MAX_KEY);
+    assert!(e.uid.chars().count() <= mailwaraq_model::remote::MAX_KEY);
     assert!(e.categories.len() <= 50 && e.categories.iter().all(|c| c.chars().count() <= 500), "{}", e.categories.len());
 }
 
@@ -935,7 +935,7 @@ fn r6_a_calendar_the_mailbox_has_no_room_for_is_never_read_and_that_is_said() {
     let (mut s, id) = session();
     while s.mailbox.calendars.len() < 200 {
         let cid = s.mailbox.alloc_id();
-        s.mailbox.calendars.push(mailcraft_model::Calendar { id: cid, name: format!("Mine {cid}"), ..Default::default() });
+        s.mailbox.calendars.push(mailwaraq_model::Calendar { id: cid, name: format!("Mine {cid}"), ..Default::default() });
     }
     let said = apply(&mut s, id, Some(listing()), vec![]);
     assert_eq!(said["problem"], "full");
@@ -969,10 +969,10 @@ fn r7_a_calendars_name_loses_its_format_characters() {
     named.calendars[0].name = format!("Pay\u{202e}fdp.exe{}", "x".repeat(2_000));
     apply(&mut s, id, Some(named), vec![]);
     let c = s.mailbox.calendars.iter().find(|c| c.origin.account == id).unwrap();
-    assert!(c.name.starts_with("Payfdp.exe") && !c.name.chars().any(mailcraft_names::is_format), "{:?}", c.name);
-    assert!(c.name.chars().count() <= mailcraft_model::MAX_NAME);
+    assert!(c.name.starts_with("Payfdp.exe") && !c.name.chars().any(mailwaraq_names::is_format), "{:?}", c.name);
+    assert!(c.name.chars().count() <= mailwaraq_model::MAX_NAME);
     let state = &s.mailbox.account(id).unwrap().dav.as_ref().unwrap().collections[0];
-    assert!(!state.name.chars().any(mailcraft_names::is_format));
+    assert!(!state.name.chars().any(mailwaraq_names::is_format));
 }
 
 #[test]
@@ -1009,7 +1009,7 @@ fn an_edit_that_drops_the_server_keeps_what_it_gave_as_the_mailboxs_own() {
         let (mut s, id) = session();
         apply(&mut s, id, Some(listing()), vec![read(vec![change("a.ics", "\"1\"", &event("a", 2, "A"))], true, true, "")]);
         let event = s.mailbox.events.values().find(|e| e.title == "A").map(|e| e.id).unwrap();
-        s.mailbox.event_changes.push(mailcraft_model::remote::EventChange {
+        s.mailbox.event_changes.push(mailwaraq_model::remote::EventChange {
             account: id,
             event,
             remote: format!("{COLLECTION}a.ics"),

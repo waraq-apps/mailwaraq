@@ -19,9 +19,9 @@
 use std::fmt::Write as _;
 use std::ops::Range;
 
-use mailcraft_html::Span;
+use mailwaraq_html::Span;
 
-use mailcraft_model::pictures::picture_mime;
+use mailwaraq_model::pictures::picture_mime;
 
 use super::layout::{ItemKind, Join, Laid, PictureItem};
 use super::select::{Point, Surface, char_slice, part};
@@ -217,7 +217,7 @@ fn span_html(out: &mut String, span: &Span, text: &str, space: &mut bool) -> boo
 /// A link a message may have and a copy keeps: not one that runs or reads something of this
 /// computer, nor an embedded picture's.
 fn safe_link(url: &str) -> bool {
-    mailcraft_html::is_safe_url(url) && !mailcraft_html::is_embedded(url) && !url.to_ascii_lowercase().starts_with("cid:")
+    mailwaraq_html::is_safe_url(url) && !mailwaraq_html::is_embedded(url) && !url.to_ascii_lowercase().starts_with("cid:")
 }
 
 /// The CSS of a span: only what it says, in values this writes itself.

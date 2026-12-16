@@ -5,8 +5,8 @@
 
 use std::sync::{Arc, Mutex};
 
-use mailcraft_engine::Session;
-use mailcraft_model::remote::{EventChangeKind, EventResult};
+use mailwaraq_engine::Session;
+use mailwaraq_model::remote::{EventChangeKind, EventResult};
 use serde_json::json;
 
 use super::testing::{Job, Server, event, microsoft_account, serve};
@@ -20,7 +20,7 @@ const SECOND: f64 = 1_000.0;
 /// The sample mailbox with a Microsoft account, Mail in front, and a stand-in for Graph that
 /// has one event today.
 fn app() -> (MailApp, Arc<Mutex<Server>>, Id) {
-    let mut app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
+    let mut app = MailApp::new(Session::at(mailwaraq_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
     app.autosave = false;
     let server = serve(&mut app);
     let account = microsoft_account(&mut app);
@@ -236,8 +236,8 @@ fn a_change_the_account_may_not_make_asks_for_permission_and_waits() {
 }
 
 use crate::dialogs::{Dialog, Question};
-use mailcraft_model::remote::{RemoteEvent, RemoteEventKind};
-use mailcraft_model::{Address, Attendee, Freq, Recurrence, Response};
+use mailwaraq_model::remote::{RemoteEvent, RemoteEventKind};
+use mailwaraq_model::{Address, Attendee, Freq, Recurrence, Response};
 
 /// The app with the calendar in front and what the stand-in has taken in. `events` are what
 /// the stand-in has beside the one of [`app`].
@@ -284,7 +284,7 @@ fn mail(server: &Arc<Mutex<Server>>) -> Vec<String> {
     server.lock().unwrap().mail.clone()
 }
 
-fn titled(app: &MailApp, title: &str) -> Vec<mailcraft_model::Event> {
+fn titled(app: &MailApp, title: &str) -> Vec<mailwaraq_model::Event> {
     let mut events: Vec<_> = app.session.mailbox.events.values().filter(|e| e.title == title).map(|e| e.as_ref().clone()).collect();
     events.sort_by_key(|e| (e.start, e.id));
     events
@@ -361,7 +361,7 @@ fn nobody_is_written_to_until_the_owner_presses_send() {
 fn a_series_is_asked_about_and_one_day_or_all_of_it_changes_on_the_server() {
     // Monday, Wednesday and Friday at one o'clock, from Monday the 5th.
     let rule = Recurrence {
-        by_day: vec![mailcraft_time::Weekday::Mon, mailcraft_time::Weekday::Wed, mailcraft_time::Weekday::Fri],
+        by_day: vec![mailwaraq_time::Weekday::Mon, mailwaraq_time::Weekday::Wed, mailwaraq_time::Weekday::Fri],
         ..Recurrence::every(Freq::Weekly)
     };
     let series = RemoteEvent {
@@ -375,7 +375,7 @@ fn a_series_is_asked_about_and_one_day_or_all_of_it_changes_on_the_server() {
     let all = titled(&app, "Stand-up");
     assert_eq!((all.len(), all[0].recurrence.is_some(), all[0].exceptions.len()), (1, true, 0));
     let id = all[0].id;
-    let day = |d: u8| mailcraft_time::Date::new(2026, 10, d).unwrap();
+    let day = |d: u8| mailwaraq_time::Date::new(2026, 10, d).unwrap();
     let on: Vec<u8> = all[0].occurrences(day(11), day(17)).iter().map(|o| o.start.date.day).collect();
     assert_eq!(on, [12, 14, 16]);
 
@@ -618,10 +618,10 @@ fn a_sign_in_without_the_newest_permission_is_no_disconnected_calendar() {
     settle(&mut app);
     assert_eq!(jobs(&server), 2);
     // Once the categories come (the owner agreed to it), nothing is missing any more.
-    let categories = mailcraft_model::remote::CategoriesDownload {
+    let categories = mailwaraq_model::remote::CategoriesDownload {
         account,
         email: "avery@mail.example".into(),
-        categories: vec![mailcraft_model::Category { name: "Project X".into(), color: mailcraft_model::Rgb(1, 2, 3) }],
+        categories: vec![mailwaraq_model::Category { name: "Project X".into(), color: mailwaraq_model::Rgb(1, 2, 3) }],
         complete: true,
     };
     let mut errors = Vec::new();

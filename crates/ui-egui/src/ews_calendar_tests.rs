@@ -6,10 +6,10 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use mailcraft_engine::{Module, Session};
-use mailcraft_model::remote::{CalendarsDownload, EventsDownload, RemoteCalendar, RemoteEvent, RemoteEventKind};
-use mailcraft_model::sync::EwsDirectoryRequest;
-use mailcraft_model::{Account, AccountKind, EwsServer, Id, Rights};
+use mailwaraq_engine::{Module, Session};
+use mailwaraq_model::remote::{CalendarsDownload, EventsDownload, RemoteCalendar, RemoteEvent, RemoteEventKind};
+use mailwaraq_model::sync::EwsDirectoryRequest;
+use mailwaraq_model::{Account, AccountKind, EwsServer, Id, Rights};
 use serde_json::json;
 
 use super::*;
@@ -73,7 +73,7 @@ fn found(request: &EwsDirectoryRequest) -> EwsDirectoryResult {
 /// in front, and the host above.
 fn app(answer: fn(&EwsDirectoryRequest) -> EwsDirectoryResult) -> (MailApp, Id, Asked) {
     let asked: Asked = Rc::default();
-    let session = Session::at(mailcraft_model::Mailbox::default(), NOW, 0);
+    let session = Session::at(mailwaraq_model::Mailbox::default(), NOW, 0);
     let mut a = MailApp::new(session, host(&asked, answer));
     a.autosave = false;
     let server = EwsServer { url: "https://mail.example.org/EWS/Exchange.asmx".into(), ..Default::default() };

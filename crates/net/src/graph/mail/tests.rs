@@ -211,7 +211,7 @@ fn a_folder_the_server_says_is_its_own_is_answered_so_and_the_run_goes_on() {
         &server,
         vec![
             FolderChange::Move { folder: 40, id: rss.clone(), parent: deleted.clone() },
-            FolderChange::Delete { id: feeds.clone(), shown: mailcraft_model::sync::Shown::of("Feeds kept", [feeds.as_str()], []) },
+            FolderChange::Delete { id: feeds.clone(), shown: mailwaraq_model::sync::Shown::of("Feeds kept", [feeds.as_str()], []) },
             FolderChange::Move { folder: 42, id: kept, parent: deleted.clone() },
             FolderChange::Move { folder: 43, id: odd, parent: deleted },
         ],

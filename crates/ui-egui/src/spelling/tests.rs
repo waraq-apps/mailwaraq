@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use super::*;
-use mailcraft_model::rich::{ListKind, Run};
+use mailwaraq_model::rich::{ListKind, Run};
 
 struct Italian;
 
@@ -30,7 +30,7 @@ impl HostChecker for Italian {
 
 #[test]
 fn spelling_suggestion_uses_composer_undo_and_checks_the_original_word() {
-    let mut app = MailApp::new(mailcraft_engine::Session::at(mailcraft_engine::sample::mailbox(0, 0), 0, 0), Default::default());
+    let mut app = MailApp::new(mailwaraq_engine::Session::at(mailwaraq_engine::sample::mailbox(0, 0), 0, 0), Default::default());
     app.execute("mail.new", json!({})).unwrap();
     app.execute("compose.set", json!({"body": "È sopratutto così."})).unwrap();
     let issue = Issue { span: 2..12, word: "sopratutto".into() };
@@ -51,7 +51,7 @@ fn composer_offers_an_italian_replacement_on_right_click() {
 
     for theme in ["light", "dark"] {
         let now = 1_791_993_600;
-        let session = mailcraft_engine::Session::at(mailcraft_engine::sample::mailbox(now, 0), now, 0);
+        let session = mailwaraq_engine::Session::at(mailwaraq_engine::sample::mailbox(now, 0), now, 0);
         let mut app = MailApp::new(session, crate::Services { spelling: Some(Box::new(Italian)), ..Default::default() });
         app.autosave = false;
         app.execute("ui.theme", json!({"value": theme})).unwrap();
@@ -77,7 +77,7 @@ fn composer_offers_an_italian_replacement_on_right_click() {
             harness.step();
         }
         harness.run_steps(2);
-        if let Ok(dir) = std::env::var("MAILCRAFT_SHOTS_DIR") {
+        if let Ok(dir) = std::env::var("MAILWARAQ_SHOTS_DIR") {
             harness.render().unwrap().save(std::path::Path::new(&dir).join(format!("composer-spelling-{theme}.png"))).unwrap();
         }
         harness.get_by_label("soprattutto").click();
@@ -89,7 +89,7 @@ fn composer_offers_an_italian_replacement_on_right_click() {
 #[test]
 fn spelling_review_starts_at_the_caret_and_marks_large_paragraphs_partial() {
     let mut app = MailApp::new(
-        mailcraft_engine::Session::at(mailcraft_engine::sample::mailbox(0, 0), 0, 0),
+        mailwaraq_engine::Session::at(mailwaraq_engine::sample::mailbox(0, 0), 0, 0),
         crate::Services { spelling: Some(Box::new(Italian)), ..Default::default() },
     );
     let ctx = Context::default();
@@ -103,7 +103,7 @@ fn spelling_review_starts_at_the_caret_and_marks_large_paragraphs_partial() {
     let selection = app.session.compose.as_ref().unwrap().body.selection();
     assert_eq!((selection.start(), selection.end()), (start, start + 10));
     let oversized = Paragraph::new(vec![Run::plain("a".repeat(9000))], ListKind::None);
-    assert!(check(&Italian, "it-IT", &oversized, &mailcraft_engine::spelling::Filter::default(), 0).partial);
+    assert!(check(&Italian, "it-IT", &oversized, &mailwaraq_engine::spelling::Filter::default(), 0).partial);
 }
 
 struct Teh;
@@ -140,7 +140,7 @@ impl HostChecker for Teh {
 #[test]
 fn find_next_restarts_when_ignore_uppercase_changes() {
     let mut app = MailApp::new(
-        mailcraft_engine::Session::at(mailcraft_engine::sample::mailbox(0, 0), 0, 0),
+        mailwaraq_engine::Session::at(mailwaraq_engine::sample::mailbox(0, 0), 0, 0),
         crate::Services { spelling: Some(Box::new(Teh)), ..Default::default() },
     );
     let ctx = Context::default();
@@ -163,7 +163,7 @@ fn find_next_restarts_when_ignore_uppercase_changes() {
 #[test]
 fn spelling_off_preserves_selected_and_saved_writing_languages() {
     let mut app = MailApp::new(
-        mailcraft_engine::Session::at(mailcraft_engine::sample::mailbox(0, 0), 0, 0),
+        mailwaraq_engine::Session::at(mailwaraq_engine::sample::mailbox(0, 0), 0, 0),
         crate::Services { spelling: Some(Box::new(Italian)), ..Default::default() },
     );
     let ctx = Context::default();
@@ -182,7 +182,7 @@ fn spelling_off_preserves_selected_and_saved_writing_languages() {
 
 #[test]
 fn spelling_correction_preserves_the_formatting_of_unchanged_text() {
-    use mailcraft_model::rich::{Format, RichBody, RichText};
+    use mailwaraq_model::rich::{Format, RichBody, RichText};
     let mut body = RichBody::new(RichText::from_plain("sopratutto"));
     body.select(7, 10).unwrap();
     body.format(Format::Bold(true)).unwrap();
@@ -214,7 +214,7 @@ impl HostChecker for Listed {
 
 fn app_with(tags: &[&str], system: Option<&str>) -> MailApp {
     MailApp::new(
-        mailcraft_engine::Session::at(mailcraft_engine::sample::mailbox(0, 0), 0, 0),
+        mailwaraq_engine::Session::at(mailwaraq_engine::sample::mailbox(0, 0), 0, 0),
         crate::Services {
             spelling: Some(Box::new(Listed { tags: tags.iter().map(|tag| (*tag).to_string()).collect() })),
             system_locale: system.map(str::to_string),
@@ -225,7 +225,7 @@ fn app_with(tags: &[&str], system: Option<&str>) -> MailApp {
 
 #[test]
 fn the_built_in_dictionary_is_named_as_built_in() {
-    assert_eq!(locale_name(mailcraft_spell::EN_US_TAG), "English (United States, built-in)");
+    assert_eq!(locale_name(mailwaraq_spell::EN_US_TAG), "English (United States, built-in)");
     assert_eq!(locale_name("en-US"), "English (en-US)");
 }
 
@@ -234,16 +234,16 @@ fn automatic_prefers_an_os_en_us_and_falls_back_to_the_built_in_tag() {
     let ctx = Context::default();
     // The system tag is compared whole, after normalising. The built-in tag is not `en-US`,
     // so it does not win the system match even when it is listed first.
-    let both = app_with(&[mailcraft_spell::EN_US_TAG, "en-US"], Some("en_US.UTF-8"));
+    let both = app_with(&[mailwaraq_spell::EN_US_TAG, "en-US"], Some("en_US.UTF-8"));
     assert_eq!(locale(&both, &ctx).as_deref(), Some("en-US"));
     // With no system region, Automatic takes the first tag of the interface language.
     // The desktop host sorts, and `en-US` sorts before `en-US-x-builtin`.
-    let sorted = app_with(&["en-US", mailcraft_spell::EN_US_TAG], None);
+    let sorted = app_with(&["en-US", mailwaraq_spell::EN_US_TAG], None);
     assert_eq!(locale(&sorted, &ctx).as_deref(), Some("en-US"));
     // No operating-system English: the system tag does not equal the built-in tag, and the
     // language match then takes that tag.
-    let only = app_with(&[mailcraft_spell::EN_US_TAG, "fr-FR"], Some("en-US"));
-    assert_eq!(locale(&only, &ctx).as_deref(), Some(mailcraft_spell::EN_US_TAG));
+    let only = app_with(&[mailwaraq_spell::EN_US_TAG, "fr-FR"], Some("en-US"));
+    assert_eq!(locale(&only, &ctx).as_deref(), Some(mailwaraq_spell::EN_US_TAG));
 }
 
 struct Quiet;
@@ -271,19 +271,19 @@ fn a_custom_word_one_edit_away_is_offered_before_the_hosts() {
 
 #[test]
 fn the_built_in_list_is_asked_with_the_custom_dictionary() {
-    assert!(mailcraft_spell::en_us().is_some(), "the built-in dictionary loads");
+    assert!(mailwaraq_spell::en_us().is_some(), "the built-in dictionary loads");
     let issue = Issue { span: 0..8, word: "mailcraf".into() };
-    let suggestions = Suggestions::new(&Quiet, mailcraft_spell::EN_US_TAG, issue, 0, &["mailcraft".into()]);
-    assert!(suggestions.words.iter().any(|word| word.eq_ignore_ascii_case("mailcraft")), "{:?}", suggestions.words);
+    let suggestions = Suggestions::new(&Quiet, mailwaraq_spell::EN_US_TAG, issue, 0, &["mailwaraq".into()]);
+    assert!(suggestions.words.iter().any(|word| word.eq_ignore_ascii_case("mailwaraq")), "{:?}", suggestions.words);
 }
 
 #[test]
 fn beginning_ime_composition_cancels_a_pending_spelling_review() {
     use egui::{Event, ImeEvent};
-    use mailcraft_model::rich::Selection;
+    use mailwaraq_model::rich::Selection;
 
     let mut app = MailApp::new(
-        mailcraft_engine::Session::at(mailcraft_engine::sample::mailbox(0, 0), 0, 0),
+        mailwaraq_engine::Session::at(mailwaraq_engine::sample::mailbox(0, 0), 0, 0),
         crate::Services { spelling: Some(Box::new(Italian)), ..Default::default() },
     );
     app.autosave = false;

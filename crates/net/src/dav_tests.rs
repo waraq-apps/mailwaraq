@@ -1,13 +1,13 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! The runner of a calendar server job against the strict stand-in of `mailcraft-dav`, and against
+//! The runner of a calendar server job against the strict stand-in of `mailwaraq-dav`, and against
 //! servers that lie.
 
 use std::cell::RefCell;
 
-use mailcraft_dav::http::{HttpExchange, HttpRequest, HttpResponse, TransportError};
-use mailcraft_dav::standin::{Quirks, StandIn};
-use mailcraft_model::{DavAsk, DavAskCollection, DavKnown, DavProblem, DavRead, DavReadState};
+use mailwaraq_dav::http::{HttpExchange, HttpRequest, HttpResponse, TransportError};
+use mailwaraq_dav::standin::{Quirks, StandIn};
+use mailwaraq_model::{DavAsk, DavAskCollection, DavKnown, DavProblem, DavRead, DavReadState};
 
 use super::*;
 
@@ -80,7 +80,7 @@ fn names(read: &DavRead) -> Vec<String> {
 
 #[test]
 fn the_class_cap_is_the_same_on_both_sides() {
-    assert_eq!(crate::http::MAX_DAV, mailcraft_dav::status::MAX_DAV_CLASSES);
+    assert_eq!(crate::http::MAX_DAV, mailwaraq_dav::status::MAX_DAV_CLASSES);
 }
 
 #[test]
@@ -276,14 +276,14 @@ fn a_resource_over_a_megabyte_is_read_whole_for_showing_and_one_over_two_is_neve
 #[test]
 fn a_collection_with_more_than_one_run_takes_goes_on_at_the_next_run() {
     let s = server();
-    let total = mailcraft_model::dav_down::MAX_CHANGES + 300;
+    let total = mailwaraq_model::dav_down::MAX_CHANGES + 300;
     for i in 0..total {
         s.put_directly("shared", &format!("{i}.ics"), "BEGIN:VCALENDAR\r\nEND:VCALENDAR\r\n").unwrap();
     }
     let out = read(&s, &ask(&s, true, Vec::new()));
     let shared = out.collections.iter().find(|c| c.href == s.collection_url("shared")).unwrap();
     assert!(!shared.complete && shared.sync_token.is_empty());
-    assert_eq!(shared.changes.len(), mailcraft_model::dav_down::MAX_CHANGES);
+    assert_eq!(shared.changes.len(), mailwaraq_model::dav_down::MAX_CHANGES);
     // The next run is told what is here, and brings the rest.
     let known: Vec<(String, String)> = shared.changes.iter().map(|c| (c.href.clone(), c.etag.clone())).collect();
     let known: Vec<(&str, &str)> = known.iter().map(|(h, e)| (h.as_str(), e.as_str())).collect();
@@ -297,7 +297,7 @@ fn a_collection_with_more_than_one_run_takes_goes_on_at_the_next_run() {
 
 #[test]
 fn more_than_twenty_thousand_resources_are_capped_and_prove_nothing() {
-    let many = mailcraft_model::dav_down::MAX_RESOURCES + 50;
+    let many = mailwaraq_model::dav_down::MAX_RESOURCES + 50;
     let x = Scripted::new(move |request| match kind(request) {
         "members" => multistatus(&(0..many).map(|i| member(&format!("/cal/work/{i}.ics"), &format!("\"{i}\""), None)).collect::<String>()),
         _ => multistatus(""),
@@ -735,7 +735,7 @@ fn hostile_answers_never_panic_and_never_hold_more_than_the_caps() {
         let mut ask = collection_ask();
         ask.list_homes = true;
         let out = run(&ask, &held.lookup(), &x, NOW, &Limits::default());
-        assert!(out.collections.iter().all(|c| c.changes.len() <= mailcraft_model::dav_down::MAX_CHANGES));
+        assert!(out.collections.iter().all(|c| c.changes.len() <= mailwaraq_model::dav_down::MAX_CHANGES));
     }
 }
 
@@ -903,7 +903,7 @@ mod property {
             ask.list_homes = list;
             let held = Held::new(Some(PASSWORD));
             let out = run(&ask, &held.lookup(), &x, NOW, &Limits::default());
-            prop_assert!(out.collections.iter().all(|c| c.changes.len() <= mailcraft_model::dav_down::MAX_CHANGES));
+            prop_assert!(out.collections.iter().all(|c| c.changes.len() <= mailwaraq_model::dav_down::MAX_CHANGES));
             prop_assert!(out.wait <= 600);
             prop_assert!(x.seen.borrow().iter().all(|(url, _)| url.starts_with(ORIGIN)));
             prop_assert!(held.asked.borrow().iter().all(|origin| origin == ORIGIN));

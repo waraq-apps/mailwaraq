@@ -5,8 +5,8 @@
 //!
 //! The people and domains are invented.
 
-use mailcraft_engine::Session;
-use mailcraft_engine::agent::Class;
+use mailwaraq_engine::Session;
+use mailwaraq_engine::agent::Class;
 use serde_json::{Value, json};
 
 use crate::{Headless, Server};

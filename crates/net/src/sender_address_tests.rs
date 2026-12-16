@@ -4,7 +4,7 @@
 //! SMTP sign-in, from that address on the envelope and in its From line, and its copy is kept in
 //! the account's Sent Items. A From that isn't one of the account's never reaches the envelope.
 
-use mailcraft_model::SenderAddress;
+use mailwaraq_model::SenderAddress;
 
 use super::*;
 

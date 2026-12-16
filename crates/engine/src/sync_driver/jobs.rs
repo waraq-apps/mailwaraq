@@ -11,7 +11,7 @@
 //! as ever (#1557). A new kind of job is added to [`JobKind`]; the front end's replacement test
 //! has a row for each.
 
-use mailcraft_model::Id;
+use mailwaraq_model::Id;
 
 macro_rules! job_kinds {
     ($($(#[$doc:meta])* $kind:ident),* $(,)?) => {

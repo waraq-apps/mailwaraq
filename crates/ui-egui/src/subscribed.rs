@@ -21,8 +21,8 @@
 use std::collections::HashMap;
 use std::sync::mpsc::Receiver;
 
-use mailcraft_model::Id;
-use mailcraft_model::subscription::{Failure, SubscriptionAsk, SubscriptionOutcome, try_https};
+use mailwaraq_model::Id;
+use mailwaraq_model::subscription::{Failure, SubscriptionAsk, SubscriptionOutcome, try_https};
 use serde_json::{Value, json};
 
 use crate::{MailApp, now_ms};
@@ -59,7 +59,7 @@ pub(crate) struct Subscribed {
     /// The addresses of this session's subscriptions: what was typed, or typed again. (Those the
     /// credential store holds are in `MailApp::secret_cache`.)
     addresses: HashMap<Id, String>,
-    /// The look in flight: the calendar, the mailbox it was for ([`mailcraft_engine::Session::openings`])
+    /// The look in flight: the calendar, the mailbox it was for ([`mailwaraq_engine::Session::openings`])
     /// and the answer to come.
     job: Option<(Id, u64, Receiver<SubscriptionDone>)>,
     /// When the engine is next asked what is due (milliseconds); 0 for now.

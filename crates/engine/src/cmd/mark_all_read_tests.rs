@@ -4,7 +4,7 @@
 //! that isn't one is refused rather than quietly marking the folder in view, and the answer names
 //! the folder it marked.
 
-use mailcraft_model::{FolderKind, Id, Message};
+use mailwaraq_model::{FolderKind, Id, Message};
 use serde_json::json;
 
 use crate::{Session, sample};

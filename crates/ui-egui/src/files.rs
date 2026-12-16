@@ -82,21 +82,21 @@ pub(crate) fn invalidate_signature(app: &mut MailApp, name: Option<&str>) {
 fn export_name(app: &MailApp, id: &str, params: &Value) -> Option<String> {
     let s = &app.session;
     // The same names the commands give: made safe by `opening`, as every file named from mail is.
-    let clean = mailcraft_engine::opening::export_name;
+    let clean = mailwaraq_engine::opening::export_name;
     Some(match id {
-        "file.saveAs" => format!("mailbox.{}", mailcraft_engine::io::MAILBOX_EXT),
-        "file.save" if s.path.is_none() && app.services.persist.is_none() => format!("mailbox.{}", mailcraft_engine::io::MAILBOX_EXT),
+        "file.saveAs" => format!("mailbox.{}", mailwaraq_engine::io::MAILBOX_EXT),
+        "file.save" if s.path.is_none() && app.services.persist.is_none() => format!("mailbox.{}", mailwaraq_engine::io::MAILBOX_EXT),
         // The message named (a Save As that waited for its download names it), else the selected,
         // by the name the command gives it.
         "file.exportMessage" => {
             let message = params.get("id").and_then(Value::as_u64).and_then(|id| s.mailbox.message(id)).or_else(|| s.reading_message());
-            message.map_or_else(|| clean("message", "eml"), mailcraft_engine::cmd::file::eml_name)
+            message.map_or_else(|| clean("message", "eml"), mailwaraq_engine::cmd::file::eml_name)
         }
         "file.saveAsPdf" => {
             // Named as the command names it: params it refuses leave the selected messages' name.
-            let mut request = mailcraft_engine::cmd::file::print_request(s, params).unwrap_or_default();
+            let mut request = mailwaraq_engine::cmd::file::print_request(s, params).unwrap_or_default();
             request.labels = crate::printing::labels();
-            mailcraft_engine::cmd::file::print_name(s, &request)
+            mailwaraq_engine::cmd::file::print_name(s, &request)
         }
         "file.exportFolder" => clean(&s.mailbox.folder(s.view.folder).map(|f| f.name.clone()).unwrap_or_default(), "mbox"),
         "file.exportCalendar" => clean(
@@ -110,10 +110,10 @@ fn export_name(app: &MailApp, id: &str, params: &Value) -> Option<String> {
             let index = params.get("index").and_then(Value::as_u64)? as usize;
             let id = params.get("id").and_then(Value::as_u64).or(s.reading())?;
             // Only the file's own name, cleaned: a message can name its attachment anything.
-            mailcraft_engine::opening::save_name(&s.mailbox.message(id)?.attachments.get(index)?.name)
+            mailwaraq_engine::opening::save_name(&s.mailbox.message(id)?.attachments.get(index)?.name)
         }
         // A picture of the message, or the bytes the window holds of one (its name only from its bytes).
-        "mail.savePicture" => mailcraft_engine::cmd::mail::save_picture::suggested_name(s, params)?,
+        "mail.savePicture" => mailwaraq_engine::cmd::mail::save_picture::suggested_name(s, params)?,
         _ => return None,
     })
 }
@@ -365,8 +365,8 @@ pub(crate) fn saved_said(command: &str, v: &Value, name: &str) -> String {
 pub const MOST_ATTACHED: usize = 100;
 
 /// The most bytes one file to attach may have: a larger one is never read
-/// ([`mailcraft_engine::cmd::compose::MAX_ATTACHMENT`], which refuses it after reading).
-pub const MOST_ATTACHMENT_BYTES: u64 = mailcraft_engine::cmd::compose::MAX_ATTACHMENT as u64;
+/// ([`mailwaraq_engine::cmd::compose::MAX_ATTACHMENT`], which refuses it after reading).
+pub const MOST_ATTACHMENT_BYTES: u64 = mailwaraq_engine::cmd::compose::MAX_ATTACHMENT as u64;
 
 /// The most bytes read for one pick together: on the desktop that much memory, in the browser
 /// more than a page can hold at all, and the message being written would go down with it.
@@ -503,7 +503,7 @@ fn attached_said(app: &mut MailApp, batch: Batch) -> Result<Value, String> {
 /// one. A picture let go over a message in HTML (`let_go`) goes into its text, at the caret, as
 /// Insert › Pictures puts it: the system says nothing of where it was let go.
 fn purpose_of(app: &MailApp, name: &str, writing: Option<u64>, let_go: bool) -> &'static str {
-    use mailcraft_engine::io::Format;
+    use mailwaraq_engine::io::Format;
     match (Format::from_extension(name), writing) {
         (Some(Format::Mailbox), _) => "mailbox",
         (_, None) => "import",
@@ -521,7 +521,7 @@ fn is_picture_name(name: &str) -> bool {
 /// Whether the message being written `compose` takes pictures in its text: it is in HTML, and no
 /// signature is open (the editing commands are the signature's then).
 fn takes_pictures(app: &MailApp, compose: u64) -> bool {
-    app.session.signature_edit.is_none() && app.session.composing_by_id(compose).is_some_and(|c| c.format == mailcraft_engine::BodyFormat::Html)
+    app.session.signature_edit.is_none() && app.session.composing_by_id(compose).is_some_and(|c| c.format == mailwaraq_engine::BodyFormat::Html)
 }
 
 /// `params` for a command on the message being written `asking` (none: the current one).
@@ -660,7 +660,7 @@ fn landed(app: &mut MailApp, path: &str, writing: Option<u64>, let_go: bool) {
 
 /// Whether `path` names a file of mail (.eml or .mbox), by its extension.
 fn is_mail_file(path: &str) -> bool {
-    use mailcraft_engine::io::Format;
+    use mailwaraq_engine::io::Format;
     matches!(Format::from_extension(path), Some(Format::Eml | Format::Mbox))
 }
 
@@ -680,7 +680,7 @@ const MOST_WAITING: usize = 32;
 
 /// [`MailApp::open_from_system`].
 pub(crate) fn from_system(app: &mut MailApp, what: &str) {
-    use mailcraft_engine::io::Format;
+    use mailwaraq_engine::io::Format;
     if is_mailto_link(what) {
         return dropped_path(app, what);
     }
@@ -702,8 +702,8 @@ pub(crate) fn from_system(app: &mut MailApp, what: &str) {
 
 /// Save As in the window of a message file ([`crate::opened_message`]): the file's own bytes,
 /// where the owner says (a download in the browser).
-pub(crate) fn save_opened(app: &mut MailApp, window: u64, m: &mailcraft_model::Message, bytes: &[u8]) {
-    let name = mailcraft_engine::cmd::file::eml_name(m);
+pub(crate) fn save_opened(app: &mut MailApp, window: u64, m: &mailwaraq_model::Message, bytes: &[u8]) {
+    let name = mailwaraq_engine::cmd::file::eml_name(m);
     if let Some(save) = &app.services.download {
         match save(&name, bytes) {
             Ok(()) => app.status(crate::i18n::fmt(tl!("Downloaded {name}"), &[("name", &name)])),
@@ -738,14 +738,14 @@ pub(crate) fn ask_next(app: &mut MailApp) {
 /// The name of the folder mail imported now goes to (#1401): the folder in view, or, for a
 /// folder of an account a server keeps, this computer's Imported folder.
 fn import_target(app: &MailApp) -> String {
-    use mailcraft_engine::io::{Lands, lands_in, mail_aimed_at};
+    use mailwaraq_engine::io::{Lands, lands_in, mail_aimed_at};
     let mb = &app.session.mailbox;
     // Where `file.import` with no folder named puts mail: the folder in view, never an Outbox
     // (its account's Drafts or Inbox), and this computer's Drafts or Imported for a server's.
     let landed = mail_aimed_at(mb, app.session.view.folder, None, true).ok().map(|aimed| lands_in(mb, aimed));
     match landed {
-        Some(Lands::Folder(f)) => mb.folder(f).map_or_else(|| mailcraft_model::IMPORTED.to_string(), |f| crate::nav::folder_name(f).to_string()),
-        _ => mailcraft_model::IMPORTED.to_string(),
+        Some(Lands::Folder(f)) => mb.folder(f).map_or_else(|| mailwaraq_model::IMPORTED.to_string(), |f| crate::nav::folder_name(f).to_string()),
+        _ => mailwaraq_model::IMPORTED.to_string(),
     }
 }
 
@@ -758,7 +758,7 @@ const MOST_COUNTED: u64 = 8 << 20;
 #[cfg(not(target_arch = "wasm32"))]
 fn messages_in_file(path: &str) -> Option<usize> {
     use std::io::Read as _;
-    let file = mailcraft_engine::io::regular_file(std::path::Path::new(path)).ok()?;
+    let file = mailwaraq_engine::io::regular_file(std::path::Path::new(path)).ok()?;
     if file.metadata().ok()?.len() > MOST_COUNTED {
         return None;
     }
@@ -767,7 +767,7 @@ fn messages_in_file(path: &str) -> Option<usize> {
     if u64::try_from(bytes.len()).map_or(true, |n| n > MOST_COUNTED) {
         return None;
     }
-    mailcraft_engine::io::count_messages(path, &bytes)
+    mailwaraq_engine::io::count_messages(path, &bytes)
 }
 
 #[cfg(target_arch = "wasm32")]
@@ -778,7 +778,7 @@ fn messages_in_file(_path: &str) -> Option<usize> {
 /// What the owner is asked before a file from outside is imported: mail (#1401), a calendar or
 /// contacts.
 pub(crate) fn import_question(app: &MailApp, path: &str) -> crate::dialogs::Question {
-    use mailcraft_engine::io::Format;
+    use mailwaraq_engine::io::Format;
     let name = file_name(path);
     if is_mail_file(path) {
         let folder = import_target(app);

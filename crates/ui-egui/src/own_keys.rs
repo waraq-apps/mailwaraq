@@ -16,7 +16,7 @@
 //! never the key or a passphrase. The browser build has no such host: nothing of this is offered
 //! there, and checking Digital signatures works as everywhere.
 
-use mailcraft_model::digital_signature::SignatureFormat;
+use mailwaraq_model::digital_signature::SignatureFormat;
 use serde::{Deserialize, Serialize};
 use zeroize::Zeroizing;
 

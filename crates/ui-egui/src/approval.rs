@@ -24,7 +24,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, TryRecvError};
 
-use mailcraft_model::{Id, OAuth};
+use mailwaraq_model::{Id, OAuth};
 use serde_json::{Value, json};
 
 use crate::MailApp;

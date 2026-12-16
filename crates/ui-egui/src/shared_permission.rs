@@ -13,7 +13,7 @@
 //! or the owner's. Allowed, all of it goes on at once; refused, each says why; File › Info's line
 //! for keeping in step with Outlook has a part for it, with Ask again.
 
-use mailcraft_model::Id;
+use mailwaraq_model::Id;
 use serde_json::json;
 
 use crate::MailApp;

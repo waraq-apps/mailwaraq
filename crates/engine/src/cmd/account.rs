@@ -3,18 +3,18 @@
 //! Accounts, signatures and synchronising with a mail server.
 //!
 //! The engine never talks to a server: `sync.request` says what a synchronisation should do and
-//! `sync.apply` takes in what it brought back (`mailcraft_model::sync`). A host with sockets
-//! (`mailcraft-net`, in the desktop app and the CLI) does the part in between.
+//! `sync.apply` takes in what it brought back (`mailwaraq_model::sync`). A host with sockets
+//! (`mailwaraq-net`, in the desktop app and the CLI) does the part in between.
 
 use std::collections::{HashMap, HashSet};
 
-use mailcraft_model::gmail::MAX_GMAIL_REFUSALS;
-use mailcraft_model::provider::Via;
-use mailcraft_model::sync::{
+use mailwaraq_model::gmail::MAX_GMAIL_REFUSALS;
+use mailwaraq_model::provider::Via;
+use mailwaraq_model::sync::{
     Deleted, FlagsPushed, FolderDelta, FolderState, GmailMove, ImapPlace, MAX_FAILING, MAX_GMAIL_MOVES, MAX_PLACES, MAX_TRIES, Moved, PLACE_BYTES,
     Placed, RemoteFlags, RemoteOp, SyncRequest, SyncResult, SyncStage, summary_line_in,
 };
-use mailcraft_model::{
+use mailwaraq_model::{
     Account, AccountKind, Directory, EwsServer, FlagStatus, Folder, FolderKind, Id, JmapServer, MailIdentity, Mailbox, Message, OAuth, OAuthProvider,
     Pending, Queued, Rgb, Security, Server, ZimbraServer, clean_name,
 };
@@ -30,7 +30,7 @@ pub fn specs() -> Vec<CommandSpec> {
         CommandSpec::new("account.edit", "Account Settings", "File › Info", edit).params(r#"{"id": number, …the fields of account.add (a non-null goa is add-only, and auth: "goa" leaves a linked account’s sign-in as it is), "downloadInFull"?: "upTo1Mb"|"upTo10Mb"|"upTo25Mb"|"upTo50Mb"|"everything" (a Microsoft or Exchange server account: which messages are fetched whole in the background), "keepOffline"?: "3d"|"1w"|"2w"|"1m"|"3m"|"6m"|"12m"|"2y"|"5y"|"10y"|"all" (a Microsoft or Exchange server account's mail to keep offline: how far back, by received date, mail is kept in full on this computer; older mail keeps its headers and preview. A shared mailbox follows its owner's. Shortening it removes nothing by itself: account.thinOffline does), "askBeforeDeletingConversation"?: bool (Delete on a conversation's row that takes more than one message, in its folder or found by a search, asks first in the window; on unless turned off. A shared mailbox follows its owner's), "showGmailCategories"?: bool (a Gmail account: the folder pane shows Gmail's categories, Primary, Social, Promotions, Updates and Forums, under its Inbox; on unless turned off), "desktopMailAlerts"?: bool (whether this account may show desktop new-mail alerts, including rule-triggered alerts; on unless turned off), "alertPrimaryOnly"?: bool (a Gmail account: a desktop alert only for new mail in Gmail's Primary category; off unless turned on)}"#),
         CommandSpec::new("account.forgetEwsCertificate", "Forget Trusted Certificate", "File › Info", forget_ews_certificate)
             .params(r#"{"id": number} — an Exchange server account stops trusting the one certificate it was told to trust although the system doesn't: its fingerprint is forgotten, so the server's certificate is judged by the system alone and the owner is asked again if it isn't trusted. Answers {"id": id, "forgotten": bool}"#),
-        CommandSpec::new("account.remove", "Remove Account", "File › Info", remove).params(r#"{"id": number} — removes the account, its mail and what is kept for it on this computer (bodies and attachments leave the content folder once a state without it is saved; no Undo step is kept), and what came from its server: its events, contacts, to-dos and calendars (what was made here and not sent yet stays, as this computer's own), Outlook's list of categories, its rules (those its server keeps stay there; those for every account stay here), and, where the window's settings are kept (the window, not mailcraft-cli), its mailbox's working hours; nothing on the server is touched. Mail moved into it from elsewhere that its server wasn't given yet goes back to where it came from, and so does mail moved into it whose original another server keeps until the copy is safe; once the copy is safe on its server, that original goes as it would have (mail moved onto this computer goes back to its original, as its copy goes with the account). The only account leaves an empty mailbox, as at a first start. Answers {"deleted": id, "leftToSweep": n (content files the sweep removes later)}"#),
+        CommandSpec::new("account.remove", "Remove Account", "File › Info", remove).params(r#"{"id": number} — removes the account, its mail and what is kept for it on this computer (bodies and attachments leave the content folder once a state without it is saved; no Undo step is kept), and what came from its server: its events, contacts, to-dos and calendars (what was made here and not sent yet stays, as this computer's own), Outlook's list of categories, its rules (those its server keeps stay there; those for every account stay here), and, where the window's settings are kept (the window, not mailwaraq-cli), its mailbox's working hours; nothing on the server is touched. Mail moved into it from elsewhere that its server wasn't given yet goes back to where it came from, and so does mail moved into it whose original another server keeps until the copy is safe; once the copy is safe on its server, that original goes as it would have (mail moved onto this computer goes back to its original, as its copy goes with the account). The only account leaves an empty mailbox, as at a first start. Answers {"deleted": id, "leftToSweep": n (content files the sweep removes later)}"#),
         CommandSpec::new("account.move", "Move Account", "Folder Pane", move_account).params(r#"{"id": number, "before"?: number | null} — puts the account in another place in the folder pane, as dragging its name there does (#702): right before the account `before` names, or last without one. The shared mailboxes opened through it move with it; a shared mailbox can't be moved by itself, nor named as `before`. The order is kept in the mailbox and followed by the folder pane, File › Info, the From list of a new message, the list of calendars, Junk E-mail Options, Signatures, Rules and Alerts, the accounts of Tasks, account.list, folder.list, file.account and file.info (Send/Receive keeps the order the accounts were added in); the default account, which new mail is written from, stays the one it was. Answers {"moved": bool, "order": [id] (the accounts as the folder pane lists them, shared mailboxes included)}"#),
         CommandSpec::new("account.list", "List Accounts", "File › Info", list).pure(),
         CommandSpec::new("account.preset", "Suggest Account Settings", "File › Info", preset)
@@ -48,7 +48,7 @@ pub fn specs() -> Vec<CommandSpec> {
     ]
 }
 
-const ACCOUNT: &str = r##"{"email": string, "displayName"?: string, "name"?: string (what the folder pane calls the account; empty: its address), "username"?: string, "incoming"?: {"host": string, "port"?: number, "security"?: "tls"|"starttls"|"none"} | null, "outgoing"?: same | null, "outgoingWithoutSignIn"?: bool (the outgoing server takes mail without a sign-in, a relay: it is never shown the password; not for an account that signs in on the provider's page), "auth"?: "password"|"oauth2" (oauth2: sign in on the provider's page), "provider"?: "microsoft"|"google", "clientId"?: string, "tenant"?: string, "directory"?: "organisation"|"personal" (which kind of Microsoft account signs in, when the sign-in said), "kind"?: "imap"|"local"|"microsoft"|"jmap"|"exchange"|"zimbra" (microsoft: kept in step through Microsoft Graph, no mail servers; jmap: kept in step over JMAP, no mail servers; exchange: an Exchange server account, kept in step through Exchange Web Services, no mail servers; zimbra: a Zimbra account, kept in step through the Zimbra server's web service, no mail servers, only while Zimbra accounts are being tested: MAILCRAFT_ZIMBRA=1), "zimbra"?: {"url": string (the https:// address of the server's web client), "username"?: string (default the e-mail address), "trusted"?: string (the SHA-256 fingerprint of the one certificate trusted for this account besides the system's)} (a Zimbra account's server; the password is never a setting), "ews"?: {"url": string (the https:// address of the server's Exchange Web Services, `…/EWS/Exchange.asmx`), "username"?: string (DOMAIN\user or a UPN; default the e-mail address), "trusted"?: string (the SHA-256 fingerprint of the one certificate trusted for this account besides the system's), "cloudArchive"?: bool (the automatic setup found the mailbox's online archive kept in Exchange Online, which isn't shown)} (an Exchange server account's server; the password is never a setting), "jmap"?: {"session": string (the https:// address of the server's JMAP session resource), "bearer"?: bool (the secret is a bearer token, not the account's password)} (a JMAP account's server; the secret is never a setting), "goa"?: {"id": string, "provider": string} (add only: explicit GNOME account selection by the user or an authorised caller, including MCP and the control channel), "color"?: "#RRGGBB" | null (the account's colour: a dot by its name in the folder pane and a stripe on its mail in a list of more than one account's; a new account is given one of the palette's that no other has unless this says, null for none)}"##;
+const ACCOUNT: &str = r##"{"email": string, "displayName"?: string, "name"?: string (what the folder pane calls the account; empty: its address), "username"?: string, "incoming"?: {"host": string, "port"?: number, "security"?: "tls"|"starttls"|"none"} | null, "outgoing"?: same | null, "outgoingWithoutSignIn"?: bool (the outgoing server takes mail without a sign-in, a relay: it is never shown the password; not for an account that signs in on the provider's page), "auth"?: "password"|"oauth2" (oauth2: sign in on the provider's page), "provider"?: "microsoft"|"google", "clientId"?: string, "tenant"?: string, "directory"?: "organisation"|"personal" (which kind of Microsoft account signs in, when the sign-in said), "kind"?: "imap"|"local"|"microsoft"|"jmap"|"exchange"|"zimbra" (microsoft: kept in step through Microsoft Graph, no mail servers; jmap: kept in step over JMAP, no mail servers; exchange: an Exchange server account, kept in step through Exchange Web Services, no mail servers; zimbra: a Zimbra account, kept in step through the Zimbra server's web service, no mail servers, only while Zimbra accounts are being tested: MAILWARAQ_ZIMBRA=1), "zimbra"?: {"url": string (the https:// address of the server's web client), "username"?: string (default the e-mail address), "trusted"?: string (the SHA-256 fingerprint of the one certificate trusted for this account besides the system's)} (a Zimbra account's server; the password is never a setting), "ews"?: {"url": string (the https:// address of the server's Exchange Web Services, `…/EWS/Exchange.asmx`), "username"?: string (DOMAIN\user or a UPN; default the e-mail address), "trusted"?: string (the SHA-256 fingerprint of the one certificate trusted for this account besides the system's), "cloudArchive"?: bool (the automatic setup found the mailbox's online archive kept in Exchange Online, which isn't shown)} (an Exchange server account's server; the password is never a setting), "jmap"?: {"session": string (the https:// address of the server's JMAP session resource), "bearer"?: bool (the secret is a bearer token, not the account's password)} (a JMAP account's server; the secret is never a setting), "goa"?: {"id": string, "provider": string} (add only: explicit GNOME account selection by the user or an authorised caller, including MCP and the control channel), "color"?: "#RRGGBB" | null (the account's colour: a dot by its name in the folder pane and a stripe on its mail in a list of more than one account's; a new account is given one of the palette's that no other has unless this says, null for none)}"##;
 
 fn has_server(s: &Session) -> Option<&'static str> {
     if s.mailbox.accounts.iter().any(|a| a.kind.has_server()) {
@@ -141,7 +141,7 @@ fn directory_of(v: &Value) -> Result<Option<Directory>, CmdError> {
 /// or, for a domain nobody here knows, from what that host found in the domain's own records
 /// (`found`, #1063), checked here as anything from outside is, and else the usual names.
 fn preset(_: &mut Session, v: &Value) -> CmdResult {
-    use mailcraft_model::provider;
+    use mailwaraq_model::provider;
     let email: String = p::req_str(v, "email")?.trim().chars().take(254).collect();
     let domain = match email.rsplit_once('@') {
         Some((user, domain)) if !user.is_empty() && provider::is_domain(domain) => domain.to_ascii_lowercase(),
@@ -198,7 +198,7 @@ fn preset(_: &mut Session, v: &Value) -> CmdResult {
     // In the words `account.add` takes, and whether a found host lies outside the address's
     // domain, so that an agent asks the owner before a password goes there as the window does.
     let server = |s: &Server, via: &str| {
-        let outside = Via::parse(via).is_some() && !mailcraft_model::is_within(&s.host, &domain);
+        let outside = Via::parse(via).is_some() && !mailwaraq_model::is_within(&s.host, &domain);
         json!({"host": s.host, "port": s.port, "security": s.security.code(), "via": via, "outside": outside})
     };
     Ok(json!({
@@ -219,7 +219,7 @@ fn preset(_: &mut Session, v: &Value) -> CmdResult {
 /// encryption when none is said: `tls`'s then `starttls`'s of `usual`) and where it was found.
 /// `None` for anything short of that: the usual names stand in.
 fn found_server(v: Option<&Value>, usual: (u16, u16)) -> Option<(Server, Via)> {
-    use mailcraft_model::provider::is_domain;
+    use mailwaraq_model::provider::is_domain;
     let v = v.filter(|v| v.is_object())?;
     let host = p::str(v, "host")?.trim().trim_end_matches('.').to_ascii_lowercase();
     if !is_domain(&host) {
@@ -313,7 +313,7 @@ fn apply_fields(a: &mut Account, v: &Value) -> Result<(), CmdError> {
     // Mail to keep offline (#143).
     if let Some(keep) = p::str(v, "keepOffline") {
         a.keep_offline =
-            mailcraft_model::KeepOffline::parse(keep).ok_or_else(|| bad("`keepOffline` is 3d, 1w, 2w, 1m, 3m, 6m, 12m, 2y, 5y, 10y or all"))?;
+            mailwaraq_model::KeepOffline::parse(keep).ok_or_else(|| bad("`keepOffline` is 3d, 1w, 2w, 1m, 3m, 6m, 12m, 2y, 5y, 10y or all"))?;
     }
     // Whether Delete on a whole conversation asks first (#503).
     match v.get("askBeforeDeletingConversation") {
@@ -409,7 +409,7 @@ fn apply_fields(a: &mut Account, v: &Value) -> Result<(), CmdError> {
         a.outgoing_without_sign_in = false;
     }
     if let Some(value) = goa {
-        let linked: mailcraft_model::GoaAccount = serde_json::from_value(value.clone()).map_err(|_| bad("`goa` has an id and provider"))?;
+        let linked: mailwaraq_model::GoaAccount = serde_json::from_value(value.clone()).map_err(|_| bad("`goa` has an id and provider"))?;
         let valid = |s: &str| !s.is_empty() && s.len() <= 128 && s.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_');
         if !valid(&linked.id)
             || !valid(&linked.provider)
@@ -436,7 +436,7 @@ fn apply_fields(a: &mut Account, v: &Value) -> Result<(), CmdError> {
 /// server still has, which is put back where the server has it ([`Mailbox::remove_archive`]),
 /// with what was changed in it.
 pub(crate) fn archive_changes_wait(s: &Session, archive: Id) -> bool {
-    use mailcraft_model::sync::MessageChange;
+    use mailwaraq_model::sync::MessageChange;
     let mb = &s.mailbox;
     let Some(owner) = mb.archive_owner(archive).map(|o| o.id) else { return false };
     if !super::graph_mail::folder_changes(mb, archive, 1).0.is_empty() {
@@ -716,7 +716,7 @@ fn add(s: &mut Session, v: &Value) -> CmdResult {
         return Err(fail(super::zimbra_mail::SWITCHED_OFF));
     }
     // A new account keeps a year of mail in full (#143); one from before keeps all of it.
-    let mut a = Account { keep_offline: mailcraft_model::KeepOffline::NEW_ACCOUNT, ..Default::default() };
+    let mut a = Account { keep_offline: mailwaraq_model::KeepOffline::NEW_ACCOUNT, ..Default::default() };
     apply_fields(&mut a, v)?;
     check_address(&a, None)?;
     if s.mailbox.accounts.iter().any(|x| x.email.eq_ignore_ascii_case(&a.email)) {
@@ -744,7 +744,7 @@ fn add(s: &mut Session, v: &Value) -> CmdResult {
 /// kind this version doesn't know ([`AccountKind::Unknown`]), kept as its file has it. `then` says
 /// what happens instead, or what to do.
 pub(crate) fn added_by_newer(a: &Account, then: &'static str) -> CmdError {
-    failed!("{who} was added by a newer version of MailWaraq, {then}", who = super::remote::who(a), then = mailcraft_i18n::Arg::words(then))
+    failed!("{who} was added by a newer version of MailWaraq, {then}", who = super::remote::who(a), then = mailwaraq_i18n::Arg::words(then))
 }
 
 fn edit(s: &mut Session, v: &Value) -> CmdResult {
@@ -959,14 +959,14 @@ fn edit(s: &mut Session, v: &Value) -> CmdResult {
 
 /// Every folder the server has of `account`, and of the shared mailboxes opened through it, is
 /// listed afresh at their next run (MB3.16).
-fn relist(mb: &mut mailcraft_model::Mailbox, account: Id) {
+fn relist(mb: &mut mailwaraq_model::Mailbox, account: Id) {
     let accounts: Vec<Id> =
         mb.accounts.iter().filter(|a| a.id == account || mb.owner_of(a.id).is_some_and(|o| o.id == account)).map(|a| a.id).collect();
     relist_accounts(mb, &accounts);
 }
 
 /// Every folder the server has of the `accounts` is listed afresh at its next run.
-pub(super) fn relist_accounts(mb: &mut mailcraft_model::Mailbox, accounts: &[Id]) {
+pub(super) fn relist_accounts(mb: &mut mailwaraq_model::Mailbox, accounts: &[Id]) {
     for f in mb.folders.iter_mut().filter(|f| accounts.contains(&f.account)) {
         if let Some(server) = f.server.as_mut().filter(|s| !s.id.is_empty()) {
             server.relist = true;
@@ -993,7 +993,7 @@ fn forget_ews_certificate(s: &mut Session, v: &Value) -> CmdResult {
 /// next run reads from the start (#252); and the signature the old one's server gave (#484), so
 /// that the other mailbox's is taken in as the first one is, beside the old one's, which stays as
 /// a signature of the owner's.
-fn forget_ews_states(mb: &mut mailcraft_model::Mailbox, account: Id) {
+fn forget_ews_states(mb: &mut mailwaraq_model::Mailbox, account: Id) {
     if let Some(server) = mb.account_mut(account).ok().and_then(|a| a.ews.as_mut()) {
         server.hierarchy.clear();
         server.signature_seen = 0;
@@ -1080,7 +1080,7 @@ pub(crate) fn remove_within(s: &mut Session, id: Id, budget: u64) -> Result<usiz
     #[cfg(target_arch = "wasm32")]
     let _ = budget;
     #[cfg(not(target_arch = "wasm32"))]
-    let refs: Vec<mailcraft_model::ContentRef> = if s.path.is_some() {
+    let refs: Vec<mailwaraq_model::ContentRef> = if s.path.is_some() {
         let mut budget = budget;
         let mut refs = Vec::new();
         for (mid, m) in s.mailbox.messages.iter().filter(|(_, m)| going.contains(&m.account)) {
@@ -1303,12 +1303,12 @@ fn gmail_moved(mb: &mut Mailbox, account: Id, moved: &[GmailMove]) -> HashSet<u6
 /// Moves between Gmail's categories that Gmail refused on their own this run, and how many
 /// weren't sent at all (#911). A move refused [`MAX_GMAIL_REFUSALS`] times (in runs that tried it) is given up:
 /// the message stays where Gmail has it, and the owner is told. Said in `said`, in `lang`.
-fn gmail_refused(mb: &mut Mailbox, account: Id, (refused, unsent): (&[GmailMove], usize), lang: mailcraft_i18n::Lang, said: &mut Vec<String>) {
+fn gmail_refused(mb: &mut Mailbox, account: Id, (refused, unsent): (&[GmailMove], usize), lang: mailwaraq_i18n::Lang, said: &mut Vec<String>) {
     // Said by Gmail's message: two copies here of one message are one message there.
     let (mut again, mut given_up) = (0u64, 0u64);
     if !refused.is_empty() {
         // The account's moves waiting, by Gmail's id: the copies here of one Gmail message.
-        let mut copies: HashMap<u64, Vec<(Id, mailcraft_model::GmailCategory)>> = HashMap::new();
+        let mut copies: HashMap<u64, Vec<(Id, mailwaraq_model::GmailCategory)>> = HashMap::new();
         for m in mb.messages.values().filter(|m| m.account == account && m.gmail_id != 0) {
             if let Some(category) = m.gmail_move_waiting() {
                 copies.entry(m.gmail_id).or_default().push((m.id, category));
@@ -1343,7 +1343,7 @@ fn gmail_refused(mb: &mut Mailbox, account: Id, (refused, unsent): (&[GmailMove]
             }
         }
     }
-    let fmt = |text: &str, n: u64, m: u64| mailcraft_i18n::fmt(text, &[("n", &n.to_string()), ("m", &m.to_string())]);
+    let fmt = |text: &str, n: u64, m: u64| mailwaraq_i18n::fmt(text, &[("n", &n.to_string()), ("m", &m.to_string())]);
     if given_up > 0 {
         let text = lang.tn(
             given_up,
@@ -1658,16 +1658,16 @@ impl SyncTotals {
     /// How the run went, in one line: its first problem, else what it brought (`3 new messages,
     /// 1 sent`, `Up to date`), or that it was stopped and what it had brought by then.
     pub fn summary(&self) -> String {
-        self.summary_in(mailcraft_i18n::Lang::English)
+        self.summary_in(mailwaraq_i18n::Lang::English)
     }
 
     /// [`summary`](Self::summary) in `lang`.
-    pub fn summary_in(&self, lang: mailcraft_i18n::Lang) -> String {
+    pub fn summary_in(&self, lang: mailwaraq_i18n::Lang) -> String {
         let line = summary_line_in(lang, self.errors.first().map(String::as_str), self.new, self.sent);
         match (self.stopped && self.errors.is_empty(), self.new + self.sent) {
             (false, _) => line,
             (true, 0) => lang.t("Stopped").to_string(),
-            (true, _) => mailcraft_i18n::fmt(lang.t("Stopped ({line})"), &[("line", &line)]),
+            (true, _) => mailwaraq_i18n::fmt(lang.t("Stopped ({line})"), &[("line", &line)]),
         }
     }
 }
@@ -1688,7 +1688,7 @@ pub fn apply_sync_parts(s: &mut Session, run: &mut SyncTotals, pieces: Vec<SyncR
 /// Most pieces a host hands [`apply_sync_parts`] at a time.
 pub const MAX_PIECES_TOGETHER: usize = 256;
 
-/// [`apply_sync`] for an answer that comes in pieces, as `mailcraft_net::sync_with` hands it
+/// [`apply_sync`] for an answer that comes in pieces, as `mailwaraq_net::sync_with` hands it
 /// over: call it with each piece, in the order they come, and the same `run`, which adds up what
 /// they changed.
 ///
@@ -1948,7 +1948,7 @@ impl OnServer {
     /// Whether the account had a message by the Message-ID `id` in one of its folders: mail new
     /// to a folder that it had is mail moved there on another device (a filed message moved back
     /// into the Inbox, say), which the server gives a new UID. The run reads the Inbox before the
-    /// folder it left (`mailcraft_net::sync`), so it is still where it was. Not the owner's own
+    /// folder it left (`mailwaraq_net::sync`), so it is still where it was. Not the owner's own
     /// sent mail, or a draft, which a message to themselves comes back as (#566).
     fn had(&mut self, mb: &Mailbox, account: Id, id: &str) -> bool {
         !id.is_empty() && self.had.get_or_insert_with(|| message_ids(mb, account)).contains(id)
@@ -1974,7 +1974,7 @@ impl OnServer {
 /// each): a message of the account's that is in Sent Items and not on the server yet is marked
 /// all the same. One whose copy didn't get to the server after all (`unfiled`) is no longer
 /// expected there. Returns how many were sent.
-pub(super) fn file_sent(mb: &mut Mailbox, account: Id, result: &SyncResult, now: i64, lang: mailcraft_i18n::Lang) -> usize {
+pub(super) fn file_sent(mb: &mut Mailbox, account: Id, result: &SyncResult, now: i64, lang: mailwaraq_i18n::Lang) -> usize {
     let (Some(outbox), Some(sent_items)) = (mb.folder_of_kind(account, FolderKind::Outbox), mb.folder_of_kind(account, FolderKind::Sent)) else {
         return 0;
     };
@@ -2009,7 +2009,7 @@ pub(super) fn file_sent(mb: &mut Mailbox, account: Id, result: &SyncResult, now:
                     // Again never take the note for its text, CodeRabbit on #1116.)
                     m.sealed_draft = sealed.is_none();
                     m.original = sealed;
-                    m.body = mailcraft_model::Body {
+                    m.body = mailwaraq_model::Body {
                         text: lang.t("This message was Encrypted when it was sent. It can't be opened here yet.").to_string(),
                         html: None,
                     };
@@ -2408,7 +2408,7 @@ fn matched(mb: &mut Mailbox, on_server: &mut OnServer, folder: Id, theirs: &Mess
     let waiting = |id: &Id| mb.message(*id).filter(|m| m.folder == folder && m.uid == 0 && m.synced.is_some());
     // A copy put there from elsewhere is known by its marker alone: mail that merely looks like
     // it may be the server's own (#451).
-    let carries = |m: &Message| theirs.header_values(mailcraft_mime::PLACE_HEADER).any(|value| value == m.placed);
+    let carries = |m: &Message| theirs.header_values(mailwaraq_mime::PLACE_HEADER).any(|value| value == m.placed);
     let by_id = expected.iter().position(|id| waiting(id).is_some_and(|m| if m.placed.is_empty() { same_id(m) } else { carries(m) }));
     let at = by_id.or_else(|| expected.iter().position(|id| waiting(id).is_some_and(|m| m.placed.is_empty() && same_mail(m, theirs))))?;
     let id = expected.swap_remove(at);
@@ -2668,8 +2668,8 @@ fn move_under_leaf(mb: &mut Mailbox, id: Id, parent: Id, leaf: &str, taken: &Has
 /// mail has come: the standard folder of its kind when that follows no mailbox yet, else a new
 /// folder under the one its parent has here. Move a flat folder into its parent once known,
 /// and repair an automatically derived label using the server's leaf name for a nested folder.
-fn adopt_listed(mb: &mut Mailbox, account: Id, on_server: &mut OnServer, listed: &[mailcraft_model::sync::ListedFolder]) {
-    let listed = listed.get(..listed.len().min(mailcraft_model::sync::MAX_LISTED_FOLDERS)).unwrap_or_default();
+fn adopt_listed(mb: &mut Mailbox, account: Id, on_server: &mut OnServer, listed: &[mailwaraq_model::sync::ListedFolder]) {
+    let listed = listed.get(..listed.len().min(mailwaraq_model::sync::MAX_LISTED_FOLDERS)).unwrap_or_default();
     let (freed, made) = jobs_given_up(mb, account, listed);
     // Each folder's parent by the folder's path, the first listed of a path being the one: one
     // pass, not a search of the whole list at every step up (#991).
@@ -2678,7 +2678,7 @@ fn adopt_listed(mb: &mut Mailbox, account: Id, on_server: &mut OnServer, listed:
         parents.entry(f.remote.as_str()).or_insert(f.parent.as_str());
     }
     // Parents before their children, however the server ordered them.
-    let depth = |f: &mailcraft_model::sync::ListedFolder| {
+    let depth = |f: &mailwaraq_model::sync::ListedFolder| {
         let (mut above, mut n) = (f.parent.as_str(), 0);
         while !above.is_empty() && n < 32 {
             above = parents.get(above).copied().unwrap_or_default();
@@ -2686,7 +2686,7 @@ fn adopt_listed(mb: &mut Mailbox, account: Id, on_server: &mut OnServer, listed:
         }
         n
     };
-    let mut order: Vec<&mailcraft_model::sync::ListedFolder> = listed.iter().filter(|f| !f.remote.is_empty()).collect();
+    let mut order: Vec<&mailwaraq_model::sync::ListedFolder> = listed.iter().filter(|f| !f.remote.is_empty()).collect();
     order.sort_by_cached_key(|f| depth(f));
     // Indexes made in one pass and kept up to date, so that thousands of folders are not each
     // looked for, or checked against their siblings' names, by reading every folder (#991):
@@ -2897,7 +2897,7 @@ fn adopt_listed(mb: &mut Mailbox, account: Id, on_server: &mut OnServer, listed:
     // A job's new folder has the job's own name, once the folder that had it has moved away (a
     // standard folder is not renamed by the owner: here, only when that name is free beside it).
     for (id, name) in made {
-        let taken = |f: &mailcraft_model::Folder| f.account == account && f.parent.is_none() && f.id != id && f.name.eq_ignore_ascii_case(&name);
+        let taken = |f: &mailwaraq_model::Folder| f.account == account && f.parent.is_none() && f.id != id && f.name.eq_ignore_ascii_case(&name);
         if !mb.folders.iter().any(taken)
             && let Ok(f) = mb.folder_mut(id)
         {
@@ -2906,7 +2906,7 @@ fn adopt_listed(mb: &mut Mailbox, account: Id, on_server: &mut OnServer, listed:
     }
 }
 
-/// A folder's name as the push makes a level of a server path of it (`mailcraft_net`'s
+/// A folder's name as the push makes a level of a server path of it (`mailwaraq_net`'s
 /// `name_below`): control characters left out, `delimiter` made `_`, trimmed.
 fn made_level(name: &str, delimiter: Option<char>) -> String {
     let level: String = name.chars().filter(|c| !c.is_control()).map(|c| if Some(c) == delimiter { '_' } else { c }).collect();
@@ -2940,7 +2940,7 @@ fn waiting_messages(mb: &Mailbox, account: Id) -> HashSet<Id> {
 /// job that can't be handed on (no name is free for the new folder) stays where it is. Returns
 /// the folders that gave theirs up, and the new folders with the jobs and the names they are to
 /// have once the folders that had them have moved away.
-fn jobs_given_up(mb: &mut Mailbox, account: Id, listed: &[mailcraft_model::sync::ListedFolder]) -> (HashSet<Id>, Vec<(Id, String)>) {
+fn jobs_given_up(mb: &mut Mailbox, account: Id, listed: &[mailwaraq_model::sync::ListedFolder]) -> (HashSet<Id>, Vec<(Id, String)>) {
     let (mut freed, mut made) = (HashSet::new(), Vec::new());
     let tied: Vec<(Id, FolderKind, String)> = mb
         .folders
@@ -3028,7 +3028,7 @@ fn take_in(
     mut delta: FolderDelta,
     (gmail_moves, moved_now): (bool, &HashSet<u64>),
     counts: &mut Counts,
-    clock: &mailcraft_model::RuleClock,
+    clock: &mailwaraq_model::RuleClock,
 ) {
     if delta.remote.is_empty() {
         return;
@@ -3143,7 +3143,7 @@ fn take_in(
             continue;
         }
         // Gmail's labels of it, cleaned again: a result can say anything (#1153).
-        m.gmail_labels = mailcraft_model::gmail::tidy_labels(&m.gmail_labels);
+        m.gmail_labels = mailwaraq_model::gmail::tidy_labels(&m.gmail_labels);
         if let Some(id) = matched(mb, on_server, folder, &m) {
             counts.matched += 1;
             // The copy here takes what Gmail says of the one on the server.
@@ -3231,7 +3231,7 @@ fn take_in(
     if !reset {
         for said in delta.gmail_labels.iter().take(MAX_LABELLED) {
             let Some(id) = on_server.by_uid.get(&(folder, said.uid)).copied() else { continue };
-            let labels = mailcraft_model::gmail::tidy_labels(&said.labels);
+            let labels = mailwaraq_model::gmail::tidy_labels(&said.labels);
             if mb.message(id).is_some_and(|m| m.folder == folder && m.gmail_labels != labels)
                 && let Ok(m) = mb.message_mut(id)
             {
@@ -3250,7 +3250,7 @@ fn take_in(
         if delta.complete {
             f.whole = Some(true);
             // What the server said of it before it was read to the end (#276), or nothing.
-            f.imap_status = delta.status.map(|status| mailcraft_model::ImapStatus { at: clock.now, ..status });
+            f.imap_status = delta.status.map(|status| mailwaraq_model::ImapStatus { at: clock.now, ..status });
         }
         if reset {
             f.imap_status = None;

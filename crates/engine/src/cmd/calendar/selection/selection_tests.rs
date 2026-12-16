@@ -7,7 +7,7 @@
 use super::paste;
 use crate::Session;
 use crate::time::{Date, DateTime};
-use mailcraft_model::{Calendar, Event, Id, Origin, Rgb};
+use mailwaraq_model::{Calendar, Event, Id, Origin, Rgb};
 use serde_json::{Value, json};
 
 /// Wednesday 2026-10-14 16:00 UTC: the fixed clock the engine's calendar tests use.

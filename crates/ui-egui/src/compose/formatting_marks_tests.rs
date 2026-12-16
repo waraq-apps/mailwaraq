@@ -10,7 +10,7 @@ use serde_json::json;
 use super::super::tests::{key, key_with, plain, type_in, writing};
 use super::{layout_text, marked_space};
 use crate::ribbon;
-use mailcraft_model::rich::LINE_BREAK;
+use mailwaraq_model::rich::LINE_BREAK;
 
 #[test]
 fn a_mark_on_a_blue_cell_is_not_blue_on_blue() {
@@ -39,7 +39,7 @@ fn the_switch_does_not_change_the_message() {
     let body = h.state().session.compose.as_ref().unwrap().body.text().clone();
     assert_eq!(body.paragraphs().len(), 1, "Shift+Enter stays in the paragraph");
     assert!(body.text().contains(LINE_BREAK));
-    let html = mailcraft_mime_model::rich::to_html(&body);
+    let html = mailwaraq_mime_model::rich::to_html(&body);
     assert!(html.contains("<br>"), "{html}");
     assert!(!marked(&html), "{html}");
     assert!(!marked(&body.to_plain()));
@@ -49,7 +49,7 @@ fn the_switch_does_not_change_the_message() {
     h.run_steps(2);
     let shown = h.state().session.compose.as_ref().unwrap().body.text().clone();
     assert_eq!(shown, body);
-    assert_eq!(mailcraft_mime_model::rich::to_html(&shown), html);
+    assert_eq!(mailwaraq_mime_model::rich::to_html(&shown), html);
 
     assert_eq!(h.state_mut().execute("ui.showFormattingMarks", json!({"value": false})).unwrap()["value"], false);
     assert!(!h.state().ui.show_formatting_marks);
@@ -67,7 +67,7 @@ fn the_switch_does_not_change_the_message() {
     assert_eq!(body.text().chars().count(), plain(&h).chars().count());
     assert_eq!(plain(&h), "Hello  \t\nnext\npara");
     assert_eq!(body.to_plain(), "Hello  \t\nnext\npara");
-    let html = mailcraft_mime_model::rich::to_html(&body);
+    let html = mailwaraq_mime_model::rich::to_html(&body);
     assert!(!marked(&html), "{html}");
 }
 
@@ -126,11 +126,11 @@ fn the_switch_is_kept_with_the_window_settings() {
     assert!(!old.show_formatting_marks);
 }
 
-/// What the marks look like, when `MAILCRAFT_SHOTS_DIR` is set: spaces, a tab, a line break,
+/// What the marks look like, when `MAILWARAQ_SHOTS_DIR` is set: spaces, a tab, a line break,
 /// an empty paragraph and a paragraph mark, in light and in dark.
 #[test]
 fn shots_of_the_marks() {
-    let Ok(dir) = std::env::var("MAILCRAFT_SHOTS_DIR") else { return };
+    let Ok(dir) = std::env::var("MAILWARAQ_SHOTS_DIR") else { return };
     for theme in ["light", "dark"] {
         let mut h = writing();
         let _ = h.state_mut().execute("ui.dismissReminder", json!({"all": true}));

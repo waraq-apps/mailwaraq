@@ -4,7 +4,7 @@
 //! read, and is asked one at a time from then on once it has done so twice in a row; a server
 //! that takes them at once still gets them at once, also after one passing failure (#2426).
 
-use mailcraft_model::{AccountKind, Server};
+use mailwaraq_model::{AccountKind, Server};
 
 use std::sync::Arc;
 

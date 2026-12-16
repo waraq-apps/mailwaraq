@@ -37,7 +37,7 @@
 //! changes with every edit. A message is matched by its `Id` alone (`id` of
 //! [`ServerMessage`](super::ServerMessage)), so that an edit made elsewhere is the same message; the
 //! change key is kept apart (`change_key` of the same, where a later step's changes up read it).
-//! A folder's `id` ([`GraphFolder`]) is its `Id`. Both are opaque: only `mailcraft-ews` knows what
+//! A folder's `id` ([`GraphFolder`]) is its `Id`. Both are opaque: only `mailwaraq-ews` knows what
 //! they are made of, and nothing else relies on their shape. Each is at most [`MAX_EWS_ID`]
 //! bytes, with no control character.
 //!

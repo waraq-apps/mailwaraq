@@ -1736,7 +1736,7 @@ fn a_row_group_tag_in_a_cells_hidden_element_leaves_it_hidden_in_the_composers_t
             assert!(!pane.contains("SECRET"), "the reading pane hides it: {tag} {hide}");
             let pasted = all_text(&parse_text_with_tables(&format!("<table>{body}</table>"), None));
             assert!(!pasted.contains("SECRET"), "a paste shows it: {tag} {hide}: {pasted:?}");
-            let draft = all_text(&parse_text_with_tables(&format!("<table data-mailcraft-grid=\"1\">{body}</table>"), Some(own)));
+            let draft = all_text(&parse_text_with_tables(&format!("<table data-mailwaraq-grid=\"1\">{body}</table>"), Some(own)));
             assert!(!draft.contains("SECRET"), "a draft shows it: {tag} {hide}: {draft:?}");
         }
     }
@@ -1762,7 +1762,7 @@ fn the_composers_table_read_holds_nothing_the_pane_hides_where_its_rows_end_othe
         "<table><tr><td><div hidden></tbody><a href=\"https://example.org/SECRET\">alpha</a></div></td></tr></table><table style=\"font-size:0\"><tr style=\"font-size:16px\"><td></tbody><a href=\"https://example.org/visible\">alpha</a></td></tr></table>".to_string(),
     ];
     inputs.push("<table><tr><td><div hidden></tbody><table background=\"cid:SECRET\" bgcolor=\"#5EC8E7\"><tr><td></td></tr></table></div></td></tr></table><p>visible</p>".to_string());
-    inputs.extend(inputs.clone().iter().map(|html| html.replace("<table", "<table data-mailcraft-grid=\"1\"")));
+    inputs.extend(inputs.clone().iter().map(|html| html.replace("<table", "<table data-mailwaraq-grid=\"1\"")));
     for html in &inputs {
         for (read, name) in [(parse_text_with_tables(html, None), "a paste"), (parse_text_with_tables(html, Some(own)), "a draft")] {
             assert!(!format!("{read:?}").contains("SECRET"), "{name} of {html} holds what the pane hides: {read:?}");
@@ -1807,7 +1807,7 @@ proptest::proptest! {
     /// that the read gives.
     #[test]
     fn what_the_reading_pane_leaves_out_never_reaches_the_composers_table_read(
-        s in "(<(/)?(table|tr|td|th|tbody|thead|tfoot|caption|colgroup|col|template|div|span|b|p|a|ul|li|font)( (hidden|style=\"display:none\"|style=\"font-size:0\"|style=\"font-size:10px\"|style=\"font-size:20%\"|style=\"font-size:16px\"|style=\"display:table-row\"|style=\"display:table-cell\"|style=\"mso-list:l0 level1 lfo1\"|style=\"mso-list:Ignore\"|style=\"text-align:right;margin-left:40px\"|style=\"border:1px solid #123456\"|href=\"https://example.org/secretword\"|bgcolor=\"#123456\"|rowspan=\"0\"|rowspan=\"3\"|rowspan=\"200\"|colspan=\"9\"|data-mailcraft-grid=\"1\"))*>|(alpha|secretword|markword\\.) ){0,64}"
+        s in "(<(/)?(table|tr|td|th|tbody|thead|tfoot|caption|colgroup|col|template|div|span|b|p|a|ul|li|font)( (hidden|style=\"display:none\"|style=\"font-size:0\"|style=\"font-size:10px\"|style=\"font-size:20%\"|style=\"font-size:16px\"|style=\"display:table-row\"|style=\"display:table-cell\"|style=\"mso-list:l0 level1 lfo1\"|style=\"mso-list:Ignore\"|style=\"text-align:right;margin-left:40px\"|style=\"border:1px solid #123456\"|href=\"https://example.org/secretword\"|bgcolor=\"#123456\"|rowspan=\"0\"|rowspan=\"3\"|rowspan=\"200\"|colspan=\"9\"|data-mailwaraq-grid=\"1\"))*>|(alpha|secretword|markword\\.) ){0,64}"
     ) {
         fn own(link: &str) -> Option<String> {
             Some(link.to_string())

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! A reply kept as a draft shows in the conversation it answers, in the list and in the reading pane.
 
-use mailcraft_time::{Date, DateTime};
+use mailwaraq_time::{Date, DateTime};
 use serde_json::json;
 
 use crate::{Session, sample};
@@ -45,5 +45,5 @@ fn deleting_the_inbox_conversation_leaves_the_draft() {
     let row = s.rows().iter().find(|r| r.members.contains(&root)).cloned().unwrap();
     s.run("mail.delete", &json!({"ids": row.members})).unwrap();
     let m = s.mailbox.message(draft).unwrap();
-    assert!(m.draft && s.mailbox.folder(m.folder).is_some_and(|f| f.kind == mailcraft_model::FolderKind::Drafts));
+    assert!(m.draft && s.mailbox.folder(m.folder).is_some_and(|f| f.kind == mailwaraq_model::FolderKind::Drafts));
 }

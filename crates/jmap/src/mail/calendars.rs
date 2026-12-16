@@ -16,7 +16,7 @@
 //!    (`isDefault`, else the first in the server's order) is the account's main one; when the account
 //!    has none of its own to show (its list read whole, and empty), the first one shared with it is, so that
 //!    the shared ones are shown all the same (the engine takes no list without a main one). Every calendar is
-//!    read only ([`Rights::Read`](mailcraft_model::Rights::Read)). A calendar of another account is known
+//!    read only ([`Rights::Read`](mailwaraq_model::Rights::Read)). A calendar of another account is known
 //!    by that account's id and its own, `<account>/<calendar>` (`/` is no letter of an id, RFC 8620
 //!    §1.2), so that two accounts' ids never meet; the same goes for their events.
 //! 2. The events of the stretch the request names: `CalendarEvent/query` with `expandRecurrences` (draft
@@ -56,10 +56,10 @@
 
 use std::collections::BTreeSet;
 
-use mailcraft_model::CalendarOwner;
-use mailcraft_model::remote::{CalendarsDownload, EventsDownload, MAX_EVENTS, MAX_REMOTE_CALENDARS, RemoteEvent};
-use mailcraft_model::sync::JmapCalendarsRequest;
-use mailcraft_time::{DateTime, Timestamp, Zone};
+use mailwaraq_model::CalendarOwner;
+use mailwaraq_model::remote::{CalendarsDownload, EventsDownload, MAX_EVENTS, MAX_REMOTE_CALENDARS, RemoteEvent};
+use mailwaraq_model::sync::JmapCalendarsRequest;
+use mailwaraq_time::{DateTime, Timestamp, Zone};
 use serde_json::{Map, Value, json};
 
 use super::event::{self, CALENDAR_PROPERTIES, EVENT_PROPERTIES, Listed, Reading};
@@ -138,7 +138,7 @@ struct Read {
 
 /// What an event read comes to, in bytes: its text, and a little for everything else.
 pub(super) fn size(event: &RemoteEvent) -> usize {
-    let address = |a: &mailcraft_model::Address| a.name.len().saturating_add(a.email.len()).saturating_add(16);
+    let address = |a: &mailwaraq_model::Address| a.name.len().saturating_add(a.email.len()).saturating_add(16);
     let texts = [&event.id, &event.uid, &event.title, &event.location, &event.description, &event.start_zone, &event.end_zone];
     let mut bytes = texts.iter().fold(256usize, |sum, text| sum.saturating_add(text.len()));
     bytes = bytes.saturating_add(event.organizer.as_ref().map_or(0, address));
@@ -273,7 +273,7 @@ impl<H: HttpExchange> Run<'_, H> {
                 break;
             }
             let name = a.name().trim();
-            let address = if mailcraft_model::is_valid_email(name) { name.to_string() } else { String::new() };
+            let address = if mailwaraq_model::is_valid_email(name) { name.to_string() } else { String::new() };
             let owner = CalendarOwner { address, name: name.to_string() }.cleaned();
             owners.push(Owner { account: id.as_str().to_string(), own: false, owner, prefix: format!("{}/", id.as_str()), longest: longest(a) });
         }

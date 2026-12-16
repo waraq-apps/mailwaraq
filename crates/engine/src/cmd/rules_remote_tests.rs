@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Rules kept on a Microsoft account's server (#566): which rules go there, what is told to the
 //! server, what it made of it, and its rules merged. The server's side is written out by hand, as
-//! `mailcraft-net` brings it.
+//! `mailwaraq-net` brings it.
 
-use mailcraft_model::remote_rules::{RemoteRule, RuleOp, RuleOpKind, RuleOutcome, RuleResult, RulesDownload, RulesUploaded};
-use mailcraft_model::{Action, Address, Condition, FolderKind, Id, Keep, Message, Rule, ServerFolder};
+use mailwaraq_model::remote_rules::{RemoteRule, RuleOp, RuleOpKind, RuleOutcome, RuleResult, RulesDownload, RulesUploaded};
+use mailwaraq_model::{Action, Address, Condition, FolderKind, Id, Keep, Message, Rule, ServerFolder};
 use serde_json::{Value, json};
 
 use super::rules_remote::{apply_rule_changes, apply_rules, mark_sent, merge_rules, not_sent, rule_upload};
@@ -22,7 +22,7 @@ fn session() -> (Session, Id, Id, Id) {
     let account = added["id"].as_u64().unwrap();
     let here = s.run("account.add", &json!({"email": "me@example.org"})).unwrap();
     let local = here["id"].as_u64().unwrap();
-    assert_eq!(s.mailbox.account(local).unwrap().kind, mailcraft_model::AccountKind::Local);
+    assert_eq!(s.mailbox.account(local).unwrap().kind, mailwaraq_model::AccountKind::Local);
     let inbox = s.mailbox.folder_of_kind(account, FolderKind::Inbox).unwrap();
     s.mailbox.folder_mut(inbox).unwrap().server = Some(ServerFolder { id: "in".into(), name: "Inbox".into(), ..Default::default() });
     let made = run(&mut s, "folder.new", json!({"name": "Newsletters", "parent": inbox}));
@@ -81,11 +81,11 @@ fn all_taken(s: &mut Session, account: Id) -> Value {
 }
 
 /// What a host says of `op`: `result`, with the rule as it went given back, as
-/// `mailcraft-net` gives it.
+/// `mailwaraq-net` gives it.
 fn told(op: &RuleOp, id: String, result: &str) -> RuleOutcome {
     serde_json::from_value(json!({
         "kind": op.kind, "rule": op.rule, "id": id, "result": result,
-        // As mailcraft-net says it: a change's switch and place as it sent them; a creation's as
+        // As mailwaraq-net says it: a change's switch and place as it sent them; a creation's as
         // the rule it made has them.
         "enabled": if op.kind == RuleOpKind::Create { op.body.as_ref().map(|b| b.enabled) } else { op.enabled },
         "sequence": if op.kind == RuleOpKind::Create { op.body.as_ref().map(|b| b.sequence) } else { op.sequence },
@@ -175,7 +175,7 @@ fn a_rule_of_the_server_that_stops_the_rest_stops_this_computers_too() {
     assert_eq!(rule(&s, flag).keep, Keep::Here);
     let m = arriving(&mut s, account, "billing@example.org", "Invoice 12");
     assert!(s.mailbox.apply_rules(m, &s.rule_clock()).is_empty());
-    assert_eq!(s.mailbox.message(m).unwrap().flag, mailcraft_model::FlagStatus::None);
+    assert_eq!(s.mailbox.message(m).unwrap().flag, mailwaraq_model::FlagStatus::None);
     let other = arriving(&mut s, account, "billing@example.org", "Receipt");
     assert!(s.mailbox.apply_rules(other, &s.rule_clock()).is_empty());
 }
@@ -682,13 +682,13 @@ fn a_switch_the_server_wasnt_told_of_yet_doesnt_decide_whether_later_rules_run()
     run(&mut s, "rules.enable", json!({"id": id, "value": false}));
     let m = arriving(&mut s, account, "billing@example.org", "Invoice 12");
     assert!(s.mailbox.apply_rules(m, &s.rule_clock()).is_empty());
-    assert_eq!(s.mailbox.message(m).unwrap().flag, mailcraft_model::FlagStatus::None);
+    assert_eq!(s.mailbox.message(m).unwrap().flag, mailwaraq_model::FlagStatus::None);
     // Told, and on here again, still off there: the server didn't, and they run.
     all_taken(&mut s, account);
     run(&mut s, "rules.enable", json!({"id": id, "value": true}));
     let m = arriving(&mut s, account, "billing@example.org", "Invoice 13");
     assert_eq!(s.mailbox.apply_rules(m, &s.rule_clock()), ["Flag"]);
-    assert_eq!(s.mailbox.message(m).unwrap().flag, mailcraft_model::FlagStatus::Flagged);
+    assert_eq!(s.mailbox.message(m).unwrap().flag, mailwaraq_model::FlagStatus::Flagged);
 }
 
 #[test]
@@ -962,7 +962,7 @@ fn what_is_for_another_account_or_hostile_changes_nothing_it_shouldnt() {
     let merged = merge_rules(&mut s.mailbox, &download(account, hostile)).unwrap();
     assert_eq!((merged.added, merged.skipped), (2, 3));
     let long = s.mailbox.rules.iter().find(|r| r.name.starts_with('n')).unwrap();
-    assert!(long.name.chars().count() <= mailcraft_model::MAX_NAME);
+    assert!(long.name.chars().count() <= mailwaraq_model::MAX_NAME);
     assert_eq!(long.conditions.len(), 1);
     assert!(matches!(&long.conditions[0], Condition::SubjectContains(t) if t.iter().all(|w| w.chars().count() <= 200)));
     assert!(long.actions.is_empty());
@@ -976,7 +976,7 @@ fn what_is_for_another_account_or_hostile_changes_nothing_it_shouldnt() {
     merge_rules(&mut s.mailbox, &RulesDownload { complete: false, ..download(account, vec![unnamed]) }).unwrap();
     assert!(!s.mailbox.rules.iter().find(|r| r.name == "Unnamed").unwrap().known());
     // And so is an action no server's rule takes, which would act here at Run Rules Now.
-    for (n, action) in [Action::FlagFor(mailcraft_model::FlagDue::Today), Action::ClearFlag, Action::ClearCategories].into_iter().enumerate() {
+    for (n, action) in [Action::FlagFor(mailwaraq_model::FlagDue::Today), Action::ClearFlag, Action::ClearCategories].into_iter().enumerate() {
         let mut odd = remote(&format!("r{}", 10 + n), &format!("Odd {n}"), 10 + n as i32);
         odd.actions = vec![Action::MarkRead, action.clone()];
         merge_rules(&mut s.mailbox, &RulesDownload { complete: false, ..download(account, vec![odd]) }).unwrap();
@@ -1105,7 +1105,7 @@ fn a_rule_that_looks_for_a_name_stays_on_this_computer_and_reads_names() {
 
 #[test]
 fn always_move_messages_from_a_sender_of_a_shared_mailbox_makes_no_rule() {
-    use mailcraft_model::sync::{FolderListing, GraphFolder, GraphMailResult};
+    use mailwaraq_model::sync::{FolderListing, GraphFolder, GraphMailResult};
     let (mut s, account, _, news) = session();
     let shared = run(&mut s, "account.addSharedMailbox", json!({"address": "team@example.org"}))["id"].as_u64().unwrap();
     let folder = |id: &str, name: &str, kind| GraphFolder { id: id.into(), name: name.into(), kind, ..Default::default() };
@@ -1279,7 +1279,7 @@ fn account_edit_accepts_goa_list_markers_without_changing_the_link() {
 #[test]
 fn the_server_keeps_the_new_parts_it_can_and_says_why_not_for_the_rest() {
     use super::rules::{NotOnServer, server_cannot};
-    use mailcraft_model::{FlagDue, Importance, Sensitivity, time::Date};
+    use mailwaraq_model::{FlagDue, Importance, Sensitivity, time::Date};
     let (mut s, account, local, news) = session();
     let here = s.mailbox.folder_of_kind(local, FolderKind::Inbox).unwrap();
     let inbox = s.mailbox.folder_of_kind(account, FolderKind::Inbox).unwrap();
@@ -1492,7 +1492,7 @@ fn an_agents_undo_that_brings_back_a_rule_filing_onto_another_server_is_asked_as
         // The rule is back, and the next mail of this computer goes onto the Microsoft server.
         let m = arriving(&mut s, local, "news@example.org", "Weekly");
         s.mailbox.apply_rules(m, &s.rule_clock());
-        let up = s.mailbox.queued.iter().filter(|q| matches!(q, mailcraft_model::Queued::PlaceMessage { account: a, .. } if *a == account)).count();
+        let up = s.mailbox.queued.iter().filter(|q| matches!(q, mailwaraq_model::Queued::PlaceMessage { account: a, .. } if *a == account)).count();
         assert_eq!(up, 1, "{kind}: on its way onto the server");
         found.push(format!("{kind}: {undo:?}, said: {said}"));
     }
@@ -1753,7 +1753,7 @@ fn an_undos_send_question_names_the_meeting_change_beside_a_rule_onto_another_se
     let keep = add(&mut s, local, "Keep", json!([{"type": "toMe"}]), json!([{"type": "markRead"}]));
     run(&mut s, "rules.remove", json!({"id": keep}));
     // The step was taken while a meeting update waited to go; it has gone since.
-    let change = mailcraft_model::remote::EventChange { account: 1, event: 4_242, send: true, token: "t".into(), ..Default::default() };
+    let change = mailwaraq_model::remote::EventChange { account: 1, event: 4_242, send: true, token: "t".into(), ..Default::default() };
     s.history.last_mut().unwrap().mailbox.event_changes.push(change);
     assert_eq!(classify(&s, "edit.undo", &json!({})), Access::Owner(Class::Send));
     let said = describe(&s, "edit.undo", &json!({}));
@@ -2204,7 +2204,7 @@ fn run_rules_nows_yes_doesnt_follow_a_time_zone_changed_meanwhile() {
     use crate::agent::bind::Shown;
     use crate::agent::{Class, Verdict, answered, check};
     let (mut s, account, _, _) = session();
-    s.clock.zone = Some(mailcraft_time::Zone::named("Europe/London").unwrap());
+    s.clock.zone = Some(mailwaraq_time::Zone::named("Europe/London").unwrap());
     run(&mut s, "view.timeZone", json!({"zone": "Europe/London"}));
     let elsewhere = elsewhere(&mut s);
     run(
@@ -2407,7 +2407,7 @@ fn an_address_change_read_by_a_rule_before_one_onto_another_server_is_asked_as_a
 fn a_zone_change_read_by_a_rule_before_one_onto_another_server_is_asked_as_a_send() {
     use crate::agent::{Access, Class, Verdict, check, classify};
     let (mut s, account, _, _) = session();
-    s.clock.zone = Some(mailcraft_time::Zone::named("Europe/London").unwrap());
+    s.clock.zone = Some(mailwaraq_time::Zone::named("Europe/London").unwrap());
     run(&mut s, "view.timeZone", json!({"zone": "Europe/London"}));
     let elsewhere = elsewhere(&mut s);
     run(
@@ -2464,7 +2464,7 @@ fn an_undo_while_run_rules_now_is_asked_doesnt_ride_the_yes() {
         "rules.add",
         json!({"name": "Big files", "account": local, "conditions": [{"type": "hasAttachment"}], "actions": [{"type": "moveTo", "value": news}]}),
     );
-    let file = mailcraft_model::Attachment {
+    let file = mailwaraq_model::Attachment {
         name: "a.pdf".into(),
         mime: "application/pdf".into(),
         data: std::sync::Arc::new(vec![1, 2, 3]),

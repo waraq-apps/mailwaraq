@@ -3,8 +3,8 @@
 //! What a Microsoft account sends: only what the owner queued here (AU2-V2), and a saved draft
 //! as the owner has it, every field and attachment (AU2-14). Invented people and servers.
 
-use mailcraft_model::sync::{DraftState, FolderListing, GraphFolder, ServerDraft, ServerMessage};
-use mailcraft_model::{Address, Attachment, FolderKind, Message, ServerFolder};
+use mailwaraq_model::sync::{DraftState, FolderListing, GraphFolder, ServerDraft, ServerMessage};
+use mailwaraq_model::{Address, Attachment, FolderKind, Message, ServerFolder};
 use serde_json::json;
 
 use super::*;
@@ -108,7 +108,7 @@ fn a_draft_saved_here_and_queued_is_still_sent() {
     let (mut s, account, outbox) = setup();
     let id = queued(&mut s, account, outbox, "Saved", delivered());
     // Saved as a draft by MailWaraq (its marker), then queued to send.
-    s.mailbox.message_mut(id).unwrap().server_draft = Some(ServerDraft { marker: "mailcraft-draft-7".into(), ..Default::default() });
+    s.mailbox.message_mut(id).unwrap().server_draft = Some(ServerDraft { marker: "mailwaraq-draft-7".into(), ..Default::default() });
     assert_eq!(subjects(&s, account), ["Saved"]);
 }
 
@@ -125,8 +125,8 @@ fn a_saved_draft_goes_up_whole_before_it_is_sent() {
     // What the server last had is what is here: nothing differs, so nothing would be named.
     let state = DraftState::of(s.mailbox.message(id).unwrap());
     s.mailbox.message_mut(id).unwrap().server_draft =
-        Some(ServerDraft { marker: "mailcraft-draft-7".into(), synced: Some(state), ..Default::default() });
-    let draft = mailcraft_model_draft(&s, id);
+        Some(ServerDraft { marker: "mailwaraq-draft-7".into(), synced: Some(state), ..Default::default() });
+    let draft = mailwaraq_model_draft(&s, id);
     assert!(draft.has_fields());
     assert_eq!((draft.subject.as_deref(), draft.bcc.as_ref().map(Vec::len)), (Some("Rota"), Some(0)));
     assert!(draft.body.is_some() && draft.to.is_some() && draft.cc.is_some() && draft.importance.is_some());
@@ -134,7 +134,7 @@ fn a_saved_draft_goes_up_whole_before_it_is_sent() {
     assert!(draft.change_key.is_empty());
 }
 
-fn mailcraft_model_draft(s: &Session, id: Id) -> mailcraft_model::sync::DraftUp {
+fn mailwaraq_model_draft(s: &Session, id: Id) -> mailwaraq_model::sync::DraftUp {
     let ups = sends(s, s.mailbox.message(id).unwrap().account);
     ups.into_iter().find(|up| up.message == id).and_then(|up| up.draft).unwrap()
 }
@@ -151,7 +151,7 @@ fn a_send_whose_answer_never_came_is_held_at_the_next_run() {
     assert!(!mark_sending(&mut s.mailbox, account, &[first]));
     assert!(!mark_sending(&mut s.mailbox, account + 100, &[second]));
     let mut said = Vec::new();
-    assert!(hold_unanswered(&mut s.mailbox, account, mailcraft_i18n::Lang::default(), &mut said));
+    assert!(hold_unanswered(&mut s.mailbox, account, mailwaraq_i18n::Lang::default(), &mut said));
     let m = s.mailbox.message(first).unwrap();
     assert_eq!((m.sending, m.held.as_str()), (false, MAY_HAVE_GONE));
     assert_eq!(said, ["'First' may have been sent: look in Sent Items. It is held in the Outbox."]);
@@ -170,7 +170,7 @@ fn a_send_whose_answer_was_taken_in_is_not_held() {
     mark_sending(&mut s.mailbox, account, &[first]);
     assert!(sending_answered(&mut s.mailbox, account));
     let mut said = Vec::new();
-    assert!(!hold_unanswered(&mut s.mailbox, account, mailcraft_i18n::Lang::default(), &mut said));
+    assert!(!hold_unanswered(&mut s.mailbox, account, mailwaraq_i18n::Lang::default(), &mut said));
     assert!(said.is_empty());
     assert_eq!(subjects(&s, account), ["First"]);
 }
@@ -200,7 +200,7 @@ fn only_what_is_still_in_the_outbox_is_held() {
     // (As a file written by a version that left the mark on.)
     s.mailbox.message_mut(stray).unwrap().folder = sent_items;
     let mut said = Vec::new();
-    assert!(hold_unanswered(&mut s.mailbox, account, mailcraft_i18n::Lang::default(), &mut said));
+    assert!(hold_unanswered(&mut s.mailbox, account, mailwaraq_i18n::Lang::default(), &mut said));
     for id in [moved, stray] {
         let m = s.mailbox.message(id).unwrap();
         assert_eq!((m.sending, m.held.as_str()), (false, ""));
@@ -216,7 +216,7 @@ fn each_send_the_answer_accounts_for_loses_its_mark() {
     let busy = queued(&mut s, account, outbox, "Busy", None);
     let untold = queued(&mut s, account, outbox, "Untold", None);
     mark_sending(&mut s.mailbox, account, &[refused, busy, untold]);
-    let lang = mailcraft_i18n::Lang::default();
+    let lang = mailwaraq_i18n::Lang::default();
     let mut said = Vec::new();
     for (message, outcome) in [(refused, SendOutcome::Held { lost: false, why: "no recipients".into() }), (busy, SendOutcome::Waits)] {
         send_done(
@@ -245,7 +245,7 @@ fn a_lost_answer_says_to_look_in_sent_items() {
         blind_sent: Vec::new(),
     };
     let mut said = Vec::new();
-    assert!(send_done(&mut s.mailbox, account, &done, mailcraft_i18n::Lang::default(), &mut said));
+    assert!(send_done(&mut s.mailbox, account, &done, mailwaraq_i18n::Lang::default(), &mut said));
     assert_eq!(said, ["'Lost' may have been sent: look in Sent Items. It is held in the Outbox."]);
     let held = &s.mailbox.message(lost).unwrap().held;
     assert_eq!(held, "It may have been sent: the answer from Microsoft was lost. Look in Sent Items before you send it again.");
@@ -255,7 +255,7 @@ fn a_lost_answer_says_to_look_in_sent_items() {
     s.mailbox.message_mut(blind).unwrap().encrypt = Some(true);
     let done = SendDone { message: blind, blind_sent: vec!["erin@example.org".into()], ..done };
     let mut said = Vec::new();
-    assert!(send_done(&mut s.mailbox, account, &done, mailcraft_i18n::Lang::default(), &mut said));
+    assert!(send_done(&mut s.mailbox, account, &done, mailwaraq_i18n::Lang::default(), &mut said));
     assert_eq!(said, ["'Blind' may have been sent, a copy for a Bcc recipient perhaps not. It is held in the Outbox."]);
     assert!(s.mailbox.message(blind).unwrap().held.contains("Copies for Bcc recipients aren't kept in Sent Items"));
 }
@@ -277,7 +277,7 @@ fn a_held_answer_for_the_servers_own_mail_doesnt_make_it_the_owners() {
         blind_sent: Vec::new(),
     };
     let mut said = Vec::new();
-    send_done(&mut s.mailbox, account, &done, mailcraft_i18n::Lang::default(), &mut said);
+    send_done(&mut s.mailbox, account, &done, mailwaraq_i18n::Lang::default(), &mut said);
     assert!(s.mailbox.message(theirs).unwrap().server_draft.as_ref().unwrap().marker.is_empty());
     s.run("mail.sendAgain", &json!({"id": theirs})).unwrap();
     assert!(subjects(&s, account).is_empty());
@@ -295,7 +295,7 @@ fn a_send_with_bcc_copies_whose_answer_never_came_says_to_check_with_them() {
     s.mailbox.message_mut(id).unwrap().bcc = vec![Address::new("", "erin@example.net")];
     assert!(mark_sending(&mut s.mailbox, account, &[id]));
     let mut said = Vec::new();
-    assert!(hold_unanswered(&mut s.mailbox, account, mailcraft_i18n::Lang::default(), &mut said));
+    assert!(hold_unanswered(&mut s.mailbox, account, mailwaraq_i18n::Lang::default(), &mut said));
     assert_eq!(s.mailbox.message(id).unwrap().held, MAY_HAVE_GONE_BLIND);
     assert_eq!(said, ["'Rota' may have been sent, a copy for a Bcc recipient perhaps not. It is held in the Outbox."]);
 }
@@ -304,7 +304,7 @@ fn a_send_with_bcc_copies_whose_answer_never_came_says_to_check_with_them() {
 struct Sealed(Vec<u8>);
 
 impl crate::io::ContentSource for Sealed {
-    fn fetch(&self, _: &std::path::Path, _: &mailcraft_model::ContentRef) -> Result<std::sync::Arc<Vec<u8>>, String> {
+    fn fetch(&self, _: &std::path::Path, _: &mailwaraq_model::ContentRef) -> Result<std::sync::Arc<Vec<u8>>, String> {
         Ok(std::sync::Arc::new(self.0.clone()))
     }
 }
@@ -315,14 +315,14 @@ impl crate::io::ContentSource for Sealed {
 fn send_again_keeps_holding_a_message_kept_encrypted_whose_bytes_are_kept_outside() {
     let (mut s, account, outbox) = setup();
     let id = queued(&mut s, account, outbox, "Kept", None);
-    let bytes = mailcraft_mime::smime_enveloped(&[0x30, 0x03, 0x02, 0x01, 0x01]).unwrap();
-    let kept = mailcraft_model::ContentRef { sha256: crate::words::sha256(&bytes), len: bytes.len() as u64 };
+    let bytes = mailwaraq_mime::smime_enveloped(&[0x30, 0x03, 0x02, 0x01, 0x01]).unwrap();
+    let kept = mailwaraq_model::ContentRef { sha256: crate::words::sha256(&bytes), len: bytes.len() as u64 };
     {
         let m = s.mailbox.message_mut(id).unwrap();
-        m.original = Some(mailcraft_model::Original { data: std::sync::Arc::new(Vec::new()), kept: Some(kept) });
+        m.original = Some(mailwaraq_model::Original { data: std::sync::Arc::new(Vec::new()), kept: Some(kept) });
         m.held = "held".into();
     }
-    s.path = Some(std::path::PathBuf::from("/nonexistent/mailbox.mailcraft"));
+    s.path = Some(std::path::PathBuf::from("/nonexistent/mailbox.mailwaraq"));
     s.content_source = Some(std::sync::Arc::new(Sealed(bytes)));
     let e = s.run("mail.sendAgain", &json!({"id": id})).unwrap_err().to_string();
     assert!(e.contains("Encrypted"), "{e}");
@@ -333,7 +333,7 @@ fn send_again_keeps_holding_a_message_kept_encrypted_whose_bytes_are_kept_outsid
 struct Unreadable;
 
 impl crate::io::ContentSource for Unreadable {
-    fn fetch(&self, _: &std::path::Path, _: &mailcraft_model::ContentRef) -> Result<std::sync::Arc<Vec<u8>>, String> {
+    fn fetch(&self, _: &std::path::Path, _: &mailwaraq_model::ContentRef) -> Result<std::sync::Arc<Vec<u8>>, String> {
         Err("gone".into())
     }
 }
@@ -344,13 +344,13 @@ impl crate::io::ContentSource for Unreadable {
 fn send_again_keeps_holding_a_message_whose_kept_bytes_cant_be_read() {
     let (mut s, account, outbox) = setup();
     let id = queued(&mut s, account, outbox, "Kept", None);
-    let kept = mailcraft_model::ContentRef { sha256: crate::words::sha256(b"x"), len: 1 };
+    let kept = mailwaraq_model::ContentRef { sha256: crate::words::sha256(b"x"), len: 1 };
     {
         let m = s.mailbox.message_mut(id).unwrap();
-        m.original = Some(mailcraft_model::Original { data: std::sync::Arc::new(Vec::new()), kept: Some(kept) });
+        m.original = Some(mailwaraq_model::Original { data: std::sync::Arc::new(Vec::new()), kept: Some(kept) });
         m.held = "held".into();
     }
-    s.path = Some(std::path::PathBuf::from("/nonexistent/mailbox.mailcraft"));
+    s.path = Some(std::path::PathBuf::from("/nonexistent/mailbox.mailwaraq"));
     s.content_source = Some(std::sync::Arc::new(Unreadable));
     assert!(s.run("mail.sendAgain", &json!({"id": id})).is_err());
     assert_eq!(s.mailbox.message(id).unwrap().held, "held");

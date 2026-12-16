@@ -4,9 +4,9 @@
 //! as an `.eml`, without a Bcc or the owner's own marks; never what only stands in for a message
 //! here; and the original marked forwarded once it has gone.
 
-use mailcraft_model::sync::ServerMessage;
-use mailcraft_model::{Address, Attachment, Body, ContentRef, FlagStatus, FolderKind, Id, KeptBody, Message, NOT_DOWNLOADED};
-use mailcraft_time::{Date, DateTime};
+use mailwaraq_model::sync::ServerMessage;
+use mailwaraq_model::{Address, Attachment, Body, ContentRef, FlagStatus, FolderKind, Id, KeptBody, Message, NOT_DOWNLOADED};
+use mailwaraq_time::{Date, DateTime};
 use serde_json::json;
 
 use crate::{ComposeMode, Session, sample};
@@ -74,7 +74,7 @@ fn the_message_goes_whole_as_an_eml_with_nothing_quoted() {
     // The message itself, as it came: its headers, its text and its files.
     let (name, mime, bytes) = attached(&s);
     assert_eq!((name.as_str(), mime.as_str()), ("Homepage mockups, round three.eml", "message/rfc822"));
-    let back = mailcraft_mime_model::parse(&bytes);
+    let back = mailwaraq_mime_model::parse(&bytes);
     assert_eq!((&back.from, &back.to, &back.cc), (&original.from, &original.to, &original.cc));
     assert_eq!((back.subject.as_str(), back.message_id.as_str(), back.date), (MOCKUPS, original.message_id.as_str(), original.date));
     assert_eq!(back.body.text.trim_end(), original.body.text.trim_end());
@@ -138,7 +138,7 @@ fn the_owners_own_marks_on_the_message_stay_here() {
     ] {
         assert!(!names.iter().any(|n| n == field), "{field} in {header}");
     }
-    for prefix in ["x-mailcraft-", "x-mozilla-"] {
+    for prefix in ["x-mailwaraq-", "x-mozilla-"] {
         assert!(!names.iter().any(|n| n.starts_with(prefix)), "{prefix} in {header}");
     }
     for field in ["Received: from mx.lumen.example", "Authentication-Results: mail.example; dkim=pass", "X-Spam-Status: No"] {
@@ -162,7 +162,7 @@ fn a_bcc_never_goes_with_it_not_even_a_drafts() {
         s.run("mail.forwardAsAttachment", &json!({"id": id})).unwrap();
         let (name, _, bytes) = attached(&s);
         assert_eq!(name, "Budget.eml");
-        let back = mailcraft_mime_model::parse(&bytes);
+        let back = mailwaraq_mime_model::parse(&bytes);
         assert!(back.bcc.is_empty() && !String::from_utf8_lossy(&bytes).contains("quiet@example.org"), "{kind:?}");
         assert_eq!(back.to, [Address::new("Kit", "kit@example.org")]);
         // Save Message As keeps a draft's, for the owner's own file.
@@ -243,7 +243,7 @@ fn what_only_stands_in_for_a_message_is_never_attached() {
     // A sender can write that mark into a message of their own: one with a file, with HTML, or
     // plain text that isn't the note, is no such note, and goes, without the mark.
     *s.mailbox.message_mut(id).unwrap() = whole.clone();
-    s.mailbox.message_mut(id).unwrap().headers.push(("x-mailcraft-not-downloaded".into(), "1".into()));
+    s.mailbox.message_mut(id).unwrap().headers.push(("x-mailwaraq-not-downloaded".into(), "1".into()));
     s.run("mail.forwardAsAttachment", &json!({"id": id})).unwrap();
     let m = s.mailbox.message_mut(id).unwrap();
     m.attachments.clear();
@@ -253,7 +253,7 @@ fn what_only_stands_in_for_a_message_is_never_attached() {
     s.run("mail.forwardAsAttachment", &json!({"id": id})).unwrap();
     let (_, mime, bytes) = attached(&s);
     assert_eq!(mime, "message/rfc822");
-    assert!(!String::from_utf8_lossy(&bytes).to_ascii_lowercase().contains("x-mailcraft-not-downloaded"));
+    assert!(!String::from_utf8_lossy(&bytes).to_ascii_lowercase().contains("x-mailwaraq-not-downloaded"));
 }
 
 #[test]
@@ -344,7 +344,7 @@ fn the_original_is_marked_forwarded_once_it_has_gone() {
     assert_eq!(sent.subject, format!("FW: {MOCKUPS}"));
     assert!(matches!(sent.attachments.as_slice(), [eml] if eml.mime == "message/rfc822" && eml.name.ends_with(".eml")));
     // As it goes out, the attached message is in it whole.
-    let out = mailcraft_mime_model::write(&s.loaded_message(sent.id).unwrap(), &mailcraft_mime_model::WriteOptions::default());
-    let back = mailcraft_mime_model::parse(&out);
-    assert!(matches!(back.attachments.as_slice(), [eml] if mailcraft_mime_model::parse(&eml.data).subject == MOCKUPS));
+    let out = mailwaraq_mime_model::write(&s.loaded_message(sent.id).unwrap(), &mailwaraq_mime_model::WriteOptions::default());
+    let back = mailwaraq_mime_model::parse(&out);
+    assert!(matches!(back.attachments.as_slice(), [eml] if mailwaraq_mime_model::parse(&eml.data).subject == MOCKUPS));
 }

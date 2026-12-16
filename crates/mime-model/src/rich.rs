@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! Rich text (`mailcraft_model::rich`) to HTML and back.
+//! Rich text (`mailwaraq_model::rich`) to HTML and back.
 //!
 //! [`to_html`] writes the owner's text as the HTML part of a message: `<div>` paragraphs (an
 //! indented one inside a 40-pixel left margin a level, a centred or right one with `text-align`
@@ -14,7 +14,7 @@
 //! Outlook writes it.
 //!
 //! HTML is read by
-//! `mailcraft_html` (which never runs or fetches anything) and what it gives is reduced to the
+//! `mailwaraq_html` (which never runs or fetches anything) and what it gives is reduced to the
 //! set (a link keeps only an address a reader follows, `http`, `https`, `mailto`, `tel` or `cid`; a
 //! draft of this program's, [`from_html_with_pictures`], keeps any the model accepts).
 //! [`from_html_for_compose`] and draft reopening preserve bounded text tables with cell alignment,
@@ -22,12 +22,12 @@
 //! paragraphs in reading order. A paragraph's indent and its alignment (a list item's excepted)
 //! are kept.
 
-use mailcraft_html::{Block, BlockKind, Marker, Span};
-use mailcraft_model::rich::{
+use mailwaraq_html::{Block, BlockKind, Marker, Span};
+use mailwaraq_model::rich::{
     Align, CellAlignment, CellText, Font, LINE_BREAK, ListKind, MAX_LEVEL, MAX_PARAGRAPHS, MAX_PASTED_CELLS, MAX_PASTED_COLUMNS, MAX_PASTED_ROWS,
     MAX_PASTED_SPANS, MAX_SIZE, MIN_SIZE, OBJECT, Paragraph, PastedTable, RichText, Run, Style, TableCell, safe_color, safe_link,
 };
-use mailcraft_model::signature::{Layout, Picture, Signature};
+use mailwaraq_model::signature::{Layout, Picture, Signature};
 
 /// How a picture of the text is written: its `cid:` address (without the scheme), the width it
 /// is shown at and its description.
@@ -167,7 +167,7 @@ fn paragraph(out: &mut String, p: &Paragraph, pictures: &dyn Fn(u32) -> Option<I
 /// Write the table using fixed markup and the same escaped text runs as the rest of the body.
 fn write_table(out: &mut String, table: &PastedTable) {
     // The fixed grid makes cell boundaries visible in the editor and in the mail it sends.
-    out.push_str("<table data-mailcraft-grid=\"1\" border=\"1\" cellpadding=\"4\" cellspacing=\"0\" style=\"border-collapse:collapse\">");
+    out.push_str("<table data-mailwaraq-grid=\"1\" border=\"1\" cellpadding=\"4\" cellspacing=\"0\" style=\"border-collapse:collapse\">");
     for row in table.rows() {
         out.push_str("<tr>");
         for cell in row {
@@ -208,13 +208,13 @@ fn write_table(out: &mut String, table: &PastedTable) {
 fn img(out: &mut String, img: &Img) {
     let cid: String = img.content_id.chars().filter(|c| c.is_ascii_graphic() && !matches!(c, '<' | '>' | '"')).collect();
     out.push_str("<img src=\"cid:");
-    out.push_str(&mailcraft_html::escape(&cid));
+    out.push_str(&mailwaraq_html::escape(&cid));
     out.push('"');
     if let Some(w) = img.width {
-        out.push_str(&format!(" width=\"{}\"", w.clamp(1, mailcraft_model::pictures::MAX_SHOWN_WIDTH)));
+        out.push_str(&format!(" width=\"{}\"", w.clamp(1, mailwaraq_model::pictures::MAX_SHOWN_WIDTH)));
     }
     out.push_str(" alt=\"");
-    out.push_str(&mailcraft_html::escape(&img.alt.chars().filter(|c| !c.is_control()).collect::<String>()));
+    out.push_str(&mailwaraq_html::escape(&img.alt.chars().filter(|c| !c.is_control()).collect::<String>()));
     out.push_str("\" style=\"border:0\">");
 }
 
@@ -306,7 +306,7 @@ fn runs(out: &mut String, p: &Paragraph, pictures: &dyn Fn(u32) -> Option<Img>) 
         let mut close: Vec<&str> = Vec::new();
         if let Some(url) = &style.link {
             out.push_str("<a href=\"");
-            out.push_str(&mailcraft_html::escape(url));
+            out.push_str(&mailwaraq_html::escape(url));
             out.push_str("\">");
             close.push("</a>");
         }
@@ -325,7 +325,7 @@ fn runs(out: &mut String, p: &Paragraph, pictures: &dyn Fn(u32) -> Option<Img>) 
             close.push("</span>");
         }
         if let Some(font) = &style.font {
-            out.push_str(&format!("<span style=\"font-family:{}\">", mailcraft_html::escape(&font.css())));
+            out.push_str(&format!("<span style=\"font-family:{}\">", mailwaraq_html::escape(&font.css())));
             close.push("</span>");
         }
         if let Some(highlight) = style.highlight.as_deref().and_then(safe_color) {
@@ -400,11 +400,11 @@ pub fn from_html_with_pictures(html: &str, claim: &mut dyn FnMut(&ImgRef) -> Opt
 /// write an `OBJECT` as a character reference (`&#65532;`), which reading decodes: only a mark
 /// whose id is one of these, each taken as often as it was written, becomes a picture
 /// ([`Reader::paragraph`]). No more pictures are taken than a text can hold
-/// ([`mailcraft_model::rich::MAX_CHARS`], one each); a picture past them is left out, as one
+/// ([`mailwaraq_model::rich::MAX_CHARS`], one each); a picture past them is left out, as one
 /// `claim` does not take.
 fn mark_pictures(html: &str, claim: &mut dyn FnMut(&ImgRef) -> Option<u32>) -> (String, Claimed) {
     // No more than the reading after this looks at.
-    let html = cut(html, mailcraft_html::MAX_INPUT_WITH_PICTURES).replace(OBJECT, "");
+    let html = cut(html, mailwaraq_html::MAX_INPUT_WITH_PICTURES).replace(OBJECT, "");
     let lower = html.to_ascii_lowercase();
     let (mut out, mut at) = (String::with_capacity(html.len()), 0usize);
     let mut claimed = Claimed::new();
@@ -429,7 +429,7 @@ fn mark_pictures(html: &str, claim: &mut dyn FnMut(&ImgRef) -> Option<u32>) -> (
         };
         out.push_str(html.get(at..start).unwrap_or(""));
         let tag = html.get(after..end).unwrap_or("");
-        match img_ref(tag).filter(|_| taken < mailcraft_model::rich::MAX_CHARS).and_then(|img| claim(&img)) {
+        match img_ref(tag).filter(|_| taken < mailwaraq_model::rich::MAX_CHARS).and_then(|img| claim(&img)) {
             Some(id) => {
                 out.push_str(&format!("{OBJECT}{id}{OBJECT}"));
                 give(&mut claimed, id);
@@ -449,7 +449,7 @@ const MAX_TAG: usize = 64 * 1024;
 /// Longest `<img>` tag looked through when it may hold a `data:` picture: the biggest picture kept,
 /// written in base64 (a third larger), and the tag's other attributes. A picture over about 48 KB
 /// would otherwise run past [`MAX_TAG`] and be lost on paste.
-const MAX_DATA_TAG: usize = mailcraft_model::pictures::MAX_PICTURE_BYTES / 3 * 4 + MAX_TAG;
+const MAX_DATA_TAG: usize = mailwaraq_model::pictures::MAX_PICTURE_BYTES / 3 * 4 + MAX_TAG;
 
 /// Where the tag whose attributes start at `from` ends (just past its `>`), quotes respected;
 /// else how far it was looked through (`max` at most).
@@ -585,7 +585,7 @@ pub fn data_pictures_as_cid(html: &str) -> (String, Vec<DataImg>) {
                 out.push_str(" alt=\"");
                 // The description as kept is short: a longer one is cut here, or it would stop the tag
                 // being read for its picture.
-                let alt: String = img.alt.chars().take(mailcraft_model::signature::MAX_ALT).collect();
+                let alt: String = img.alt.chars().take(mailwaraq_model::signature::MAX_ALT).collect();
                 out.push_str(&alt.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;"));
                 out.push_str("\">");
                 found.push(DataImg { cid, src, width: img.width, alt: img.alt });
@@ -614,8 +614,8 @@ pub fn from_html_with_pasted_pictures(html: &str, tables: bool, claim: &mut dyn 
 /// a paragraph.
 fn read(html: &str, claimed: Claimed, tables: bool, own_links: bool, keep_breaks: bool) -> RichText {
     // The look and the text only: pictures written into the HTML are not decoded for this.
-    let blocks = if tables { mailcraft_html::parse_text_with_tables(html, own_links.then_some(safe_link)) } else { mailcraft_html::parse_text(html) };
-    let read = html.len().min(mailcraft_html::MAX_INPUT_WITH_PICTURES);
+    let blocks = if tables { mailwaraq_html::parse_text_with_tables(html, own_links.then_some(safe_link)) } else { mailwaraq_html::parse_text(html) };
+    let read = html.len().min(mailwaraq_html::MAX_INPUT_WITH_PICTURES);
     let copies = read.saturating_mul(COPY_ALLOWANCE).saturating_add(COPY_FLOOR);
     let mut reader = Reader { out: Vec::new(), claimed, copies, tables, keep_breaks, lines: 0 };
     reader.blocks(&blocks);
@@ -702,7 +702,7 @@ struct Reader {
 impl Reader {
     fn blocks(&mut self, blocks: &[Block]) {
         for b in blocks {
-            if self.out.len() >= mailcraft_model::rich::MAX_PARAGRAPHS {
+            if self.out.len() >= mailwaraq_model::rich::MAX_PARAGRAPHS {
                 return;
             }
             match &b.kind {
@@ -733,9 +733,9 @@ impl Reader {
                     };
                     let align = match b.align {
                         _ if b.in_item || matches!(kind, BlockKind::ListItem { .. }) => Align::Left,
-                        mailcraft_html::Align::Left => Align::Left,
-                        mailcraft_html::Align::Center => Align::Center,
-                        mailcraft_html::Align::Right => Align::Right,
+                        mailwaraq_html::Align::Left => Align::Left,
+                        mailwaraq_html::Align::Center => Align::Center,
+                        mailwaraq_html::Align::Right => Align::Right,
                     };
                     self.gap(b.space);
                     self.paragraph(&b.spans, list, level.min(MAX_LEVEL), align);
@@ -744,7 +744,7 @@ impl Reader {
         }
     }
 
-    fn table(&mut self, source: &mailcraft_html::Table) -> Option<PastedTable> {
+    fn table(&mut self, source: &mailwaraq_html::Table) -> Option<PastedTable> {
         if !(1..=MAX_PASTED_ROWS).contains(&source.rows.len()) || !(1..=MAX_PASTED_COLUMNS).contains(&usize::from(source.columns)) {
             return None;
         }
@@ -778,8 +778,8 @@ impl Reader {
                 let lines =
                     reader.out.into_iter().map(|p| p.runs.into_iter().map(|run| CellText { text: run.text, style: run.style }).collect()).collect();
                 let alignment = match cell.blocks.first().map(|block| block.align) {
-                    Some(mailcraft_html::Align::Center) => CellAlignment::Center,
-                    Some(mailcraft_html::Align::Right) => CellAlignment::Right,
+                    Some(mailwaraq_html::Align::Center) => CellAlignment::Center,
+                    Some(mailwaraq_html::Align::Right) => CellAlignment::Right,
                     _ => CellAlignment::Left,
                 };
                 let background = cell.background.or(source.background).map(|c| format!("#{:02x}{:02x}{:02x}", c.0, c.1, c.2));
@@ -856,7 +856,7 @@ impl Reader {
             }
             for (i, line) in text.split('\n').enumerate() {
                 if i > 0 {
-                    if self.out.len() >= mailcraft_model::rich::MAX_PARAGRAPHS {
+                    if self.out.len() >= mailwaraq_model::rich::MAX_PARAGRAPHS {
                         return;
                     }
                     self.out.push(Paragraph::new(std::mem::take(&mut cur), list).at_level(level).aligned(align));
@@ -864,7 +864,7 @@ impl Reader {
                 self.push_line(&mut cur, line, &style);
             }
         }
-        if self.out.len() < mailcraft_model::rich::MAX_PARAGRAPHS {
+        if self.out.len() < mailwaraq_model::rich::MAX_PARAGRAPHS {
             self.out.push(Paragraph::new(cur, list).at_level(level).aligned(align));
         }
     }

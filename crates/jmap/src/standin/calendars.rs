@@ -19,7 +19,7 @@
 
 use std::collections::BTreeMap;
 
-use mailcraft_time::{DateTime, Timestamp, Zone};
+use mailwaraq_time::{DateTime, Timestamp, Zone};
 use serde_json::{Map, Value, json};
 
 use super::{ACCOUNT, Data, Outcome, allow_only, ids, invalid, number, refuse};
@@ -112,7 +112,7 @@ fn span(event: &Value) -> Option<(Timestamp, Timestamp)> {
 }
 
 fn parse(text: &str) -> Option<DateTime> {
-    let date = mailcraft_time::Date::parse_iso(text.get(..10)?)?;
+    let date = mailwaraq_time::Date::parse_iso(text.get(..10)?)?;
     let n = |at: usize| text.get(at..at + 2).and_then(|p| p.parse::<u8>().ok());
     DateTime::new(date, n(11)?, n(14)?, n(17)?)
 }

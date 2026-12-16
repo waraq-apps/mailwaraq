@@ -4,7 +4,7 @@
 //! whatever reads it reads the HTML from disk first, or nothing, never the text part beside it,
 //! which the reading pane doesn't show. Invented people, `example.org` addresses only.
 
-use mailcraft_model::{Address, Condition, Mailbox, Message};
+use mailwaraq_model::{Address, Condition, Mailbox, Message};
 use serde_json::json;
 
 use super::*;
@@ -21,7 +21,7 @@ fn lean_mailbox(path: &Path) -> (Session, Id) {
         subject: "Friday".into(),
         from: Address::new("Ada Aldrin", "ada@example.org"),
         date: 1_700_000_000,
-        body: mailcraft_model::Body { text: UNSEEN.into(), html: Some(format!("<p>Lunch on Friday?</p>{padding}")) },
+        body: mailwaraq_model::Body { text: UNSEEN.into(), html: Some(format!("<p>Lunch on Friday?</p>{padding}")) },
         ..Default::default()
     };
     let id = mb.add_message(m).unwrap();
@@ -40,7 +40,7 @@ fn readers_of_a_message_whose_html_is_on_disk_never_read_its_text_part() {
     // Read in place: nothing (the words aren't here), never the text part.
     assert_eq!(m.shown_text(), "");
     assert_eq!(crate::list::preview(&m, 140), "");
-    let query = mailcraft_model::search::Query::parse("wire");
+    let query = mailwaraq_model::search::Query::parse("wire");
     assert!(!query.matches_in(&m, |_| 0), "a search not answered from disk");
     assert!(!Condition::BodyContains(vec!["wire".into()]).matches(&m), "a rule");
     let mut gone = m.clone();

@@ -29,13 +29,13 @@
 
 use std::collections::{BTreeSet, HashMap, HashSet};
 
-use mailcraft_model::contact_sync::{
+use mailwaraq_model::contact_sync::{
     ContactChange, ContactChangeKind, ContactField, ContactFolder, ContactOp, ContactResult, ContactsUpload, ContactsUploaded, LONGEST_WAIT,
     MAX_CONTACT_CHANGES, MAX_CONTACT_OPS, RemoteContactFolder, delta, wait_after,
 };
-use mailcraft_model::remote::{ContactsDownload, MAX_CONTACTS, RemoteContact, clean_key};
-use mailcraft_model::sync::JmapContactPlace;
-use mailcraft_model::{AccountChoice, Contact, Id, Mailbox, Origin};
+use mailwaraq_model::remote::{ContactsDownload, MAX_CONTACTS, RemoteContact, clean_key};
+use mailwaraq_model::sync::JmapContactPlace;
+use mailwaraq_model::{AccountChoice, Contact, Id, Mailbox, Origin};
 use serde_json::{Value, json};
 
 use super::remote::{Merged, contact_from_remote, owner};
@@ -463,9 +463,9 @@ pub fn merge_contacts(mailbox: &mut Mailbox, download: &ContactsDownload) -> Res
                 // a place now is a change to send.)
                 let mut server = (graph || ews).then(|| {
                     if graph {
-                        mailcraft_model::contact_sync::keep_graph_overflow(&mut fresh, &old)
+                        mailwaraq_model::contact_sync::keep_graph_overflow(&mut fresh, &old)
                     } else {
-                        mailcraft_model::contact_sync::keep_ews_overflow(&mut fresh, &old)
+                        mailwaraq_model::contact_sync::keep_ews_overflow(&mut fresh, &old)
                     }
                 });
                 if remote.categories.is_none() {
@@ -534,8 +534,8 @@ pub fn merge_contacts(mailbox: &mut Mailbox, download: &ContactsDownload) -> Res
                 }
                 Some(twin) => {
                     let server = match mailbox.contact(twin).cloned() {
-                        Some(here) if graph => mailcraft_model::contact_sync::keep_graph_overflow(&mut fresh, &here),
-                        Some(here) if ews => mailcraft_model::contact_sync::keep_ews_overflow(&mut fresh, &here),
+                        Some(here) if graph => mailwaraq_model::contact_sync::keep_graph_overflow(&mut fresh, &here),
+                        Some(here) if ews => mailwaraq_model::contact_sync::keep_ews_overflow(&mut fresh, &here),
                         _ => fresh,
                     };
                     let _ = note_contact(mailbox, twin, Some(server));
@@ -676,7 +676,7 @@ pub fn retry_contact_changes(s: &mut Session, account: Id) {
 }
 
 /// Whether a change to `account`'s contacts is due to go up at `now`.
-pub fn contacts_due(mailbox: &Mailbox, account: Id, now: mailcraft_time::Timestamp) -> bool {
+pub fn contacts_due(mailbox: &Mailbox, account: Id, now: mailwaraq_time::Timestamp) -> bool {
     mailbox.contact_changes.iter().any(|c| c.account == account && c.next_try <= now)
 }
 
@@ -887,7 +887,7 @@ pub fn apply_contact_outcomes(s: &mut Session, uploaded: &ContactsUploaded) -> R
 
 /// The server refused the change at `at` for good: the contact is as the server has it again
 /// (one it was to make is kept on this computer), and the owner is told.
-fn give_up(mailbox: &mut Mailbox, at: Option<usize>, outcome: &mailcraft_model::contact_sync::ContactOutcome, applied: &mut ContactsApplied) {
+fn give_up(mailbox: &mut Mailbox, at: Option<usize>, outcome: &mailwaraq_model::contact_sync::ContactOutcome, applied: &mut ContactsApplied) {
     let Some(at) = at.filter(|at| *at < mailbox.contact_changes.len()) else { return };
     let change = mailbox.contact_changes.remove(at);
     applied.refused += 1;

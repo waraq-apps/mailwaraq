@@ -66,7 +66,7 @@ fn what_is_read_by_name_stays_and_the_rest_goes_to_the_block_in_order() {
 fn names_are_matched_whatever_their_case() {
     assert!(is_working_name("list-id"));
     assert!(is_working_name("AUTHENTICATION-RESULTS"));
-    assert!(is_working_name("x-mailcraft-anything"));
+    assert!(is_working_name("x-mailwaraq-anything"));
     assert!(!is_working_name("X-MailWaraq"));
     assert!(!is_working_name("Received"));
     assert!(!is_working("Received", "from a.example.org by b.example.org"));
@@ -277,7 +277,7 @@ proptest! {
     }
 
     #[test]
-    fn split_then_merge_is_what_was_split(list in proptest::collection::vec((prop::sample::select(vec!["Received", "List-Id", "X-A", "Sender", "x-mailcraft-z", "DKIM-Signature", "Authentication-Results"]), "[ -~]{0,40}"), 0..40)) {
+    fn split_then_merge_is_what_was_split(list in proptest::collection::vec((prop::sample::select(vec!["Received", "List-Id", "X-A", "Sender", "x-mailwaraq-z", "DKIM-Signature", "Authentication-Results"]), "[ -~]{0,40}"), 0..40)) {
         let all: Vec<(String, String)> = list.into_iter().map(|(n, v)| (n.to_string(), v)).collect();
         let (working, block) = split(all.clone());
         prop_assert!(working.iter().all(|(n, v)| may_stay(n, v)));
@@ -359,7 +359,7 @@ const NOT_A_MESSAGE: &[(&str, &str)] = &[
     ("ews/src/autodiscover.rs", "response.header("),
     // A calendar server's answer (#209): HTTP's `Location` and `ETag`.
     ("net/src/dav.rs", "response.header("),
-    ("apps/mailcraft/src/graph_folders_flow.rs", "asked.header("),
+    ("apps/mailwaraq/src/graph_folders_flow.rs", "asked.header("),
 ];
 
 #[test]

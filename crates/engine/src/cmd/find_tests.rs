@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Find and Replace in the message being written.
 
-use mailcraft_model::rich::Selection;
-use mailcraft_time::{Date, DateTime};
+use mailwaraq_model::rich::Selection;
+use mailwaraq_time::{Date, DateTime};
 use serde_json::{Value, json};
 
 use crate::{Compose, Session, sample};
@@ -347,7 +347,7 @@ fn a_span_in_the_quoted_original_is_refused_and_changes_nothing() {
 }
 
 fn plain_note(s: &mut Session, text: &str) -> u64 {
-    use mailcraft_model::{Address, Message};
+    use mailwaraq_model::{Address, Message};
     let inbox = s.mailbox.inbox().unwrap();
     let account = s.mailbox.accounts[0].id;
     s.mailbox
@@ -357,7 +357,7 @@ fn plain_note(s: &mut Session, text: &str) -> u64 {
             from: Address::new("Sam Rivera", "sam@rivera.example"),
             to: vec![Address::new("Avery Quinn", "avery@lumen.example")],
             subject: "Notes".into(),
-            body: mailcraft_model::Body { text: text.into(), html: None },
+            body: mailwaraq_model::Body { text: text.into(), html: None },
             ..Default::default()
         })
         .unwrap()

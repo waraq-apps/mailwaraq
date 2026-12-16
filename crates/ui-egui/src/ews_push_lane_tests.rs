@@ -8,10 +8,10 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, mpsc};
 
-use mailcraft_engine::Session;
-use mailcraft_engine::cmd::ews_mail::apply_ews_mail;
-use mailcraft_model::sync::{EwsFolderDeltas, EwsMailResult, EwsMessagePage, GraphFolder, GraphMessage, ServerMessage};
-use mailcraft_model::{Address, FolderKind};
+use mailwaraq_engine::Session;
+use mailwaraq_engine::cmd::ews_mail::apply_ews_mail;
+use mailwaraq_model::sync::{EwsFolderDeltas, EwsMailResult, EwsMessagePage, GraphFolder, GraphMessage, ServerMessage};
+use mailwaraq_model::{Address, FolderKind};
 use serde_json::json;
 
 use crate::{MailApp, Services};
@@ -208,7 +208,7 @@ impl crate::SecretStore for Store {
     fn get(&self, key: &str) -> Option<String> {
         self.0.lock().unwrap().get(key).cloned()
     }
-    fn set(&self, key: &str, secret: &str) -> Result<(), mailcraft_host::SecretError> {
+    fn set(&self, key: &str, secret: &str) -> Result<(), mailwaraq_host::SecretError> {
         self.0.lock().unwrap().insert(key.to_string(), secret.to_string());
         Ok(())
     }
@@ -317,8 +317,8 @@ fn stop_calls_off_every_run_under_way() {
 /// days it read count as read (#2418).
 #[test]
 fn a_run_beside_the_first_keeps_the_calendar_read_away() {
-    use mailcraft_model::remote::{CalendarsDownload, EventsDownload, RemoteCalendar};
-    use mailcraft_model::sync::EwsDirectoryResult;
+    use mailwaraq_model::remote::{CalendarsDownload, EventsDownload, RemoteCalendar};
+    use mailwaraq_model::sync::EwsDirectoryResult;
     let (mut a, _, pipes) = app();
     let asked: Arc<Mutex<Vec<u64>>> = Default::default();
     let seen = asked.clone();
@@ -326,7 +326,7 @@ fn a_run_beside_the_first_keeps_the_calendar_read_away() {
         seen.lock().unwrap().push(job.request.account);
         mpsc::channel().1
     }));
-    a.session.view.module = mailcraft_engine::Module::Calendar;
+    a.session.view.module = mailwaraq_engine::Module::Calendar;
     let first = account(&mut a, "ada@example.org", "M1");
     let second = account(&mut a, "bo@example.org", "M2");
     let third = account(&mut a, "cy@example.org", "M3");

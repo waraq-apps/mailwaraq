@@ -6,7 +6,7 @@
 use crate::blocks::{BlockKindView, BlockView, InsetsView, LengthView, Pictures, TableView, views};
 
 fn shown(html: &str) -> Vec<BlockView> {
-    views(&mailcraft_html::parse(html), &Pictures { has_part: &|_| false, width: 400, dark: false })
+    views(&mailwaraq_html::parse(html), &Pictures { has_part: &|_| false, width: 400, dark: false })
 }
 
 fn table(blocks: &[BlockView]) -> &TableView {

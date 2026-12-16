@@ -5,9 +5,9 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU16, Ordering};
 
-use mailcraft_model::Body;
-use mailcraft_model::remote::{EventReminder, EventRepeat, EventWall};
-use mailcraft_time::Date;
+use mailwaraq_model::Body;
+use mailwaraq_model::remote::{EventReminder, EventRepeat, EventWall};
+use mailwaraq_time::Date;
 use proptest::prelude::*;
 use serde_json::json;
 
@@ -132,12 +132,12 @@ fn a_message_goes_to_graph_in_base64() {
     // The body is base64 and nothing else: of the message exactly as it is written for the wire.
     assert!(!body.is_empty() && body.bytes().all(|b| b.is_ascii_alphanumeric() || b"+/=".contains(&b)), "{body}");
     let sent = sent_message(&request);
-    assert_eq!(sent, mailcraft_mime_model::write(&message(), &WriteOptions { include_bcc: true, offset_minutes: 120 }));
+    assert_eq!(sent, mailwaraq_mime_model::write(&message(), &WriteOptions { include_bcc: true, offset_minutes: 120 }));
     let text = String::from_utf8(sent.clone()).unwrap();
     assert!(text.starts_with("Date: Mon, 12 Oct 2026 10:00:00 +0200\r\n") && text.contains("\r\nSubject: Tea on Thursday?\r\n"), "{text}");
     // Nobody gets a blind copy: no such field.
     assert!(!text.to_lowercase().contains("\r\nbcc:"), "{text}");
-    let read = mailcraft_mime_model::parse(&sent);
+    let read = mailwaraq_mime_model::parse(&sent);
     assert_eq!(
         (read.subject.as_str(), read.from.email.as_str(), read.message_id.as_str()),
         ("Tea on Thursday?", "ada@example.org", "mc.1.1@example.org")
@@ -146,10 +146,10 @@ fn a_message_goes_to_graph_in_base64() {
     assert_eq!(read.body.text.trim(), "Four o'clock, the usual place.");
 
     // A message that was never dated is dated as it goes.
-    let before = mailcraft_time::now();
+    let before = mailwaraq_time::now();
     send_at(&server.url(""), TOKEN, &Message { date: 0, ..message() }, &SendOptions::default()).unwrap();
-    let dated = mailcraft_mime_model::parse(&sent_message(&server.request(1))).date;
-    assert!((before..=mailcraft_time::now()).contains(&dated), "{dated}");
+    let dated = mailwaraq_mime_model::parse(&sent_message(&server.request(1))).date;
+    assert!((before..=mailwaraq_time::now()).contains(&dated), "{dated}");
 }
 
 #[test]
@@ -162,7 +162,7 @@ fn blind_copies_are_named_to_graph_in_the_message() {
     let sent = sent_message(&server.request(0));
     let text = String::from_utf8(sent.clone()).unwrap();
     assert!(text.contains("\r\nBcc: ") && text.contains("eve@example.org") && text.contains("dee@example.org"), "{text}");
-    let read = mailcraft_mime_model::parse(&sent);
+    let read = mailwaraq_mime_model::parse(&sent);
     assert_eq!((read.to, read.cc, read.bcc), (message.to.clone(), message.cc.clone(), blind.clone()));
     // Once, to everybody: not a second time for those it names.
     assert_eq!(server.asked(), 1);
@@ -170,7 +170,7 @@ fn blind_copies_are_named_to_graph_in_the_message() {
     // A message for blind copies alone can be sent.
     let only = Message { to: Vec::new(), cc: Vec::new(), ..message };
     send_at(&server.url(""), TOKEN, &only, &SendOptions::default()).unwrap();
-    let read = mailcraft_mime_model::parse(&sent_message(&server.request(1)));
+    let read = mailwaraq_mime_model::parse(&sent_message(&server.request(1)));
     assert_eq!((read.to.len(), read.cc.len(), read.bcc), (0, 0, blind));
 }
 
@@ -1296,10 +1296,10 @@ proptest! {
                 repeat: flags.1.then(|| repeat.clone()),
                 attendees: Some(vec![Attendee { address: Address::new(title.clone(), remote.clone()), ..Default::default() }]),
                 categories: Some(vec![title.clone()]),
-                importance: flags.1.then_some(mailcraft_model::Importance::High),
+                importance: flags.1.then_some(mailwaraq_model::Importance::High),
                 request_responses: Some(flags.0),
                 allow_proposals: Some(flags.1),
-                online: (flags.2 > 1).then_some(mailcraft_model::OnlineProvider::Teams),
+                online: (flags.2 > 1).then_some(mailwaraq_model::OnlineProvider::Teams),
                 ..Default::default()
             },
             proposed: flags.1.then_some(EventTime { start, end, all_day }),
@@ -2228,7 +2228,7 @@ fn the_accounts_calendars_come_with_their_groups_and_colours() {
         ]
     );
     // What a calendar's meetings may be held online with, when Graph says; nothing when it doesn't.
-    use mailcraft_model::OnlineProvider::{SkypeForBusiness, Teams};
+    use mailwaraq_model::OnlineProvider::{SkypeForBusiness, Teams};
     assert_eq!(download.calendars[0].online_providers, Some(vec![Teams, SkypeForBusiness]));
     assert_eq!(download.calendars[1].online_providers, None);
     // Whose each is, as Graph says: one line, bounded; nothing when it isn't a name and an address.
@@ -2286,7 +2286,7 @@ fn the_mailboxs_categories_come_with_a_colour_each_or_are_not_to_be_had() {
     assert!(server.request(0).starts_with("GET /v1.0/me/outlook/masterCategories HTTP/1.1\r\n"), "{}", server.request(0));
     let read: Vec<_> = download.categories.iter().map(|c| (c.name.as_str(), c.color)).collect();
     let grey = Rgb(0x8A, 0x8A, 0x8A);
-    let none = mailcraft_model::outlook_colors::NO_COLOR;
+    let none = mailwaraq_model::outlook_colors::NO_COLOR;
     assert_eq!(read, [("Red category", Rgb(0xD1, 0x3B, 0x3B)), ("Project X", Rgb(0x2F, 0x6F, 0xD0)), ("Plain", none), ("Odd", grey)]);
     assert!(download.complete, "one page, read whole");
     // The permission for it is one an older sign-in doesn't have: that is said as what it is,
@@ -2315,7 +2315,7 @@ fn a_list_of_categories_is_whole_only_when_every_page_was_read_and_none_was_cut(
     // More than a read keeps: not the whole list, so nothing is taken for deleted there.
     let server = FakeHttp::answering(page((0..250).map(entry).collect(), None));
     let download = categories_at(&server.url(""), TOKEN).unwrap();
-    assert_eq!((download.categories.len(), download.complete), (mailcraft_model::remote::MAX_REMOTE_CATEGORIES, false));
+    assert_eq!((download.categories.len(), download.complete), (mailwaraq_model::remote::MAX_REMOTE_CATEGORIES, false));
 }
 
 #[test]
@@ -2428,8 +2428,8 @@ proptest! {
 // ---- time zones ----
 
 /// The zones of an event as an upload names them.
-fn zones(start: &str, end: &str) -> Option<mailcraft_model::remote::EventZones> {
-    Some(mailcraft_model::remote::EventZones { start: start.into(), end: end.into() })
+fn zones(start: &str, end: &str) -> Option<mailwaraq_model::remote::EventZones> {
+    Some(mailwaraq_model::remote::EventZones { start: start.into(), end: end.into() })
 }
 
 #[test]
@@ -2572,7 +2572,7 @@ proptest! {
     /// and the name of its zone) as the instants it was written for, whatever the zone.
     #[test]
     fn a_time_written_in_any_zone_reads_back_as_its_instant(index in 0usize..200, start in 0i64..4_000_000_000, minutes in 0i64..5_000) {
-        let choices = mailcraft_time::Zone::choices();
+        let choices = mailwaraq_time::Zone::choices();
         let zone = choices[index % choices.len()];
         // (A time in the second of an hour that comes twice has no clock time of its own.)
         let end = start + minutes * 60;
@@ -2581,7 +2581,7 @@ proptest! {
         let body: Value = serde_json::from_str(&event_body(&fields, "", "", true).unwrap()).unwrap();
         // The name is one Graph knows, and one that is read back as the same zone.
         let name = body["start"]["timeZone"].as_str().unwrap();
-        prop_assert_eq!(mailcraft_time::Zone::named(name), Some(zone));
+        prop_assert_eq!(mailwaraq_time::Zone::named(name), Some(zone));
         prop_assert_eq!((when(body.get("start")), when(body.get("end"))), (Some(start), Some(end)));
         // And as instants, when Graph wouldn't have the zone.
         let plain: Value = serde_json::from_str(&event_body(&fields, "", "", false).unwrap()).unwrap();
@@ -2627,10 +2627,10 @@ mod meetings;
 #[test]
 fn an_encrypted_message_with_a_bcc_recipient_who_has_no_message_of_their_own_is_refused() {
     // (#2222: checked whole, as SMTP and Exchange do, before anything goes.)
-    use mailcraft_model::digital_signature::SignatureFormat;
-    use mailcraft_model::encrypting::{BlindCopy, EncryptTo, Encryption};
+    use mailwaraq_model::digital_signature::SignatureFormat;
+    use mailwaraq_model::encrypting::{BlindCopy, EncryptTo, Encryption};
     let server = FakeHttp::answering(ACCEPTED.to_vec());
-    let sealed = || mailcraft_model::Original::new(mailcraft_mime::smime_enveloped(&[0x30, 0x03, 0x02, 0x01, 0x01]).unwrap()).unwrap();
+    let sealed = || mailwaraq_model::Original::new(mailwaraq_mime::smime_enveloped(&[0x30, 0x03, 0x02, 0x01, 0x01]).unwrap()).unwrap();
     let message = Message {
         bcc: vec![Address::new("", "erin@example.org"), Address::new("", "finn@example.org")],
         encrypt: Some(true),

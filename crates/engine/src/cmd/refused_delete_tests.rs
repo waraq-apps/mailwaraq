@@ -4,13 +4,13 @@
 //! hollow (no text, files of no bytes), however many times the mailbox was saved and opened in
 //! between, and nothing hollow is ever moved or copied to another mailbox, which would leave an
 //! empty copy there while the server deletes the original. The servers' side of each run is
-//! written out by hand, as `mailcraft-net` answers it.
+//! written out by hand, as `mailwaraq-net` answers it.
 
-use mailcraft_model::sync::{
+use mailwaraq_model::sync::{
     FolderListing, GraphFetchResult, GraphFetched, GraphFolder, GraphMailResult, GraphMessage, MessageChange, MessageChangeDone, MessageOutcome,
     ServerMessage,
 };
-use mailcraft_model::{Address, Attachment, Body, FolderKind, Id, Message, Queued};
+use mailwaraq_model::{Address, Attachment, Body, FolderKind, Id, Message, Queued};
 use serde_json::json;
 
 use crate::Session;
@@ -21,7 +21,7 @@ const OTHER: &str = "owner@outlook.example";
 
 /// A directory of the test's own, made empty.
 fn scratch(name: &str) -> std::path::PathBuf {
-    let dir = std::env::temp_dir().join(format!("mailcraft-793-{name}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("mailwaraq-793-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     dir
@@ -111,7 +111,7 @@ fn hollow(s: &Session, id: Id) -> bool {
 #[test]
 fn refused_delete_after_a_reopen_puts_the_message_back_to_be_fetched_whole_and_a_move_then_sends_all_of_it() {
     let dir = scratch("reopen");
-    let path = dir.join("mailbox.mailcraft");
+    let path = dir.join("mailbox.mailwaraq");
     let mut s = Session::empty();
     let ms = microsoft(&mut s, OWNER);
     microsoft(&mut s, OTHER);
@@ -167,7 +167,7 @@ fn refused_delete_after_a_reopen_puts_the_message_back_to_be_fetched_whole_and_a
 #[test]
 fn what_is_kept_for_a_refused_delete_never_counts_on_content_nothing_names() {
     let dir = scratch("in-session");
-    let path = dir.join("mailbox.mailcraft");
+    let path = dir.join("mailbox.mailwaraq");
     let mut s = Session::empty();
     let ms = microsoft(&mut s, OWNER);
     let inbox = s.mailbox.folder_of_kind(ms, FolderKind::Inbox).unwrap();
@@ -218,13 +218,13 @@ fn a_kept_copy_read_back_from_a_file_is_fetched_again_rather_than_believed() {
     // pane shows (GHSA-xh67-66vf-wmp6). One that couldn't be read gives none (the words saying so
     // aren't its text).
     let mut m = Message { body: Body { text: "Short.".into(), html: None }, ..Default::default() };
-    let r = mailcraft_model::ContentRef { sha256: [7; 32], len: 4096 };
-    m.kept = Some(Box::new(mailcraft_model::KeptBody { html: Some(r), ..Default::default() }));
+    let r = mailwaraq_model::ContentRef { sha256: [7; 32], len: 4096 };
+    m.kept = Some(Box::new(mailwaraq_model::KeptBody { html: Some(r), ..Default::default() }));
     assert!(m.body_is_kept());
     m.to_fetch_again();
     assert_eq!((m.body.text.as_str(), m.unfetched), ("", true));
     let mut m = Message { body: Body { text: "[unavailable]".into(), html: None }, ..Default::default() };
-    m.kept = Some(Box::new(mailcraft_model::KeptBody { text: Some(r), failed: true, ..Default::default() }));
+    m.kept = Some(Box::new(mailwaraq_model::KeptBody { text: Some(r), failed: true, ..Default::default() }));
     m.to_fetch_again();
     assert_eq!(m.body.text, "");
     // A queue entry without a copy still reads as one.
@@ -235,7 +235,7 @@ fn a_kept_copy_read_back_from_a_file_is_fetched_again_rather_than_believed() {
 #[test]
 fn mail_put_back_hollow_by_an_earlier_version_is_fetched_again_once_and_moves_nowhere_till_then() {
     let dir = scratch("legacy");
-    let path = dir.join("mailbox.mailcraft");
+    let path = dir.join("mailbox.mailwaraq");
     let mut s = Session::empty();
     let ms = microsoft(&mut s, OWNER);
     let other = microsoft(&mut s, OTHER);

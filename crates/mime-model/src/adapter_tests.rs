@@ -1,27 +1,27 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! The conversion between `mailcraft-mime`'s messages and the mailbox's (#1235).
+//! The conversion between `mailwaraq-mime`'s messages and the mailbox's (#1235).
 
 use std::sync::Arc;
 
-use mailcraft_model::{Address, Attachment, Body, FlagStatus, Importance, Message, Original};
+use mailwaraq_model::{Address, Attachment, Body, FlagStatus, Importance, Message, Original};
 
 use crate::{from_model, parse, parse_fetched, to_model};
 
-/// The limits `mailcraft-mime` keeps of its own are the model's: a stamp it keeps apart is one
+/// The limits `mailwaraq-mime` keeps of its own are the model's: a stamp it keeps apart is one
 /// the model reads, and an original it keeps is one the model takes.
 #[test]
 fn the_readers_limits_are_the_models() {
-    use mailcraft_model::auth_results;
-    assert_eq!(mailcraft_mime::AUTH_AS, auth_results::AUTH_AS);
-    assert_eq!(mailcraft_mime::DIRECTIONALITY, auth_results::DIRECTIONALITY);
-    assert_eq!(mailcraft_mime::MAX_AUTH_AS, auth_results::MAX_AUTH_AS);
-    assert_eq!(mailcraft_mime::MAX_ORIGINAL, mailcraft_model::MAX_ORIGINAL);
-    assert_eq!(mailcraft_mime::MAX_ARMOUR_SCAN, mailcraft_model::protected::MAX_ARMOUR_SCAN);
-    assert_eq!(mailcraft_mime::MAX_READ_HEADER, mailcraft_model::MAX_READ_HEADER);
+    use mailwaraq_model::auth_results;
+    assert_eq!(mailwaraq_mime::AUTH_AS, auth_results::AUTH_AS);
+    assert_eq!(mailwaraq_mime::DIRECTIONALITY, auth_results::DIRECTIONALITY);
+    assert_eq!(mailwaraq_mime::MAX_AUTH_AS, auth_results::MAX_AUTH_AS);
+    assert_eq!(mailwaraq_mime::MAX_ORIGINAL, mailwaraq_model::MAX_ORIGINAL);
+    assert_eq!(mailwaraq_mime::MAX_ARMOUR_SCAN, mailwaraq_model::protected::MAX_ARMOUR_SCAN);
+    assert_eq!(mailwaraq_mime::MAX_READ_HEADER, mailwaraq_model::MAX_READ_HEADER);
     for word in ["low", "Normal", " HIGH ", "5", "3", "1", "urgent", "non-urgent", "medium", "whatever", ""] {
         let theirs =
-            mailcraft_mime::Importance::parse(word).map(|i| to_model(mailcraft_mime::Message { importance: i, ..Default::default() }).importance);
+            mailwaraq_mime::Importance::parse(word).map(|i| to_model(mailwaraq_mime::Message { importance: i, ..Default::default() }).importance);
         assert_eq!(theirs, Importance::parse(word), "{word:?}");
     }
 }
@@ -61,7 +61,7 @@ fn what_the_format_carries_goes_both_ways() {
         answered: true,
         draft: true,
         headers: vec![("List-Id".into(), "<news.example.org>".into())],
-        header_block: mailcraft_model::headers::split(vec![("X-A".into(), "b".into()), ("List-Id".into(), "<news.example.org>".into())]).1,
+        header_block: mailwaraq_model::headers::split(vec![("X-A".into(), "b".into()), ("List-Id".into(), "<news.example.org>".into())]).1,
         read_header: "Subject: Hi\n".into(),
         read_header_cut: true,
         headers_cut: true,
@@ -95,7 +95,7 @@ fn a_fetched_signed_message_keeps_its_original() {
 /// act on it (#566).
 #[test]
 fn every_way_in_carries_the_cut_mark_and_the_lines_read() {
-    use mailcraft_model::{Action, Condition, Rule};
+    use mailwaraq_model::{Action, Condition, Rule};
     let fields = (0..201).map(|i| format!("X-Trace-{i}: hop\r\n")).collect::<String>();
     let head = format!("From: a@example.org\r\nTo: b@example.org\r\nSubject: offer\r\n{fields}X-Gateway: keep-this\r\n");
     let plain = format!("{head}\r\nbody\r\n");
@@ -107,7 +107,7 @@ fn every_way_in_carries_the_cut_mark_and_the_lines_read() {
         name: "r".into(),
         enabled: true,
         conditions: vec![Condition::SubjectContains(vec!["offer".into()])],
-        exceptions: vec![Condition::Sensitivity(mailcraft_model::Sensitivity::Private)],
+        exceptions: vec![Condition::Sensitivity(mailwaraq_model::Sensitivity::Private)],
         actions: vec![Action::Delete],
         ..Default::default()
     };

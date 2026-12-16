@@ -42,7 +42,7 @@ fn linked_account_settings_save_local_preferences_together() {
         .unwrap();
     let id = added["id"].as_u64().unwrap();
     let before = app.session.mailbox.account(id).unwrap().clone();
-    app.session.mailbox.signatures.push(mailcraft_model::Signature::plain_text("Work", "Example"));
+    app.session.mailbox.signatures.push(mailwaraq_model::Signature::plain_text("Work", "Example"));
     let mut settings = AccountSetup::open(&app, &json!({"id":id})).unwrap();
     settings.account_name = "Work mail".into();
     settings.name = "My sender name".into();
@@ -68,7 +68,7 @@ fn linked_account_signature_pickers_work_offline_and_only_apply_on_save() {
     let added =
         app.execute("account.add", json!({"email":"owner@example.org", "kind":"imap","incoming":{"host":"imap.example.org","security":"tls"},"outgoing":{"host":"smtp.example.org","security":"tls"},"goa":{"id":"one","provider":"imap_smtp"}})).unwrap();
     let id = added["id"].as_u64().unwrap();
-    app.session.mailbox.signatures.push(mailcraft_model::Signature::plain_text("Work", "Example"));
+    app.session.mailbox.signatures.push(mailwaraq_model::Signature::plain_text("Work", "Example"));
     let mut h = open(app, json!({"id": id}));
 
     let choose = |h: &mut Harness<'static, MailApp>, field: &str, choice: &str| {

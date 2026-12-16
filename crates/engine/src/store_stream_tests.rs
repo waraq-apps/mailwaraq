@@ -5,7 +5,7 @@
 //! its content, is never in memory. (Small limits under test: `MAX_MAILBOX_JSON` 16 MB, an item
 //! 4 MB, 5,000 items.)
 
-use mailcraft_model::{Address, Attachment, Body, Mailbox, Message};
+use mailwaraq_model::{Address, Attachment, Body, Mailbox, Message};
 
 use serde_json::Value;
 
@@ -15,14 +15,14 @@ struct Temp(PathBuf);
 
 impl Temp {
     fn new(name: &str) -> Temp {
-        let dir = std::env::temp_dir().join(format!("mailcraft-stream-{}-{name}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("mailwaraq-stream-{}-{name}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
         Temp(dir)
     }
 
     fn file(&self) -> PathBuf {
-        self.0.join("mailbox.mailcraft")
+        self.0.join("mailbox.mailwaraq")
     }
 }
 
@@ -87,7 +87,7 @@ fn mailbox(n: usize, attach: usize) -> Mailbox {
         };
         mb.add_message(m).unwrap();
     }
-    mb.add_contact(mailcraft_model::Contact { display_name: "Ada Aldrin".into(), ..Default::default() });
+    mb.add_contact(mailwaraq_model::Contact { display_name: "Ada Aldrin".into(), ..Default::default() });
     mb
 }
 
@@ -145,7 +145,7 @@ fn a_one_file_mailbox_over_the_memory_limit_is_streamed_and_loses_nothing() {
     opened.mailbox.message_mut(first).unwrap().read = true;
     save(&path, &opened.mailbox).unwrap();
     assert!(is_index(&path).unwrap());
-    assert_eq!(fs::read(path.with_file_name("mailbox.mailcraft.format1")).unwrap(), original);
+    assert_eq!(fs::read(path.with_file_name("mailbox.mailwaraq.format1")).unwrap(), original);
 
     // And what opens from that has everything.
     let mut again = open(&path).unwrap();
@@ -171,7 +171,7 @@ fn a_streamed_mailbox_is_written_as_a_log_even_if_nothing_is_changed() {
     let opened = open(&path).unwrap();
     save(&path, &opened.mailbox).unwrap();
     assert!(is_index(&path).unwrap(), "the old file is not read through at every start");
-    assert!(path.with_file_name("mailbox.mailcraft.format1").exists());
+    assert!(path.with_file_name("mailbox.mailwaraq.format1").exists());
     assert_eq!(open(&path).unwrap().mailbox.messages.len(), 3);
 }
 
@@ -385,7 +385,7 @@ fn the_original_is_kept_or_nothing_is_written() {
     let _scarce = Scarce::new();
     let opened = open(&path).unwrap();
     // Every name it could be kept under is taken: the file can't be kept.
-    let name = "mailbox.mailcraft.format1";
+    let name = "mailbox.mailwaraq.format1";
     fs::write(tmp.0.join(name), b"x").unwrap();
     for n in 2..=100 {
         fs::write(tmp.0.join(format!("{name}-{n}")), b"x").unwrap();
@@ -418,17 +418,17 @@ fn the_newest_mail_has_its_text_read_once_the_window_shows() {
     assert!(content_later(&path).1.is_empty());
 }
 
-/// Timing of a big file (not run by default): `MC_BENCH_DIR=<folder> cargo test -p mailcraft-engine
+/// Timing of a big file (not run by default): `MC_BENCH_DIR=<folder> cargo test -p mailwaraq-engine
 /// --lib stream_bench -- --ignored --nocapture`. About 1.4 GB, 50,000 messages, 100,000 files,
-/// in a folder `mailcraft-stream-bench` made in `<folder>` (only that is cleared).
+/// in a folder `mailwaraq-stream-bench` made in `<folder>` (only that is cleared).
 #[test]
 #[ignore]
 fn stream_bench() {
     use std::io::Write as _;
-    let dir = PathBuf::from(std::env::var("MC_BENCH_DIR").unwrap()).join("mailcraft-stream-bench");
+    let dir = PathBuf::from(std::env::var("MC_BENCH_DIR").unwrap()).join("mailwaraq-stream-bench");
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("mailbox.mailcraft");
+    let path = dir.join("mailbox.mailwaraq");
     let mut mb = mailbox(0, 0);
     let inbox = mb.inbox().unwrap();
     mb.contacts.clear();

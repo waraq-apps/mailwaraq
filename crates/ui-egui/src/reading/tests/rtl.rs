@@ -14,7 +14,7 @@ const HTML: &str = "<p dir=\"rtl\">שלום דנה, הפגישה ב-10:30 עם A
                     <p dir=\"rtl\">مرحبا، رقم الطلب 4521 جاهز.</p>\
                     <p>Thanks, Dana</p>";
 
-fn rtl_message() -> mailcraft_model::Message {
+fn rtl_message() -> mailwaraq_model::Message {
     html_message(0, ("Dana Levi", "dana@example.org"), "פגישה", HTML)
 }
 

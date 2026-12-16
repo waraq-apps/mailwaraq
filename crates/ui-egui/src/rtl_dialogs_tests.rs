@@ -51,7 +51,7 @@ fn hebrew_dialogs_and_pages_draw_inside_the_window() {
             show(&mut h, what);
             let screen = h.ctx.content_rect();
             assert!(screen.is_finite() && screen.width() > 0.0, "{name}");
-            if let Ok(dir) = std::env::var("MAILCRAFT_SHOTS_DIR") {
+            if let Ok(dir) = std::env::var("MAILWARAQ_SHOTS_DIR") {
                 h.render().unwrap().save(std::path::Path::new(&dir).join(format!("{name}-he-{theme}.png"))).unwrap();
             }
         }
@@ -110,7 +110,7 @@ const MORE: [(&str, fn(&mut Window)); 16] = [
         }
     }),
     ("attachment-prompt", |h| {
-        use mailcraft_model::Attachment;
+        use mailwaraq_model::Attachment;
         let app = h.state_mut();
         app.ui.attachment_previews = true;
         let Ok(m) = app.session.mailbox.message_mut(13) else { return };
@@ -176,7 +176,7 @@ fn every_hebrew_screen_draws_without_a_panic() {
                 if size.x > 1000.0 && size.y > 500.0 {
                     assert!(shown_up(&h, name), "{name} is on screen");
                 }
-                if let (Ok(dir), true) = (std::env::var("MAILCRAFT_SHOTS_DIR"), size.x > 1000.0 && size.y > 500.0) {
+                if let (Ok(dir), true) = (std::env::var("MAILWARAQ_SHOTS_DIR"), size.x > 1000.0 && size.y > 500.0) {
                     h.render().unwrap().save(std::path::Path::new(&dir).join(format!("{name}-he-{theme}.png"))).unwrap();
                 }
             }
@@ -201,10 +201,10 @@ fn every_english_screen_draws_at_a_narrow_width() {
     }
 }
 
-/// The English shots to compare with, when `MAILCRAFT_SHOTS_DIR` says where.
+/// The English shots to compare with, when `MAILWARAQ_SHOTS_DIR` says where.
 #[test]
 fn english_shots() {
-    let Ok(dir) = std::env::var("MAILCRAFT_SHOTS_DIR") else { return };
+    let Ok(dir) = std::env::var("MAILWARAQ_SHOTS_DIR") else { return };
     let _language = RestoreLanguage::hold();
     for (what, name) in SHOWN {
         for theme in ["light", "dark"] {

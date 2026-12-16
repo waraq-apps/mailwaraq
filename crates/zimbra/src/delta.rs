@@ -46,7 +46,7 @@ pub fn answer(response: &HttpResponse, first: bool) -> Result<Delta, Error> {
     let answer = soap::answer("SyncRequest", response)?;
     let token = json::raw(answer.get("token")).unwrap_or_default();
     // (What a token may be is the model's to say: the one rule for a saved and an answered one.)
-    if token.is_empty() || !mailcraft_model::ZimbraServer::token_ok(&token) {
+    if token.is_empty() || !mailwaraq_model::ZimbraServer::token_ok(&token) {
         return Err(Error::Unreadable);
     }
     let mut delta = Delta { token, ..Delta::default() };

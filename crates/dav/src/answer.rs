@@ -20,7 +20,7 @@ pub const MAX_COLLECTIONS: usize = 50;
 /// Largest `calendar-data` or `address-data` kept in one entry; a larger one is flagged.
 pub const MAX_DATA: usize = 1024 * 1024;
 /// Longest display name kept, in characters.
-pub const MAX_NAME: usize = mailcraft_model::MAX_NAME;
+pub const MAX_NAME: usize = mailwaraq_model::MAX_NAME;
 const MAX_LIST: usize = 32;
 const MAX_HOMES: usize = 8;
 
@@ -247,7 +247,7 @@ fn read_props(response: &Node, origin: &Origin, base: &str, e: &mut Entry, skipp
             (DAV, "displayname") => {
                 // (No control or format character: a right-to-left override makes a name read as
                 // something else.)
-                if let Some(name) = mailcraft_names::incoming(p.text.trim(), MAX_NAME) {
+                if let Some(name) = mailwaraq_names::incoming(p.text.trim(), MAX_NAME) {
                     e.display_name = Some(name);
                 }
             }

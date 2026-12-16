@@ -3,7 +3,7 @@
 //! What the window shows when MailWaraq starts (#1400): Mail by default, or the module that was
 //! open when it was closed; the command, `ui.json`, and the choice in File › Options.
 
-use mailcraft_engine::{Module, Session};
+use mailwaraq_engine::{Module, Session};
 use serde_json::{Value, json};
 
 use crate::start_view::StartView;
@@ -12,7 +12,7 @@ use crate::{MailApp, Services, UiState};
 const NOW: i64 = 1_791_993_600;
 
 fn app() -> MailApp {
-    let mut a = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
+    let mut a = MailApp::new(Session::at(mailwaraq_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
     a.autosave = false;
     a
 }

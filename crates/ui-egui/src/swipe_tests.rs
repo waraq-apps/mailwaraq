@@ -334,11 +334,11 @@ fn choices_round_trip_and_unknown_codes_are_refused() {
 fn swipe_selectors_have_distinct_accessible_names() {
     use crate::{MailApp, Services};
     use egui_kittest::kittest::Queryable as _;
-    use mailcraft_engine::Session;
+    use mailwaraq_engine::Session;
     use serde_json::json;
 
     let now = 1_791_993_600;
-    let mut app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(now, 0), now, 0), Services::default());
+    let mut app = MailApp::new(Session::at(mailwaraq_engine::sample::mailbox(now, 0), now, 0), Services::default());
     app.autosave = false;
     app.session.driver.set_auto_sync(false);
     let mut w =
@@ -362,11 +362,11 @@ fn swipe_selectors_have_distinct_accessible_names() {
 #[test]
 fn swipe_marks_the_hovered_message_not_the_selected_one() {
     use crate::{MailApp, Services};
-    use mailcraft_engine::Session;
+    use mailwaraq_engine::Session;
     use serde_json::json;
 
     let now = 1_791_993_600;
-    let mut app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(now, 0), now, 0), Services::default());
+    let mut app = MailApp::new(Session::at(mailwaraq_engine::sample::mailbox(now, 0), now, 0), Services::default());
     app.autosave = false;
     app.session.driver.set_auto_sync(false);
     app.ui.swipe_left = Action::Read;
@@ -401,11 +401,11 @@ fn swipe_marks_the_hovered_message_not_the_selected_one() {
 #[test]
 fn leaving_the_folder_cancels_a_gesture_before_the_row_can_reappear() {
     use crate::{MailApp, Services};
-    use mailcraft_engine::Session;
+    use mailwaraq_engine::Session;
     use serde_json::json;
 
     let now = 1_791_993_600;
-    let mut app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(now, 0), now, 0), Services::default());
+    let mut app = MailApp::new(Session::at(mailwaraq_engine::sample::mailbox(now, 0), now, 0), Services::default());
     app.autosave = false;
     app.session.driver.set_auto_sync(false);
     app.session.prefs.mark_read_on_open = false;
@@ -441,11 +441,11 @@ fn leaving_the_folder_cancels_a_gesture_before_the_row_can_reappear() {
 #[test]
 fn a_swipe_continued_over_a_draft_after_changing_folders_does_not_delete_it() {
     use crate::{MailApp, Services};
-    use mailcraft_engine::Session;
+    use mailwaraq_engine::Session;
     use serde_json::json;
 
     let now = 1_791_993_600;
-    let mut app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(now, 0), now, 0), Services::default());
+    let mut app = MailApp::new(Session::at(mailwaraq_engine::sample::mailbox(now, 0), now, 0), Services::default());
     app.autosave = false;
     app.session.driver.set_auto_sync(false);
     app.ui.swipe_left = Action::Delete;

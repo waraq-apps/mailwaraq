@@ -230,7 +230,7 @@ const TABLE: &[(&str, Verdict)] = &[
     ("a.its", Blocked),
     ("a.cdr", Blocked),
     ("a.smi", Blocked),
-    ("a.mailcraft", Blocked),
+    ("a.mailwaraq", Blocked),
     // ASCII case variants.
     ("a.EXE", Blocked),
     ("a.ExE", Blocked),

@@ -4,7 +4,7 @@
 //! move), and deleting it as one step.
 //!
 //! A typed item names one whole event, or one occurrence of a series by the day the series
-//! itself names it by ([`mailcraft_model::Occurrence::day`]) — never by the date it happens to be
+//! itself names it by ([`mailwaraq_model::Occurrence::day`]) — never by the date it happens to be
 //! shown on here. The distinction matters for a series that repeats in another zone: across the
 //! weeks the two zones' clocks disagree, an occurrence's own day and its displayed date differ by
 //! a day, and taking the displayed date would address its neighbour.
@@ -16,9 +16,9 @@
 use std::collections::{BinaryHeap, HashSet};
 use std::sync::Arc;
 
-use mailcraft_model::zoned::instant_at;
-use mailcraft_model::{Event, Id, Response, Rights};
-use mailcraft_time::{Date, DateTime, Timestamp};
+use mailwaraq_model::zoned::instant_at;
+use mailwaraq_model::{Event, Id, Response, Rights};
+use mailwaraq_time::{Date, DateTime, Timestamp};
 use serde_json::{Value, json};
 
 use crate::cmd::{bad, fail, remote};
@@ -751,7 +751,7 @@ fn changes_needed(s: &Session, resolved: &[Resolved], destinations: &[Id], stays
 }
 
 fn room_for_batch(s: &Session, adds: usize) -> Result<(), CmdError> {
-    if s.mailbox.event_changes.len().saturating_add(adds) > mailcraft_model::remote::MAX_EVENT_CHANGES {
+    if s.mailbox.event_changes.len().saturating_add(adds) > mailwaraq_model::remote::MAX_EVENT_CHANGES {
         return Err(fail("Too many calendar changes are waiting to be sent to the server. Let Send/Receive get them through first."));
     }
     Ok(())

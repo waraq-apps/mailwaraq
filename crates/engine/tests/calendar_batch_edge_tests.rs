@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Hostile target naming and recurring cut placement found during integration review.
 
-use mailcraft_engine::{Session, cmd::calendar::selected_items};
-use mailcraft_model::{Event, Freq, Recurrence};
-use mailcraft_time::{Date, DateTime, Zone};
+use mailwaraq_engine::{Session, cmd::calendar::selected_items};
+use mailwaraq_model::{Event, Freq, Recurrence};
+use mailwaraq_time::{Date, DateTime, Zone};
 use serde_json::{Value, json};
 
 const NOW: i64 = 1_791_993_600;
@@ -18,7 +18,7 @@ fn at(day: Date, hour: u8) -> DateTime {
 }
 
 fn session() -> (Session, u64) {
-    let mut s = Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0);
+    let mut s = Session::at(mailwaraq_engine::sample::mailbox(NOW, 0), NOW, 0);
     let calendar = s.mailbox.default_calendar().unwrap();
     let start = at(date(11, 4), 9);
     let id = s
@@ -68,7 +68,7 @@ fn the_shared_target_reader_refuses_an_explicit_null_id_instead_of_the_focus() {
 
 #[test]
 fn cutting_a_zoned_occurrence_lands_at_the_requested_time_across_dst() {
-    let mut s = Session::in_zone(mailcraft_engine::sample::mailbox(NOW, 0), NOW, Zone::named("America/New_York").unwrap());
+    let mut s = Session::in_zone(mailwaraq_engine::sample::mailbox(NOW, 0), NOW, Zone::named("America/New_York").unwrap());
     let calendar = s.mailbox.default_calendar().unwrap();
     let start = DateTime::new(date(1, 6), 23, 0, 0).unwrap();
     let id = s

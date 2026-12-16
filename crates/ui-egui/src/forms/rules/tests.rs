@@ -3,13 +3,13 @@
 //! The Rules dialog: a new rule spelled out for the command, and rules as people read them.
 
 use super::*;
-use mailcraft_model::Condition;
+use mailwaraq_model::Condition;
 
 /// Wednesday 2026-10-14 16:00 UTC.
 const NOW: i64 = 1_791_993_600;
 
 fn session() -> Session {
-    Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0)
+    Session::at(mailwaraq_engine::sample::mailbox(NOW, 0), NOW, 0)
 }
 
 fn folder_id(s: &Session, path: &str) -> Id {
@@ -163,7 +163,7 @@ fn rules_and_folders_read_as_people_know_them() {
     let (command, params) = f.command();
     let id = s.run(command, &params).unwrap()["id"].as_u64().unwrap();
     let rule = s.mailbox.rules.iter().find(|r| r.id == id).cloned().unwrap();
-    assert!(rule.name.chars().count() <= mailcraft_model::MAX_NAME);
+    assert!(rule.name.chars().count() <= mailwaraq_model::MAX_NAME);
     assert!(shown(&describe(&s.mailbox, &rule), 600).chars().count() <= 601);
 }
 
@@ -200,8 +200,8 @@ fn an_always_move_name_follows_the_folder_when_rules_for_is_switched() {
     let [a, b] = ["a@example.org", "b@example.org"].map(|email| s.run("account.add", &json!({"email": email})).unwrap()["id"].as_u64().unwrap());
     let inbox = s.mailbox.folder_of_kind(a, FolderKind::Inbox).unwrap();
     let projects = s.mailbox.add_folder(a, None, "Projects").unwrap();
-    let from = mailcraft_model::Address::new("Alice", "alice@example.org");
-    let m = s.mailbox.add_message(mailcraft_model::Message { folder: inbox, account: a, from, ..Default::default() }).unwrap();
+    let from = mailwaraq_model::Address::new("Alice", "alice@example.org");
+    let m = s.mailbox.add_message(mailwaraq_model::Message { folder: inbox, account: a, from, ..Default::default() }).unwrap();
     for own in [false, true] {
         let mut f = RulesForm::new(&s, &json!({"folder": projects, "id": m}));
         assert_eq!(f.name, "Alice to Projects");
@@ -311,7 +311,7 @@ fn a_rule_for_every_account_is_not_opened_to_edit() {
 /// the next look has read them.
 #[test]
 fn a_server_rule_with_no_baseline_yet_is_not_opened_to_edit() {
-    let server = mailcraft_model::ServerRule { id: "r1".into(), ..Default::default() };
+    let server = mailwaraq_model::ServerRule { id: "r1".into(), ..Default::default() };
     let mut rule = Rule { account: 1, conditions: vec![Condition::SubjectContains(vec!["x".into()])], server: Some(server), ..Default::default() };
     assert!(!RulesForm::can_edit(&rule));
     rule.server.as_mut().unwrap().synced_conditions = rule.conditions.clone();
@@ -340,7 +340,7 @@ fn a_save_keeps_what_changed_in_the_rule_while_the_editor_was_open() {
     }
     s.run(command, &params).unwrap();
     let r = s.mailbox.rules.iter().find(|r| r.id == id).unwrap();
-    assert_eq!((r.name.as_str(), &r.actions), ("New", &vec![mailcraft_model::Action::MoveTo(inbox)]));
+    assert_eq!((r.name.as_str(), &r.actions), ("New", &vec![mailwaraq_model::Action::MoveTo(inbox)]));
 }
 
 #[test]

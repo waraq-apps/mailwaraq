@@ -3,7 +3,7 @@
 //! The Categorize menu has one row for each category, whatever the alphabet of the capitals its
 //! name is written in (#790): the lists compare names so, and so does the menu.
 
-use mailcraft_model::{Category, Mailbox, Rgb};
+use mailwaraq_model::{Category, Mailbox, Rgb};
 
 use super::category_rows;
 

@@ -36,7 +36,7 @@
 //!   won't say (`refused`): neither is asked again, and the old name stays on the server's list. The same trouble on a later page of a list
 //!   leaves the rest of that list for a later run, and the server failing at the question (5xx)
 //!   is said too (`failed`): a rename that gets nowhere for such reasons is given up after a few
-//!   runs ([`mailcraft_model::remote::MAX_RENAME_TRIES`]).
+//!   runs ([`mailwaraq_model::remote::MAX_RENAME_TRIES`]).
 //!
 //! What comes back is hostile JSON: ids are checked, and an item whose list of categories is
 //! longer than is taken in, or holds what isn't a plain name, is left as it is (`passed`): the
@@ -45,8 +45,8 @@
 
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use mailcraft_model::remote::{CategoryRename, CategoryRenamed, MAX_RENAMED_ITEMS};
-use mailcraft_model::sync::same_category;
+use mailwaraq_model::remote::{CategoryRename, CategoryRenamed, MAX_RENAMED_ITEMS};
+use mailwaraq_model::sync::same_category;
 use serde_json::{Value, json};
 
 use super::favorites::header;
@@ -259,7 +259,7 @@ pub(super) fn rename(
                 // A calendar that is gone has nothing to rename.
                 404 | 410 => continue 'lists,
                 429 | 503 | 504 => {
-                    out.busy_for = Some(wait_of(reply.retry_after.as_deref(), mailcraft_time::now()).unwrap_or(0));
+                    out.busy_for = Some(wait_of(reply.retry_after.as_deref(), mailwaraq_time::now()).unwrap_or(0));
                     return out;
                 }
                 408 | 500..=599 => {
@@ -452,14 +452,14 @@ fn batch_of(graph: &Graph<'_>, kind: Kind, requests: Vec<Value>, slots: usize) -
     match reply.status {
         200 => {}
         401 => return Err(Some(Said::SignIn)),
-        429 | 503 | 504 => return Err(Some(Said::Busy(wait_of(reply.retry_after.as_deref(), mailcraft_time::now())))),
+        429 | 503 | 504 => return Err(Some(Said::Busy(wait_of(reply.retry_after.as_deref(), mailwaraq_time::now())))),
         // (The server's own trouble with all of them: counted, as for one of them.)
         408 | 500..=599 => return Err(Some(Said::Stuck)),
         _ => return Err(None),
     }
     let mut json = serde_json::from_slice::<Value>(&reply.body).unwrap_or(Value::Null);
     let mut came: Vec<Option<Answer>> = vec![None; slots];
-    let now = mailcraft_time::now();
+    let now = mailwaraq_time::now();
     let mut answered = false;
     if let Some(responses) = json.get_mut("responses").and_then(Value::as_array_mut) {
         for one in responses.iter_mut().take(BATCH_SIZE * 2) {
@@ -566,7 +566,7 @@ fn batch(
 /// and the second of the pair says so.
 fn one_by_one(graph: &Graph<'_>, items: &Items, chunk: &[Item], rename: &CategoryRename, stopped: &dyn Fn() -> bool) -> (Vec<Said>, bool) {
     let query = read_query();
-    let now = mailcraft_time::now;
+    let now = mailwaraq_time::now;
     let mut said = Vec::with_capacity(chunk.len());
     for item in chunk {
         if stopped() {

@@ -3,7 +3,7 @@
 //! What the From line of a message offers (#797): each account's own address, in the order of
 //! the folder pane (#702), each followed by its other sender addresses.
 
-use mailcraft_model::{Id, Mailbox};
+use mailwaraq_model::{Id, Mailbox};
 
 /// One choice of From: the account, the sender address (`""` for its own) and how it is shown.
 #[derive(Clone, Debug, PartialEq, Eq)]

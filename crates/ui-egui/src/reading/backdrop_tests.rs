@@ -5,7 +5,7 @@
 use std::sync::Arc;
 
 use egui::{Color32, Rect, pos2, vec2};
-use mailcraft_html::{BgOffset, BgSize, Length};
+use mailwaraq_html::{BgOffset, BgSize, Length};
 
 use super::backdrop::{DARK_TINT, MAX_TILES, offset, tile_size, tiles, tint};
 use super::layout::BackdropItem;

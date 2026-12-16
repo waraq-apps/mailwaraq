@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Save Picture As (#1420): a `cid:` part, a picture the window hands over, and what is refused.
 
-use mailcraft_model::{Address, Attachment, Body, FolderKind, Id, Message};
-use mailcraft_time::{Date, DateTime};
+use mailwaraq_model::{Address, Attachment, Body, FolderKind, Id, Message};
+use mailwaraq_time::{Date, DateTime};
 use serde_json::{Value, json};
 
 use crate::agent::{self, Verdict};
@@ -44,7 +44,7 @@ fn inline(name: &str, bytes: &[u8]) -> Attachment {
 }
 
 fn out(name: &str) -> std::path::PathBuf {
-    std::env::temp_dir().join(format!("mailcraft-save-picture-{}-{name}", std::process::id()))
+    std::env::temp_dir().join(format!("mailwaraq-save-picture-{}-{name}", std::process::id()))
 }
 
 #[test]

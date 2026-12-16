@@ -4,8 +4,8 @@
 //! the file as it came, and nothing here sends, receives or changes its settings. Its mail can be
 //! read, and what is changed in it is kept in the mailbox; no server is told.
 
-use mailcraft_model::sync::{FolderDelta, SyncResult};
-use mailcraft_model::{Account, AccountKind, Address, FolderKind, Id, Mailbox, Message, Security, Server};
+use mailwaraq_model::sync::{FolderDelta, SyncResult};
+use mailwaraq_model::{Account, AccountKind, Address, FolderKind, Id, Mailbox, Message, Security, Server};
 use serde_json::{Value, json};
 
 use crate::Session;

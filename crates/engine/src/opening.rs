@@ -283,7 +283,7 @@ pub const BLOCKED: &[&str] = &[
     "smi",
     // MailWaraq's own mailbox: its accounts name servers, so one sent in mail is saved, never
     // opened from the message.
-    "mailcraft",
+    "mailwaraq",
 ];
 
 /// Office files that can carry macros.
@@ -911,8 +911,8 @@ mod tests {
             "outlook.prf",
             "help.hpj",
             "group.grp",
-            "backup.mailcraft",
-            "Backup.MAILCRAFT",
+            "backup.mailwaraq",
+            "Backup.MAILWARAQ",
             "look.deskthemepack",
             "x.AFPLOC",
             "x.ftploc",

@@ -56,7 +56,7 @@ fn rename_with_enter_keeps_the_new_name() {
     assert_eq!(names(&w), vec!["Renamed".to_string()]);
     // Saving and reopening the mailbox keeps it too.
     let json = serde_json::to_string(&w.state().session.mailbox).unwrap();
-    let back: mailcraft_model::Mailbox = serde_json::from_str(&json).unwrap();
+    let back: mailwaraq_model::Mailbox = serde_json::from_str(&json).unwrap();
     assert_eq!(back.signatures.iter().map(|s| s.name.as_str()).collect::<Vec<_>>(), ["Renamed"]);
 }
 

@@ -49,7 +49,7 @@ fn the_names_nobody_matched_are_what_the_address_list_is_asked_for() {
     let line = format!("{request:?}");
     assert!(!line.contains("grace") && !line.contains(URL) && !line.contains(ME), "{line}");
     let many: Vec<String> = (0..30).map(|i| format!("name{i}")).collect();
-    assert_eq!(ews_resolve_request(&s, &many).unwrap().texts.len(), mailcraft_model::sync::MAX_RESOLVE_TEXTS);
+    assert_eq!(ews_resolve_request(&s, &many).unwrap().texts.len(), mailwaraq_model::sync::MAX_RESOLVE_TEXTS);
 }
 
 #[test]
@@ -164,7 +164,7 @@ fn what_comes_back_is_hostile_and_is_read_so() {
     to(&mut s, "grace");
     // As long an address as there is, with more after it: no address, and not cut to one.
     let longest = format!("{}@example.org", "a".repeat(242));
-    assert_eq!(longest.len(), mailcraft_model::MAX_ADDRESS);
+    assert_eq!(longest.len(), mailwaraq_model::MAX_ADDRESS);
     for found in [
         // Addresses mail can't go to, and one that would add a header or a recipient.
         json!({"grace": [person("A", "not-an-address"), person("B", "a@b@example.org"), person("C", "x@example.org\r\nBcc: y@attacker.example"), person("D", "x@example.org, y@attacker.example")]}),
@@ -187,7 +187,7 @@ fn what_comes_back_is_hostile_and_is_read_so() {
     // Many people for a name are read up to the cap.
     let many: Vec<Value> = (0..500).map(|i| person("Sam", &format!("sam{i}@example.org"))).collect();
     let answer = check(&mut s, json!({"found": {"grace": many}}));
-    assert_eq!(answer["choices"][0]["people"].as_array().unwrap().len(), mailcraft_model::sync::MAX_RESOLVE_PEOPLE);
+    assert_eq!(answer["choices"][0]["people"].as_array().unwrap().len(), mailwaraq_model::sync::MAX_RESOLVE_PEOPLE);
 }
 
 #[test]

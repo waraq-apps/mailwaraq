@@ -20,14 +20,14 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
-use mailcraft_engine::Session;
-use mailcraft_engine::arrivals::{self, Arrival, InboxMark};
-use mailcraft_engine::sync_driver::{ClientIds, server_accounts};
-use mailcraft_host::sync::{Adopted, Context, Left, SendReceive, Step, Taken};
-use mailcraft_host::{Host, NetworkState, SecretStore as HostSecretStore, secrets::secret_key};
-use mailcraft_model::AccountKind;
-use mailcraft_model::sync::Tokens;
-use mailcraft_time::Zone;
+use mailwaraq_engine::Session;
+use mailwaraq_engine::arrivals::{self, Arrival, InboxMark};
+use mailwaraq_engine::sync_driver::{ClientIds, server_accounts};
+use mailwaraq_host::sync::{Adopted, Context, Left, SendReceive, Step, Taken};
+use mailwaraq_host::{Host, NetworkState, SecretStore as HostSecretStore, secrets::secret_key};
+use mailwaraq_model::AccountKind;
+use mailwaraq_model::sync::Tokens;
+use mailwaraq_time::Zone;
 
 use crate::events::{Event, EventSink};
 use crate::keep::Keep;
@@ -35,18 +35,18 @@ use crate::platform::Platform;
 use crate::queue::{Queue, Shed, Weight};
 use crate::{CoreError, NotificationRecord, NotificationTopic, NotifiedMessage};
 
-/// The application id the build was made with (`MAILCRAFT_MS_CLIENT_ID`): an identifier, not a secret.
-pub(crate) const MS_CLIENT_ID: &str = match option_env!("MAILCRAFT_MS_CLIENT_ID") {
+/// The application id the build was made with (`MAILWARAQ_MS_CLIENT_ID`): an identifier, not a secret.
+pub(crate) const MS_CLIENT_ID: &str = match option_env!("MAILWARAQ_MS_CLIENT_ID") {
     Some(id) => id,
     None => "",
 };
 
 /// The credential-store entry that lists the names of the others the core wrote.
-const INDEX_KEY: &str = "mailcraft:index";
+const INDEX_KEY: &str = "mailwaraq:index";
 /// The credential-store entry that says a removal found the index damaged and the owner hasn't
 /// been told yet that sign-ins it alone named may remain: kept there so that a restart between a
 /// removal that failed and its retry doesn't lose the notice. Removed once it has been given.
-const NOTICE_KEY: &str = "mailcraft:notice-sign-ins-may-remain";
+const NOTICE_KEY: &str = "mailwaraq:notice-sign-ins-may-remain";
 
 /// Whether `name` is gone from `store`: removed without a failure, and read back as absent. A
 /// read that fails counts as "still there".
@@ -66,7 +66,7 @@ pub(crate) struct Forgotten {
 
 /// Whether the index of names is in the store but doesn't parse (`None` when it is absent,
 /// parses, or can't be read), and then whether it was set aside under a name of its own
-/// (`mailcraft:index.unreadable-<ms>`) and read back as it was. It is set aside only once the
+/// (`mailwaraq:index.unreadable-<ms>`) and read back as it was. It is set aside only once the
 /// notice that sign-ins may remain is kept in the store (`NOTICE_KEY`), so that a restart can't
 /// lose both; a store that can't hold either leaves the index where it is, and the next removal
 /// finds it damaged again.
@@ -283,7 +283,7 @@ fn pull_line(since: Instant, accounts: usize) -> String {
 
 /// The device's log line for an account's mail run: numbers, the account's number and fixed words
 /// only (the phases by their names in the code), never anything of the account's mail.
-pub(crate) fn run_line(account: u64, millis: u128, outcome: &str, full: bool, timings: &mailcraft_model::sync::Timings) -> String {
+pub(crate) fn run_line(account: u64, millis: u128, outcome: &str, full: bool, timings: &mailwaraq_model::sync::Timings) -> String {
     let phases: Vec<String> = timings.phases.iter().map(|p| format!("{:?} {} ms {} requests", p.phase, p.millis, p.requests)).collect();
     format!(
         "mail run: account {account}, {millis} ms, {outcome}, full sweep {}, phases [{}], {} folders unchanged",
@@ -454,7 +454,7 @@ impl SyncHost {
 
     /// A refresh token a check of a permission was renewed to, for the session's sign-in of
     /// `account` (only in place of the one the check began with).
-    pub(crate) fn take_renewed(&self, session: &Session, account: u64, renewed: &mailcraft_host::signin::Renewed) {
+    pub(crate) fn take_renewed(&self, session: &Session, account: u64, renewed: &mailwaraq_host::signin::Renewed) {
         self.lock().sr.take_renewed(session, account, renewed);
     }
 
@@ -1110,10 +1110,10 @@ pub(crate) fn add_error(errors: &mut Vec<String>, line: String) {
 /// switch for this phone). Mail whose category is not known yet is kept: better told once too
 /// often than not at all. Microsoft's Focused and Other are not kept by the mailbox, so mail of
 /// those accounts is always kept.
-pub(crate) fn primary_only(mailbox: &mailcraft_model::Mailbox, found: &[Arrival]) -> Vec<Arrival> {
+pub(crate) fn primary_only(mailbox: &mailwaraq_model::Mailbox, found: &[Arrival]) -> Vec<Arrival> {
     found
         .iter()
-        .filter(|a| mailbox.message(a.message).is_none_or(|m| m.gmail_category.is_none_or(|c| c == mailcraft_model::GmailCategory::Primary)))
+        .filter(|a| mailbox.message(a.message).is_none_or(|m| m.gmail_category.is_none_or(|c| c == mailwaraq_model::GmailCategory::Primary)))
         .cloned()
         .collect()
 }
@@ -1139,7 +1139,7 @@ fn plan_notifications(session: &Session, found: &[Arrival], next_key: &mut u64, 
     }
     if found.len() > AT_ONCE {
         *next_key = next_key.wrapping_add(1);
-        let body = mailcraft_i18n::fmt(lang.tn(found.len() as u64, "{n} new message", "{n} new messages"), &[("n", &found.len().to_string())]);
+        let body = mailwaraq_i18n::fmt(lang.tn(found.len() as u64, "{n} new message", "{n} new messages"), &[("n", &found.len().to_string())]);
         return vec![NotificationRecord {
             key: *next_key,
             topic: NotificationTopic::Mail,
@@ -1151,8 +1151,8 @@ fn plan_notifications(session: &Session, found: &[Arrival], next_key: &mut u64, 
     found
         .iter()
         .map(|a| {
-            let sender = mailcraft_names::shown(&a.sender, NAME_CHARS);
-            let subject = mailcraft_names::shown(&a.subject, SUBJECT_CHARS);
+            let sender = mailwaraq_names::shown(&a.sender, NAME_CHARS);
+            let subject = mailwaraq_names::shown(&a.subject, SUBJECT_CHARS);
             NotificationRecord {
                 key: a.message,
                 topic: NotificationTopic::Mail,

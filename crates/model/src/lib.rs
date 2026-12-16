@@ -4,8 +4,8 @@
 //!
 //! A [`Mailbox`] owns accounts, folders, messages, contacts, calendars, events, tasks, categories,
 //! rules and signatures. Items are `Arc`-shared, so a clone of the mailbox (an undo snapshot) is
-//! cheap. Nothing here does I/O: file formats live in `mailcraft-mime`, `-ical` and `-vcard`,
-//! servers in `mailcraft-proto`.
+//! cheap. Nothing here does I/O: file formats live in `mailwaraq-mime`, `-ical` and `-vcard`,
+//! servers in `mailwaraq-proto`.
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 
 mod accounts;
@@ -104,7 +104,7 @@ pub use mailbox::{
     MOVED_INTO_OUTBOX, MailIdentity, Mailbox, OAuth, OAuthProvider, ONLY_SERVER_FOLDERS, PALETTE, Pending, PendingFollowUp, Queued, SearchFavorite,
     Security, Server, ServerFavorites, ServerFolder, Settled, Snooze, categories_read_only_text, category_key, lead_rank, leads, sort_as_listed,
 };
-pub use mailcraft_time as time;
+pub use mailwaraq_time as time;
 pub use message::{
     Answers, Attachment, Body, ContentRef, FlagStatus, Importance, KeptBody, MAX_HIDDEN_TEXT, MAX_ORIGINAL, MAX_ORIGINALS, MAX_READ_HEADER, Message,
     NOT_DOWNLOADED, NOT_DOWNLOADED_NOTE, ORIGINAL_PATIENCE, ORIGINAL_TRIES, Original, PREVIEW_CHARS, RETURNED_LISTINGS, Sensitivity,
@@ -185,12 +185,12 @@ pub(crate) mod b64 {
     use serde::{Deserialize as _, Deserializer, Serializer};
 
     pub fn serialize<S: Serializer>(v: &Arc<Vec<u8>>, s: S) -> Result<S::Ok, S::Error> {
-        s.serialize_str(&mailcraft_charset::base64::STANDARD.encode(v.as_slice()))
+        s.serialize_str(&mailwaraq_charset::base64::STANDARD.encode(v.as_slice()))
     }
 
     pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<Arc<Vec<u8>>, D::Error> {
         let text = String::deserialize(d)?;
-        mailcraft_charset::base64::STANDARD.decode(text.trim()).map(Arc::new).map_err(serde::de::Error::custom)
+        mailwaraq_charset::base64::STANDARD.decode(text.trim()).map(Arc::new).map_err(serde::de::Error::custom)
     }
 }
 

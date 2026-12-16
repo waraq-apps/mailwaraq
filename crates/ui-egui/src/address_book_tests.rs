@@ -8,9 +8,9 @@ use std::sync::{Arc, Mutex};
 
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
-use mailcraft_engine::{Module, Session};
-use mailcraft_model::sync::{DirectoryKind, DirectoryPerson, EwsAddressList, EwsResolveResult, EwsResolved};
-use mailcraft_model::{Id, Mailbox};
+use mailwaraq_engine::{Module, Session};
+use mailwaraq_model::sync::{DirectoryKind, DirectoryPerson, EwsAddressList, EwsResolveResult, EwsResolved};
+use mailwaraq_model::{Id, Mailbox};
 use serde_json::json;
 
 use super::*;

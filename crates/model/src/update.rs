@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Telling the owner when a new version of MailWaraq is out: what a version is, and what is
 //! kept of a release that was found. Plain data: the window decides when to ask, a host with
-//! sockets (`mailcraft-net`) does the asking, and neither installs anything.
+//! sockets (`mailwaraq-net`) does the asking, and neither installs anything.
 //!
 //! A version is read strictly: `MAJOR.MINOR.PATCH` in digits, a `v` before it allowed, and a
 //! pre-release's suffix after a `-` (`0.5.0-beta.1`). Anything else is not a version at all.
@@ -172,7 +172,7 @@ mod tests {
 
     #[test]
     fn file_names() {
-        for good in ["SHA256SUMS.txt", "mailcraft-0.5.0-linux-x86_64.AppImage", "mailcraft-0.5.0-windows-x64.msi", "a+b_c"] {
+        for good in ["SHA256SUMS.txt", "mailwaraq-0.5.0-linux-x86_64.AppImage", "mailwaraq-0.5.0-windows-x64.msi", "a+b_c"] {
             assert!(is_file_name(good), "{good}");
         }
         for bad in ["", ".hidden", "a/b", "a\\b", "..", "a..b", "a b", "é", "a:b", "a\0b", &"a".repeat(121)] {

@@ -12,7 +12,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use egui::ViewportId;
-use mailcraft_engine::Session;
+use mailwaraq_engine::Session;
 use serde_json::{Value, json};
 
 use super::super::{CLIP_ID, Clip};
@@ -37,7 +37,7 @@ fn clipboard(ctx: &egui::Context) -> Option<Clip> {
 }
 
 fn app() -> MailApp {
-    let mut app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
+    let mut app = MailApp::new(Session::at(mailwaraq_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
     app.autosave = false;
     app.session.driver.set_auto_sync(false);
     app.execute("view.calendar", json!({})).unwrap();
@@ -110,7 +110,7 @@ fn copy_is_refused_only_while_another_window_of_the_system_has_the_keyboard() {
     assert!(ran.get() > 0, "the window's own pass ran");
     let open = crate::windows::inspect(&app);
     assert_eq!((&open[0]["kind"], &open[0]["embedded"]), (&json!("event"), &json!(false)), "{open}");
-    assert_eq!(app.session.view.module, mailcraft_engine::Module::Calendar);
+    assert_eq!(app.session.view.module, mailwaraq_engine::Module::Calendar);
     assert!(app.dialog.is_none() && app.asking.is_empty() && !app.ui.backstage);
     assert!(!egui::Popup::is_any_open(&ctx));
     // Fixture: the model says exactly what this frame set — the guard's input arrived as input.
@@ -303,8 +303,8 @@ mod reminder_viewport_regression {
         // module holds the only `show_viewport_deferred` in this crate (`reminders.rs:319`). The
         // test names the id only to say the viewport it found is that window; it never reaches
         // into the module, and the id itself was discovered from the pass's output above.
-        assert_eq!(reminder_id, ViewportId::from_hash_of("mailcraft_reminders"), "the deferred viewport is the Reminders window");
-        assert_eq!(app.session.view.module, mailcraft_engine::Module::Calendar, "fixture: the Calendar is the module");
+        assert_eq!(reminder_id, ViewportId::from_hash_of("mailwaraq_reminders"), "the deferred viewport is the Reminders window");
+        assert_eq!(app.session.view.module, mailwaraq_engine::Module::Calendar, "fixture: the Calendar is the module");
         assert_eq!(crate::windows::inspect(&app), json!([]), "fixture: no appointment or message window is open");
         assert!(!app.reminders.showing.is_empty(), "the manual window lists the reminders still due");
 

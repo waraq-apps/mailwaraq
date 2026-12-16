@@ -3,8 +3,8 @@
 //! Zimbra accounts, the skeleton (Z1): File › Info says where one connects and why it isn't kept in
 //! step, and its password is kept under a name of its own server's.
 
-use mailcraft_engine::Session;
-use mailcraft_model::{Account, AccountKind, Id, ZimbraServer};
+use mailwaraq_engine::Session;
+use mailwaraq_model::{Account, AccountKind, Id, ZimbraServer};
 use serde_json::json;
 
 use crate::{MailApp, Services};
@@ -12,7 +12,7 @@ use crate::{MailApp, Services};
 const NOW: i64 = 1_791_993_600;
 
 fn app() -> (MailApp, Id, Id) {
-    let session = Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0);
+    let session = Session::at(mailwaraq_engine::sample::mailbox(NOW, 0), NOW, 0);
     let mut a = MailApp::new(session, Services::default());
     a.autosave = false;
     let imap =
@@ -27,7 +27,7 @@ fn app() -> (MailApp, Id, Id) {
 fn file_info_names_a_zimbra_accounts_server_and_why_it_waits() {
     let (mut a, _, id) = app();
     let card = crate::backstage::account_detail(&a, a.session.mailbox.account(id).unwrap());
-    assert!(card.starts_with("Zimbra zimbra.example.org · not kept in step") && card.contains("MAILCRAFT_ZIMBRA=1"), "{card}");
+    assert!(card.starts_with("Zimbra zimbra.example.org · not kept in step") && card.contains("MAILWARAQ_ZIMBRA=1"), "{card}");
     a.session.zimbra = true;
     let card = crate::backstage::account_detail(&a, a.session.mailbox.account(id).unwrap());
     assert_eq!(card, "Zimbra zimbra.example.org · not kept in step yet: this part is not built");

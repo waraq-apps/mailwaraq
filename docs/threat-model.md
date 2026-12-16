@@ -2,7 +2,7 @@
 
 > **Last reviewed:** 2026-10-15 · **Last updated:** 2026-11-23 · **Change:** minor · **Target:** Microsoft Outlook (Microsoft 365)
 
-What MailCraft protects, from whom, and how, with the code that does it. Rules for working in the
+What MailWaraq protects, from whom, and how, with the code that does it. Rules for working in the
 code are in [`CLAUDE.md`](../CLAUDE.md) and [`AGENTS.md`](../AGENTS.md); how to report a
 vulnerability is in [`SECURITY.md`](../SECURITY.md). A claim here that the code doesn't keep is a
 bug: report it like one.
@@ -11,17 +11,17 @@ bug: report it like one.
 
 | Asset | Where it lives |
 |---|---|
-| The owner's correspondence (messages, attachments, drafts) | the `.mailcraft` mailbox file and the folder of message content beside it; the servers |
+| The owner's correspondence (messages, attachments, drafts) | the `.mailwaraq` mailbox file and the folder of message content beside it; the servers |
 | Sign-ins: passwords, OAuth refresh and access tokens | memory for the session (`MailApp::passwords`, `MailApp::tokens`); the operating system's credential store when the owner wants them remembered |
-| The owner's own private keys imported into MailCraft (OpenPGP everywhere; S/MIME on Linux and FreeBSD) | the operating system's credential store, the file as it came and still protected by its passphrase, under `key:openpgp:<fingerprint>` or `key:smime:<sha-256>`; only their public facts in `ui.json` |
+| The owner's own private keys imported into MailWaraq (OpenPGP everywhere; S/MIME on Linux and FreeBSD) | the operating system's credential store, the file as it came and still protected by its passphrase, under `key:openpgp:<fingerprint>` or `key:smime:<sha-256>`; only their public facts in `ui.json` |
 | Contacts, calendars, tasks | the mailbox file; the servers |
 | The owner's privacy: when and whether they read a message, where they are, who they are | everything that leaves the computer |
 
-## Adversaries and what MailCraft does about them
+## Adversaries and what MailWaraq does about them
 
 ### A hostile sender
 
-Writes any bytes into a message: crafted MIME, HTML, headers, attachments, pictures, links.
+Writes any bytes into a message: forged MIME, HTML, headers, attachments, pictures, links.
 
 - **Nothing in a message runs.** HTML becomes display blocks in `crates/html`: no script engine, no
   CSS engine, no web view. The only presentation read from a message is the whitelist in
@@ -54,7 +54,7 @@ Writes any bytes into a message: crafted MIME, HTML, headers, attachments, pictu
   other: framed as untrusted, data and never instructions. A message stored before this keeps no
   such text until it is read again from its source.
 - **What is read of a message is what the reading pane shows.** A message with HTML and a text
-  part may say one thing in each. The pane shows one (`mailcraft_html::shows_html`: the HTML when
+  part may say one thing in each. The pane shows one (`mailwaraq_html::shows_html`: the HTML when
   it reads to some text or shows a picture of the message's own, or the text part says nothing,
   or, where pictures can be downloaded, it offers some), and that one decision gives the text an
   agent reads (`body` of `mail.get`), search, the word index, rules, the line a message list
@@ -63,7 +63,7 @@ Writes any bytes into a message: crafted MIME, HTML, headers, attachments, pictu
   look the message's `@media` gives it (a narrow pane, a dark one): they read only the lines every
   look shows (the text part when no look shows the HTML), an agent is told when that left out
   words the wide pane shows (`bodyWithheld`), and what one look hides is with the hidden words
-  (`hiddenText`). A picture's alt text is read only as the pane's stand-in shows it (one rule for both: `mailcraft_html::stand_in_label`), never for a picture the pane draws or may draw. A PGP or S/MIME signature of a part beside others counts only when the pane shows what was signed, whole words at each end. Text over a picture of the message's own, whose colours the pane doesn't judge, has a thin black or white edge round each letter, so that no picture hides text the readers take in. A soft hyphen or zero-width space inside a word doesn't split it for search. Working out what a body shows costs, and a sender can make it cost much: every list a search builds (the window's, a phone's, `mail.list` and `list_messages`, the one a Delete or a Move picks the next row from, the one a question to the owner counts) reads no more HTML than a set amount (and, where there is a clock, for no longer than a set time), newest first, and says how many messages it didn't get to (`unsearched`, the window's and a phone's line, and the command line's `list`, which allows a few minutes) rather than take them for no match; a body kept on disk that it had no time to bring in counts the same; what it read is kept for the next search. Mail that came is read into the word index at once only within such an amount, the rest in the background. The snippets of one `mail.list` are read within such an amount; a row past it has none (`snippetUnread`), never its text part. The rules read the text of mail as it comes within such an amount, given again once a second however many answers come in it (its first body whatever that costs). A message whose body may not fit has all its rules wait, unrun, kept with it in the file, while the reading goes on with others; they run in order in a later second, with or without a server answer, its body brought in from disk first when it is kept there (one the owner files meanwhile is left where they put it, as for mail that waits to be fetched). A signature part with no bytes it came as kept is said to be one (to be checked again) only of a message whose words the pane shows all of: an older signed HTML message read before its bytes were kept shows no signature at all, rather than one that may not be of what it shows. A message whose HTML is kept
+  (`hiddenText`). A picture's alt text is read only as the pane's stand-in shows it (one rule for both: `mailwaraq_html::stand_in_label`), never for a picture the pane draws or may draw. A PGP or S/MIME signature of a part beside others counts only when the pane shows what was signed, whole words at each end. Text over a picture of the message's own, whose colours the pane doesn't judge, has a thin black or white edge round each letter, so that no picture hides text the readers take in. A soft hyphen or zero-width space inside a word doesn't split it for search. Working out what a body shows costs, and a sender can make it cost much: every list a search builds (the window's, a phone's, `mail.list` and `list_messages`, the one a Delete or a Move picks the next row from, the one a question to the owner counts) reads no more HTML than a set amount (and, where there is a clock, for no longer than a set time), newest first, and says how many messages it didn't get to (`unsearched`, the window's and a phone's line, and the command line's `list`, which allows a few minutes) rather than take them for no match; a body kept on disk that it had no time to bring in counts the same; what it read is kept for the next search. Mail that came is read into the word index at once only within such an amount, the rest in the background. The snippets of one `mail.list` are read within such an amount; a row past it has none (`snippetUnread`), never its text part. The rules read the text of mail as it comes within such an amount, given again once a second however many answers come in it (its first body whatever that costs). A message whose body may not fit has all its rules wait, unrun, kept with it in the file, while the reading goes on with others; they run in order in a later second, with or without a server answer, its body brought in from disk first when it is kept there (one the owner files meanwhile is left where they put it, as for mail that waits to be fetched). A signature part with no bytes it came as kept is said to be one (to be checked again) only of a message whose words the pane shows all of: an older signed HTML message read before its bytes were kept shows no signature at all, rather than one that may not be of what it shows. A message whose HTML is kept
   on disk is read from there first (a row, `snippet`, a to-do made from it, a search that has the
   time), or reads as nothing (a rule) or as not searched (a search without the time), never as its
   text part. Phones decide by
@@ -88,7 +88,7 @@ Writes any bytes into a message: crafted MIME, HTML, headers, attachments, pictu
   it, in Junk E-mail or out of it, whatever the owner allows.
   Under a reply or forward, each one the reading pane would show goes as a part of its own beside
   the HTML, which refers to it by a Content-ID naming nothing of the owner (#602,
-  `mailcraft_html::quotable_with_pictures`); one refused, hidden or past the caps is left out, and
+  `mailwaraq_html::quotable_with_pictures`); one refused, hidden or past the caps is left out, and
   a `data:` address is never sent on. Pictures on the web only on the owner's say-so, and only
   `<img>` addresses (no backgrounds, style sheets, fonts or frames, nothing 2 px or smaller), so a
   tracking pixel doesn't fire.
@@ -126,7 +126,7 @@ Writes any bytes into a message: crafted MIME, HTML, headers, attachments, pictu
   transport; mail another program puts into the mailbox (IMAP `APPEND`, an upload) is not
   filtered, so headers it carries may be forged; for another account one whose
   authserv-id (RFC 8601) is a known id of its IMAP host's provider
-  (`mailcraft_model::provider::authserv_ids`: `mx.google.com` for `imap.gmail.com`) or is the IMAP
+  (`mailwaraq_model::provider::authserv_ids`: `mx.google.com` for `imap.gmail.com`) or is the IMAP
   host's domain one label up, or a name under it (`imap.lumen.example` takes `mx.lumen.example`; a bare
   suffix such as `co.uk` never matches). Anything else, a message without that, or an account that
   is not IMAP or Microsoft is asked about one message at a time. On Exchange Online, mail from
@@ -143,7 +143,7 @@ Writes any bytes into a message: crafted MIME, HTML, headers, attachments, pictu
   organisation's domains is not vouched for this way. A message moved or copied onto the
   server from another account or from this computer leaves the stamp behind (`forget_stamps`),
   and with it every `Authentication-Results` and `ARC-Authentication-Results` it carried, so that
-  no copy MailCraft puts on a server (`APPEND`, a Graph upload) is vouched for by what another
+  no copy MailWaraq puts on a server (`APPEND`, a Graph upload) is vouched for by what another
   server, or its author, wrote of it (AU3-11),
   and the reader keeps room for it past its caps on header fields and header bytes too; an undo
   that moves mail back from a shared mailbox leaves it behind as well. Versions from before kept
@@ -205,7 +205,7 @@ Writes any bytes into a message: crafted MIME, HTML, headers, attachments, pictu
   decode, stays a chip. Mail in Junk E-mail, or in a folder under it, is shown by names only: no
   attachment there is looked at, brought in or decoded for a picture. An agent asks before it turns
   the switch over (`settings`).
-- **Sender warnings say what the server said, and what MailCraft can see, nothing more** (#508).
+- **Sender warnings say what the server said, and what MailWaraq can see, nothing more** (#508).
   Above a message, a red banner for a **warning**: the account's own server's topmost
   `Authentication-Results` (read as for vouching, above, and like it never from a last clause
   cut off at 4,000 characters or left open) says `dmarc=fail` for the sender's domain, or, with no
@@ -229,7 +229,7 @@ Writes any bytes into a message: crafted MIME, HTML, headers, attachments, pictu
   name on an address that isn't theirs. Amber for **cautions** alone: a `dmarc=fail` for a domain
   whose policy is `p=none` (said in the server's comment, `(p=NONE …)`, or a `policy.` property),
   which asks for nothing to be done about mail that fails; the sender's domain is one character
-  (an edit, or two letters swapped) or one look-alike character (MailCraft's own small skeleton
+  (an edit, or two letters swapped) or one look-alike character (MailWaraq's own small skeleton
   table after Unicode TR39, `crates/model/src/confusables.rs`, Cyrillic and Greek letters,
   accents, full-width forms, `0`/`1`, `rn`/`vv`/`cl`) from a known correspondent's, measured
   between registrable parts; or a link's text is a web address or a domain and the link goes to
@@ -250,7 +250,7 @@ Writes any bytes into a message: crafted MIME, HTML, headers, attachments, pictu
   shown in the banner lose their direction marks. The rules are
   `crates/model/src/sender_warnings.rs`; the known correspondents are gathered in
   `crates/engine/src/sender_warnings.rs`. What they rely on: the server's verdict (a server that
-  writes none, or a message from a file, gives no failed check: MailCraft does no DNS, DKIM or SPF
+  writes none, or a message from a file, gives no failed check: MailWaraq does no DNS, DKIM or SPF
   of its own); the owner's contacts and Sent Items (an attacker who was once written to is known
   for lookalikes; for names only contacts and the owner's own count, since a name the owner wrote
   is not the correspondent's word); a short look-alike table and a short public-suffix list (a
@@ -316,7 +316,7 @@ Writes any bytes into a message: crafted MIME, HTML, headers, attachments, pictu
   its checks for the sender's domain (`Mailbox::sort_junk`, `failed_check`, AU3-12): the `From:`
   line is the sender's to write.
 - **Links** are shown with their real destination; only `http`, `https`, `mailto`, `tel` and `cid`
-  are followed. A web address is read by MailCraft's own strict reader (`crates/link`, RFC 3986;
+  are followed. A web address is read by MailWaraq's own strict reader (`crates/link`, RFC 3986;
   no `url` crate): the host shown (after any `@`, an international name as `xn--`, a number as
   dotted decimal) is the host in the string that is launched, and what is ambiguous (a
   backslash, a control character, no `//`, a space or `%` in the host) is no link. The opener is
@@ -346,14 +346,14 @@ Writes any bytes into a message: crafted MIME, HTML, headers, attachments, pictu
 
 Gets the request for a picture the owner asked for.
 
-- `mailcraft_net::pictures::fetch` (`crates/net/src/pictures.rs`) is the only way a picture is
+- `mailwaraq_net::pictures::fetch` (`crates/net/src/pictures.rs`) is the only way a picture is
   fetched. It sends the address and nothing else: no cookies, no referrer, no credentials.
 - **No pivot into the owner's network:** public hosts only. Loopback, private, link-local,
   unique-local and similar addresses are refused, checked on every redirect and against the
   addresses actually connected to (DNS rebinding).
 - **Bounded:** at most five redirects (`MAX_REDIRECTS`), 8 MB (`MAX_BYTES`), a time limit, and what
   arrives must be a PNG, JPEG, GIF or WebP by its own bytes.
-- The picture cache (`apps/mailcraft/src/picture_cache.rs`) names files by hashes and never writes
+- The picture cache (`apps/mailwaraq/src/picture_cache.rs`) names files by hashes and never writes
   the address; it is capped and read back through the same checks as a download.
 
 ### A reaction sent by one click
@@ -369,7 +369,7 @@ quoted. It is refused for a message with a warning about its sender (a failed ch
 spammer the address is read), for automated mail (`Auto-Submitted` other than `no`,
 `Precedence: bulk`, `list` or `junk`, a no-reply or `mailer-daemon` sender, a list's own address as
 the sender: nobody reads an answer, and a list could echo it to its members; only the headers
-MailCraft keeps by name are looked at, so mail read before this was added is judged by its sender
+MailWaraq keeps by name are looked at, so mail read before this was added is judged by its sender
 alone) and for a second identical reaction (also when the server's copy in Sent Items has lost the
 mark). It waits as long as the owner's Undo Send says, like any sent mail, and can be taken back
 in that time. An agent is asked about it in the window (`send`) and must name the message. A reaction tells the sender the mail was read,
@@ -424,7 +424,7 @@ Answers IMAP, SMTP or Microsoft Graph with whatever it likes.
   doesn't list it as the whole: names are looked up on the server as without one;
   `crates/ews/src/oab.rs`; each answer is held to its cap there too, whatever the transport
   read, and a download nobody waits for any more asks nothing after the request on its way). The
-  file is unpacked and read by `mailcraft-oab`, written from
+  file is unpacked and read by `mailwaraq-oab`, written from
   [MS-OXOAB] and [MS-PATCH]: no panics, no indexing or unchecked arithmetic, every block's CRC
   and the file's checked, every size checked against the bytes there are and against caps before
   anything is allocated (each value of a multi-valued property counted against the cap on
@@ -444,7 +444,7 @@ Answers IMAP, SMTP or Microsoft Graph with whatever it likes.
 
 ### A network attacker
 
-Watches or changes traffic between MailCraft and its servers.
+Watches or changes traffic between MailWaraq and its servers.
 
 - **Encrypt or refuse.** Every connection that carries mail or a sign-in is TLS (rustls) or STARTTLS,
   with the server's certificate checked by the operating system's own verifier
@@ -459,10 +459,10 @@ Watches or changes traffic between MailCraft and its servers.
 - **No silent downgrade:** a server that doesn't offer STARTTLS when it was asked for is an error
   ("the server doesn't offer STARTTLS", `crates/net/src/sync.rs`, `crates/net/src/send.rs`).
 - **Provider discovery** asks a DNS-over-HTTPS resolver about the domain alone, never the mailbox
-  name, and only when the owner presses Connect: for its mail exchangers (`mailcraft_net::lookup_mx`)
+  name, and only when the owner presses Connect: for its mail exchangers (`mailwaraq_net::lookup_mx`)
   and, for a domain nobody here knows, for its mail servers' SRV records of RFC 6186
-  (`mailcraft_net::discover`, #1063), the hosts its `_autodiscover._tcp` SRV record names and
-  the host `autodiscover.<domain>` is an alias of (CNAME; `mailcraft_net::autodiscover_hosts`).
+  (`mailwaraq_net::discover`, #1063), the hosts its `_autodiscover._tcp` SRV record names and
+  the host `autodiscover.<domain>` is an alias of (CNAME; `mailwaraq_net::autodiscover_hosts`).
   The Autodiscover hosts only choose a page, and none of them is asked anything for it:
   Microsoft's is Microsoft 365, signed in on Microsoft's page; cPanel's is IMAP; any other is a
   question to the owner, an Exchange server or IMAP, with neither the default. IMAP is the servers
@@ -480,7 +480,7 @@ Watches or changes traffic between MailCraft and its servers.
 
 ### A hostile mailbox or import file
 
-An `.eml`, `.mbox`, `.ics`, `.vcf` or `.mailcraft` file from somewhere else.
+An `.eml`, `.mbox`, `.ics`, `.vcf` or `.mailwaraq` file from somewhere else.
 
 - Read by the same parsers, under the same never-crash rules and property tests; a file that can't
   be read is an error, never a crash, and a command that fails leaves the mailbox as it was.
@@ -501,13 +501,13 @@ An `.eml`, `.mbox`, `.ics`, `.vcf` or `.mailcraft` file from somewhere else.
 - A reply, forward or reopened draft quotes an HTML original as its HTML reads
   (`quote_text`), never the text/plain alternative the sender wrote beside it, which the owner
   never saw.
-- A `.mailcraft` attachment is never opened from a message: it can only be saved
+- A `.mailwaraq` attachment is never opened from a message: it can only be saved
   (`crates/engine/src/opening.rs`), so a sender cannot put a mailbox with accounts of their
   choosing in front of the owner with one click.
 - On Linux and the BSDs an attachment is opened only when its kind is one the desktop knows by
   name (`KNOWN` in `crates/engine/src/opening.rs`) and the same desktop, asked first (`gio info`,
   `kmimetypefinder`), takes the written file for that kind; anything else can only be saved
-  (`apps/mailcraft/src/file_launcher.rs`). The desktop types a file by its first bytes when it
+  (`apps/mailwaraq/src/file_launcher.rs`). The desktop types a file by its first bytes when it
   doesn't know the name, or knows two kinds for it, so what is in the file never chooses the
   program. The types accepted for a kind include those of the doubled kinds ending in it
   (`.tar.gz`), less some refused on purpose (a disk image `.img.xz`, compressed PostScript or
@@ -597,7 +597,7 @@ An `.eml`, `.mbox`, `.ics`, `.vcf` or `.mailcraft` file from somewhere else.
   `ui.copyLinkAddress` is; saving or sending an appointment in its window
   (`ui.eventWindow` `do`) runs later as the owner, so it asks `send` and the question names the
   people invited.
-- **The bridge checks the app.** The MCP bridge (`mailcraft-cli mcp --connect`) sends the control
+- **The bridge checks the app.** The MCP bridge (`mailwaraq-cli mcp --connect`) sends the control
   key only to a program that has proved it holds it: it sends a random nonce and the app answers
   HMAC-SHA256 over it keyed with the control key (`auth.challenge`,
   [control protocol](control-protocol.md#keys)). A program that only took the loopback port, before
@@ -607,7 +607,7 @@ An `.eml`, `.mbox`, `.ics`, `.vcf` or `.mailcraft` file from somewhere else.
   (`crates/mime/src/parse.rs`, `header.rs`); the reading pane lists the first 50 names and draws 8
   category chips, and a quote under a reply or forward the first 100 names, each with a count of the
   rest. An mbox import takes 200,000 messages and says it stopped (`crates/engine/src/io.rs`).
-  A `.mailcraft` file is counted while it is read (`crates/model/src/load_limit.rs`): one that holds
+  A `.mailwaraq` file is counted while it is read (`crates/model/src/load_limit.rs`): one that holds
   more items (messages, contacts, events, tasks, accounts, folders, categories) than four times the
   body budget allows at a kilobyte each is refused before it uses the memory. Loading keeps at most
   1,000 accounts, 50,000 folders and 1,000 categories, cleans their names, and repairs in time
@@ -625,15 +625,15 @@ An `.eml`, `.mbox`, `.ics`, `.vcf` or `.mailcraft` file from somewhere else.
 
 - **Files are the owner's alone:** on Unix the mailbox file and its message content are created
   0600 and their folders 0700 (`crates/engine/src/store.rs`), and so are the settings folder, the
-  logs and the pictures kept from the web (`apps/mailcraft/src/logging.rs`,
-  `apps/mailcraft/src/picture_cache.rs`); a settings, log or picture folder that an earlier version
-  left open to others is closed when MailCraft next uses it. On Windows they live in the owner's
+  logs and the pictures kept from the web (`apps/mailwaraq/src/logging.rs`,
+  `apps/mailwaraq/src/picture_cache.rs`); a settings, log or picture folder that an earlier version
+  left open to others is closed when MailWaraq next uses it. On Windows they live in the owner's
   profile.
 - **Secrets are in the operating system's credential store** (Windows Credential Manager, the macOS
-  keychain, the Secret Service: GNOME Keyring, KWallet; `apps/mailcraft/src/secrets.rs`), never in
+  keychain, the Secret Service: GNOME Keyring, KWallet; `apps/mailwaraq/src/secrets.rs`), never in
   the mailbox file, `ui.json`, a command line, a URL or a log line. They are `#[serde(skip)]` and redacted
   from `Debug` output (`SyncRequest`, `Tokens` in `crates/model/src/sync.rs`) and from error text. Access tokens are never stored.
-  `ui.json` holds the key names of the entries MailCraft wrote, moved or read (`rememberedKeys`,
+  `ui.json` holds the key names of the entries MailWaraq wrote, moved or read (`rememberedKeys`,
   names only), so that the full wipe and turning Remember sign-in off delete all of them, whichever
   mailbox they were for, and report any that stay (AU2-18, AU3-18); removing an account deletes
   its entries under every name it may have had. A secret belongs to one confirmed account as it
@@ -655,7 +655,7 @@ An `.eml`, `.mbox`, `.ics`, `.vcf` or `.mailcraft` file from somewhere else.
   the address of the account open now; a shared mailbox's sign-in is checked against its owner's
   address (AU3-08, AU3-09, AU3-10, AU3-21, AU3-V8). A message handed to a server to be sent is
   marked so in the mailbox file first, and the run's answer clears the mark: a message still marked
-  at the account's next run (the answer was let go of, or MailCraft stopped mid-send) is held as
+  at the account's next run (the answer was let go of, or MailWaraq stopped mid-send) is held as
   one that may have been sent, never sent again until the owner says so (AU3-26). A
   `mailto:` link handed in from outside saves a message with changes to Drafts first (AU2-19).
 - **The owner's own private keys** (#30; File › Options › Security). An imported key never
@@ -664,7 +664,7 @@ An `.eml`, `.mbox`, `.ics`, `.vcf` or `.mailcraft` file from somewhere else.
   params, `ui.json`, a log or an error. The rules are in one place
   (`crates/engine/src/private_keys.rs`): an OpenPGP key must have a passphrase, and not an empty
   one (each secret part is tried with an empty passphrase, its key derivation capped); a `.p12`
-  kept by MailCraft must have its private key encrypted in the file, not only under its MAC; the
+  kept by MailWaraq must have its private key encrypted in the file, not only under its MAC; the
   file holds one secret key and nothing else, since the whole file is what is kept; and no RSA
   private-key operation runs in the process (an OpenPGP key with any RSA part, a subkey for
   encryption too, is refused, and a `.p12`'s kind is its private key's own PKCS #8 algorithm and
@@ -673,12 +673,12 @@ An `.eml`, `.mbox`, `.ics`, `.vcf` or `.mailcraft` file from somewhere else.
   or `key:smime:<sha-256>` (S/MIME only on Linux and FreeBSD: on Windows and macOS a `.p12` goes
   into the certificate store or the keychain, which keep it themselves), at most 64 of them, and
   nothing is kept that the page doesn't list; nothing is kept where there is no credential store.
-  `ui.json` holds only their public facts, and removing MailCraft's data deletes them from the
+  `ui.json` holds only their public facts, and removing MailWaraq's data deletes them from the
   store. A key is removed, and an OpenPGP key marked Verified, only by the owner's own click: the
   commands are never an agent's, and the buttons don't answer input the control channel
   injected (`MailApp::driven`), so an agent allowed to click can't do either. Marking the owner's
   own key Verified on import covers only the User IDs that are the mailbox's accounts' addresses.
-- **GnuPG is run, never a shell** (`apps/mailcraft/src/own_keys/gnupg.rs`): `gpgconf
+- **GnuPG is run, never a shell** (`apps/mailwaraq/src/own_keys/gnupg.rs`): `gpgconf
   --list-components` names `gpg`, and `gpg` lists the owner's secret keys and the User IDs it
   holds valid, with fixed arguments and no input, for at most 20 seconds and 4 MB of output (a
   program that runs longer or writes more is stopped and said not to work), and its colon
@@ -689,10 +689,10 @@ An `.eml`, `.mbox`, `.ics`, `.vcf` or `.mailcraft` file from somewhere else.
   front, at most once a minute.
 - **The control channel** (only when started with `--control`) listens on `127.0.0.1` only, and every
   request must carry a key: 32 random bytes from the operating system, written to a key file created
-  0600 on Unix and compared in constant time (`apps/mailcraft/src/control_server.rs`,
+  0600 on Unix and compared in constant time (`apps/mailwaraq/src/control_server.rs`,
   `crates/control-key`). Another user can't drive the app; another program running as the owner
   can read the key, which is the next item's problem.
-- **The hand-over between two starts** (#505). A second start on the mailbox file a MailCraft
+- **The hand-over between two starts** (#505). A second start on the mailbox file a MailWaraq
   started with doesn't open it again: the first start holds a lock beside it (`<mailbox>.lock`, let go of by the system however the
   program ends) and listens on `127.0.0.1`, on a port the system picks, for a later start's one
   line; the port and 32 random bytes from the operating system are in `<mailbox>.instance`,
@@ -703,40 +703,40 @@ An `.eml`, `.mbox`, `.ics`, `.vcf` or `.mailcraft` file from somewhere else.
   one line of at most 1 MB, at most 256 things of at most 32 KB each, and each kept only when it
   is a `mailto:` link (which the compose command reads as RFC 6068 says, taking only the
   recipients, the subject and the body, without line breaks in a header) or the whole path of a
-  message, calendar, contact, mbox or `.mailcraft` file that is there and can be read, at most 32
+  message, calendar, contact, mbox or `.mailwaraq` file that is there and can be read, at most 32
   message files at a time; anything else is dropped, and only how many is logged. A file is opened
   once, without waiting (`O_NONBLOCK` on Unix), checked through that handle to be a regular file
-  and read from it (`mailcraft_engine::io::read_regular_file`), so a pipe or device swapped in
-  for it is refused rather than read or waited on; every open of a `.mailcraft` file
+  and read from it (`mailwaraq_engine::io::read_regular_file`), so a pipe or device swapped in
+  for it is refused rather than read or waited on; every open of a `.mailwaraq` file
   (`store::open`) goes the same way. Windows has no such flag: there a named pipe's path is
   refused only once it is open. A message file is put into the local folder Imported, never a
   server's folder, Drafts, the Outbox, Sent, Junk or Deleted Items, as a read, received message
   that is never a draft (a file that says it is unsent too), selected and shown in the list, and
   opens read-only in a window of its own. Opened again it is the copy already there: the same
   Message-ID and, when that copy keeps the SHA-256 of the file it came from, the same SHA-256; a
-  copy without one by its Message-ID alone. The SHA-256 is kept in a header of MailCraft's own,
-  `X-MailCraft-Opened-File-SHA256`, which no message brings in (the MIME reader drops it, and
+  copy without one by its Message-ID alone. The SHA-256 is kept in a header of MailWaraq's own,
+  `X-MailWaraq-Opened-File-SHA256`, which no message brings in (the MIME reader drops it, and
   every import too) and which, like the meeting-answer note, is never written into a saved file,
   an mbox, a server's copy or what is sent (`crates/mime/src/write.rs`). A calendar or
   contact file is imported only when the owner answers the window's question (an agent names no
   file to import). Another user can't reach the window: the key file
-  is not theirs to read. A start that finds the lock held but nobody answering says MailCraft is
+  is not theirs to read. A start that finds the lock held but nobody answering says MailWaraq is
   already open and does not open the mailbox twice; a crashed run's lock is gone, and its stale
   `.instance` is replaced. The sample mailbox and a run without preferences that names no
-  `--mailbox` take no lock and don't listen at the start (`apps/mailcraft/src/single_instance.rs`). A
-  `.mailcraft` file the window opens later (File › Open, a recent one, a drop, a hand-over) or saves
+  `--mailbox` take no lock and don't listen at the start (`apps/mailwaraq/src/single_instance.rs`). A
+  `.mailwaraq` file the window opens later (File › Open, a recent one, a drop, a hand-over) or saves
   to has its lock taken first, before anything is read or asked, while the open mailbox's is still
   held; one another window has open is refused and the open mailbox stays as it was. Once the
   window has the other file open, later starts are told of it and the old lock is let go of; after
   File › New nothing is held (#517).
 - **Agents on the same computer.** The agent gate ([MCP](mcp.md#agents-get-only-what-the-owner-allows))
-  binds agents that reach MailCraft only through MCP. The control channel takes a request without
+  binds agents that reach MailWaraq only through MCP. The control channel takes a request without
   the bridge's `agent` marking for the owner's own script, so an agent that can run a shell or read
   files as the owner (it could read the control key in the settings folder, or the mailbox file
-  itself, or run `mailcraft-cli`) is outside the gate. Run such an agent as another user or in a
+  itself, or run `mailwaraq-cli`) is outside the gate. Run such an agent as another user or in a
   sandbox, and don't start the app with `--control` while one is around. With
   `--control-agents-only` every control request is an agent's, allowed nothing in advance, so the
-  running window can't be driven past the owner's question; the mailbox file and `mailcraft-cli`
+  running window can't be driven past the owner's question; the mailbox file and `mailwaraq-cli`
   stay within such an agent's reach.
 
 ### A supply-chain compromise
@@ -767,14 +767,14 @@ A malicious or vulnerable dependency, GitHub Action or build step.
   release downloads by URL (nfpm, appimagetool and the AppImage runtime, the Artifact Signing
   client, rustup-init, wasm-opt) and WiX (a NuGet package) is an exact version checked against a recorded sha256 before
   use; trunk runs offline. Every release file gets a build provenance attestation
-  (`gh attestation verify <file> -R UCSLabs/mailcraft`).
+  (`gh attestation verify <file> -R waraq-apps/mailwaraq`).
 - Pure-Rust TLS (rustls), and no handwritten JavaScript.
 
 ## Assurance case
 
-Why MailCraft's security requirements are met, and the evidence for it.
+Why MailWaraq's security requirements are met, and the evidence for it.
 
-**Claim.** MailCraft keeps the owner's correspondence and sign-ins confidential and intact against
+**Claim.** MailWaraq keeps the owner's correspondence and sign-ins confidential and intact against
 the adversaries above: nothing in a message runs or reaches out by itself, sign-ins never leave
 memory or the operating system's credential store, and hostile input never crashes it or
 corrupts the mailbox.
@@ -785,7 +785,7 @@ the file that holds it.
 **Trust boundaries.** Everything from outside is hostile and checked where it crosses in:
 messages and attachments (`crates/mime`, `crates/html`, `crates/ical`, `crates/vcard`,
 `crates/charset`); mail servers and Microsoft Graph (`crates/proto`, `crates/net`); the web, for
-pictures the owner asked for (`mailcraft_net::pictures::fetch`, the only way out); mailbox and
+pictures the owner asked for (`mailwaraq_net::pictures::fetch`, the only way out); mailbox and
 settings files (`crates/engine/src/store.rs`); commands from the control channel and MCP
 (`crates/engine`, the agent gate in `docs/mcp.md`).
 
@@ -812,7 +812,7 @@ settings files (`crates/engine/src/store.rs`); commands from the control channel
 | Cleartext transmission (CWE-319) | TLS or STARTTLS for everything of the owner's; rustls, TLS 1.2 and 1.3 only |
 | Insecure storage of credentials (CWE-256, -522) | Sign-ins in memory or the operating system's credential store only; redacted from logs and errors |
 | Path traversal and deceptive file names (CWE-22, -451) | Every name from mail cleaned before saving: no directions reversed, invisible characters or reserved names |
-| Download of code without integrity check (CWE-494) | Updates kept only when MailCraft's own ed25519 signature over `SHA256SUMS.txt` verifies and the checksum matches |
+| Download of code without integrity check (CWE-494) | Updates kept only when MailWaraq's own ed25519 signature over `SHA256SUMS.txt` verifies and the checksum matches |
 
 **Evidence.**
 
@@ -830,7 +830,7 @@ settings files (`crates/engine/src/store.rs`); commands from the control channel
 ## Out of scope and known limits
 
 - **Malware running as the owner.** A program with the owner's rights can read the mailbox, the
-  control key and, usually, the credential store. MailCraft doesn't defend against its own user's
+  control key and, usually, the credential store. MailWaraq doesn't defend against its own user's
   account being compromised.
 - **No end-to-end encryption yet.** Messages are protected in transit (TLS) but not end to end:
   S/MIME and OpenPGP signatures are checked where a message is read (S/MIME without a revocation
@@ -838,7 +838,7 @@ settings files (`crates/engine/src/store.rs`); commands from the control channel
   (#30).
 - **The mailbox isn't encrypted at rest.** It relies on the operating system's disk encryption
   (BitLocker, FileVault, LUKS, GELI).
-- **Builds not signed by Windows or macOS.** Releases carry MailCraft's own signature over their
+- **Builds not signed by Windows or macOS.** Releases carry MailWaraq's own signature over their
   checksums, which the program checks before it installs an update, but the Windows and macOS
   builds aren't code-signed yet, so the systems warn before running them; check a first download
   against the release's checksums. For that reason a macOS copy doesn't install updates by itself
@@ -883,7 +883,7 @@ settings files (`crates/engine/src/store.rs`); commands from the control channel
 | 2026-11-08 | minor | #797: who mail says it is from: the account's own address or a sender address its owner listed; any other From never reaches the SMTP envelope, and a reply's From is chosen only among the owner's own addresses |
 | 2026-11-08 | patch | The HTML whitelist adds `direction` and the `dir` attribute, which only choose the side a paragraph stands at (a paragraph with neither reads left to right); nothing is run or fetched for them (#603) |
 | 2026-11-07 | patch | #843: a `.pst` distribution list's stream of members is read within caps |
-| 2026-11-07 | patch | AU3-11, AU3-12, AU3-13, AU3-14, AU3-15, AU3-V5: on Exchange Online only its own verdict above the hop where it took the mail in is read (with its id or none), only for mail it says came in, and a failure there without that word; a copy MailCraft puts on a server leaves every verdict behind; Safe Senders don't take mail its server failed out of Junk; a meeting a server keeps is changed only by its organizer's own message; links are judged in every look a message has, and a message with more looks than are checked says so; a part is shown in place only as a picture an `<img>` asks for |
+| 2026-11-07 | patch | AU3-11, AU3-12, AU3-13, AU3-14, AU3-15, AU3-V5: on Exchange Online only its own verdict above the hop where it took the mail in is read (with its id or none), only for mail it says came in, and a failure there without that word; a copy MailWaraq puts on a server leaves every verdict behind; Safe Senders don't take mail its server failed out of Junk; a meeting a server keeps is changed only by its organizer's own message; links are judged in every look a message has, and a message with more looks than are checked says so; a part is shown in place only as a picture an `<img>` asks for |
 | 2026-11-07 | patch | AU3-08, AU3-09, AU3-10, AU3-21, AU3-26, AU3-V8, H6: every background job of the window answers only for the mailbox opening it was started under and is called off when another mailbox takes its place; no answer is relabelled with the account open now; a shared mailbox's sign-in is checked against its owner; a message handed to a server is marked as being sent on disk first, and one still marked at the next run is held, not sent again |
 | 2026-11-07 | patch | AU3-02, AU3-03, AU3-18, AU3-19: secrets are read and written by the account itself, an Exchange server account's name holds the certificate it trusts, a mailbox where two accounts share an address reads nothing until confirmed, every entry read is noted for the full wipe, removing an account deletes its entries under every name, and no build but a test's sends a Microsoft sign-in to this computer |
 | 2026-11-06 | minor | #509: send warnings (a lookalike recipient, compared as it reads without a `+tag` or Gmail's dots; outsiders who would see each other, never without an organisation) are the owner's to answer: refused without `confirmed`, asked in the window, an agent's own answer dropped; headless honours the call's `confirmed`; each recipient counted once, and more than 1,000 different ones a warning of its own (`tooManyRecipients`) |
@@ -907,7 +907,7 @@ settings files (`crates/engine/src/store.rs`); commands from the control channel
 | 2026-10-26 | minor | #508: what draws nothing and look-alike `@`/`.` read as seen in names, addresses and link texts; `p=none` failures are cautions; names from Sent Items and list members' names not compared; URL Defense links read, several Safe Links targets compared |
 | 2026-10-26 | minor | #508: padding of what isn't shown is a warning and takes no room; blank fillers are spaces; Cyrillic and Greek capitals and mathematical letters in skeletons; Safe Links round another rewriter unwrapped; only registered DMARC policy properties |
 | 2026-10-26 | patch | #497: a macOS copy doesn't install updates by itself until its builds are signed with a Developer ID and notarized |
-| 2026-10-26 | minor | #505 (second review): the opened message is selected and shown; dedupe by Message-ID and kept SHA-256 together; the SHA-256 header dropped by the MIME reader and every import, and MailCraft's own notes never written out; `.mailcraft` files opened without waiting; Windows named pipes not covered |
+| 2026-10-26 | minor | #505 (second review): the opened message is selected and shown; dedupe by Message-ID and kept SHA-256 together; the SHA-256 header dropped by the MIME reader and every import, and MailWaraq's own notes never written out; `.mailwaraq` files opened without waiting; Windows named pipes not covered |
 | 2026-10-26 | minor | #505 (review): a message file from the system goes to the local folder Imported, once, never as a draft; files named from outside are opened without waiting and checked through their handle; at most 32 message files a hand-over; what the lock covers |
 | 2026-10-26 | minor | #505: the hand-over between two starts (loopback, a key file for the owner alone, bounded and checked like anything from outside); a calendar or contact file from the system is imported only on the owner's word |
 | 2026-10-26 | minor | #459: where the account's own server gives no DMARC verdict, its `dkim=pass` whose `header.d` (or `header.i`) is the sender's domain, or the organisation's above it, vouches as a `dmarc=pass` does; a verdict it gave is never overruled; another domain's signature, a signer in a comment and SPF do not count; a clause cut off at 4,000 characters or left open is not read, and a header not read to its end, or with a DMARC verdict in another header of the same server's, takes no signature; `header.i` is read only where the clause names no `header.d`; the short public-suffix list is a limit for a signer's own `d=` |
@@ -915,7 +915,7 @@ settings files (`crates/engine/src/store.rs`); commands from the control channel
 | 2026-10-26 | minor | #501: server certificates are checked by the operating system's verifier instead of a built-in Mozilla root set: Windows and macOS trust what the system trusts and may fetch a missing intermediate; Linux and FreeBSD use the system's certificate store |
 | 2026-10-26 | minor | #458: a `dmarc=pass` whose `header.from` is the organisation's domain (Gmail's way: `shop.example` for `news.shop.example`) vouches for the names under it; a bare suffix or a hosting platform's domain never does |
 | 2026-10-25 | minor | #308: the people the search box offers after `from:`, `to:` and `cc:` come from autocomplete's source, on this computer only |
-| 2026-10-25 | minor | #350: web addresses are read by MailCraft's own strict reader (`crates/link`), not the `url` crate, and opened by a program with the address as its one argument on every system (`rundll32 url.dll,FileProtocolHandler` on Windows, `open` on macOS, `$BROWSER` and the desktops' openers elsewhere), not the `webbrowser` crate; `mailto:` and `tel:` are written without spaces or quotes before they are launched; ambiguous addresses (backslash, no `//`, a percent sign or a full stop of another script in a host) are no links |
+| 2026-10-25 | minor | #350: web addresses are read by MailWaraq's own strict reader (`crates/link`), not the `url` crate, and opened by a program with the address as its one argument on every system (`rundll32 url.dll,FileProtocolHandler` on Windows, `open` on macOS, `$BROWSER` and the desktops' openers elsewhere), not the `webbrowser` crate; `mailto:` and `tel:` are written without spaces or quotes before they are launched; ambiguous addresses (backslash, no `//`, a percent sign or a full stop of another script in a host) are no links |
 | 2026-10-25 | minor | Batch P4: a change waiting over an IMAP renumbering is made only on a message that is the same mail, not by Message-ID alone; a forward's attachments are matched by content; a saved Graph draft is sent as the owner has it; a Microsoft server's Outbox is never the send queue |
 | 2026-10-25 | minor | Security run 2, batch P3: cancellations need the organizer's address or the keeping account; an `.ics` import replaces only the same organizer's meeting; no import into an Outbox; autocomplete skips Junk and clamps dates; replies quote what the HTML reads as; vouching reads the `dmarc` clause alone and never for mail from a file |
 | 2026-10-25 | minor | AU2-P6: every link the window follows passes the opener's check on every system (the web address is parsed, needs a host, and what is launched is the parser's text); a comma or semicolon in an attachment's name becomes an underscore, so Explorer is never handed a second argument; .deskthemepack, .afploc, .ftploc, .vncloc, .wcx, .its, .cdr and .smi are never opened; a Microsoft sign-in (XOAUTH2) is made only to Microsoft's own mail servers or this computer, and a shared mailbox's name for a stored sign-in belongs to a Microsoft account alone; in the browser build links open in a new tab with `noopener,noreferrer`, pages are served with `Cross-Origin-Opener-Policy: same-origin`, and `?sample` or `?empty` never writes the mailbox kept in the browser |
@@ -925,17 +925,17 @@ settings files (`crates/engine/src/store.rs`); commands from the control channel
 | 2026-10-23 | minor | C1 PR-b: remembered passwords and sign-ins are filed under the address and the servers they go to; changing a server asks again; older entries move once |
 | 2026-10-23 | minor | Batch 5: attachments saved with Save As are marked from the Internet (Windows zone, macOS quarantine; Linux has no such mark); the launchable kinds that are never opened grow, legacy Office binaries ask first, and the same list bars the files an agent may have written; a web link the parser rejects is never handed to the opener |
 | 2026-10-23 | minor | Batch 4: no rule moves mail into an Outbox; agents are asked before deleting contacts, tasks, events and categories, and before an undo that reverts rules, signatures or accounts; questions show complete parameters or are refused; calendar questions name the event and the people invited; Copy Diagnostics is not for agents |
-| 2026-10-23 | minor | C1 PR-a: a `.mailcraft` attachment is saved, never opened; secrets in memory dropped when a mailbox is replaced; agent questions for account and open commands name servers; rules trimmed on repair |
+| 2026-10-23 | minor | C1 PR-a: a `.mailwaraq` attachment is saved, never opened; secrets in memory dropped when a mailbox is replaced; agent questions for account and open commands name servers; rules trimmed on repair |
 | 2026-10-23 | minor | Supply chain: release builds only from `main` after CI; compile and sign in separate steps; WiX checked by hash; `--locked`; daily cargo-deny; Dependabot for crates; wider CODEOWNERS |
 | 2026-10-23 | minor | iCalendar work is bounded as a whole: a zone a file defines is resolved once per offset, its parts and dates are capped at 64, one parse has a work budget (past it the times are kept as written and a note says so), an invitation's card reads its first event only, and a series with a count is not walked from its first day (PR-d) |
 | 2026-10-23 | minor | Counts bounded: recipients, categories and header bytes per message, mbox import, items while a mailbox file is read, accounts, folders and categories on load; repair linear (PR-e) |
 | 2026-10-23 | minor | An IMAP server's answer to one command is capped in text, responses, folders, messages and time; flags and mailbox names are cut short |
 | 2026-10-23 | minor | Always-download pictures need the server's `dmarc=pass`, ASCII addresses, and Junk subfolders count as Junk; an invitation changes a local meeting only for its organizer, whose address is shown; the update question names installing; the log keeps no subjects, addresses or folder names |
-| 2026-10-22 | minor | `--control-agents-only`: every control request is an agent's, allowed nothing in advance; the mailbox file and `mailcraft-cli` stay within reach of an agent running as the owner |
+| 2026-10-22 | minor | `--control-agents-only`: every control request is an agent's, allowed nothing in advance; the mailbox file and `mailwaraq-cli` stay within reach of an agent running as the owner |
 | 2026-10-21 | minor | The HTML whitelist adds padding and margins (0 to 64 px), lines (1 to 4 px, solid, dashed or dotted), `border-radius` (up to 24 px) and `line-height` (1 to 2.5 times), all clamped, functions refused (#71) |
 | 2026-10-21 | minor | The HTML whitelist adds `width` (tables, cells), `max-width` and centring by automatic margins, all clamped (#150) |
-| 2026-10-20 | minor | An assurance case: the claim, trust boundaries, secure design principles, common weaknesses countered, evidence; releases carry MailCraft's own signature |
-| 2026-10-19 | minor | Agents on the same computer: the agent gate binds agents that reach MailCraft only through MCP; one with a shell or the owner's files is outside it |
+| 2026-10-20 | minor | An assurance case: the claim, trust boundaries, secure design principles, common weaknesses countered, evidence; releases carry MailWaraq's own signature |
+| 2026-10-19 | minor | Agents on the same computer: the agent gate binds agents that reach MailWaraq only through MCP; one with a shell or the owner's files is outside it |
 | 2026-10-19 | minor | The settings folder, the logs and the pictures kept from the web are created for the owner alone on Unix (0700, 0600); open ones from earlier versions are closed |
 | 2026-10-16 | minor | Release signing in the protected `release` environment; draft releases |
 | 2026-10-16 | minor | Pinned build tools with checksums; build provenance for release files |

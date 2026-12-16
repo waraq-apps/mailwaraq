@@ -3,8 +3,8 @@
 //! Backstage (File): accounts and the mailbox, opening and exporting, options, About.
 
 use egui::{Rect, Sense, Stroke, Ui, pos2, vec2};
-use mailcraft_model::{AccountKind, Security};
-use mailcraft_time::Weekday;
+use mailwaraq_model::{AccountKind, Security};
+use mailwaraq_time::Weekday;
 use serde_json::json;
 
 use crate::theme::{Tokens, regular, semibold};
@@ -135,11 +135,11 @@ fn tile(ui: &mut Ui, icon: &str, title: &str, detail: &str, t: &Tokens) -> bool 
 
 /// The line under an account's name on its card in File › Info: what kind of account it is, and
 /// for one on a mail server, its servers.
-pub(crate) fn account_detail(app: &MailApp, a: &mailcraft_model::Account) -> String {
+pub(crate) fn account_detail(app: &MailApp, a: &mailwaraq_model::Account) -> String {
     if a.goa.is_some() {
         return tl!("Managed by GNOME Online Accounts · IMAP and SMTP").to_string();
     }
-    let server = |s: &Option<mailcraft_model::Server>| {
+    let server = |s: &Option<mailwaraq_model::Server>| {
         s.as_ref().map(|s| {
             if s.security == Security::None { crate::i18n::fmt(tl!("{host} (not encrypted)"), &[("host", &s.host)]) } else { s.host.clone() }
         })
@@ -179,8 +179,8 @@ pub(crate) fn account_detail(app: &MailApp, a: &mailcraft_model::Account) -> Str
 
 /// A JMAP account's line about its server (also on its settings page): the name of the host alone,
 /// as the whole address may carry the account's own.
-pub(crate) fn jmap_line(a: &mailcraft_model::Account) -> String {
-    match a.jmap.as_ref().and_then(mailcraft_model::JmapServer::host) {
+pub(crate) fn jmap_line(a: &mailwaraq_model::Account) -> String {
+    match a.jmap.as_ref().and_then(mailwaraq_model::JmapServer::host) {
         Some(host) => crate::i18n::fmt(tl!("JMAP {host}"), &[("host", host)]),
         None => tl!("JMAP · no usable server address").to_string(),
     }
@@ -189,14 +189,14 @@ pub(crate) fn jmap_line(a: &mailcraft_model::Account) -> String {
 /// A Zimbra account's line: the name of its server alone, and why it isn't kept in step, which is
 /// the switch while Zimbra accounts are being tested, and then that the part that does it is not
 /// built.
-pub(crate) fn zimbra_line(app: &MailApp, a: &mailcraft_model::Account) -> String {
-    let host = a.zimbra.as_ref().and_then(mailcraft_model::ZimbraServer::host);
+pub(crate) fn zimbra_line(app: &MailApp, a: &mailwaraq_model::Account) -> String {
+    let host = a.zimbra.as_ref().and_then(mailwaraq_model::ZimbraServer::host);
     let Some(host) = host else { return tl!("Zimbra · no usable server address").to_string() };
     if app.session.zimbra {
         crate::i18n::fmt(tl!("Zimbra {host} · not kept in step yet: this part is not built"), &[("host", host)])
     } else {
         crate::i18n::fmt(
-            tl!("Zimbra {host} · not kept in step: Zimbra accounts are switched off (start MailWaraq with MAILCRAFT_ZIMBRA=1 to try them)"),
+            tl!("Zimbra {host} · not kept in step: Zimbra accounts are switched off (start MailWaraq with MAILWARAQ_ZIMBRA=1 to try them)"),
             &[("host", host)],
         )
     }
@@ -204,8 +204,8 @@ pub(crate) fn zimbra_line(app: &MailApp, a: &mailcraft_model::Account) -> String
 
 /// An Exchange server account's line (#252): the name of its server alone. Where it connects, as
 /// whom and the certificate it trusts are under its card ([`crate::ews_setup::info_rows`]).
-pub(crate) fn ews_line(app: &MailApp, a: &mailcraft_model::Account) -> String {
-    let host = a.ews.as_ref().and_then(mailcraft_model::EwsServer::host);
+pub(crate) fn ews_line(app: &MailApp, a: &mailwaraq_model::Account) -> String {
+    let host = a.ews.as_ref().and_then(mailwaraq_model::EwsServer::host);
     let Some(host) = host else { return tl!("Exchange server · no usable server address").to_string() };
     let mut line = crate::i18n::fmt(tl!("Exchange server {host}"), &[("host", host)]);
     // A certificate the system doesn't trust, which only the owner can decide about.
@@ -239,7 +239,7 @@ fn info(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
     heading(ui, tl!("Info"), t);
     section(ui, tl!("Accounts"), t);
     // (Each shared mailbox right under the account it is opened through, a little in: #70.)
-    let accounts: Vec<mailcraft_model::Account> = app.session.mailbox.accounts_in_order().into_iter().cloned().collect();
+    let accounts: Vec<mailwaraq_model::Account> = app.session.mailbox.accounts_in_order().into_iter().cloned().collect();
     for a in &accounts {
         let (row, _) = ui.allocate_exact_size(vec2(ui.available_width().min(560.0), 58.0), Sense::hover());
         let r = if a.is_shared() { Rect::from_min_max(pos2(row.min.x + 24.0, row.min.y), row.max) } else { row };
@@ -447,7 +447,7 @@ fn info(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
     crate::auto_replies::info_tiles(app, ui, t);
     // The calendar of an account that signs in with Microsoft is kept on its server: the owner
     // can see for himself that what is changed here arrives there.
-    let microsoft = |a: &&mailcraft_model::Account| a.oauth.as_ref().is_some_and(|o| o.provider == mailcraft_model::OAuthProvider::Microsoft);
+    let microsoft = |a: &&mailwaraq_model::Account| a.oauth.as_ref().is_some_and(|o| o.provider == mailwaraq_model::OAuthProvider::Microsoft);
     if app.services.check_calendar.is_some() && accounts.iter().any(|a| microsoft(&a)) {
         section(ui, tl!("Calendar"), t);
         let detail = if app.checking_calendar() {
@@ -513,13 +513,13 @@ fn info(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
 /// The calendars subscribed to (#209): where each is read from, how it is doing, and what the
 /// owner may do about it. The address itself is never shown: it may hold a secret.
 fn subscribed_calendars(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
-    let rows: Vec<(mailcraft_model::Id, String, mailcraft_model::subscription::Subscription)> = app
+    let rows: Vec<(mailwaraq_model::Id, String, mailwaraq_model::subscription::Subscription)> = app
         .session
         .mailbox
         .calendars
         .iter()
         .filter_map(|c| c.subscription.clone().map(|sub| (c.id, c.name.clone(), sub)))
-        .take(mailcraft_model::subscription::MAX_SUBSCRIBED)
+        .take(mailwaraq_model::subscription::MAX_SUBSCRIBED)
         .collect();
     section(ui, tl!("Subscribed calendars"), t);
     if rows.is_empty() {
@@ -560,8 +560,8 @@ fn subscribed_calendars(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
                 egui::RichText::new(crate::i18n::fmt(
                     tl!("The file has more events than are kept ({one} a calendar, {all} in all): the rest are left out."),
                     &[
-                        ("one", &mailcraft_model::subscription::MAX_EVENTS.to_string()),
-                        ("all", &mailcraft_model::subscription::MAX_EVENTS_TOTAL.to_string()),
+                        ("one", &mailwaraq_model::subscription::MAX_EVENTS.to_string()),
+                        ("all", &mailwaraq_model::subscription::MAX_EVENTS_TOTAL.to_string()),
                     ],
                 ))
                 .font(regular(11.5))
@@ -620,8 +620,8 @@ fn subscribed_calendars(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
 
 /// "Download messages in full" for a Microsoft account: everything, or up to a size (larger ones
 /// download when opened).
-fn download_in_full(app: &mut MailApp, ui: &mut Ui, a: &mailcraft_model::Account) {
-    use mailcraft_model::DownloadInFull;
+fn download_in_full(app: &mut MailApp, ui: &mut Ui, a: &mailwaraq_model::Account) {
+    use mailwaraq_model::DownloadInFull;
     let choices = [
         (DownloadInFull::UpTo10Mb, "upTo10Mb", tl!("Up to 10 MB")),
         (DownloadInFull::UpTo25Mb, "upTo25Mb", tl!("Up to 25 MB")),
@@ -662,7 +662,7 @@ fn open(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
     if tile(ui, "import", tl!("Import a .pst File"), tl!("The mail, contacts, calendar, tasks and notes of a .pst file, onto this computer"), t) {
         let _ = app.run("file.importPst", json!({}));
     }
-    if tile(ui, "open", tl!("Open Mailbox File"), tl!("Replace what is open with a .mailcraft file"), t) {
+    if tile(ui, "open", tl!("Open Mailbox File"), tl!("Replace what is open with a .mailwaraq file"), t) {
         let _ = app.run("ui.open", json!({}));
     }
     // A colleague's calendar, by address (#70); kept on this computer only.
@@ -679,7 +679,7 @@ fn open(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
     }
     section(ui, tl!("Save out"), t);
     let save_out = [
-        ("save", tl!("Save Mailbox As"), tl!("Everything here in one .mailcraft file"), "file.saveAs"),
+        ("save", tl!("Save Mailbox As"), tl!("Everything here in one .mailwaraq file"), "file.saveAs"),
         ("save", tl!("Save Message As"), tl!("The selected message, as .eml"), "file.exportMessage"),
         ("print", tl!("Print"), tl!("The selected messages, on a printer"), "file.print"),
         ("save", tl!("Save as PDF"), tl!("The selected messages as they print, as .pdf"), "file.saveAsPdf"),
@@ -1156,7 +1156,7 @@ fn options(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
         egui::ComboBox::from_id_salt("opt_wait_before_sending")
             .selected_text(wait(prefs.undo_send()))
             .show_ui(ui, |ui| {
-                for n in mailcraft_engine::Prefs::UNDO_SEND_CHOICES {
+                for n in mailwaraq_engine::Prefs::UNDO_SEND_CHOICES {
                     if ui.selectable_label(n == prefs.undo_send(), wait(n)).clicked() {
                         let _ = app.run("sync.waitBeforeSending", json!({"seconds": n}));
                     }
@@ -1278,10 +1278,10 @@ fn options(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
     });
     row(ui, tl!("Time scale"), |ui| {
         // What one row of the calendar's hours stands for.
-        let current = mailcraft_engine::cmd::calendar_extra::time_scale(&app.session);
+        let current = mailwaraq_engine::cmd::calendar_extra::time_scale(&app.session);
         let label = |minutes: u8| tln!(minutes, "{n} minute", "{n} minutes");
         egui::ComboBox::from_id_salt("opt_time_scale").selected_text(label(current)).show_ui(ui, |ui| {
-            for minutes in mailcraft_engine::cmd::calendar_extra::TIME_SCALES {
+            for minutes in mailwaraq_engine::cmd::calendar_extra::TIME_SCALES {
                 if ui.selectable_label(minutes == current, label(minutes)).clicked() {
                     let _ = app.run("view.timeScale", json!({"minutes": minutes}));
                 }
@@ -1298,8 +1298,8 @@ fn options(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
 
 /// The time zone the calendar is shown in, and a second one for its time bar, each with a label
 /// for the bar: this computer's own zone unless another is chosen, as in Outlook's options.
-fn time_zones(app: &mut MailApp, ui: &mut Ui, prefs: &mailcraft_engine::Prefs) {
-    use mailcraft_time::Zone;
+fn time_zones(app: &mut MailApp, ui: &mut Ui, prefs: &mailwaraq_engine::Prefs) {
+    use mailwaraq_time::Zone;
     // What is typed into a zone's list, kept from frame to frame.
     let typed = |ui: &Ui, key: &str| ui.data(|data| data.get_temp::<String>(egui::Id::unique(key))).unwrap_or_default();
     let keep = |ui: &Ui, key: &str, text: String| ui.data_mut(|data| data.insert_temp(egui::Id::unique(key), text));
@@ -1325,7 +1325,7 @@ fn time_zones(app: &mut MailApp, ui: &mut Ui, prefs: &mailcraft_engine::Prefs) {
             let _ = app.run("view.timeZone", json!({"zone": zone}));
         }
     });
-    let second = mailcraft_engine::cmd::zones::second_zone(&app.session);
+    let second = mailwaraq_engine::cmd::zones::second_zone(&app.session);
     row(ui, tl!("Second time zone"), |ui| {
         let mut shown = second.is_some();
         if ui.checkbox(&mut shown, tl!("Show in the time bar")).changed() {
@@ -1344,37 +1344,13 @@ fn time_zones(app: &mut MailApp, ui: &mut Ui, prefs: &mailcraft_engine::Prefs) {
     });
 }
 
-/// Who this edition is by, and what it is built on.
-pub(crate) fn credit(ui: &mut Ui) {
-    ui.label("Aaref Aburowais, Waraq Smart Solutions");
-    ui.label("عارف أبورويس، شركة ورق للحلول الذكية");
-    ui.label("Based on MailCraft");
-}
-
 fn about(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
     heading(ui, tl!("About MailWaraq"), t);
-    ui.label(egui::RichText::new(crate::i18n::fmt(tl!("Version {version}"), &[("version", env!("CARGO_PKG_VERSION"))])).color(t.text_dim));
-    ui.label(tl!(
-        "Mail, calendar, people and tasks, written from scratch in Rust. It runs natively on macOS, Windows, Linux and BSD, and in the browser."
-    ));
-    ui.label(tl!("Open source under the MIT License or the Apache License 2.0, at your option."));
+    if ui.button(tl!("About MailWaraq")).clicked() {
+        app.about.open();
+    }
     if app.services.update_check.is_some() {
         section(ui, tl!("Updates"), t);
         crate::updates::about(app, ui, t);
-    }
-    credit(ui);
-    section(ui, tl!("What it is made of"), t);
-    ui.label(tl!("The interface fonts are Inter, Source Sans 3 and JetBrains Mono (SIL Open Font License 1.1). Every icon is drawn in code and is original work. No artwork, fonts or text from other mail programs are included."));
-    section(ui, tl!("Your mail stays yours"), t);
-    ui.label(tl!("Messages are shown without running anything in them, and the pictures a message keeps on the web are downloaded only when you ask. Passwords are kept in memory only while the app is open."));
-    section(ui, tl!("Scripts and agents"), t);
-    let parity = mailcraft_engine::catalog::parity(&app.session.registry);
-    ui.label(crate::i18n::fmt(
-        tl!("Everything the interface does is a command: {commands} of them, covering {percent}% of the feature catalog. The command line, the control channel and the MCP server run the same commands."),
-        &[("commands", &parity["commands"].to_string()), ("percent", &parity["percent"].to_string())],
-    ));
-    if ui.button(tl!("Search Commands")).clicked() {
-        app.ui.backstage = false;
-        let _ = app.run("ui.dialog", json!({"name": "commands"}));
     }
 }

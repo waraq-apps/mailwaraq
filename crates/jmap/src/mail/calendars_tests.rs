@@ -8,10 +8,10 @@
 use std::collections::BTreeSet;
 use std::sync::atomic::AtomicBool;
 
-use mailcraft_model::remote::{CalendarsDownload, EventsDownload};
-use mailcraft_model::sync::{JmapCalendarsRequest, JmapMailRequest, JmapMailResult};
-use mailcraft_model::{CalendarOwner, Rights};
-use mailcraft_time::{Date, DateTime, Zone};
+use mailwaraq_model::remote::{CalendarsDownload, EventsDownload};
+use mailwaraq_model::sync::{JmapCalendarsRequest, JmapMailRequest, JmapMailResult};
+use mailwaraq_model::{CalendarOwner, Rights};
+use mailwaraq_time::{Date, DateTime, Zone};
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
@@ -115,7 +115,7 @@ fn the_calendars_come_read_only_with_the_shared_ones_and_repeating_events_as_occ
     let zoe_id = format!("A2/{zoes}");
     assert_eq!(shown, vec![(work.as_str(), "Work", true), (home.as_str(), "Home", false), (zoe_id.as_str(), "Zoe's", false)]);
     assert!(listed.calendars.iter().all(|c| c.rights == Rights::Read), "read only, whatever the server's rights");
-    assert_eq!(listed.calendars[0].color, Some(mailcraft_model::Rgb(0x33, 0x66, 0x99)));
+    assert_eq!(listed.calendars[0].color, Some(mailwaraq_model::Rgb(0x33, 0x66, 0x99)));
     assert_eq!(listed.calendars[2].owner, Some(CalendarOwner { address: ZOE.into(), name: ZOE.into() }));
 
     let got = events(&pieces);
@@ -126,7 +126,7 @@ fn the_calendars_come_read_only_with_the_shared_ones_and_repeating_events_as_occ
     let swims: Vec<(&str, i64)> = of(&got, &home).events.iter().map(|e| (e.id.as_str(), e.start)).collect();
     assert_eq!(swims.len(), 3, "each occurrence an event of its own: {swims:?}");
     assert_eq!(swims[1].1 - swims[0].1, 7 * 86_400);
-    assert!(of(&got, &home).events.iter().all(|e| e.kind == mailcraft_model::remote::RemoteEventKind::Single && e.series.is_empty()));
+    assert!(of(&got, &home).events.iter().all(|e| e.kind == mailwaraq_model::remote::RemoteEventKind::Single && e.series.is_empty()));
     assert_eq!(BTreeSet::from_iter(swims.iter().map(|s| s.0)).len(), 3);
     let shared = of(&got, &zoe_id);
     assert_eq!(titles(shared), ["Zoe's trip".to_string()].into());
@@ -151,7 +151,7 @@ fn the_account_s_own_meetings_say_whether_it_organizes_them() {
     let main = of(&events(&pieces), "").clone();
     let planning = main.events.iter().find(|e| e.title == "Planning").expect("the meeting");
     assert_eq!(planning.is_organizer, Some(true), "isOrigin is asked for, and read");
-    assert_eq!(planning.response, mailcraft_model::Response::Accepted);
+    assert_eq!(planning.response, mailwaraq_model::Response::Accepted);
 }
 
 #[test]
@@ -181,7 +181,7 @@ fn an_account_with_no_calendar_of_its_own_shows_the_shared_ones() {
 
     // More calendars of its own than the cap, all but the last not subscribed to: those are left out
     // before the cap, and the last is its main one.
-    let most = mailcraft_model::remote::MAX_REMOTE_CALENDARS;
+    let most = mailwaraq_model::remote::MAX_REMOTE_CALENDARS;
     stand_in.with(|d| {
         for n in 0..=most {
             let id = d.calendars.calendar(ACCOUNT, &format!("Quiet {n}"), false);
@@ -693,7 +693,7 @@ fn a_server_that_lists_ids_for_ever_is_asked_so_much_and_no_more() {
     let fake = listing_for_ever(|at| json!({"accountId": "A1", "queryState": "q", "position": at, "ids": [format!("E{at}")]}));
     let pieces = run_fake(&fake, &request);
     let queries = fake.args_of("CalendarEvent/query").len();
-    let most = (MAX_PARTS + mailcraft_model::remote::MAX_EVENTS.div_ceil(50)) * 2;
+    let most = (MAX_PARTS + mailwaraq_model::remote::MAX_EVENTS.div_ceil(50)) * 2;
     assert_eq!(queries, most, "the budget, whatever the events");
     assert!(all_events(&pieces).iter().all(|d| !d.complete));
 }
@@ -922,7 +922,7 @@ proptest! {
         let pieces = run_over(fake, super::changes_tests::FAKE_TOKEN, &request, &AtomicBool::new(false));
         prop_assert!(last(&pieces).calendars_read);
         for d in events(&pieces) {
-            prop_assert!(d.events.len() <= mailcraft_model::remote::MAX_EVENTS);
+            prop_assert!(d.events.len() <= mailwaraq_model::remote::MAX_EVENTS);
         }
     }
 }

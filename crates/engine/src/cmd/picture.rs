@@ -10,10 +10,10 @@
 
 use std::collections::HashSet;
 
-use mailcraft_model::pictures as model;
-use mailcraft_model::pictures::{HEAVY_BYTES, MAX_PICTURE_BYTES, MAX_SHOWN_WIDTH};
-use mailcraft_model::rich::{Mark, Paragraph, RichText, Run, Style};
-use mailcraft_model::signature::Picture;
+use mailwaraq_model::pictures as model;
+use mailwaraq_model::pictures::{HEAVY_BYTES, MAX_PICTURE_BYTES, MAX_SHOWN_WIDTH};
+use mailwaraq_model::rich::{Mark, Paragraph, RichText, Run, Style};
+use mailwaraq_model::signature::Picture;
 use serde_json::{Value, json};
 
 use super::format::position;

@@ -5,14 +5,14 @@
 //! seal, and Details that open beneath it (who signed, the certificate's fingerprint, issuer and
 //! dates, and that revocation wasn't checked); and the seal on the message's row in the list.
 //!
-//! What the check finds is the engine's ([`mailcraft_engine::Session::digital_signature`]):
+//! What the check finds is the engine's ([`mailwaraq_engine::Session::digital_signature`]):
 //! this only shows it. The signer's name and addresses come from the certificate in the message:
 //! data, shown cut short, never as ours.
 
 use egui::{Color32, Sense, Ui, vec2};
-use mailcraft_model::Message;
-use mailcraft_model::digital_signature::{Coverage, DigitalSignature, SignatureFormat, Verdict, Why};
-use mailcraft_time::{DateTime, Timestamp};
+use mailwaraq_model::Message;
+use mailwaraq_model::digital_signature::{Coverage, DigitalSignature, SignatureFormat, Verdict, Why};
+use mailwaraq_time::{DateTime, Timestamp};
 use serde_json::json;
 
 use super::Place;
@@ -231,7 +231,7 @@ fn details(app: &mut MailApp, ui: &mut Ui, d: &DigitalSignature, m: &Message, t:
         line(ui, tl!("Revocation:"), tl!("Revocation not checked."));
     }
     let file =
-        app.session.digital_signature_part(m.id).and_then(|i| m.attachments.get(i).map(|a| (i, mailcraft_engine::opening::file_name(&a.name))));
+        app.session.digital_signature_part(m.id).and_then(|i| m.attachments.get(i).map(|a| (i, mailwaraq_engine::opening::file_name(&a.name))));
     if let Some((index, name)) = file
         && m.id != 0
     {

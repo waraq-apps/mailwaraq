@@ -89,9 +89,9 @@ fn image_png(out: &mut std::io::Cursor<Vec<u8>>) {
     out.write_all(&[7u8; 4096]).unwrap();
 }
 
-fn with_pictures(s: &mut Session, html: String, parts: Vec<mailcraft_model::Attachment>) -> u64 {
+fn with_pictures(s: &mut Session, html: String, parts: Vec<mailwaraq_model::Attachment>) -> u64 {
     let inbox = s.mailbox.inbox().unwrap();
-    let mut m = mailcraft_model::Message { folder: inbox, subject: "Pictures".into(), ..Default::default() };
+    let mut m = mailwaraq_model::Message { folder: inbox, subject: "Pictures".into(), ..Default::default() };
     m.body.html = Some(html);
     m.attachments = parts;
     s.mailbox.add_message(m).unwrap()
@@ -102,7 +102,7 @@ fn a_picture_is_taken_once_however_its_address_is_spelled() {
     let mut s = sample();
     let html = r#"<img src="cid:abc@x"><img src="cid:ABC@X"><img src="cid:%61bc@x"><img src="cid:<abc@x>">"#.repeat(500);
     let logo =
-        mailcraft_model::Attachment { content_id: "abc@x".into(), inline: true, ..mailcraft_model::Attachment::new("logo.png", "image/png", png()) };
+        mailwaraq_model::Attachment { content_id: "abc@x".into(), inline: true, ..mailwaraq_model::Attachment::new("logo.png", "image/png", png()) };
     let id = with_pictures(&mut s, html, vec![logo]);
     let docs = s.print_docs(&Request { ids: vec![id], ..Request::default() }).unwrap();
     let pictures: Vec<_> = docs[0].pictures.values().collect();
@@ -113,16 +113,16 @@ fn a_picture_is_taken_once_however_its_address_is_spelled() {
 #[test]
 fn only_pictures_within_the_caps_are_taken() {
     let mut s = sample();
-    let big = mailcraft_model::Attachment {
+    let big = mailwaraq_model::Attachment {
         content_id: "big@x".into(),
-        ..mailcraft_model::Attachment::new(
+        ..mailwaraq_model::Attachment::new(
             "big.png",
             "image/png",
-            [b"\x89PNG\r\n\x1a\n".to_vec(), vec![0; mailcraft_print::MAX_PICTURE_BYTES]].concat(),
+            [b"\x89PNG\r\n\x1a\n".to_vec(), vec![0; mailwaraq_print::MAX_PICTURE_BYTES]].concat(),
         )
     };
     let file =
-        mailcraft_model::Attachment { content_id: "file@x".into(), ..mailcraft_model::Attachment::new("a.zip", "application/zip", vec![1; 4096]) };
+        mailwaraq_model::Attachment { content_id: "file@x".into(), ..mailwaraq_model::Attachment::new("a.zip", "application/zip", vec![1; 4096]) };
     let id = with_pictures(&mut s, r#"<img src="cid:big@x"><img src="cid:file@x">"#.into(), vec![big, file]);
     let docs = s.print_docs(&Request { ids: vec![id], ..Request::default() }).unwrap();
     assert!(docs[0].pictures.is_empty(), "too large, and no picture");
@@ -132,8 +132,8 @@ fn only_pictures_within_the_caps_are_taken() {
 fn a_message_not_downloaded_yet_is_refused_not_printed_from_its_preview() {
     let mut s = sample();
     let inbox = s.mailbox.inbox().unwrap();
-    let server = mailcraft_model::sync::ServerMessage::default();
-    let mut m = mailcraft_model::Message { folder: inbox, subject: "Later".into(), unfetched: true, server: Some(server), ..Default::default() };
+    let server = mailwaraq_model::sync::ServerMessage::default();
+    let mut m = mailwaraq_model::Message { folder: inbox, subject: "Later".into(), unfetched: true, server: Some(server), ..Default::default() };
     m.body.text = "Only the preview".into();
     let id = s.mailbox.add_message(m).unwrap();
     let e = s.run("file.saveAsPdf", &json!({"id": id})).unwrap_err().to_string();
@@ -149,7 +149,7 @@ fn the_system_s_faces_are_used_unless_the_host_names_others() {
     let system = s.print_fonts().unwrap().fallbacks.len();
     assert!(system <= crate::system_fonts::fallback_paths().len());
     // A group whose first file isn't a face it prints with takes the next file of the group.
-    let junk = std::env::temp_dir().join(format!("mailcraft-print-not-a-font-{}.ttf", std::process::id()));
+    let junk = std::env::temp_dir().join(format!("mailwaraq-print-not-a-font-{}.ttf", std::process::id()));
     std::fs::write(&junk, b"not a font").unwrap();
     let inter = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/fonts/Inter-Regular.ttf");
     assert_eq!(crate::print::fallback_faces(&[vec![junk.clone(), inter.clone()]]).len(), 1);
@@ -164,8 +164,8 @@ fn a_print_of_several_messages_waits_for_each_one_not_downloaded() {
     let here = titled(&s, "Lunch next week?");
     let inbox = s.mailbox.inbox().unwrap();
     let mut later = |subject: &str| {
-        let server = mailcraft_model::sync::ServerMessage { id: format!("M-{subject}"), ..Default::default() };
-        let m = mailcraft_model::Message { folder: inbox, subject: subject.into(), unfetched: true, server: Some(server), ..Default::default() };
+        let server = mailwaraq_model::sync::ServerMessage { id: format!("M-{subject}"), ..Default::default() };
+        let m = mailwaraq_model::Message { folder: inbox, subject: subject.into(), unfetched: true, server: Some(server), ..Default::default() };
         s.mailbox.add_message(m).unwrap()
     };
     let (a, b) = (later("Later A"), later("Later B"));
@@ -184,9 +184,9 @@ fn the_header_lists_the_files_the_reading_pane_lists() {
     let mut s = sample();
     // Marked inline by its sender, but no <img> asks for it: listed, as in the reading pane; the
     // picture the body shows in place is not.
-    let marked = mailcraft_model::Attachment { inline: true, ..mailcraft_model::Attachment::new("report.pdf", "application/pdf", vec![1; 64]) };
+    let marked = mailwaraq_model::Attachment { inline: true, ..mailwaraq_model::Attachment::new("report.pdf", "application/pdf", vec![1; 64]) };
     let shown =
-        mailcraft_model::Attachment { content_id: "abc@x".into(), inline: true, ..mailcraft_model::Attachment::new("logo.png", "image/png", png()) };
+        mailwaraq_model::Attachment { content_id: "abc@x".into(), inline: true, ..mailwaraq_model::Attachment::new("logo.png", "image/png", png()) };
     let id = with_pictures(&mut s, r#"<img src="cid:abc@x">"#.into(), vec![marked, shown]);
     let docs = s.print_docs(&Request { ids: vec![id], ..Request::default() }).unwrap();
     let files = docs[0].fields.iter().find(|(label, _)| label == "Attachments:").map(|(_, v)| v.as_str());
@@ -196,11 +196,11 @@ fn the_header_lists_the_files_the_reading_pane_lists() {
 #[test]
 fn a_print_that_stops_at_the_last_page_says_so() {
     let mut s = sample();
-    let id = with_pictures(&mut s, format!("<pre>{}</pre>", "a line\n".repeat(mailcraft_print::MAX_PAGES * 70)), Vec::new());
+    let id = with_pictures(&mut s, format!("<pre>{}</pre>", "a line\n".repeat(mailwaraq_print::MAX_PAGES * 70)), Vec::new());
     let r = s.run("file.saveAsPdf", &json!({"id": id})).unwrap();
-    assert_eq!(r["pages"], mailcraft_print::MAX_PAGES);
+    assert_eq!(r["pages"], mailwaraq_print::MAX_PAGES);
     assert_eq!(r["truncated"], true);
-    assert_eq!(r["maxPages"], mailcraft_print::MAX_PAGES);
+    assert_eq!(r["maxPages"], mailwaraq_print::MAX_PAGES);
     let r = s.run("file.print", &json!({"id": id})).unwrap();
     assert_eq!(r["truncated"], true);
     // A print that fits says nothing of it.
@@ -214,7 +214,7 @@ fn the_body_printed_is_the_one_the_reading_pane_shows() {
     let mut s = sample();
     let body = |s: &mut Session, html: &str| {
         let inbox = s.mailbox.inbox().unwrap();
-        let mut m = mailcraft_model::Message { folder: inbox, subject: "Two bodies".into(), ..Default::default() };
+        let mut m = mailwaraq_model::Message { folder: inbox, subject: "Two bodies".into(), ..Default::default() };
         m.body.html = Some(html.into());
         m.body.text = "Words only the text part says".into();
         let id = s.mailbox.add_message(m).unwrap();
@@ -227,19 +227,19 @@ fn the_body_printed_is_the_one_the_reading_pane_shows() {
     assert!(body(&mut s, "<div></div>").contains("text part says"));
     // Only a picture on the web, which the desktop pane offers to download: the HTML, as the pane.
     let remote = body(&mut s, r#"<img src="https://pictures.example/a.png" alt="A chart" width="40" height="40">"#);
-    assert_eq!(remote.contains("text part says"), !mailcraft_model::shown::CAN_DOWNLOAD);
+    assert_eq!(remote.contains("text part says"), !mailwaraq_model::shown::CAN_DOWNLOAD);
 }
 
 fn page_text(s: &Session, request: &Request) -> String {
     let docs = s.print_docs(request).unwrap();
-    mailcraft_print::page_text(&docs, &s.print_fonts().unwrap(), &mailcraft_print::Options::default()).unwrap().join("\n")
+    mailwaraq_print::page_text(&docs, &s.print_fonts().unwrap(), &mailwaraq_print::Options::default()).unwrap().join("\n")
 }
 
 fn calendar(from: &str, to: &str, style: crate::print_views::CalendarStyle) -> Request {
     Request {
         what: crate::print::What::Calendar {
-            from: mailcraft_time::Date::parse_iso(from),
-            to: mailcraft_time::Date::parse_iso(to),
+            from: mailwaraq_time::Date::parse_iso(from),
+            to: mailwaraq_time::Date::parse_iso(to),
             style: Some(style),
         },
         ..Request::default()
@@ -293,7 +293,7 @@ fn the_month_in_view_prints_that_month_alone() {
     let mut s = sample();
     s.view.module = crate::Module::Calendar;
     s.view.calendar = crate::CalView::Month;
-    s.view.date = mailcraft_time::Date::parse_iso("2026-10-14").unwrap();
+    s.view.date = mailwaraq_time::Date::parse_iso("2026-10-14").unwrap();
     let text = page_text(&s, &Request { what: crate::print::What::Calendar { from: None, to: None, style: None }, ..Request::default() });
     assert!(text.contains("October 2026"), "{text}");
     assert!(!text.contains("September 2026"), "a grid of its own for the days before: {text}");
@@ -304,7 +304,7 @@ fn a_month_view_of_chosen_weeks_prints_those_weeks() {
     let mut s = sample();
     s.view.module = crate::Module::Calendar;
     s.view.calendar = crate::CalView::Month;
-    s.view.date = mailcraft_time::Date::parse_iso("2026-01-26").unwrap();
+    s.view.date = mailwaraq_time::Date::parse_iso("2026-01-26").unwrap();
     s.view.weeks = 3;
     let (from, to) = crate::cmd::view::calendar_range(&s);
     assert_eq!(to.month, 2, "the weeks run into February: {from:?} {to:?}");
@@ -348,12 +348,12 @@ fn tasks_arranged_by_categories_print_under_their_categories() {
 }
 
 /// The rows of the tables in `doc`, and the text of its paragraphs.
-fn rows_and_text(doc: &mailcraft_print::Doc) -> (usize, String) {
+fn rows_and_text(doc: &mailwaraq_print::Doc) -> (usize, String) {
     let mut rows = 0;
     let mut text = String::new();
     for b in &doc.blocks {
         match &b.kind {
-            mailcraft_html::BlockKind::Table(t) => rows += t.rows.len(),
+            mailwaraq_html::BlockKind::Table(t) => rows += t.rows.len(),
             _ => b.spans.iter().for_each(|s| text.push_str(&s.text)),
         }
     }
@@ -363,12 +363,12 @@ fn rows_and_text(doc: &mailcraft_print::Doc) -> (usize, String) {
 #[test]
 fn a_crowded_day_by_day_print_stops_writing_appointments_at_its_cap() {
     let mut s = sample();
-    let day = mailcraft_time::Date::parse_iso("2031-03-03").unwrap();
+    let day = mailwaraq_time::Date::parse_iso("2031-03-03").unwrap();
     let template = s.mailbox.events.values().find(|e| !e.all_day && e.recurrence.is_none()).map(|e| (**e).clone()).unwrap();
-    let start = mailcraft_time::DateTime { date: day, ..template.start };
-    let end = mailcraft_time::DateTime { date: day, ..template.end };
+    let start = mailwaraq_time::DateTime { date: day, ..template.start };
+    let end = mailwaraq_time::DateTime { date: day, ..template.end };
     for _ in 0..5_010 {
-        s.mailbox.add_event(mailcraft_model::Event { id: 0, start, end, ..template.clone() }).unwrap();
+        s.mailbox.add_event(mailwaraq_model::Event { id: 0, start, end, ..template.clone() }).unwrap();
     }
     let doc = s.print_calendar(day, day, crate::print_views::CalendarStyle::Agenda, &Labels::default()).unwrap();
     let (rows, text) = rows_and_text(&doc);
@@ -382,7 +382,7 @@ fn a_contact_with_endless_addresses_prints_the_first_of_them() {
     let mut s = sample();
     let mut c = s.mailbox.contacts.values().next().map(|c| (**c).clone()).unwrap();
     c.id = 0;
-    c.emails = (0..10_000).map(|n| mailcraft_model::Labeled::new("", format!("a{n}@example.org"))).collect();
+    c.emails = (0..10_000).map(|n| mailwaraq_model::Labeled::new("", format!("a{n}@example.org"))).collect();
     let id = s.mailbox.add_contact(c);
     let doc = s.print_contacts(&[id], &Labels::default()).unwrap();
     let emails = doc.blocks.iter().filter(|b| b.spans.iter().any(|sp| sp.text.contains("@example.org"))).count();
@@ -433,7 +433,7 @@ fn a_month_fills_the_shaded_days_of_the_months_either_side() {
     let text = page_text(&s, &request);
     assert!(text.contains("Leading item") && text.contains("Trailing item"), "{text}");
     // The cap of a day holds on a shaded day too: eight, then how many more.
-    let oct1 = mailcraft_time::Date::parse_iso("2026-10-01").unwrap();
+    let oct1 = mailwaraq_time::Date::parse_iso("2026-10-01").unwrap();
     let that_day = crate::cmd::calendar::occurrences(&s, oct1, oct1).len();
     assert!(that_day >= 11 && text.matches("Crowd").count() <= 8, "{text}");
     assert!(text.contains(&format!("+{}", that_day - 8)), "{text}");
@@ -442,7 +442,7 @@ fn a_month_fills_the_shaded_days_of_the_months_either_side() {
     let cells: Vec<_> = docs[0]
         .blocks
         .iter()
-        .filter_map(|b| if let mailcraft_html::BlockKind::Table(t) = &b.kind { Some(t) } else { None })
+        .filter_map(|b| if let mailwaraq_html::BlockKind::Table(t) = &b.kind { Some(t) } else { None })
         .flat_map(|t| t.rows.iter().flat_map(|r| r.cells.iter()))
         .collect();
     for title in ["Leading item", "Trailing item"] {
@@ -465,7 +465,7 @@ const PNG: &[u8] = &[
 fn web_pictures_print_only_as_the_reading_pane_has_them() {
     let mut s = sample();
     let inbox = s.mailbox.inbox().unwrap();
-    let mut m = mailcraft_model::Message { folder: inbox, subject: "Only pictures".into(), ..Default::default() };
+    let mut m = mailwaraq_model::Message { folder: inbox, subject: "Only pictures".into(), ..Default::default() };
     m.body.html = Some(
         r#"<table><tr><td><img src="https://pictures.example/a.png" alt="Spring sale" width="40" height="40"></td></tr></table>
            <img src="https://pictures.example/b.png" alt="Shop now" width="40" height="40">"#
@@ -500,19 +500,19 @@ fn web_pictures_print_only_as_the_reading_pane_has_them() {
 fn web_pictures_past_the_most_looked_up_are_left_out_too() {
     let mut s = sample();
     let inbox = s.mailbox.inbox().unwrap();
-    let mut m = mailcraft_model::Message { folder: inbox, subject: "Many pictures".into(), ..Default::default() };
+    let mut m = mailwaraq_model::Message { folder: inbox, subject: "Many pictures".into(), ..Default::default() };
     let n = crate::print::MAX_PICTURE_ADDRESSES + 5;
     m.body.html = Some((0..n).map(|i| format!(r#"<img src="https://pictures.example/{i}.png" alt="Alt{i}" width="40" height="40">"#)).collect());
     let id = s.mailbox.add_message(m).unwrap();
     let docs = s.print_docs(&Request { ids: vec![id], ..Request::default() }).unwrap();
-    assert!(mailcraft_html::images(&docs[0].blocks).is_empty(), "every picture from the web is left out");
+    assert!(mailwaraq_html::images(&docs[0].blocks).is_empty(), "every picture from the web is left out");
     assert!(format!("{:?}", docs[0].blocks).contains("weren't printed"));
 }
 
 /// An S/MIME Encrypted message as it came (#2423).
 fn encrypted(s: &mut Session) -> u64 {
     let bytes = b"From: alice@smime.example\r\nTo: bob@smime.example\r\nSubject: Vault\r\nMIME-Version: 1.0\r\nContent-Type: application/pkcs7-mime; smime-type=enveloped-data; name=smime.p7m\r\nContent-Transfer-Encoding: base64\r\nContent-Disposition: attachment; filename=smime.p7m\r\n\r\nMA8GCSqGSIb3DQEHA6ACMAA=\r\n";
-    let mut m = mailcraft_mime_model::parse_fetched(bytes);
+    let mut m = mailwaraq_mime_model::parse_fetched(bytes);
     m.folder = s.mailbox.inbox().unwrap();
     s.mailbox.add_message(m).unwrap()
 }
@@ -548,10 +548,10 @@ fn an_encrypted_message_is_refused_not_printed_as_its_envelope() {
     assert!(s.decrypted_message(id).is_some());
     refused(&mut s);
     // One without the bytes it came as, which looks Encrypted, too.
-    let bare = mailcraft_model::Message {
+    let bare = mailwaraq_model::Message {
         folder: s.mailbox.inbox().unwrap(),
         subject: "Vault".into(),
-        attachments: vec![mailcraft_model::Attachment { name: "smime.p7m".into(), mime: "application/pkcs7-mime".into(), ..Default::default() }],
+        attachments: vec![mailwaraq_model::Attachment { name: "smime.p7m".into(), mime: "application/pkcs7-mime".into(), ..Default::default() }],
         ..Default::default()
     };
     let bare = s.mailbox.add_message(bare).unwrap();
@@ -578,18 +578,18 @@ fn the_last_weeks_the_calendar_has_print_and_stop() {
         let mut s = sample();
         s.view.module = crate::Module::Calendar;
         s.view.calendar = crate::CalView::Month;
-        s.view.date = mailcraft_time::Date::parse_iso("9999-11-15").unwrap();
+        s.view.date = mailwaraq_time::Date::parse_iso("9999-11-15").unwrap();
         s.view.weeks = 6;
         let text = page_text(&s, &Request { what: crate::print::What::Calendar { from: None, to: None, style: None }, ..Request::default() });
         assert!(text.contains("December 9999"), "{text}");
         // Day by day to the last day, and a month grid of only the last month.
-        let last = mailcraft_time::Date::parse_iso("9999-12-31").unwrap();
+        let last = mailwaraq_time::Date::parse_iso("9999-12-31").unwrap();
         for (from, style) in [
             ("9999-12-01", crate::print_views::CalendarStyle::Agenda),
             ("9999-12-31", crate::print_views::CalendarStyle::Month),
             ("0001-01-01", crate::print_views::CalendarStyle::Month),
         ] {
-            let from = mailcraft_time::Date::parse_iso(from).unwrap();
+            let from = mailwaraq_time::Date::parse_iso(from).unwrap();
             let to = if from.year == 1 { from.end_of_month() } else { last };
             let what = crate::print::What::Calendar { from: Some(from), to: Some(to), style: Some(style) };
             s.print_docs(&Request { what, ..Request::default() }).unwrap();
@@ -602,9 +602,9 @@ fn a_first_day_past_the_weeks_in_view_says_the_end_is_before_it() {
     let mut s = sample();
     s.view.module = crate::Module::Calendar;
     s.view.calendar = crate::CalView::Month;
-    s.view.date = mailcraft_time::Date::parse_iso("2026-01-05").unwrap();
+    s.view.date = mailwaraq_time::Date::parse_iso("2026-01-05").unwrap();
     s.view.weeks = 2;
-    let from = mailcraft_time::Date::parse_iso("2026-01-25").unwrap();
+    let from = mailwaraq_time::Date::parse_iso("2026-01-25").unwrap();
     let what = crate::print::What::Calendar { from: Some(from), to: None, style: None };
     let Err(e) = s.print_docs(&Request { what, ..Request::default() }) else { panic!("printed days after their end") };
     assert!(e.to_string().contains("the end is before the start"), "{e}");

@@ -5,9 +5,9 @@
 
 use std::path::PathBuf;
 
-use mailcraft_engine::Session;
-use mailcraft_engine::agent::{Class, FILE_PARAMS};
-use mailcraft_engine::model::FolderKind;
+use mailwaraq_engine::Session;
+use mailwaraq_engine::agent::{Class, FILE_PARAMS};
+use mailwaraq_engine::model::FolderKind;
 use serde_json::{Value, json};
 
 use crate::Headless;
@@ -16,14 +16,14 @@ use crate::files::FilesDir;
 use crate::tools::{Policy, call_tool};
 
 fn temp(name: &str) -> PathBuf {
-    let d = std::env::temp_dir().join(format!("mailcraft-mcp-gate-{name}-{}", std::process::id()));
+    let d = std::env::temp_dir().join(format!("mailwaraq-mcp-gate-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&d);
     std::fs::create_dir_all(&d).unwrap();
     d
 }
 
 fn sample() -> Session {
-    Session::new(mailcraft_engine::sample::mailbox(1_791_993_600, 0))
+    Session::new(mailwaraq_engine::sample::mailbox(1_791_993_600, 0))
 }
 
 /// The tool's error text, or `None` when it worked.
@@ -113,7 +113,7 @@ fn exports_write_nothing_without_files() {
 fn every_file_param_is_refused_by_default() {
     let mut h = Headless::new(sample(), Class::ALL.to_vec());
     let pol = Policy { files: None, allow: Class::ALL.to_vec() };
-    let gone = std::env::temp_dir().join(format!("mailcraft-mcp-nothing-{}", std::process::id()));
+    let gone = std::env::temp_dir().join(format!("mailwaraq-mcp-nothing-{}", std::process::id()));
     let gone_s = gone.to_string_lossy().to_string();
     for (id, key, _) in FILE_PARAMS {
         let p = json!({*key: gone_s, "name": "x", "index": 0});
@@ -341,7 +341,7 @@ fn no_path_ever_reaches_the_bridge() {
     let text = serde_json::to_string(&b.seen).unwrap();
     assert!(!text.contains("id_ed25519") && !text.contains("\"path\"") && !text.contains("/tmp/evil"), "{text}");
     assert!(!b.seen.iter().any(|(m, p)| m == "ui.click" || p["command"] == "sync.apply"));
-    // What needs the owner goes to the app, which asks (its gate: `mailcraft_ui_egui::agent_gate`).
+    // What needs the owner goes to the app, which asks (its gate: `mailwaraq_ui_egui::agent_gate`).
     assert!(b.seen.iter().any(|(_, p)| p["command"] == "compose.send"));
     let pol = Policy { files: None, allow: vec![Class::Input] };
     assert!(err(&mut b, &pol, "click", json!({"x": 1, "y": 1})).is_none());
@@ -498,9 +498,9 @@ fn an_undo_that_puts_back_the_accounts_and_a_rule_onto_another_server_names_send
     let mut put_up = 0;
     if back {
         let inbox = h.session.mailbox.folder_of_kind(local, FolderKind::Inbox).unwrap();
-        let m = mailcraft_engine::model::Message {
+        let m = mailwaraq_engine::model::Message {
             folder: inbox,
-            from: mailcraft_engine::model::Address::new("News", "news@example.org"),
+            from: mailwaraq_engine::model::Address::new("News", "news@example.org"),
             subject: "Weekly".into(),
             ..Default::default()
         };
@@ -512,7 +512,7 @@ fn an_undo_that_puts_back_the_accounts_and_a_rule_onto_another_server_names_send
             .mailbox
             .queued
             .iter()
-            .filter(|q| matches!(q, mailcraft_engine::model::Queued::PlaceMessage { account: a, .. } if *a == ms))
+            .filter(|q| matches!(q, mailwaraq_engine::model::Queued::PlaceMessage { account: a, .. } if *a == ms))
             .count();
     }
     assert!(

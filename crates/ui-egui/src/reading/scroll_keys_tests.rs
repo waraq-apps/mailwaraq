@@ -5,7 +5,7 @@
 //! Space and Shift+Space page it from the list too, without a click in it (#2022).
 
 use egui::{Key, Modifiers, Pos2};
-use mailcraft_engine::Session;
+use mailwaraq_engine::Session;
 use serde_json::json;
 
 use super::tests::{select, window};
@@ -18,7 +18,7 @@ const NOW: i64 = 1_791_993_600;
 
 /// The window on the sample mailbox, its first message made long and shown in the reading pane.
 fn long_message() -> (Window, u64) {
-    let mut app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
+    let mut app = MailApp::new(Session::at(mailwaraq_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
     app.autosave = false;
     app.session.driver.set_auto_sync(false);
     let id = app.session.rows().first().map(|r| r.id).unwrap();

@@ -8,8 +8,8 @@
 use std::sync::Arc;
 
 use egui::Ui;
-use mailcraft_engine::decrypt::{Decryption, Failure, Outside};
-use mailcraft_model::Message;
+use mailwaraq_engine::decrypt::{Decryption, Failure, Outside};
+use mailwaraq_model::Message;
 use serde_json::json;
 
 use super::Place;

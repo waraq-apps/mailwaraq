@@ -4,8 +4,8 @@
 
 use std::collections::HashMap;
 
-use mailcraft_model::FolderKind;
-use mailcraft_proto::imap::{Mailbox, Namespaces};
+use mailwaraq_model::FolderKind;
+use mailwaraq_proto::imap::{Mailbox, Namespaces};
 
 /// Where the server keeps mailboxes that are not the account's own (RFC 2342): other users'
 /// mailboxes shared with it (Dovecot's `shared/alice/INBOX`) and mailboxes everyone shares

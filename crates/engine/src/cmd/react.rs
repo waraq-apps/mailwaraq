@@ -7,7 +7,7 @@
 //! Exchange-specific: a Microsoft or Exchange server account is refused, whatever the server
 //! could do on its own.
 
-use mailcraft_model::{AccountKind, Address, Body, FolderKind, Id, Message};
+use mailwaraq_model::{AccountKind, Address, Body, FolderKind, Id, Message};
 use serde_json::{Value, json};
 
 use super::{bad, fail};
@@ -68,7 +68,7 @@ const ACCOUNT: &str = "a reaction is sent only from IMAP, JMAP and local account
 /// command ask this; only the menu's enabled state (which has the session read-only) asks
 /// [`why_not`] alone, and the command still refuses.
 pub fn refusal(s: &mut Session, m: &Message) -> Option<Why> {
-    use mailcraft_model::sender_warnings::Warning;
+    use mailwaraq_model::sender_warnings::Warning;
     if let Some(why) = why_not(s, m) {
         return Some(why);
     }
@@ -138,7 +138,7 @@ pub fn text(why: Why) -> &'static str {
 /// `no` (RFC 3834), `Precedence` bulk, list or junk, `List-Id`/`List-Post` with the list's own
 /// address as the sender (a list that rewrites From), or a sender whose name says nobody reads
 /// what comes back (`noreply`, `no-reply`, `do_not_reply`, `mailer-daemon`, `postmaster`). Only
-/// headers kept on the message by name are looked at ([`mailcraft_model::headers::WORKING`]): mail
+/// headers kept on the message by name are looked at ([`mailwaraq_model::headers::WORKING`]): mail
 /// that was read before this was added keeps them in its block and is judged by its sender alone.
 fn automated(m: &Message) -> bool {
     let auto = m.header_values("Auto-Submitted").any(|v| {
@@ -212,11 +212,11 @@ fn react(s: &mut Session, v: &Value) -> CmdResult {
     let folder = s
         .mailbox
         .folder_of_kind(account.id, kind)
-        .ok_or_else(|| failed!("this account has no {folder} folder", folder = mailcraft_i18n::Arg::folder(kind.default_name())))?;
+        .ok_or_else(|| failed!("this account has no {folder} folder", folder = mailwaraq_i18n::Arg::folder(kind.default_name())))?;
     let now = s.now();
     let domain = account.email.rsplit_once('@').map_or("", |(_, d)| d);
     let salt = emoji.bytes().fold(0u64, |acc, b| acc.wrapping_mul(0x0100_0000_01B3).wrapping_add(u64::from(b)));
-    let message_id = mailcraft_mime::new_message_id(domain, now, s.rev().wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ id.rotate_left(32) ^ salt);
+    let message_id = mailwaraq_mime::new_message_id(domain, now, s.rev().wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ id.rotate_left(32) ^ salt);
     // The wait of Undo Send applies as it does to any message sent (`compose::send_now`): the
     // reaction waits in the Outbox that long and the Undo bar offers to take it back.
     let waits = s.prefs.undo_send();

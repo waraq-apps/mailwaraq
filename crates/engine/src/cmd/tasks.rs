@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Tasks: to-do items.
 
-use mailcraft_model::{AccountChoice, Id, Importance, Mailbox, Message, Origin, Task, clean_name};
-use mailcraft_time::Date;
+use mailwaraq_model::{AccountChoice, Id, Importance, Mailbox, Message, Origin, Task, clean_name};
+use mailwaraq_time::Date;
 use serde_json::{Value, json};
 
 use super::tasks_remote::{keeps_tasks, task_accounts, tasks_home};
@@ -225,7 +225,7 @@ fn edit(s: &mut Session, v: &Value) -> CmdResult {
 fn delete(s: &mut Session, v: &Value) -> CmdResult {
     let id = target(s, v)?;
     if s.mailbox.task(id).is_some_and(|t| t.origin.is_remote() && !t.origin.id.is_empty())
-        && s.mailbox.task_gone.len() >= mailcraft_model::MAX_TASK_GONE
+        && s.mailbox.task_gone.len() >= mailwaraq_model::MAX_TASK_GONE
     {
         return Err(fail("too many deletions are waiting to be sent to Microsoft To Do; wait for them to go first"));
     }
@@ -250,7 +250,7 @@ fn complete(s: &mut Session, v: &Value) -> CmdResult {
     if let Some(m) = message
         && let Ok(m) = s.mailbox.message_mut(m)
     {
-        m.flag = if done { mailcraft_model::FlagStatus::Complete } else { mailcraft_model::FlagStatus::Flagged };
+        m.flag = if done { mailwaraq_model::FlagStatus::Complete } else { mailwaraq_model::FlagStatus::Flagged };
     }
     Ok(json!({"id": id, "complete": done}))
 }
@@ -268,7 +268,7 @@ fn select(s: &mut Session, v: &Value) -> CmdResult {
 fn task_json(s: &Session, t: &Task) -> Value {
     json!({
         "id": t.id, "title": t.title, "notes": t.notes, "due": t.due.map(Date::iso), "start": t.start.map(Date::iso),
-        "complete": t.is_complete(), "completed": t.completed.map(mailcraft_time::format_iso_utc), "overdue": t.is_overdue(s.today()),
+        "complete": t.is_complete(), "completed": t.completed.map(mailwaraq_time::format_iso_utc), "overdue": t.is_overdue(s.today()),
         "dueLabel": t.due_label(s.today()), "importance": t.importance, "categories": t.categories, "message": t.message,
         "reminder": t.reminder.map(|r| s.local(r).iso()), "account": t.origin.account, "keptAt": kept_at(&s.mailbox, &t.origin),
     })
@@ -342,7 +342,7 @@ pub(crate) fn categorizing(s: &Session, v: &Value) -> Result<(Id, String, Id, bo
     let id = target(s, v)?;
     let name = clean_name(p::req_str(v, "category")?).ok_or_else(|| bad("`category` is empty"))?;
     let t = s.mailbox.task(id).ok_or_else(|| failed!("no task with id {id}", id))?;
-    let (account, has) = (t.origin.account, t.categories.iter().any(|x| mailcraft_model::sync::same_category(x, &name)));
+    let (account, has) = (t.origin.account, t.categories.iter().any(|x| mailwaraq_model::sync::same_category(x, &name)));
     Ok((id, name, account, p::bool(v, "value").unwrap_or(!has)))
 }
 
@@ -351,7 +351,7 @@ fn categorize(s: &mut Session, v: &Value) -> CmdResult {
     // The to-do takes the spelling of its account's list; a new name joins that list.
     let spelling = super::category::spelled(s, account, &name, on)?;
     let t = s.mailbox.task_mut(id)?;
-    t.categories.retain(|x| !mailcraft_model::sync::same_category(x, &name));
+    t.categories.retain(|x| !mailwaraq_model::sync::same_category(x, &name));
     if on {
         t.categories.push(spelling);
     }
@@ -383,8 +383,8 @@ fn from_message(s: &mut Session, v: &Value) -> CmdResult {
     reveal(s, &task.origin);
     let id = s.mailbox.add_task(task);
     let m = s.mailbox.message_mut(mid)?;
-    if m.flag == mailcraft_model::FlagStatus::None {
-        m.flag = mailcraft_model::FlagStatus::Flagged;
+    if m.flag == mailwaraq_model::FlagStatus::None {
+        m.flag = mailwaraq_model::FlagStatus::Flagged;
     }
     s.sel.task = Some(id);
     s.view.module = Module::Tasks;

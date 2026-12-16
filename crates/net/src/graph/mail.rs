@@ -36,11 +36,11 @@ use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 use std::time::{Duration, Instant};
 
-use mailcraft_model::sync::{
+use mailwaraq_model::sync::{
     ChangeOutcome, FolderChange, FolderChangeDone, FolderListing, GraphFolder, GraphMailRequest, GraphMailResult, MAX_FOLDER_CHANGES,
     MAX_LISTED_FOLDERS, OWN_FOLDER_CODES, SyncPhase,
 };
-use mailcraft_model::{FolderKind, clean_name};
+use mailwaraq_model::{FolderKind, clean_name};
 use serde_json::{Value, json};
 
 use super::pace::{Gate, Kind, Priority, Retry};
@@ -193,7 +193,7 @@ fn inbox_pass(
     token: &str,
     bearer: &Bearer<'_>,
     request: &GraphMailRequest,
-    inbox: &mailcraft_model::sync::GraphFolder,
+    inbox: &mailwaraq_model::sync::GraphFolder,
     gate: Arc<Gate>,
     retry: Retry,
     cancel: &AtomicBool,
@@ -230,7 +230,7 @@ pub(super) fn renamed_into(
     let items = super::recategorize::Items { lists: vec![graph.mail_path("/messages")], item: graph.batch_path("/messages/") };
     let (account, email) = (request.account, request.email.clone());
     let mut progress = |done: u32, total: u32| {
-        let renaming = Some(mailcraft_model::sync::RenameProgress { done, total });
+        let renaming = Some(mailwaraq_model::sync::RenameProgress { done, total });
         emit(GraphMailResult { account, email: email.clone(), partial: true, renaming, ..Default::default() });
     };
     let came = super::recategorize::rename(graph, &items, rename, Some(cancel), &mut progress);
@@ -472,7 +472,7 @@ fn folders_in(graph: &Graph<'_>, request: &GraphMailRequest, gate: &Arc<Gate>, m
     // not looked for to its end is looked for again next run. One that fails is no reason to leave
     // the others (CodeRabbit on #1116); a refused sign-in or a busy server ends the run.
     for marker in request.clear_copies.iter().take(MAX_CLEAR_COPIES) {
-        let mut looked = mailcraft_model::sync::ClearCopies::default();
+        let mut looked = mailwaraq_model::sync::ClearCopies::default();
         match drafts::purge_clear_copies(graph, marker, &mut looked) {
             Ok(()) => out.cleared.push(looked),
             Err(e) => {
@@ -480,7 +480,7 @@ fn folders_in(graph: &Graph<'_>, request: &GraphMailRequest, gate: &Arc<Gate>, m
                 // (Said as a look not finished: the marker waits its turn behind the others, and is
                 // looked for again, #2222; what it took away before is still said, CodeRabbit on
                 // #2236.)
-                out.cleared.push(mailcraft_model::sync::ClearCopies { unfinished: true, marker: marker.clone(), ..looked });
+                out.cleared.push(mailwaraq_model::sync::ClearCopies { unfinished: true, marker: marker.clone(), ..looked });
                 if e.is_refused_sign_in() || matches!(e, NetError::Busy { .. }) {
                     if let NetError::Busy { retry_after, .. } = &e {
                         out.busy_for =

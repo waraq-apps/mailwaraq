@@ -3,8 +3,8 @@
 //! #1581: one message that can't be downloaded doesn't stop the others, or the folders after it;
 //! it is tried a few runs and then left out, said once, until the owner asks for it again.
 
-use mailcraft_model::sync::{FolderState, MAX_TRIES};
-use mailcraft_model::{AccountKind, Server};
+use mailwaraq_model::sync::{FolderState, MAX_TRIES};
+use mailwaraq_model::{AccountKind, Server};
 
 use super::*;
 use crate::fake::{Fake, FakeImap, FakeMailbox, FakeMessage, ImapWorld};

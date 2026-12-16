@@ -1,14 +1,14 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! `cargo xtask assets`: every non-code asset must be attributed in `ATTRIBUTION.md`.
+//! `cargo xtask assets`: every non-code asset must be attributed in `NOTICE-ATTRIBUTION.md`.
 //!
 //! Scans all git-tracked (and untracked, not ignored) files with an asset extension, plus
 //! everything under `assets/`, `docs/images/` and `examples/`, and fails if a path is not listed
-//! as `` `path` `` in ATTRIBUTION.md. See the asset policy in AGENTS.md.
+//! as `` `path` `` in NOTICE-ATTRIBUTION.md. See the asset policy in AGENTS.md.
 //!
 //! The US English spelling dictionary's copyright notice (the `COPYRIGHT, SOURCES, and CREDITS`
 //! section of `assets/dictionaries/en_US/README_en_US.txt`, up to `Build Date:`) must appear
-//! verbatim in both `ATTRIBUTION.md` and `NOTICE`.
+//! verbatim in both `NOTICE-ATTRIBUTION.md` and `NOTICE`.
 
 use std::path::Path;
 use std::process::Command;
@@ -24,7 +24,7 @@ pub fn is_asset(path: &str) -> bool {
     ASSET_DIRS.iter().any(|d| path.starts_with(d)) || ASSET_EXT.contains(&ext.as_str())
 }
 
-/// Paths that need an ATTRIBUTION.md entry but lack one.
+/// Paths that need an NOTICE-ATTRIBUTION.md entry but lack one.
 pub fn missing(files: &[String], assets_md: &str) -> Vec<String> {
     files.iter().filter(|f| is_asset(f) && !attributed(f, assets_md)).cloned().collect()
 }
@@ -137,32 +137,32 @@ pub fn run(root: &Path) -> Result<(), String> {
         .output()
         .map_err(|e| format!("git ls-files: {e}"))?;
     let files: Vec<String> = String::from_utf8_lossy(&out.stdout).lines().filter(|l| root.join(l).exists()).map(str::to_owned).collect();
-    let md = std::fs::read_to_string(root.join("ATTRIBUTION.md")).map_err(|e| format!("ATTRIBUTION.md: {e}"))?;
+    let md = std::fs::read_to_string(root.join("NOTICE-ATTRIBUTION.md")).map_err(|e| format!("NOTICE-ATTRIBUTION.md: {e}"))?;
     let miss = missing(&files, &md);
     let notice = dictionary_notice_problem(root, &md);
     let mut problems = Vec::new();
     if !miss.is_empty() {
-        problems.push(format!("{} asset file(s) lack an ATTRIBUTION.md entry (author, source, licence):\n  {}", miss.len(), miss.join("\n  ")));
+        problems.push(format!("{} asset file(s) lack an NOTICE-ATTRIBUTION.md entry (author, source, licence):\n  {}", miss.len(), miss.join("\n  ")));
     }
     if let Err(error) = notice {
         problems.push(error);
     }
     if problems.is_empty() {
-        println!("assets: all {} asset files attributed in ATTRIBUTION.md", files.iter().filter(|f| is_asset(f)).count());
-        println!("assets: dictionary copyright notice is in ATTRIBUTION.md and NOTICE");
+        println!("assets: all {} asset files attributed in NOTICE-ATTRIBUTION.md", files.iter().filter(|f| is_asset(f)).count());
+        println!("assets: dictionary copyright notice is in NOTICE-ATTRIBUTION.md and NOTICE");
         Ok(())
     } else {
         Err(problems.join("\n"))
     }
 }
 
-/// The README is required. Its copyright notice must be in `ATTRIBUTION.md` and `NOTICE`.
+/// The README is required. Its copyright notice must be in `NOTICE-ATTRIBUTION.md` and `NOTICE`.
 fn dictionary_notice_problem(root: &Path, attribution: &str) -> Result<(), String> {
     let rel = "assets/dictionaries/en_US/README_en_US.txt";
     let readme = std::fs::read_to_string(root.join(rel)).map_err(|e| format!("{rel}: {e}"))?;
     let notice_file = std::fs::read_to_string(root.join("NOTICE")).map_err(|e| format!("NOTICE: {e}"))?;
     let notice = dictionary_copyright_notice(&readme)?;
-    let missing = documents_missing_dictionary_notice(&notice, &[("ATTRIBUTION.md", attribution), ("NOTICE", notice_file.as_str())]);
+    let missing = documents_missing_dictionary_notice(&notice, &[("NOTICE-ATTRIBUTION.md", attribution), ("NOTICE", notice_file.as_str())]);
     if missing.is_empty() { Ok(()) } else { Err(missing.join("\n")) }
 }
 

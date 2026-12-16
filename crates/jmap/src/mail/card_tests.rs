@@ -4,9 +4,9 @@
 
 use std::collections::BTreeSet;
 
-use mailcraft_model::contact_sync::ContactField;
-use mailcraft_model::{Labeled, PostalAddress};
-use mailcraft_time::Date;
+use mailwaraq_model::contact_sync::ContactField;
+use mailwaraq_model::{Labeled, PostalAddress};
+use mailwaraq_time::Date;
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
@@ -127,7 +127,7 @@ fn emptied_fields_take_their_entries_away_and_others_stay() {
 
 #[test]
 fn a_new_contact_is_a_whole_card_in_its_address_book() {
-    let values = mailcraft_model::remote::RemoteContact {
+    let values = mailwaraq_model::remote::RemoteContact {
         first: "Bo".into(),
         last: "Park".into(),
         emails: vec![Labeled::new("work", "bo@example.org")],
@@ -159,7 +159,7 @@ proptest! {
 }
 
 #[test]
-fn a_relabelled_entry_keeps_the_contexts_and_features_mailcraft_does_not_label_with() {
+fn a_relabelled_entry_keeps_the_contexts_and_features_mailwaraq_does_not_label_with() {
     let mut server = ada();
     server["emails"]["e1"]["contexts"] = json!({"work": true, "billing": true});
     server["phones"]["p1"]["features"] = json!({"mobile": true, "text": true});
@@ -224,7 +224,7 @@ fn an_organisation_with_neither_name_nor_units_goes() {
 }
 
 #[test]
-fn an_edited_address_keeps_the_parts_mailcraft_does_not_show() {
+fn an_edited_address_keeps_the_parts_mailwaraq_does_not_show() {
     let server = ada();
     let mut values = read(&server).unwrap();
     values.addresses[0].street = "14 Engine Row".into();

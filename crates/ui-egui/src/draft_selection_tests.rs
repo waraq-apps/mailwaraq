@@ -11,8 +11,8 @@
 use egui::Key;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable as _;
-use mailcraft_engine::Session;
-use mailcraft_model::{FlagStatus, FolderKind, Id};
+use mailwaraq_engine::Session;
+use mailwaraq_model::{FlagStatus, FolderKind, Id};
 use serde_json::json;
 
 use crate::{MailApp, Services};
@@ -21,7 +21,7 @@ use crate::{MailApp, Services};
 const NOW: i64 = 1_791_993_600;
 
 fn app() -> MailApp {
-    let mut a = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
+    let mut a = MailApp::new(Session::at(mailwaraq_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
     a.autosave = false;
     a.session.driver.set_auto_sync(false);
     let _ = a.execute("ui.dismissReminder", json!({"all": true}));
@@ -251,7 +251,7 @@ fn an_alert_clicked_leaves_the_message_being_written_and_shows_its_message() {
             a.run("view.calendar", json!({})).unwrap();
         }
         crate::alerts::open(&mut a, &egui::Context::default(), crate::alerts::Opens::Message { message: other, folder: inbox });
-        assert_eq!(a.session.view.module, mailcraft_engine::Module::Mail, "calendar: {calendar}");
+        assert_eq!(a.session.view.module, mailwaraq_engine::Module::Mail, "calendar: {calendar}");
         assert_eq!(a.session.view.folder, inbox, "calendar: {calendar}");
         assert_eq!(a.session.sel.messages, vec![other], "calendar: {calendar}");
         assert!(pane(&a).is_none(), "calendar: {calendar}");
@@ -414,7 +414,7 @@ fn opening_a_message_from_elsewhere_stops_when_the_selection_is_refused() {
         a.reveal_selection = false;
         a.open_in_mail(second);
         let (module, selected) = (a.session.view.module, a.session.sel.messages.clone());
-        assert_eq!(module == mailcraft_engine::Module::Mail, saves, "saves: {saves}: Mail in front");
+        assert_eq!(module == mailwaraq_engine::Module::Mail, saves, "saves: {saves}: Mail in front");
         assert_eq!(selected, vec![if saves { second } else { first }], "saves: {saves}");
         assert_eq!((a.reveal_selection, a.ui.backstage), (saves, !saves), "saves: {saves}: scrolled, File closed");
         assert_eq!(pane(&a).is_some(), !saves, "saves: {saves}: the message still being written");

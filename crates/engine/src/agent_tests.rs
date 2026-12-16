@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! The agent gate: what it asks about, and what it shows when it asks.
 
-use mailcraft_model::{Action, Condition, Contact, FolderKind, Id, Rule, Task};
+use mailwaraq_model::{Action, Condition, Contact, FolderKind, Id, Rule, Task};
 use serde_json::{Value, json};
 
 use crate::Session;
@@ -221,7 +221,7 @@ fn the_custom_dictionary_needs_the_owners_yes() {
 /// mailbox", and removing the only account says that it leaves an empty mailbox (#313).
 #[test]
 fn the_account_question_names_a_local_mailbox_and_the_only_account() {
-    use mailcraft_model::{Account, Mailbox, Message};
+    use mailwaraq_model::{Account, Mailbox, Message};
     let mut s = Session::new(Mailbox::with_local_account("", ""));
     let local = s.mailbox.accounts[0].id;
     // The placeholder of an empty mailbox isn't removed (the command says so): no empty mailbox is promised.
@@ -269,7 +269,7 @@ fn what_an_agent_adds_to_the_contacts_is_marked_until_the_owner_edits_it() {
     s.agent = Some(Vec::new());
     // A new one, by hand and from a message, and an address given to the owner's.
     s.run("people.new", &json!({"first": "Agnes", "email": "agnes@kite.example"})).unwrap();
-    let stranger = |m: &&std::sync::Arc<mailcraft_model::Message>| !s.mailbox.contacts.values().any(|c| c.has_email(&m.from.email));
+    let stranger = |m: &&std::sync::Arc<mailwaraq_model::Message>| !s.mailbox.contacts.values().any(|c| c.has_email(&m.from.email));
     let message = s.mailbox.messages.values().find(stranger).map(|m| (m.id, m.from.email.clone())).unwrap();
     s.run("people.fromMessage", &json!({"id": message.0})).unwrap();
     s.run("people.edit", &json!({"id": owen, "notes": "met at a fair"})).unwrap();
@@ -295,7 +295,7 @@ EMAIL:vera@kite.example
 END:VCARD
 
 ";
-    s.run("file.import", &json!({"name": "vera.vcf", "data": mailcraft_charset::base64::STANDARD.encode(card)})).unwrap();
+    s.run("file.import", &json!({"name": "vera.vcf", "data": mailwaraq_charset::base64::STANDARD.encode(card)})).unwrap();
     assert!(contact_with(&s, "vera@kite.example").by_agent);
 
     // The owner can see which they are.
@@ -321,22 +321,22 @@ END:VCARD
 fn a_mailbox_an_agent_opens_has_its_contacts_marked() {
     let mut made = Session::empty();
     made.run("people.new", &json!({"first": "Mia", "email": "mia@kite.example"})).unwrap();
-    let data = mailcraft_charset::base64::STANDARD.encode(crate::io::write_mailbox(&made.mailbox).unwrap());
+    let data = mailwaraq_charset::base64::STANDARD.encode(crate::io::write_mailbox(&made.mailbox).unwrap());
     let mut s = Session::empty();
     s.agent = Some(vec![Class::Mailbox]);
-    s.run("file.open", &json!({"name": "made.mailcraft", "data": data})).unwrap();
+    s.run("file.open", &json!({"name": "made.mailwaraq", "data": data})).unwrap();
     assert!(contact_with(&s, "mia@kite.example").by_agent);
     // The agent opening the same bytes again replaces the contact with one that loads unmarked, with
     // the same address: it stays the agent's, and nothing but the owner's edit confirms it.
-    s.run("file.open", &json!({"name": "made.mailcraft", "data": data})).unwrap();
+    s.run("file.open", &json!({"name": "made.mailwaraq", "data": data})).unwrap();
     assert!(contact_with(&s, "mia@kite.example").by_agent, "a second open by the agent cleared the mark");
     // The owner opening the same file brings nothing of the sort.
     s.agent = None;
-    s.run("file.open", &json!({"name": "made.mailcraft", "data": data})).unwrap();
+    s.run("file.open", &json!({"name": "made.mailwaraq", "data": data})).unwrap();
     assert!(!contact_with(&s, "mia@kite.example").by_agent);
     // An agent replacing the owner's unmarked contact with the same addresses leaves it unmarked.
     s.agent = Some(vec![Class::Mailbox]);
-    s.run("file.open", &json!({"name": "made.mailcraft", "data": data})).unwrap();
+    s.run("file.open", &json!({"name": "made.mailwaraq", "data": data})).unwrap();
     assert!(!contact_with(&s, "mia@kite.example").by_agent, "the owner's contact was marked");
 }
 
@@ -424,7 +424,7 @@ fn the_sender_addresses_question_names_the_names_and_the_replacement() {
 /// window reads it.
 #[test]
 fn an_agents_ask_to_keep_in_step_with_outlook_names_the_account_and_what_it_covers() {
-    let mut s = Session::at(mailcraft_model::Mailbox::with_local_account("", ""), 1_791_993_600, 0);
+    let mut s = Session::at(mailwaraq_model::Mailbox::with_local_account("", ""), 1_791_993_600, 0);
     let graph = s.run("account.add", &json!({"email": "noor@example.org", "kind": "microsoft"})).unwrap()["id"].as_u64().unwrap();
     let imap = json!({"email": "sam@example.org", "auth": "oauth2", "provider": "microsoft", "kind": "imap"});
     let imap = s.run("account.add", &imap).unwrap()["id"].as_u64().unwrap();
@@ -443,9 +443,9 @@ fn an_agents_ask_to_keep_in_step_with_outlook_names_the_account_and_what_it_cove
 /// The ask for a shared mailbox's permission names the account the page is for, the owner's own.
 #[test]
 fn an_agents_ask_for_a_shared_mailboxs_permission_names_the_owners_account() {
-    let mut s = Session::at(mailcraft_model::Mailbox::with_local_account("", ""), 1_791_993_600, 0);
+    let mut s = Session::at(mailwaraq_model::Mailbox::with_local_account("", ""), 1_791_993_600, 0);
     let owner = s.run("account.add", &json!({"email": "noor@example.org", "kind": "microsoft"})).unwrap()["id"].as_u64().unwrap();
-    let opened = mailcraft_model::Account { shared_of: Some(owner), email: "team@example.org".into(), ..mailcraft_model::Account::default() };
+    let opened = mailwaraq_model::Account { shared_of: Some(owner), email: "team@example.org".into(), ..mailwaraq_model::Account::default() };
     let shared = s.mailbox.add_account(opened);
     for id in ["ui.allowSharedSend", "ui.allowSharedCalendars"] {
         let d = describe(&s, id, &json!({"account": shared, "confirmed": true}));

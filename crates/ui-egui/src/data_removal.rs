@@ -158,7 +158,7 @@ impl MailApp {
         // saver is waited for, and when it is not idle by then nothing has been touched.
         if let Some(saver) = &self.services.saver {
             saver.flush();
-            let waited = mailcraft_time::Stopwatch::start();
+            let waited = mailwaraq_time::Stopwatch::start();
             while saver.progress().is_some() {
                 // (The browser can't sleep, #1337: there a save still running is said at once.)
                 if cfg!(target_arch = "wasm32") || waited.so_far() >= IDLE_WAIT {
@@ -208,7 +208,7 @@ impl MailApp {
     /// The folder Open MailWaraq's data folder shows now: the open mailbox's own folder when it
     /// is kept outside the settings folder, else the settings folder. `None` without a host.
     ///
-    /// A mailbox named relative to where MailWaraq was started (`--mailbox work.mailcraft`) is
+    /// A mailbox named relative to where MailWaraq was started (`--mailbox work.mailwaraq`) is
     /// made whole first (by the path alone). Whether it is inside the settings folder is asked
     /// of the paths as they are (one with `..` in it is elsewhere), and with `resolve` also of
     /// them as they really are (`..`, links, `\\?\` and letter case on Windows): inside by

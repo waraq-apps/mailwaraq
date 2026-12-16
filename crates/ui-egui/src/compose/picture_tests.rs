@@ -4,7 +4,7 @@
 //! keys going over it as over a letter. Driven in a window without a window.
 
 use egui::{Event, Key, Modifiers};
-use mailcraft_model::rich::OBJECT;
+use mailwaraq_model::rich::OBJECT;
 use serde_json::json;
 
 use super::tests::{Window, app, click, key, key_with, plain, sel, type_in, window};
@@ -153,7 +153,7 @@ fn a_large_screenshot_is_pasted_scaled_down_to_fit() {
     let p = &c.pictures[0];
     let dims = image::ImageReader::new(std::io::Cursor::new(p.data.as_slice())).with_guessed_format().unwrap().into_dimensions().unwrap();
     assert_eq!(dims, (1920, 1280));
-    assert!(p.data.len() <= mailcraft_model::pictures::MAX_PICTURE_BYTES);
+    assert!(p.data.len() <= mailwaraq_model::pictures::MAX_PICTURE_BYTES);
 }
 
 #[test]
@@ -217,10 +217,10 @@ fn a_pasted_picture_is_made_smaller_by_its_corner_and_undo_puts_it_back() {
     *board.0.borrow_mut() = (Some(png(40)), None);
     paste(&mut h);
     // Not selected, it has no corner.
-    assert!(h.state().hit.rect("pictureCorner", u64::from(mailcraft_model::pictures::FIRST_ID)).is_none());
+    assert!(h.state().hit.rect("pictureCorner", u64::from(mailwaraq_model::pictures::FIRST_ID)).is_none());
     key_with(&mut h, Modifiers::SHIFT, Key::ArrowLeft);
     h.run_steps(2);
-    let corner = h.state().hit.rect("pictureCorner", u64::from(mailcraft_model::pictures::FIRST_ID)).expect("a selected picture has a corner");
+    let corner = h.state().hit.rect("pictureCorner", u64::from(mailwaraq_model::pictures::FIRST_ID)).expect("a selected picture has a corner");
     // Pressed and let go without moving: nothing changes.
     drag(&mut h, corner.center(), egui::Vec2::ZERO);
     assert_eq!(width(&h), None);
@@ -229,7 +229,7 @@ fn a_pasted_picture_is_made_smaller_by_its_corner_and_undo_puts_it_back() {
     assert_eq!(width(&h), Some(70));
     assert_eq!(plain(&h), OBJECT.to_string(), "dragging the corner selects no text and moves nothing");
     // The picture is laid out at its new width: the corner is where the drag left it.
-    let moved = h.state().hit.rect("pictureCorner", u64::from(mailcraft_model::pictures::FIRST_ID)).expect("still selected");
+    let moved = h.state().hit.rect("pictureCorner", u64::from(mailwaraq_model::pictures::FIRST_ID)).expect("still selected");
     assert!((moved.center().x - (corner.center().x - 50.0)).abs() < 1.0, "{moved:?} {corner:?}");
     // Ctrl+Z in the body puts its width back.
     assert!(super::editor::has_focus(&h.ctx), "the keys are still the body's");
@@ -247,7 +247,7 @@ fn a_corner_drag_dropped_when_the_selection_leaves_lets_a_click_place_the_caret(
     paste(&mut h);
     key_with(&mut h, Modifiers::SHIFT, Key::ArrowLeft);
     h.run_steps(2);
-    let corner = h.state().hit.rect("pictureCorner", u64::from(mailcraft_model::pictures::FIRST_ID)).expect("a selected picture has a corner");
+    let corner = h.state().hit.rect("pictureCorner", u64::from(mailwaraq_model::pictures::FIRST_ID)).expect("a selected picture has a corner");
     let button = |pos, pressed| Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: Modifiers::NONE };
     let held = corner.center() + egui::vec2(-40.0, 0.0);
     h.event(Event::PointerMoved(corner.center()));
@@ -278,7 +278,7 @@ fn a_corner_drag_is_not_handed_to_another_picture_selected_while_it_is_held() {
     assert_eq!(widths(&h), [None, None]);
     h.state_mut().execute("compose.select", json!({"from": 0, "to": 1})).unwrap();
     h.run_steps(2);
-    let first = mailcraft_model::pictures::FIRST_ID;
+    let first = mailwaraq_model::pictures::FIRST_ID;
     let corner = h.state().hit.rect("pictureCorner", u64::from(first)).expect("the first picture is selected");
     let button = |pos, pressed| Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: Modifiers::NONE };
     let held = corner.center() + egui::vec2(-40.0, 0.0);
@@ -300,7 +300,7 @@ fn a_corner_drag_is_not_handed_to_another_picture_selected_while_it_is_held() {
 }
 
 fn size_box(h: &Window, name: &str) -> Option<egui::Rect> {
-    h.state().hit.rect(name, u64::from(mailcraft_model::pictures::FIRST_ID))
+    h.state().hit.rect(name, u64::from(mailwaraq_model::pictures::FIRST_ID))
 }
 
 /// A pasted picture, selected.
@@ -407,7 +407,7 @@ fn a_picture_is_drawn_in_the_body() {
 
 /// The corner `name` of the selected (first) picture, where it is drawn.
 fn corner(h: &Window, name: &str) -> egui::Pos2 {
-    h.state().hit.rect(name, u64::from(mailcraft_model::pictures::FIRST_ID)).expect("a selected picture has four corners").center()
+    h.state().hit.rect(name, u64::from(mailwaraq_model::pictures::FIRST_ID)).expect("a selected picture has four corners").center()
 }
 
 #[test]
@@ -445,7 +445,7 @@ fn a_picture_not_selected_has_no_corners() {
     paste(&mut h);
     let names = ["pictureCornerTopLeft", "pictureCornerTopRight", "pictureCornerBottomLeft", "pictureCorner"];
     for name in names {
-        assert!(h.state().hit.rect(name, u64::from(mailcraft_model::pictures::FIRST_ID)).is_none(), "{name}");
+        assert!(h.state().hit.rect(name, u64::from(mailwaraq_model::pictures::FIRST_ID)).is_none(), "{name}");
     }
     // Selected, it has all four, at its corners.
     key_with(&mut h, Modifiers::SHIFT, Key::ArrowLeft);
@@ -459,16 +459,16 @@ fn a_picture_not_selected_has_no_corners() {
 fn the_outline_while_dragging_keeps_the_opposite_corner_where_it_is() {
     let r = egui::Rect::from_min_max(egui::pos2(10.0, 20.0), egui::pos2(130.0, 60.0));
     // Top left held, 150 wide: the bottom right stays.
-    let shown = super::editor::sized_from(r, 0, 150.0, mailcraft_model::rich::Align::Left);
+    let shown = super::editor::sized_from(r, 0, 150.0, mailwaraq_model::rich::Align::Left);
     assert_eq!((shown.max, shown.width(), shown.height()), (r.max, 150.0, 50.0));
     // Top right: the bottom left stays.
-    let shown = super::editor::sized_from(r, 1, 60.0, mailcraft_model::rich::Align::Left);
+    let shown = super::editor::sized_from(r, 1, 60.0, mailwaraq_model::rich::Align::Left);
     assert_eq!((shown.left_bottom(), shown.width(), shown.height()), (r.left_bottom(), 60.0, 20.0));
     // Bottom left: the top right stays.
-    let shown = super::editor::sized_from(r, 2, 60.0, mailcraft_model::rich::Align::Left);
+    let shown = super::editor::sized_from(r, 2, 60.0, mailwaraq_model::rich::Align::Left);
     assert_eq!((shown.right_top(), shown.width()), (r.right_top(), 60.0));
     // Bottom right: the top left stays, as before.
-    let shown = super::editor::sized_from(r, 3, 240.0, mailcraft_model::rich::Align::Left);
+    let shown = super::editor::sized_from(r, 3, 240.0, mailwaraq_model::rich::Align::Left);
     assert_eq!((shown.min, shown.width(), shown.height()), (r.min, 240.0, 80.0));
 }
 

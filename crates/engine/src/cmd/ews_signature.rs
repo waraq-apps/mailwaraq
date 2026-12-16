@@ -3,19 +3,19 @@
 //! The signature an Exchange server keeps for its owner, taken in (#484).
 //!
 //! Outlook on the web keeps the owner's signature in the mailbox's options; a run of an Exchange
-//! server account that reads every folder asks the server for it ([`mailcraft_ews::GetUserOptions`])
+//! server account that reads every folder asks the server for it ([`mailwaraq_ews::GetUserOptions`])
 //! and this takes it in as a signature of this mailbox, named `<address> (Exchange)`:
 //!
 //! - **Read, never written.** Nothing is sent back to the server; a signature written here stays
 //!   here, and the one on the server is only read.
 //! - **The server's changes come in, the owner's edits stay.** A fingerprint of the words the
 //!   server last gave (its HTML and its text) is kept with the account
-//!   ([`mailcraft_model::EwsServer::signature_seen`]). The signature is brought in again only when
+//!   ([`mailwaraq_model::EwsServer::signature_seen`]). The signature is brought in again only when
 //!   the server's words are others, so a signature the owner changed here stays until the server's
 //!   own change; and one the server no longer has is **not** removed. Whether the server adds it to
 //!   new mail and replies is no part of the fingerprint: a change of that alone brings nothing in.
 //! - **Only its own signature is written.** The one taken in is known by its name
-//!   ([`mailcraft_model::EwsServer::signature_name`]), which follows it when the owner renames it
+//!   ([`mailwaraq_model::EwsServer::signature_name`]), which follows it when the owner renames it
 //!   here. A signature the owner made is never written over, whatever it is called: when
 //!   `<address> (Exchange)` is the owner's own, the server's is called `<address> (Exchange 2)`, and
 //!   so on, until a name is free (there is always one while the mailbox has room for another
@@ -29,7 +29,7 @@
 //! - **Hostile text.** The words and look go through the same reader as any pasted signature (no
 //!   script, no style sheet, no picture fetched). The HTML kept to be sent as written is cleaned as
 //!   it is taken in, by the same rules as an HTML signature that goes out
-//!   ([`mailcraft_html::quotable`]: no script, style sheet, frame, form or handler, no link but
+//!   ([`mailwaraq_html::quotable`]: no script, style sheet, frame, form or handler, no link but
 //!   `http`, `https`, `mailto`, `tel` or `cid`, no style that loads or runs anything), so what is
 //!   kept is what would be sent. Pictures and links by a web address stay, as in any HTML signature
 //!   and as Outlook on the web sends them. What the signature's size or the mailbox's count of
@@ -39,10 +39,10 @@
 //!   written: it would go out with a broken picture. It is kept as rich text instead, its words and
 //!   their look without those pictures.
 
-use mailcraft_model::rich::RichText;
-use mailcraft_model::signature::Signature;
-use mailcraft_model::sync::{EwsSignature, fingerprint};
-use mailcraft_model::{Id, Mailbox, clean_name};
+use mailwaraq_model::rich::RichText;
+use mailwaraq_model::signature::Signature;
+use mailwaraq_model::sync::{EwsSignature, fingerprint};
+use mailwaraq_model::{Id, Mailbox, clean_name};
 
 /// Most signatures one mailbox keeps (`signature.set`'s).
 const MAX_SIGNATURES: usize = 100;
@@ -70,10 +70,10 @@ fn seen(found: &EwsSignature) -> u64 {
 
 /// Whether `html` shows a picture by `cid:`, a part of the message it would have to be sent with.
 fn shows_parts(html: &str) -> bool {
-    let blocks = mailcraft_html::parse_text(html);
+    let blocks = mailwaraq_html::parse_text(html);
     let cid = |src: &str| src.trim_start().get(..4).is_some_and(|scheme| scheme.eq_ignore_ascii_case("cid:"));
-    mailcraft_html::images(&blocks).iter().any(|b| matches!(&b.kind, mailcraft_html::BlockKind::Image { src, .. } if cid(src)))
-        || mailcraft_html::bg_pictures(&blocks).iter().any(|p| cid(&p.src))
+    mailwaraq_html::images(&blocks).iter().any(|b| matches!(&b.kind, mailwaraq_html::BlockKind::Image { src, .. } if cid(src)))
+        || mailwaraq_html::bg_pictures(&blocks).iter().any(|p| cid(&p.src))
 }
 
 /// Whether `html` shows anything at all: words, or a picture of any kind. HTML that shows
@@ -82,8 +82,8 @@ fn shows_anything(html: &str, rich: &RichText) -> bool {
     if !rich.to_plain().trim().is_empty() {
         return true;
     }
-    let blocks = mailcraft_html::parse_text(html);
-    !mailcraft_html::images(&blocks).is_empty() || !mailcraft_html::bg_pictures(&blocks).is_empty()
+    let blocks = mailwaraq_html::parse_text(html);
+    !mailwaraq_html::images(&blocks).is_empty() || !mailwaraq_html::bg_pictures(&blocks).is_empty()
 }
 
 /// Take in the signature the server gave for `account`: the name of the signature it wrote, or
@@ -106,18 +106,18 @@ pub(crate) fn take(mb: &mut Mailbox, account: Id, found: &EwsSignature) -> Optio
         None => (1..=MAX_NAMES).filter_map(|n| name_of(&a.email, n)).find(|name| mb.signature(name).is_none())?,
     };
     let (html, text) = (found.html.trim(), found.text.trim());
-    let rich = (!html.is_empty()).then(|| mailcraft_mime_model::rich::from_html(html));
+    let rich = (!html.is_empty()).then(|| mailwaraq_mime_model::rich::from_html(html));
     // HTML sent as written, unless it shows pictures it would have to be sent with, or shows
     // nothing at all (then the plain text goes, as it does in the body below).
     // (Kept as it would go out: cleaned now, not only when it is sent.)
-    let cleaned = if html.is_empty() { String::new() } else { mailcraft_html::quotable(html) };
+    let cleaned = if html.is_empty() { String::new() } else { mailwaraq_html::quotable(html) };
     let as_written = rich.as_ref().is_some_and(|rich| !shows_parts(html) && !cleaned.trim().is_empty() && shows_anything(&cleaned, rich));
     // Its words and look as rich text; HTML with no words (a logo alone) shows its pictures'
     // descriptions, as `signature.html` does.
     let body = match rich {
         None => RichText::from_plain(text),
         Some(rich) if rich.to_plain().trim().is_empty() => {
-            RichText::from_plain(if text.is_empty() { mailcraft_html::to_text(html) } else { text.to_owned() }.trim())
+            RichText::from_plain(if text.is_empty() { mailwaraq_html::to_text(html) } else { text.to_owned() }.trim())
         }
         Some(rich) => rich,
     };

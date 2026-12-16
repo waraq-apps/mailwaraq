@@ -22,7 +22,7 @@
 use std::sync::{Arc, Mutex, Weak};
 
 use egui::{Rect, Ui, Vec2, pos2, vec2};
-use mailcraft_model::{Attachment, ContentRef, Message};
+use mailwaraq_model::{Attachment, ContentRef, Message};
 use serde_json::json;
 
 use super::{Place, images};
@@ -59,7 +59,7 @@ pub fn may_be_picture(a: &Attachment) -> bool {
     match mime.as_str() {
         "image/png" | "image/x-png" | "image/jpeg" | "image/jpg" | "image/pjpeg" | "image/gif" | "image/webp" => true,
         "" | "application/octet-stream" => {
-            let name = mailcraft_engine::opening::file_name(&a.name).to_ascii_lowercase();
+            let name = mailwaraq_engine::opening::file_name(&a.name).to_ascii_lowercase();
             let ext = name.rsplit_once('.').map_or("", |(_, ext)| ext);
             matches!(ext, "png" | "jpg" | "jpeg" | "jpe" | "jfif" | "gif" | "webp")
         }
@@ -189,7 +189,7 @@ fn bring_in(app: &mut MailApp, ctx: &egui::Context, m: &Message, files: &[(usize
         return;
     }
     // (Ids are reused when another mailbox is opened: the opening is part of the key.)
-    let failed_key = egui::Id::unique(("mailcraft-attachment-pictures-failed", app.session.openings(), m.id));
+    let failed_key = egui::Id::unique(("mailwaraq-attachment-pictures-failed", app.session.openings(), m.id));
     if ctx.data(|d| d.get_temp::<bool>(failed_key)).unwrap_or(false) {
         return;
     }
@@ -206,7 +206,7 @@ fn bring_in(app: &mut MailApp, ctx: &egui::Context, m: &Message, files: &[(usize
 /// An attachment that is a picture of `size` pixels, as a small picture with its name and size
 /// under it; its `▾` and what a double-click does are the chip's.
 pub(super) fn tile(app: &mut MailApp, ui: &mut Ui, m: &Message, index: usize, a: &Attachment, size: [u32; 2], t: &Tokens) {
-    let shown = mailcraft_engine::opening::file_name(&a.name);
+    let shown = mailwaraq_engine::opening::file_name(&a.name);
     let picture = fit(size, BOX);
     let inner = picture.x.max(MIN_WIDTH);
     let tile = vec2(inner + 2.0 * PAD + crate::ribbon::DROP_W, PAD + BOX.y + CAPTION);
@@ -220,7 +220,7 @@ pub(super) fn tile(app: &mut MailApp, ui: &mut Ui, m: &Message, index: usize, a:
         let mut thumbs = thumbs.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         thumbs.texture(ui.ctx(), &a.data, wanted)
     };
-    let size_label = mailcraft_model::size_label_in(crate::i18n::current(), a.size() as u64);
+    let size_label = mailwaraq_model::size_label_in(crate::i18n::current(), a.size() as u64);
     super::file_item(app, ui, m, index, &shown, tile, t, |painter, main| {
         let room = Rect::from_min_size(main.min + vec2(PAD, PAD), vec2(main.width() - 2.0 * PAD, BOX.y));
         let at = Rect::from_center_size(room.center(), picture);
@@ -311,7 +311,7 @@ impl Default for Thumbs {
 impl Thumbs {
     /// The window's.
     pub fn of(ctx: &egui::Context) -> Arc<Mutex<Thumbs>> {
-        ctx.data_mut(|d| d.get_temp_mut_or_default::<Arc<Mutex<Thumbs>>>(egui::Id::unique("mailcraft-attachment-pictures")).clone())
+        ctx.data_mut(|d| d.get_temp_mut_or_default::<Arc<Mutex<Thumbs>>>(egui::Id::unique("mailwaraq-attachment-pictures")).clone())
     }
 
     /// The entry of the picture `data`, made when there is none and room for one.
@@ -411,7 +411,7 @@ impl Thumbs {
         let image = images::decode(data, max_side, max_width);
         let entry = self.entry(data, frame)?;
         entry.state = match image {
-            Some(image) => State::Ready(ctx.load_texture("mailcraft-attachment-picture", image, egui::TextureOptions::LINEAR)),
+            Some(image) => State::Ready(ctx.load_texture("mailwaraq-attachment-picture", image, egui::TextureOptions::LINEAR)),
             None => {
                 // A header that was fine and data that is not: the placeholder drawn in this
                 // frame gives way to the chip at the next one, which is asked for.
@@ -480,7 +480,7 @@ impl Thumbs {
             // (One let go of meanwhile is not kept.)
             if let Some(entry) = self.entries.iter_mut().find(|e| std::ptr::eq(e.data.as_ptr(), at) && e.data.strong_count() > 0) {
                 entry.state = match image {
-                    Some(image) => State::Ready(ctx.load_texture("mailcraft-attachment-picture", image, egui::TextureOptions::LINEAR)),
+                    Some(image) => State::Ready(ctx.load_texture("mailwaraq-attachment-picture", image, egui::TextureOptions::LINEAR)),
                     None => State::Failed,
                 };
             }

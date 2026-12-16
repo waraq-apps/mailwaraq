@@ -55,9 +55,9 @@ fn the_ways_around_a_field_read_count_too() {
     assert_eq!(reads("let t = m.body.clone().text;"), 1);
     assert_eq!(reads("let t = m.body .clone ().text;"), 1);
     assert_eq!(reads("let b = s.content(id, Part::Text)?;"), 1);
-    assert_eq!(reads("m.body = mailcraft_model::Body { text: t, html: None };"), 1, "a body made counts");
-    assert_eq!(reads("let m = Message { body: ::mailcraft_model::Body { text: t, html: None }, ..m };"), 1, "made, once");
-    assert_eq!(reads("let m = Message { body: mailcraft_model::Body { text: t, html: None }, ..m };"), 1, "made, once");
+    assert_eq!(reads("m.body = mailwaraq_model::Body { text: t, html: None };"), 1, "a body made counts");
+    assert_eq!(reads("let m = Message { body: ::mailwaraq_model::Body { text: t, html: None }, ..m };"), 1, "made, once");
+    assert_eq!(reads("let m = Message { body: mailwaraq_model::Body { text: t, html: None }, ..m };"), 1, "made, once");
     // Not these: a longer name, a draft's rich body, a field of another name, stringify.
     assert_eq!(reads("let r = RichBody { x }; let p = Part::TextPlain; let b = c.body.plain(); let h = m.body.html;"), 0);
     assert_eq!(reads("let s = stringify!(m.body.text); let t = stringify![Body { text }];"), 0);
@@ -85,7 +85,7 @@ fn the_ways_around_a_field_read_count_too() {
         assert!(reads(code) >= 1, "{code}");
     }
     // Not these: another field read, a body's HTML, a path, a type of a longer name.
-    assert_eq!(reads("let h = m.body.html; let t = mailcraft_model::body::x; let r: RichBody = y;"), 0);
+    assert_eq!(reads("let h = m.body.html; let t = mailwaraq_model::body::x; let r: RichBody = y;"), 0);
 }
 
 /// What the fourth review found slipping by (GHSA-xh67-66vf-wmp6): a body given in a list, a
@@ -102,16 +102,16 @@ fn a_body_given_whole_anywhere_counts() {
         "let t = (1, m.body);",
         "let Message { body, .. } = m;",
         "let Message { id, body } = m;",
-        "fn f(b: &mailcraft_model::Body) {}",
+        "fn f(b: &mailwaraq_model::Body) {}",
         "fn f(b: &crate :: Body) {}",
         "write(&reply.body);",
         "send(answer.body);",
-        "fn raw<'a>(b: &'a mailcraft_model::Body) -> &'a str { x }",
+        "fn raw<'a>(b: &'a mailwaraq_model::Body) -> &'a str { x }",
         "fn raw<'a>(b: &'a mut Body) {}",
-        "type B = mailcraft_model::Body;",
+        "type B = mailwaraq_model::Body;",
         "pub(crate) type B = Body;",
-        "use mailcraft_model::Body as B;",
-        "use mailcraft_model::{Body as B, Message};",
+        "use mailwaraq_model::Body as B;",
+        "use mailwaraq_model::{Body as B, Message};",
         "let m = Message { body: std::convert::identity::<Body>(b), ..Default::default() };",
         "let m = Message { body: Some(b).unwrap_or_default(), ..Default::default() };",
     ] {
@@ -122,9 +122,9 @@ fn a_body_given_whole_anywhere_counts() {
         "let h = m.body.html;",
         "let Message { body_html, .. } = m;",
         "let Request { body, .. } = r;",
-        "let t = mailcraft_model::Body::default;",
+        "let t = mailwaraq_model::Body::default;",
         "let h = ui.text_style_height(&egui::TextStyle::Body);",
-        "type B = mailcraft_model::Body::Kind;",
+        "type B = mailwaraq_model::Body::Kind;",
         "let subtype = TextStyle::Body;",
         "use egui::TextStyle::Body as Paragraph;",
         "use egui::{TextStyle::Body as Paragraph};",
@@ -148,9 +148,9 @@ fn a_body_bound_by_reference_or_inside_another_type_counts() {
         "let Message { ref mut body, .. } = m;",
         "let Message { id, ref body } = m;",
         "fn f(b: impl Deref<Target = Body>) -> usize { 1 }",
-        "fn f(b: impl Deref<Target=mailcraft_model::Body>) {}",
+        "fn f(b: impl Deref<Target=mailwaraq_model::Body>) {}",
         "let v: Vec<Body> = w;",
-        "let o: Option<mailcraft_model::Body> = w;",
+        "let o: Option<mailwaraq_model::Body> = w;",
         "let h: HashMap<Id, Body> = w;",
         "let t: (u8, Body) = w;",
         "let a: [Body; 2] = w;",
@@ -163,7 +163,7 @@ fn a_body_bound_by_reference_or_inside_another_type_counts() {
         "let Request { ref body, .. } = r;",
         "let v: Vec<TextStyle::Body> = w;",
         "let v: Vec<RichBody> = w;",
-        "let b = (mailcraft_model::Body::default)();",
+        "let b = (mailwaraq_model::Body::default)();",
         "if a <= b && c == d {}",
     ] {
         assert_eq!(reads(code), 0, "{code}");
@@ -173,7 +173,7 @@ fn a_body_bound_by_reference_or_inside_another_type_counts() {
 #[test]
 fn a_body_brought_in_among_other_names_is_not_a_read() {
     for code in [
-        "use mailcraft_model::{Address, Body, Message};",
+        "use mailwaraq_model::{Address, Body, Message};",
         "pub use message::{Address, Attachment, Body, FlagStatus};",
         "pub(crate) use m::{A,\n    Body,\n    C};",
     ] {

@@ -37,8 +37,8 @@
 
 use egui::accesskit::Role;
 use egui_kittest::kittest::{NodeT as _, Queryable as _};
-use mailcraft_engine::Session;
-use mailcraft_model::{Address, Attendee, Event, Origin};
+use mailwaraq_engine::Session;
+use mailwaraq_model::{Address, Attendee, Event, Origin};
 use serde_json::{Value, json};
 
 use super::super::{CLIP_ID, Clip};
@@ -97,7 +97,7 @@ fn button_rect(w: &Window, label: &str) -> Option<Rect> {
 ///
 /// The two events are returned as they were before anything was cut, for what the paste must keep.
 fn kept_window() -> (Window, Event, Event) {
-    let mut session = Session::at(mailcraft_engine::sample::mailbox(now(), 0), now(), 0);
+    let mut session = Session::at(mailwaraq_engine::sample::mailbox(now(), 0), now(), 0);
     let added = session
         .run("account.add", &json!({ "email": KEPT_ACCOUNT, "name": "Zoe", "incoming": { "host": "imap.example.org" } }))
         .expect("an account is added");
@@ -247,8 +247,8 @@ fn a_cut_is_taken_off_the_clipboard_only_by_the_confirmed_paste_that_moved_it() 
 /// so that every item the question has to name is one of these.
 ///
 /// Returned in selection order, with the day of the first and of the last.
-fn two_hundred_kept() -> (mailcraft_model::Mailbox, Vec<Id>, Date, Date) {
-    let mut session = Session::at(mailcraft_engine::sample::mailbox(now(), 0), now(), 0);
+fn two_hundred_kept() -> (mailwaraq_model::Mailbox, Vec<Id>, Date, Date) {
+    let mut session = Session::at(mailwaraq_engine::sample::mailbox(now(), 0), now(), 0);
     session.mailbox.events.clear();
     let added = session
         .run("account.add", &json!({ "email": KEPT_ACCOUNT, "name": "Zoe", "incoming": { "host": "imap.example.org" } }))
@@ -281,8 +281,8 @@ fn two_hundred_kept() -> (mailcraft_model::Mailbox, Vec<Id>, Date, Date) {
     let items: Vec<Value> = ids.iter().map(|id| json!({ "id": *id })).collect();
     assert!(
         matches!(
-            mailcraft_engine::cmd::calendar::mail_of(&session, "calendar.delete", &json!({ "items": items })),
-            Some(mailcraft_engine::cmd::calendar::Mail::Cancellation(200))
+            mailwaraq_engine::cmd::calendar::mail_of(&session, "calendar.delete", &json!({ "items": items })),
+            Some(mailwaraq_engine::cmd::calendar::Mail::Cancellation(200))
         ),
         "fixture: deleting the set requires the whole batch's cancellation consent"
     );
@@ -298,7 +298,7 @@ fn two_hundred_kept() -> (mailcraft_model::Mailbox, Vec<Id>, Date, Date) {
 /// be pressed, and it deletes none of them.
 ///
 /// The least size is the one the program's own window is built with
-/// (`apps/mailcraft/src/main.rs`: `with_min_inner_size([760.0, 480.0])`), which a window can't be
+/// (`apps/mailwaraq/src/main.rs`: `with_min_inner_size([760.0, 480.0])`), which a window can't be
 /// made smaller than; the harness is that window, laid out offscreen, in process.
 #[test]
 fn two_hundred_items_are_asked_about_once_with_their_buttons_in_reach_at_the_least_size() {

@@ -1,15 +1,15 @@
 # Source files that still hold an inline `#[cfg(test)] mod … { }` (cargo xtask test-files).
 # Only ever shrinks: move a file's tests to `<name>_tests.rs` and take its line off.
-apps/mailcraft-cli/src/main.rs
-apps/mailcraft/src/alerts.rs
-apps/mailcraft/src/control_server.rs
-apps/mailcraft/src/desktop_theme.rs
-apps/mailcraft/src/diagnostics.rs
-apps/mailcraft/src/logging.rs
-apps/mailcraft/src/opened_files.rs
-apps/mailcraft/src/picture_cache.rs
-apps/mailcraft/src/secrets.rs
-apps/mailcraft/src/updater.rs
+apps/mailwaraq-cli/src/main.rs
+apps/mailwaraq/src/alerts.rs
+apps/mailwaraq/src/control_server.rs
+apps/mailwaraq/src/desktop_theme.rs
+apps/mailwaraq/src/diagnostics.rs
+apps/mailwaraq/src/logging.rs
+apps/mailwaraq/src/opened_files.rs
+apps/mailwaraq/src/picture_cache.rs
+apps/mailwaraq/src/secrets.rs
+apps/mailwaraq/src/updater.rs
 crates/charset/src/lib.rs
 crates/engine/src/agent.rs
 crates/engine/src/cmd/calendar_extra.rs

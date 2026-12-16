@@ -4,8 +4,8 @@ xtask = "run --package xtask --"
 [env]
 # No sign-in registrations: Microsoft 365 and Google sign-in stay "not configured" until the owner
 # registers applications of his own and sets these. An id is an identifier, not a secret.
-MAILCRAFT_MS_CLIENT_ID = ""
-MAILCRAFT_GOOGLE_CLIENT_ID = ""
-MAILCRAFT_GOOGLE_CLIENT_SECRET = ""
+MAILWARAQ_MS_CLIENT_ID = ""
+MAILWARAQ_GOOGLE_CLIENT_ID = ""
+MAILWARAQ_GOOGLE_CLIENT_SECRET = ""
 # No report relay: Help > Report a Problem offers GitHub only.
-MAILCRAFT_REPORT_URL = ""
+MAILWARAQ_REPORT_URL = ""

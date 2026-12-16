@@ -5,8 +5,8 @@
 
 use std::sync::Arc;
 
-use mailcraft_engine::Session;
-use mailcraft_model::{Address, Attachment, FolderKind, Message};
+use mailwaraq_engine::Session;
+use mailwaraq_model::{Address, Attachment, FolderKind, Message};
 
 use crate::fake_tests::{FakePlatform, block_on, now};
 use crate::{ComposeStart, Core};
@@ -15,7 +15,7 @@ const PNG: &[u8] = b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR";
 
 /// HTML that shows a picture, or nothing at all, beside a text part that says something else.
 fn shapes() -> Vec<String> {
-    let data = format!("data:image/png;base64,{}", mailcraft_charset::base64::STANDARD.encode(PNG));
+    let data = format!("data:image/png;base64,{}", mailwaraq_charset::base64::STANDARD.encode(PNG));
     [
         "<img src=\"cid:logo%40news.example\">".to_string(),
         "<img src=\"cid:<logo@news.example>\">".to_string(),
@@ -30,12 +30,12 @@ fn shapes() -> Vec<String> {
 fn core(html: &str) -> (Arc<Core>, u64) {
     let html = html.to_string();
     let core = Core::start(FakePlatform::new(), move || {
-        let mut mb = mailcraft_model::Mailbox::with_local_account("Avery", "avery@example.org");
+        let mut mb = mailwaraq_model::Mailbox::with_local_account("Avery", "avery@example.org");
         let account = mb.accounts[0].id;
         let inbox = mb.folder_of_kind(account, FolderKind::Inbox).unwrap();
         let mut m = Message { account, folder: inbox, subject: "Logo".into(), ..Message::default() };
         m.from = Address::new("Ada Quill", "ada@example.org");
-        m.body = mailcraft_model::Body { text: "SENDER ALTERNATIVE".into(), html: Some(html) };
+        m.body = mailwaraq_model::Body { text: "SENDER ALTERNATIVE".into(), html: Some(html) };
         m.attachments =
             vec![Attachment { content_id: "logo@news.example".into(), inline: true, ..Attachment::new("logo.png", "image/png", PNG.to_vec()) }];
         mb.add_message(m).unwrap();
@@ -59,10 +59,10 @@ fn a_reply_quotes_what_the_reading_view_showed() {
             block_on(core.compose_start(how)).unwrap();
             let (as_text, quoted_text, quote) = block_on(core.call(move |s| {
                 let c = s.compose.as_ref().unwrap();
-                Ok((s.read_as(id, mailcraft_engine::ReadIn::Pane).map(|r| r.1), c.body.plain().contains("SENDER ALTERNATIVE"), c.quote.clone()))
+                Ok((s.read_as(id, mailwaraq_engine::ReadIn::Pane).map(|r| r.1), c.body.plain().contains("SENDER ALTERNATIVE"), c.quote.clone()))
             }))
             .unwrap();
-            // The view shows the HTML by the rule every reader goes by (`mailcraft_html::shows_html`):
+            // The view shows the HTML by the rule every reader goes by (`mailwaraq_html::shows_html`):
             // a picture it draws (a part a `cid:` names, one written into it) or one it can
             // download; the text part for HTML of nothing, and beside a `cid:` that names no part.
             let shown_as_text = html.starts_with("<script") || html.contains("cid:missing");
@@ -81,15 +81,15 @@ fn a_reply_quotes_what_the_reading_view_showed() {
 fn a_reply_after_the_body_came_quotes_its_html_not_the_text_read_before() {
     let (core, id) = core("<p>Shown words</p>");
     block_on(core.call(move |s| {
-        s.mailbox.message_mut(id).unwrap().body = mailcraft_model::Body { text: "Preview words".into(), html: None };
+        s.mailbox.message_mut(id).unwrap().body = mailwaraq_model::Body { text: "Preview words".into(), html: None };
         Ok(())
     }))
     .unwrap();
     block_on(core.message(id, 400.0, false)).unwrap();
     block_on(core.call(move |s| {
-        assert_eq!(s.read_as(id, mailcraft_engine::ReadIn::Pane).map(|r| r.1), Some(false));
+        assert_eq!(s.read_as(id, mailwaraq_engine::ReadIn::Pane).map(|r| r.1), Some(false));
         s.mailbox.message_mut(id).unwrap().body =
-            mailcraft_model::Body { text: "SENDER ALTERNATIVE".into(), html: Some("<p>Shown words</p>".into()) };
+            mailwaraq_model::Body { text: "SENDER ALTERNATIVE".into(), html: Some("<p>Shown words</p>".into()) };
         Ok(())
     }))
     .unwrap();

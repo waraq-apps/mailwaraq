@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! What checking a message's Digital signature found (#30), whichever format it is in: S/MIME
-//! (`mailcraft-smime`) or OpenPGP. One of four results ([`Verdict`]), why when it isn't the
+//! (`mailwaraq-smime`) or OpenPGP. One of four results ([`Verdict`]), why when it isn't the
 //! first ([`Why`]), and what is known of who signed it ([`Signer`]). Worked out from the bytes the
 //! message came as, in memory, and never written to the mailbox file: it is checked again when
 //! the message is next looked at, against the trust and the clock of that moment.
@@ -9,7 +9,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::Id;
-use mailcraft_time::Timestamp;
+use mailwaraq_time::Timestamp;
 
 /// The format of a Digital signature.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -293,9 +293,9 @@ impl DigitalSignature {
 }
 
 /// `text` (a name or address from a certificate) as a name coming in is kept
-/// ([`mailcraft_names::incoming`]): one line, without control or format characters (no
+/// ([`mailwaraq_names::incoming`]): one line, without control or format characters (no
 /// reordering by a bidirectional override, nothing hidden by a zero-width one), at most
 /// [`MAX_SIGNER_TEXT`] characters.
 pub fn signer_text(text: &str) -> String {
-    mailcraft_names::incoming(text, MAX_SIGNER_TEXT).unwrap_or_default()
+    mailwaraq_names::incoming(text, MAX_SIGNER_TEXT).unwrap_or_default()
 }

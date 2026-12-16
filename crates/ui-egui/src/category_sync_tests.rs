@@ -9,12 +9,12 @@ use std::collections::VecDeque;
 use std::sync::mpsc;
 use std::sync::{Arc, Mutex};
 
-use mailcraft_engine::Session;
-use mailcraft_engine::cmd::remote;
-use mailcraft_model::outlook_colors::OUTLOOK_COLORS;
-use mailcraft_model::remote::{CategoriesDownload, CategoriesUploaded, CategoryChangeKind, CategoryOutcome, CategoryResult};
-use mailcraft_model::sync::Tokens;
-use mailcraft_model::{Category, Id};
+use mailwaraq_engine::Session;
+use mailwaraq_engine::cmd::remote;
+use mailwaraq_model::outlook_colors::OUTLOOK_COLORS;
+use mailwaraq_model::remote::{CategoriesDownload, CategoriesUploaded, CategoryChangeKind, CategoryOutcome, CategoryResult};
+use mailwaraq_model::sync::Tokens;
+use mailwaraq_model::{Category, Id};
 use serde_json::json;
 
 use crate::category_sync::{CategoriesJob, CategoriesResult};
@@ -30,7 +30,7 @@ type Answers = Arc<Mutex<VecDeque<CategoriesResult>>>;
 type SignIns = Arc<Mutex<Vec<(Id, bool)>>>;
 
 fn tokens(access: &str, refresh: &str) -> Tokens {
-    Tokens { access: access.into(), refresh: refresh.into(), expires_at: mailcraft_time::now() + 3_600, ..Default::default() }
+    Tokens { access: access.into(), refresh: refresh.into(), expires_at: mailwaraq_time::now() + 3_600, ..Default::default() }
 }
 
 fn download(owner: Id, names: &[&str]) -> CategoriesDownload {
@@ -40,7 +40,7 @@ fn download(owner: Id, names: &[&str]) -> CategoriesDownload {
 
 /// A window with one Microsoft account whose list was read from its server once.
 fn window() -> (MailApp, Id, Answers, Jobs, SignIns) {
-    let mut s = Session::at(mailcraft_model::Mailbox::with_local_account("", ""), NOW, 0);
+    let mut s = Session::at(mailwaraq_model::Mailbox::with_local_account("", ""), NOW, 0);
     let owner = s.run("account.add", &json!({"email": OWNER, "kind": "microsoft"})).unwrap()["id"].as_u64().unwrap();
     remote::apply_categories(&mut s, &download(owner, &["Red category"])).unwrap();
     let mut app = MailApp::new(s, Services::default());
@@ -117,7 +117,7 @@ fn the_first_look_learns_the_list_may_be_changed_and_a_change_goes_after_a_quiet
     assert_eq!(jobs.lock().unwrap()[1], (owner, "ref-1".to_string(), 1));
     app.poll_categories();
     // Told: nothing waits any more.
-    assert_eq!(mailcraft_engine::cmd::categories_remote::categories_waiting(&app.session, owner), 0);
+    assert_eq!(mailwaraq_engine::cmd::categories_remote::categories_waiting(&app.session, owner), 0);
     assert!(!app.categories_tick_at(at + 60_000.0));
 }
 
@@ -335,7 +335,7 @@ fn an_answer_for_another_address_of_the_account_is_let_go_of() {
 
 #[test]
 fn the_categories_jobs_go_in_the_owners_order_of_the_accounts() {
-    let mut s = Session::at(mailcraft_model::Mailbox::with_local_account("", ""), NOW, 0);
+    let mut s = Session::at(mailwaraq_model::Mailbox::with_local_account("", ""), NOW, 0);
     let first = s.run("account.add", &json!({"email": OWNER, "kind": "microsoft"})).unwrap()["id"].as_u64().unwrap();
     let second = s.run("account.add", &json!({"email": "sam@example.org", "kind": "microsoft"})).unwrap()["id"].as_u64().unwrap();
     remote::apply_categories(&mut s, &download(first, &["Red category"])).unwrap();
@@ -377,7 +377,7 @@ fn an_undo_while_the_job_is_on_its_way_never_deletes_what_it_found_in_outlook() 
     app.execute("edit.undo", json!({})).unwrap();
     assert!(app.session.mailbox.category_of(owner, "Travel").is_none(), "the undo took it off the list here");
     app.poll_categories();
-    let upload = mailcraft_engine::cmd::categories_remote::category_upload(&app.session, owner).unwrap();
+    let upload = mailwaraq_engine::cmd::categories_remote::category_upload(&app.session, owner).unwrap();
     let deletes: Vec<&str> = upload.changes.iter().filter(|c| c.kind == CategoryChangeKind::Delete).map(|c| c.name.as_str()).collect();
     assert!(deletes.is_empty(), "Outlook's own to be deleted: {deletes:?}");
 }
@@ -404,7 +404,7 @@ fn a_token_refused_while_a_change_goes_is_tried_again_after_a_wait() {
     answers.lock().unwrap().push_back(refused);
     assert!(app.categories_tick_at(at + 5_000.0));
     app.poll_categories();
-    assert_eq!(mailcraft_engine::cmd::categories_remote::categories_waiting(&app.session, owner), 1, "still to go");
+    assert_eq!(mailwaraq_engine::cmd::categories_remote::categories_waiting(&app.session, owner), 1, "still to go");
     // Not again a moment later, but after the wait.
     assert!(!app.categories_tick_at(at + 9_000.0));
     assert!(!app.categories_tick_at(at + 20_000.0));
@@ -448,7 +448,7 @@ fn a_change_the_server_was_too_busy_for_is_tried_again_after_a_wait() {
     answers.lock().unwrap().push_back(answer);
     assert!(app.categories_tick_at(at + 5_000.0));
     app.poll_categories();
-    assert_eq!(mailcraft_engine::cmd::categories_remote::categories_waiting(&app.session, owner), 1, "still to go");
+    assert_eq!(mailwaraq_engine::cmd::categories_remote::categories_waiting(&app.session, owner), 1, "still to go");
     assert!(!app.categories_tick_at(at + 9_000.0), "not again a moment later");
     assert!(!app.categories_tick_at(at + 20_000.0));
     assert!(app.categories_tick_at(at + 5_000.0 + 31_000.0), "after the wait");
@@ -577,7 +577,7 @@ fn agent(app: &mut MailApp, command: &str, params: serde_json::Value) -> (Option
 #[test]
 fn an_agents_change_to_outlooks_list_runs_on_the_owners_yes() {
     // A list kept in step that MailWaraq may change, with one category kept on this computer only.
-    let mut s = Session::at(mailcraft_model::Mailbox::with_local_account("", ""), NOW, 0);
+    let mut s = Session::at(mailwaraq_model::Mailbox::with_local_account("", ""), NOW, 0);
     s.mailbox.categories = vec![Category { name: "Old local".into(), color: OUTLOOK_COLORS[3] }];
     let owner = s.run("account.add", &json!({"email": OWNER, "kind": "microsoft"})).unwrap()["id"].as_u64().unwrap();
     s.run("sync.categoryWrites", &json!({"account": owner, "allowed": true})).unwrap();

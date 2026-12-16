@@ -10,7 +10,7 @@
 //!   command in [`ASKS_A_SERVER`], and the window starts no Send/Receive, no fetch, no picture
 //!   and no look-up. Mail that is sent waits in the Outbox until it is turned off.
 
-use mailcraft_model::{FolderKind, Id};
+use mailwaraq_model::{FolderKind, Id};
 use serde_json::{Value, json};
 
 use super::sync_progress::RunState;

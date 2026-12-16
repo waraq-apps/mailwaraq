@@ -6,7 +6,7 @@
 //! They are no folders of the mailbox: each is a view of the Inbox (`folder.select` with
 //! `gmail`), so nothing can be renamed, deleted or filed in one, and the Inbox's mail stays in
 //! the Inbox. Primary, Social, Promotions, Updates and Forums are Gmail's decision, read from its
-//! server ([`mailcraft_model::GmailCategory`]).
+//! server ([`mailwaraq_model::GmailCategory`]).
 //!
 //! The owner may move mail from one to another (`mail.setGmailCategory`), for an account that
 //! signs in with Google ([`moves_offered`], [`why_not_movable`]): the move is made here at once,
@@ -17,13 +17,13 @@
 use std::collections::HashSet;
 use std::sync::Arc;
 
-use mailcraft_model::{FolderKind, GmailCategory, Id, Message, ThreadIndex, ThreadKey};
+use mailwaraq_model::{FolderKind, GmailCategory, Id, Message, ThreadIndex, ThreadKey};
 
 use crate::Session;
 
 /// Whether mail can be moved between Gmail's categories in this build (#911): the model's switch,
-/// which `mailcraft-net` holds to as well. [`Session::gmail_category_moves`] starts as this.
-pub use mailcraft_model::gmail::GMAIL_CATEGORY_MOVES;
+/// which `mailwaraq-net` holds to as well. [`Session::gmail_category_moves`] starts as this.
+pub use mailwaraq_model::gmail::GMAIL_CATEGORY_MOVES;
 
 /// Why moves between Gmail's categories aren't there while they are switched off. (The reasons
 /// are written out where they are given, so that they are translated; these are for comparing.)

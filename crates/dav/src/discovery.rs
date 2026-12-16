@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Finding an account's calendar and contacts servers (CalDAV, RFC 4791; CardDAV, RFC 6352) from
 //! an e-mail address, and deciding where the owner's password may go, as a state machine that the
-//! host drives (the shape of `mailcraft_ews`'s Autodiscover).
+//! host drives (the shape of `mailwaraq_ews`'s Autodiscover).
 //!
 //! The machine does no I/O. It says what to do next ([`Discovery::step`]): perform this HTTP
 //! request, look this SRV and TXT name up, ask the owner about this host, or here is the end of it
@@ -13,7 +13,7 @@
 //!
 //! - **Where it looks**, in order, for each of calendars and contacts: the address the owner typed
 //!   and nothing else ([`Discovery::typed`]); else, for a known provider (iCloud, Fastmail:
-//!   `mailcraft_model::provider::dav_by_domain`), the provider's own address and nothing else;
+//!   `mailwaraq_model::provider::dav_by_domain`), the provider's own address and nothing else;
 //!   else, for the domain of the address (only the domain goes out, in the SRV and TXT names,
 //!   RFC 6764 §3–4): the SRV record of `_caldavs._tcp` / `_carddavs._tcp` and its TXT `path=`
 //!   (`_caldav._tcp`, the unencrypted one, is never asked); then `https://<domain>/.well-known/caldav`
@@ -64,9 +64,9 @@
 use std::collections::VecDeque;
 use std::fmt;
 
-use mailcraft_link::WebLink;
-use mailcraft_model::provider::{self, DavPreset};
-use mailcraft_model::{is_exchange_online, is_google_host, is_microsoft_domain, is_within};
+use mailwaraq_link::WebLink;
+use mailwaraq_model::provider::{self, DavPreset};
+use mailwaraq_model::{is_exchange_online, is_google_host, is_microsoft_domain, is_within};
 
 use crate::answer::{Collections, Entry, Multistatus};
 use crate::href::{HrefError, Origin};
@@ -158,8 +158,8 @@ fn idn_ok(domain: &str) -> bool {
 fn round_trips(label: &str) -> bool {
     match label.strip_prefix("xn--") {
         None => true,
-        Some(code) => mailcraft_link::punycode::decode(code).is_some_and(|chars| {
-            chars.iter().all(|c| c.is_alphanumeric() || *c == '-') && mailcraft_link::punycode::encode(&chars).as_deref() == Some(code)
+        Some(code) => mailwaraq_link::punycode::decode(code).is_some_and(|chars| {
+            chars.iter().all(|c| c.is_alphanumeric() || *c == '-') && mailwaraq_link::punycode::encode(&chars).as_deref() == Some(code)
         }),
     }
 }

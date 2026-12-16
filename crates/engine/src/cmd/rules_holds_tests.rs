@@ -4,8 +4,8 @@
 //! (#566): a delete of a rule on its server beside a rule filing onto another server is still a
 //! delete; a rule whose exception a Microsoft account's listing cut short doesn't act.
 
-use mailcraft_model::remote_rules::{RemoteRule, RulesDownload};
-use mailcraft_model::{Action, Condition, FolderKind, Id, ServerFolder};
+use mailwaraq_model::remote_rules::{RemoteRule, RulesDownload};
+use mailwaraq_model::{Action, Condition, FolderKind, Id, ServerFolder};
 use serde_json::{Value, json};
 
 use super::rules_remote::merge_rules;
@@ -134,8 +134,8 @@ fn the_other_server_rule_deletes_beside_a_rule_filing_onto_another_server_still_
 
 // ---- A rule that can't tell from a Microsoft account's listing ----
 
-use mailcraft_model::Address;
-use mailcraft_model::sync::{GraphMailResult, GraphMessage, MessagePage, ServerMessage};
+use mailwaraq_model::Address;
+use mailwaraq_model::sync::{GraphMailResult, GraphMessage, MessagePage, ServerMessage};
 
 const ME: &str = "ada@example.org";
 
@@ -241,7 +241,7 @@ fn a_later_listing_that_cut_the_categories_keeps_a_rule_from_deleting_past_a_cat
 /// with a rule with words in the header, which keeps the lines and says they were cut (#566).
 #[test]
 fn mail_to_many_read_whole_goes_where_its_first_rule_puts_it() {
-    use mailcraft_model::sync::{FolderDelta, SyncResult};
+    use mailwaraq_model::sync::{FolderDelta, SyncResult};
     let mut s = Session::empty();
     let me = "ada@mail.example";
     let account = run(&mut s, "account.add", json!({"email": me, "incoming": {"host": "imap.mail.example"}}))["id"].as_u64().unwrap();

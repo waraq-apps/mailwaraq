@@ -6,8 +6,8 @@
 
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
-use mailcraft_model::contact_sync::{FolderOwner, RemoteContactFolder};
-use mailcraft_model::remote::{ContactsDownload, RemoteContact};
+use mailwaraq_model::contact_sync::{FolderOwner, RemoteContactFolder};
+use mailwaraq_model::remote::{ContactsDownload, RemoteContact};
 use serde_json::{Value, json};
 
 use super::*;
@@ -22,7 +22,7 @@ fn put(w: &mut Harness<'_, MailApp>, account: Id, folder: Option<RemoteContactFo
     let email = w.state().session.mailbox.account(account).unwrap().email.clone();
     let contact = RemoteContact { id: name.replace(' ', "-"), display_name: name.into(), ..Default::default() };
     let download = ContactsDownload { account, email, complete: true, contacts: vec![contact], folder, ..Default::default() };
-    mailcraft_engine::cmd::remote::apply_contacts(&mut w.state_mut().session, &download).unwrap();
+    mailwaraq_engine::cmd::remote::apply_contacts(&mut w.state_mut().session, &download).unwrap();
     w.state().session.mailbox.contacts.values().find(|c| c.display_name == name).unwrap().id
 }
 
@@ -82,7 +82,7 @@ fn the_card_says_where_it_is_kept_and_what_waits() {
     let sales = put(&mut w, ada, remote("sm", "Contacts", FolderOwner::Mailbox("sales@example.org".into()), false), "Sam Sales");
     let card = |w: &Harness<'_, MailApp>, id: Id| {
         let c = w.state().session.mailbox.contact(id).unwrap();
-        (kept_in(w.state(), c), read_only_here(w.state(), c), mailcraft_engine::cmd::contacts_remote::not_sent(&w.state().session.mailbox, id))
+        (kept_in(w.state(), c), read_only_here(w.state(), c), mailwaraq_engine::cmd::contacts_remote::not_sent(&w.state().session.mailbox, id))
     };
     run(&mut w, "people.select", json!({"id": sales}));
     assert_eq!(card(&w, sales), (Some("Contacts (sales@example.org)".to_string()), true, false));
@@ -192,7 +192,7 @@ fn a_long_reason_from_the_server_is_a_line_of_its_own() {
         {"op": {"kind": "change", "contact": mo, "remote": "Mo-Main"}, "result": "failed", "status": 503, "error": long}]});
     run(&mut w, "sync.applyContactChanges", json!({"result": result}));
     run(&mut w, "people.select", json!({"id": mo}));
-    assert!(mailcraft_engine::cmd::contacts_remote::not_sent(&w.state().session.mailbox, mo));
+    assert!(mailwaraq_engine::cmd::contacts_remote::not_sent(&w.state().session.mailbox, mo));
     assert!(w.query_by_label(&long).is_some(), "the reason is a label of its own");
 }
 

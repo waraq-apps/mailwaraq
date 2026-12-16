@@ -22,7 +22,7 @@ use std::io::{BufWriter, Read, Write};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use mailcraft_model::update::{Asset, Release, is_file_name};
+use mailwaraq_model::update::{Asset, Release, is_file_name};
 use ring::signature::{ED25519, UnparsedPublicKey};
 
 use crate::NetError;
@@ -120,7 +120,7 @@ pub fn release_keys() -> Vec<[u8; 32]> {
 pub fn keys_of(texts: &[&str]) -> Vec<[u8; 32]> {
     texts
         .iter()
-        .filter_map(|text| mailcraft_charset::base64::STANDARD.decode(text.trim()).ok())
+        .filter_map(|text| mailwaraq_charset::base64::STANDARD.decode(text.trim()).ok())
         .filter_map(|bytes| <[u8; 32]>::try_from(bytes.as_slice()).ok())
         .collect()
 }
@@ -131,7 +131,7 @@ pub fn parse_signature(bytes: &[u8]) -> Option<[u8; 64]> {
         return None;
     }
     let text = std::str::from_utf8(bytes).ok()?.trim();
-    let decoded = mailcraft_charset::base64::STANDARD.decode(text).ok()?;
+    let decoded = mailwaraq_charset::base64::STANDARD.decode(text).ok()?;
     <[u8; 64]>::try_from(decoded.as_slice()).ok()
 }
 
@@ -417,7 +417,7 @@ mod tests {
     use std::sync::atomic::{AtomicU16, Ordering};
     use std::sync::{Arc, Mutex};
 
-    use mailcraft_model::update::Version;
+    use mailwaraq_model::update::Version;
     use proptest::prelude::*;
     use ring::rand::SystemRandom;
     use ring::signature::{Ed25519KeyPair, KeyPair as _};
@@ -425,7 +425,7 @@ mod tests {
     use super::*;
     use crate::fake::FakeHttp;
 
-    const NAME: &str = "mailcraft-9.9.9-linux-x86_64.AppImage";
+    const NAME: &str = "mailwaraq-9.9.9-linux-x86_64.AppImage";
 
     fn key() -> Ed25519KeyPair {
         let pkcs8 = Ed25519KeyPair::generate_pkcs8(&SystemRandom::new()).unwrap();
@@ -438,7 +438,7 @@ mod tests {
 
     /// The signature file as `cargo xtask release-key sign` writes it.
     fn signature(pair: &Ed25519KeyPair, bytes: &[u8]) -> Vec<u8> {
-        format!("{}\n", mailcraft_charset::base64::STANDARD.encode(pair.sign(bytes).as_ref())).into_bytes()
+        format!("{}\n", mailwaraq_charset::base64::STANDARD.encode(pair.sign(bytes).as_ref())).into_bytes()
     }
 
     fn hex(digest: &[u8]) -> String {
@@ -543,14 +543,14 @@ mod tests {
     }
 
     fn scratch(name: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("mailcraft-update-{name}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("mailwaraq-update-{name}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         dir
     }
 
     /// A release whose file is `file`, signed with `pair`, served as `adjust` says.
     fn signed(pair: &Ed25519KeyPair, file: &[u8], adjust: impl FnOnce(&mut Stand)) -> Served {
-        let sums = sums_for(&[(NAME, file), ("mailcraft-9.9.9-windows-x64.msi", b"other")]);
+        let sums = sums_for(&[(NAME, file), ("mailwaraq-9.9.9-windows-x64.msi", b"other")]);
         let mut stand = Stand { signature: signature(pair, &sums), sums, file: file.to_vec(), cut_at: None, no_ranges: false, redirect: None };
         adjust(&mut stand);
         serve(stand)
@@ -563,7 +563,7 @@ mod tests {
         let r = signed(&pair, &file, |_| {});
         let dir = scratch("ok");
         fs::create_dir_all(&dir).unwrap();
-        fs::write(dir.join("mailcraft-9.9.8-linux-x86_64.AppImage.part"), b"an older one").unwrap();
+        fs::write(dir.join("mailwaraq-9.9.8-linux-x86_64.AppImage.part"), b"an older one").unwrap();
         let got = download_with(&release(&r.server, file.len() as u64), NAME, &dir, &[public(&pair)], &reach()).unwrap();
         assert_eq!(got.path, dir.join(NAME));
         assert_eq!(fs::read(&got.path).unwrap(), file);
@@ -633,7 +633,7 @@ mod tests {
             assert!(!dir.join(NAME).exists() && !dir.join(format!("{NAME}{PART}")).exists(), "{why}");
         }
         // The signed list has no line for the file.
-        let sums = sums_for(&[("mailcraft-9.9.9-windows-x64.msi", b"x")]);
+        let sums = sums_for(&[("mailwaraq-9.9.9-windows-x64.msi", b"x")]);
         let r = signed(&pair, &file, |s| {
             s.signature = signature(&pair, &sums);
             s.sums = sums.clone();
@@ -775,7 +775,7 @@ mod tests {
         assert!(parse_signature(&sig).is_some());
         assert!(parse_signature(b"  \r\n").is_none());
         assert!(parse_signature(&[b'A'; 2000]).is_none());
-        assert!(parse_signature(mailcraft_charset::base64::STANDARD.encode([0u8; 63]).as_bytes()).is_none());
+        assert!(parse_signature(mailwaraq_charset::base64::STANDARD.encode([0u8; 63]).as_bytes()).is_none());
         let digest = "ab".repeat(32);
         let sums = format!(
             "{digest}  {NAME}\r\n{digest} *binary.msi\nnot a line\n{digest}  ../evil\n{}  short\n{digest}  \n{digest}  with space\n",

@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Messages with a TNEF stream (`winmail.dat`): its files come out as attachments, before it.
 
-use mailcraft_charset::base64::STANDARD;
-use mailcraft_tnef::test_writer::{Prop, Writer};
+use mailwaraq_charset::base64::STANDARD;
+use mailwaraq_tnef::test_writer::{Prop, Writer};
 
 use crate::parse;
 
@@ -193,7 +193,7 @@ fn a_streams_files_dont_use_up_the_messages_own_parts() {
 fn an_attached_message_inside_is_not_opened() {
     let inner = Writer::new().file("deep.txt", "text/plain", b"deep").finish();
     let stream =
-        Writer::new().attachment(1, &[Prop::Int32(0x3705, 5), Prop::Object(0x3701, mailcraft_tnef::test_writer::IID_MESSAGE, inner)]).finish();
+        Writer::new().attachment(1, &[Prop::Int32(0x3705, 5), Prop::Object(0x3701, mailwaraq_tnef::test_writer::IID_MESSAGE, inner)]).finish();
     let m = parse(&message(Some("t"), "application/ms-tnef", "winmail.dat", &stream));
     assert_eq!(names(&m), ["winmail.dat"]);
 }

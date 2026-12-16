@@ -15,8 +15,8 @@
 //!
 //! The address the tokens name is for the screen alone: never logged, never in a `Debug` output.
 
-use mailcraft_model::Account;
-use mailcraft_model::sync::Tokens;
+use mailwaraq_model::Account;
+use mailwaraq_model::sync::Tokens;
 
 /// The most characters of the address a refused sign-in named that are handed on to be shown.
 const LONGEST_ADDRESS: usize = 320;
@@ -35,12 +35,12 @@ impl std::fmt::Debug for ForeignSignIn {
 }
 
 /// Whether the `tokens` a job came back with are somebody else's than `signer`'s, the account whose
-/// sign-in the job went with ([`mailcraft_engine::sync_driver::signed_in_as_other`]: a Google
+/// sign-in the job went with ([`mailwaraq_engine::sync_driver::signed_in_as_other`]: a Google
 /// identity must be the account's address; tokens that name nobody are the account's, as they
 /// always were). `None` when they are the account's own or when there are none.
 pub fn foreign_sign_in(signer: &Account, tokens: Option<&Tokens>) -> Option<ForeignSignIn> {
     let tokens = tokens?;
-    if !mailcraft_engine::sync_driver::signed_in_as_other(signer, tokens) {
+    if !mailwaraq_engine::sync_driver::signed_in_as_other(signer, tokens) {
         return None;
     }
     Some(ForeignSignIn { signed_in_as: tokens.email.trim().chars().take(LONGEST_ADDRESS).collect() })

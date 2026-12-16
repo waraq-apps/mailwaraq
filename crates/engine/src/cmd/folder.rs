@@ -4,7 +4,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use mailcraft_model::{Folder, FolderKind, Id, Message};
+use mailwaraq_model::{Folder, FolderKind, Id, Message};
 use serde_json::{Value, json};
 
 use super::{bad, fail};
@@ -49,7 +49,7 @@ const MAX_FAVORITES: usize = 1_000;
 
 /// Put folders that share a parent in the order the folder pane lists them (#1514: the owner's
 /// order where they gave one).
-pub use mailcraft_model::sort_as_listed;
+pub use mailwaraq_model::sort_as_listed;
 
 /// Whether the Favorites of `account` are the ones its server lists (the folders Outlook shows
 /// under Favorites, taken in with `sync.applyFavorites`) rather than the ones marked here: the
@@ -109,7 +109,7 @@ fn reorder(s: &mut Session, v: &Value) -> CmdResult {
     let id = p::req_id(v, "id")?;
     let before = opt_id(v, "before")?;
     for named in std::iter::once(Some(id)).chain([before]).flatten() {
-        if let Some(f) = s.mailbox.folder(named).filter(|f| mailcraft_model::leads(f)) {
+        if let Some(f) = s.mailbox.folder(named).filter(|f| mailwaraq_model::leads(f)) {
             return Err(failed!("{name} stays at the top of its account's folders", name = f.name.as_str()));
         }
     }
@@ -200,11 +200,11 @@ fn can_empty(s: &Session) -> Option<&'static str> {
     }
     // Not of a folder holding what a JMAP account's server has (M6): the next run would bring it
     // back. (The mail in it goes, and its server is told.)
-    s.mailbox.emptying_stays_on_server(s.view.folder).then_some(mailcraft_model::FOLDERS_NOT_DELETED_YET)
+    s.mailbox.emptying_stays_on_server(s.view.folder).then_some(mailwaraq_model::FOLDERS_NOT_DELETED_YET)
 }
 
 /// Why the folder in view is left as it is, when it is one of its server's own (Conversation
-/// History and the like, #756; [`mailcraft_model::Folder::server_owned`]). The reason is written
+/// History and the like, #756; [`mailwaraq_model::Folder::server_owned`]). The reason is written
 /// out here, in a `fn …(s: &Session) -> Option<&'static str>`, so `cargo xtask i18n` finds it.
 fn server_owned(s: &Session) -> Option<&'static str> {
     if s.mailbox.folder(s.view.folder).is_some_and(|f| f.server_owned()) {
@@ -219,7 +219,7 @@ fn can_rename(s: &Session) -> Option<&'static str> {
     if let r @ Some(_) = server_owned(s) {
         return r;
     }
-    s.mailbox.renaming_stays_on_server(s.view.folder).then_some(mailcraft_model::FOLDERS_STAY_YET)
+    s.mailbox.renaming_stays_on_server(s.view.folder).then_some(mailwaraq_model::FOLDERS_STAY_YET)
 }
 
 /// Not a folder holding what a JMAP account's server has (M6): its server wouldn't hear of the move.
@@ -228,7 +228,7 @@ fn can_move(s: &Session) -> Option<&'static str> {
     if let r @ Some(_) = server_owned(s) {
         return r;
     }
-    s.mailbox.folder_stays_on_server(s.view.folder).then_some(mailcraft_model::FOLDERS_STAY_YET)
+    s.mailbox.folder_stays_on_server(s.view.folder).then_some(mailwaraq_model::FOLDERS_STAY_YET)
 }
 
 /// Not a folder holding what a JMAP account's server has (M6): the next run would bring it back.
@@ -237,7 +237,7 @@ fn can_delete(s: &Session) -> Option<&'static str> {
     if let r @ Some(_) = server_owned(s) {
         return r;
     }
-    s.mailbox.folder_stays_on_server(s.view.folder).then_some(mailcraft_model::FOLDERS_NOT_DELETED_YET)
+    s.mailbox.folder_stays_on_server(s.view.folder).then_some(mailwaraq_model::FOLDERS_NOT_DELETED_YET)
 }
 
 /// Why a folder command that names no folder does nothing while the list shows every account's
@@ -344,7 +344,7 @@ pub(crate) fn named(s: &Session, folder: &Value, account: Option<Id>) -> Result<
     }
     // (A kind the account has no folder of, and nothing of that name either.)
     match kind {
-        Some(kind) => Err(failed!("no {folder} folder", folder = mailcraft_i18n::Arg::folder(kind.default_name()))),
+        Some(kind) => Err(failed!("no {folder} folder", folder = mailwaraq_i18n::Arg::folder(kind.default_name()))),
         None => Err(failed!("no folder \"{path}\"", path = text)),
     }
 }
@@ -373,7 +373,7 @@ fn select(s: &mut Session, v: &Value) -> CmdResult {
         let account = account.or_else(|| s.mailbox.folder(s.view.folder).map(|f| f.account)).or_else(|| s.mailbox.default_account().map(|a| a.id));
         account
             .and_then(|a| s.mailbox.folder_of_kind(a, kind))
-            .ok_or_else(|| failed!("no {folder} folder", folder = mailcraft_i18n::Arg::folder(kind.default_name())))?
+            .ok_or_else(|| failed!("no {folder} folder", folder = mailwaraq_i18n::Arg::folder(kind.default_name())))?
     } else if let Some(path) = p::str(v, "path") {
         // As `folder` takes a path (#1200): the account named, else the one in view first.
         path_in(s, account, path).ok_or_else(|| failed!("no folder \"{path}\"", path))?
@@ -385,7 +385,7 @@ fn select(s: &mut Session, v: &Value) -> CmdResult {
         None | Some(Value::Null) => None,
         Some(Value::String(code)) => {
             let category =
-                mailcraft_model::GmailCategory::parse(code).ok_or_else(|| bad("`gmail` is primary, social, promotions, updates or forums"))?;
+                mailwaraq_model::GmailCategory::parse(code).ok_or_else(|| bad("`gmail` is primary, social, promotions, updates or forums"))?;
             if !crate::gmail::listed_under(s, id) {
                 return Err(fail("only the Inbox of a Gmail account whose categories are shown, and sorted by Gmail, has Gmail's categories"));
             }

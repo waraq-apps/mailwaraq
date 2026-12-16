@@ -3,7 +3,7 @@
 //! A mailbox kept in step through a Zimbra server's own web service: what a run is asked to do and
 //! what it brings back.
 //!
-//! **The engine doesn't take a run in yet**: the host's side (`mailcraft-zimbra`) reads mail down
+//! **The engine doesn't take a run in yet**: the host's side (`mailwaraq-zimbra`) reads mail down
 //! into these shapes, but the engine builds no request and answers that taking a result in is not
 //! built. The shapes are here so that the pieces can be built against them one at a time, as an
 //! account's kind and settings ([`crate::AccountKind::Zimbra`], [`crate::ZimbraServer`]) are.

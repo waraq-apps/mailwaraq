@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Display-block records: nested tables keep every word (#1967).
 
-use mailcraft_html::{BlockKind, MAX_TABLE_DEPTH};
+use mailwaraq_html::{BlockKind, MAX_TABLE_DEPTH};
 
-use mailcraft_html::reading;
+use mailwaraq_html::reading;
 
 use crate::blocks::{BlockKindView, BlockView, FaceView, PHONE_TABLE_DEPTH, Pictures, views};
 
@@ -33,7 +33,7 @@ fn depth(blocks: &[BlockView]) -> usize {
         .unwrap_or(0)
 }
 
-fn shown(blocks: &[mailcraft_html::Block]) -> Vec<BlockView> {
+fn shown(blocks: &[mailwaraq_html::Block]) -> Vec<BlockView> {
     views(blocks, &Pictures { has_part: &|_| false, width: 400, dark: false })
 }
 
@@ -52,7 +52,7 @@ fn nested(n: usize) -> String {
 #[test]
 fn tables_nested_18_and_25_deep_keep_every_word() {
     for n in [18, 25] {
-        let shown = shown(&mailcraft_html::parse(&nested(n)));
+        let shown = shown(&mailwaraq_html::parse(&nested(n)));
         let mut text = String::new();
         words(&shown, &mut text);
         for i in 0..n {
@@ -67,8 +67,8 @@ fn tables_nested_18_and_25_deep_keep_every_word() {
 #[test]
 fn tables_past_the_phones_depth_become_their_cells_text_in_order() {
     // Wrap the parser's deepest output in one more table: the innermost grid goes, its words stay.
-    let mut blocks = mailcraft_html::parse(&nested(MAX_TABLE_DEPTH));
-    let mut outer = mailcraft_html::parse("<table border=1><tr><td>outer</td></tr></table>");
+    let mut blocks = mailwaraq_html::parse(&nested(MAX_TABLE_DEPTH));
+    let mut outer = mailwaraq_html::parse("<table border=1><tr><td>outer</td></tr></table>");
     if let Some(BlockKind::Table(t)) = outer.first_mut().map(|b| &mut b.kind)
         && let Some(cell) = t.rows.first_mut().and_then(|r| r.cells.first_mut())
     {
@@ -117,7 +117,7 @@ fn tables(blocks: &[BlockView], out: &mut Vec<crate::blocks::TableView>) {
 
 #[test]
 fn a_signature_carries_the_desktops_rules_for_its_bar_its_icons_and_its_links() {
-    let shown = shown(&mailcraft_html::parse(SIGNATURE));
+    let shown = shown(&mailwaraq_html::parse(SIGNATURE));
     let mut all = Vec::new();
     tables(&shown, &mut all);
     assert_eq!(all.len(), 5, "the signature and its four icon boxes");
@@ -144,7 +144,7 @@ fn a_signature_carries_the_desktops_rules_for_its_bar_its_icons_and_its_links() 
 #[test]
 fn boxes_parted_by_white_space_have_the_desktops_gap() {
     let html = r#"<div><div style="display:inline-block;width:120px">Ada Example</div> <div style="display:inline-block;width:120px">Bo Example</div></div>"#;
-    let shown = shown(&mailcraft_html::parse(html));
+    let shown = shown(&mailwaraq_html::parse(html));
     let mut all = Vec::new();
     tables(&shown, &mut all);
     let gaps: Vec<u8> = all.iter().filter(|t| t.inline).map(|t| t.gap_before).collect();
@@ -169,7 +169,7 @@ fn spans_carry_the_phone_face_and_weight() {
         <span style=\"font-family:'Segoe UI Light'\">named</span> <b style=\"font-family:Georgia,serif\">serif</b> \
         <code>code()</code> <span style=\"font-family:Brand, 'Courier New', monospace\">mono</span> \
         <span style=\"font-family:'Arial Narrow'\">narrow</span> <i style=\"font-family:Unknown\">plain</i></p>";
-    let got: Vec<(String, FaceView, u16, bool)> = shown(&mailcraft_html::parse(html))
+    let got: Vec<(String, FaceView, u16, bool)> = shown(&mailwaraq_html::parse(html))
         .iter()
         .flat_map(|b| b.spans.iter())
         .filter(|s| !s.text.trim().is_empty())

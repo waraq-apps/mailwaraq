@@ -5,7 +5,7 @@
 //!
 //! The people and addresses are invented.
 
-use mailcraft_html::{BlockKind, parse_text};
+use mailwaraq_html::{BlockKind, parse_text};
 
 use super::{html_message, in_frame, lay_out};
 use crate::reading::copy_html::{copied_html, lone_picture};
@@ -52,9 +52,9 @@ fn a_copy_keeps_the_look_the_message_gave_the_text() {
 fn what_is_pasted_back_is_read_with_the_same_look() {
     let (html, _) = copy_all(SIGNATURE);
     let blocks = parse_text(&html.unwrap());
-    let spans: Vec<&mailcraft_html::Span> = blocks.iter().flat_map(|b| &b.spans).collect();
+    let spans: Vec<&mailwaraq_html::Span> = blocks.iter().flat_map(|b| &b.spans).collect();
     let avery = spans.iter().find(|s| s.text.contains("Avery Quinn")).expect("the name");
-    assert!(avery.bold && avery.color == Some(mailcraft_html::Rgb(0x1f, 0x6f, 0xeb)), "{avery:?}");
+    assert!(avery.bold && avery.color == Some(mailwaraq_html::Rgb(0x1f, 0x6f, 0xeb)), "{avery:?}");
     assert!(spans.iter().any(|s| s.italic && s.text.contains("Design lead")));
     assert!(spans.iter().any(|s| s.link.as_deref() == Some("https://lumen.example/studio") && s.text == "Lumen Studio"));
     assert!(blocks.iter().any(|b| matches!(b.kind, BlockKind::Paragraph) && b.spans.iter().any(|s| s.size == Some(12))), "{blocks:?}");
@@ -138,7 +138,7 @@ fn a_picture_that_is_shown_is_copied_with_its_bytes_its_width_and_its_descriptio
     // The picture, a line, then the name in bold.
     assert!(copy.contains("><br><span style=\"font-weight:bold;\">Avery Quinn</span>"), "{copy}");
     // What it is pasted into reads the same picture back.
-    let blocks = mailcraft_html::parse(&copy);
+    let blocks = mailwaraq_html::parse(&copy);
     let read = blocks.iter().find_map(|b| match &b.kind {
         BlockKind::Image { data: Some(data), .. } => Some(data.0.to_vec()),
         _ => None,

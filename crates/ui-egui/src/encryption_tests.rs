@@ -4,11 +4,11 @@
 //! Public key opens the stop for the owner's press and sends nothing; the same Send from a
 //! command or an agent is refused by the engine; Send unencrypted is a button, not a parameter.
 
-use mailcraft_engine::Session;
+use mailwaraq_engine::Session;
 use serde_json::json;
 
-use mailcraft_model::digital_signature::SignatureFormat;
-use mailcraft_model::public_keys::{KeySource, PublicKey};
+use mailwaraq_model::digital_signature::SignatureFormat;
+use mailwaraq_model::public_keys::{KeySource, PublicKey};
 
 use crate::dialogs::Dialog;
 use crate::{MailApp, Services};
@@ -64,7 +64,7 @@ fn a_command_or_an_agent_is_refused_and_no_dialog_opens() {
 fn the_words_say_what_will_happen() {
     let app = app();
     let c = app.session.compose.as_ref().unwrap();
-    let will = mailcraft_engine::cmd::encrypting::will_encrypt(&app.session, c);
+    let will = mailwaraq_engine::cmd::encrypting::will_encrypt(&app.session, c);
     let (text, problem) = crate::encryption::words(&will).unwrap();
     assert!(problem && text.contains("kit@lumen.example"), "{text}");
 }
@@ -168,7 +168,7 @@ fn the_account_setting_is_changed_in_the_digital_signatures_dialog_by_the_owner_
 
 #[test]
 fn the_line_says_what_will_happen_to_the_message() {
-    use mailcraft_engine::cmd::encrypting::{KeyConflict, Will};
+    use mailwaraq_engine::cmd::encrypting::{KeyConflict, Will};
     let say = |will: Will| crate::encryption::words(&will);
     let (text, problem) = say(Will::ClearBecause { addresses: vec!["dan@lumen.example".into()] }).unwrap();
     assert!(problem && text.contains("Goes unencrypted") && text.contains("dan@lumen.example"), "{text}");
@@ -224,7 +224,7 @@ fn the_control_channel_never_turns_an_accounts_encrypting_off() {
 fn an_agents_command_never_turns_encrypt_off() {
     let mut app = app();
     let ctx = egui::Context::default();
-    let every = mailcraft_engine::agent::Class::ALL.to_vec();
+    let every = mailwaraq_engine::agent::Class::ALL.to_vec();
     let (req, _rx) = crate::control::ControlRequest::new("engine.execute", json!({"command": "compose.encrypt", "params": {"value": false}}));
     let req = req.from_agent(every);
     assert!(matches!(crate::control::handle(&mut app, &ctx, &req), crate::control::Outcome::Done(ref v) if v["ok"] == json!(false)));
@@ -268,27 +268,27 @@ fn the_control_channel_cant_turn_encrypt_off_for_another_message_either() {
 fn the_windows_send_receive_holds_a_message_kept_encrypted_in_the_outbox() {
     let mut app = app();
     let a = app.session.mailbox.accounts[0].id;
-    let outbox = app.session.mailbox.folder_of_kind(a, mailcraft_model::FolderKind::Outbox).unwrap();
-    let m = mailcraft_model::Message { account: a, folder: outbox, subject: "Kept".into(), sealed_draft: true, ..Default::default() };
+    let outbox = app.session.mailbox.folder_of_kind(a, mailwaraq_model::FolderKind::Outbox).unwrap();
+    let m = mailwaraq_model::Message { account: a, folder: outbox, subject: "Kept".into(), sealed_draft: true, ..Default::default() };
     let id = app.session.mailbox.add_message(m).unwrap();
     app.session.driver.set_auto_sync(false);
     let asked = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
     let seen = asked.clone();
-    app.services.sync = Some(Box::new(move |req: mailcraft_model::sync::SyncRequest| {
+    app.services.sync = Some(Box::new(move |req: mailwaraq_model::sync::SyncRequest| {
         seen.lock().unwrap().push(req.outbox.iter().map(|m| m.id).collect::<Vec<_>>());
         std::sync::mpsc::channel().1
     }));
     app.passwords.insert(a, "an invented password".into());
     app.run("ui.sync", json!({"account": a, "quiet": true})).unwrap();
     assert_eq!(asked.lock().unwrap().as_slice(), [Vec::<u64>::new()], "the run was asked for, without it");
-    assert_eq!(app.session.mailbox.message(id).unwrap().held, mailcraft_engine::cmd::graph_send::KEPT_ENCRYPTED_HELD);
+    assert_eq!(app.session.mailbox.message(id).unwrap().held, mailwaraq_engine::cmd::graph_send::KEPT_ENCRYPTED_HELD);
 }
 
 /// #2222 (CodeRabbit on #1116): what Encrypt will do is worked out again when the account's
 /// always-sign setting changes, as what goes is planned from whether it is signed.
 #[test]
 fn the_line_is_worked_out_again_when_always_sign_changes() {
-    use mailcraft_engine::cmd::encrypting::Will;
+    use mailwaraq_engine::cmd::encrypting::Will;
     let mut app = app();
     assert!(crate::encryption::shown(&mut app).is_some());
     let marker = Will::ClearBecause { addresses: vec!["marker@lumen.example".into()] };
@@ -308,7 +308,7 @@ fn the_line_is_worked_out_again_when_always_sign_changes() {
 #[test]
 fn the_stop_says_how_many_conflicts_and_keys_it_doesnt_name() {
     use egui_kittest::kittest::Queryable as _;
-    use mailcraft_engine::cmd::encrypting::{Candidate, KeyConflict};
+    use mailwaraq_engine::cmd::encrypting::{Candidate, KeyConflict};
     let mut app = app();
     let compose = app.session.compose_id().unwrap();
     let candidates: Vec<Candidate> = (0..14).map(|i| Candidate { fingerprint: format!("{i:040X}"), seen: NOW }).collect();

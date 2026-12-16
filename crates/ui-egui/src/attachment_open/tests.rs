@@ -5,8 +5,8 @@
 
 use std::sync::{Arc, Mutex};
 
-use mailcraft_engine::Session;
-use mailcraft_model::Attachment;
+use mailwaraq_engine::Session;
+use mailwaraq_model::Attachment;
 use serde_json::json;
 
 use crate::{MailApp, Services};
@@ -19,7 +19,7 @@ type Opened = Arc<Mutex<Vec<(String, Vec<u8>)>>>;
 /// The sample mailbox with a message carrying `names`, and a host that notes what it is asked to
 /// open. The message's id comes back too.
 fn app(names: &[&str]) -> (MailApp, u64, Opened) {
-    let mut app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
+    let mut app = MailApp::new(Session::at(mailwaraq_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
     app.autosave = false;
     let id = app.session.rows().first().map(|r| r.id).unwrap();
     let m = app.session.mailbox.message_mut(id).unwrap();
@@ -60,7 +60,7 @@ fn programs_and_scripts_are_refused_and_nothing_is_opened() {
 
 #[test]
 fn a_kind_of_no_known_name_is_refused_where_the_desktop_types_by_content() {
-    use mailcraft_engine::opening::Chooser;
+    use mailwaraq_engine::opening::Chooser;
     let (mut a, id, opened) = app(&["invoice.qzx"]);
     let r = a.run("mail.openAttachment", json!({"id": id, "index": 0}));
     if Chooser::THIS == Chooser::NameOrContent {

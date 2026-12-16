@@ -7,7 +7,7 @@
 use std::ops::Range;
 
 use egui::Context;
-use mailcraft_spell::HostChecker;
+use mailwaraq_spell::HostChecker;
 use serde_json::{Value, json};
 
 use crate::compose::editor;
@@ -34,7 +34,7 @@ impl HostChecker for Marker {
 
 fn app() -> MailApp {
     MailApp::new(
-        mailcraft_engine::Session::at(mailcraft_engine::sample::mailbox(0, 0), 0, 0),
+        mailwaraq_engine::Session::at(mailwaraq_engine::sample::mailbox(0, 0), 0, 0),
         crate::Services { spelling: Some(Box::new(Marker)), ..Default::default() },
     )
 }
@@ -119,10 +119,10 @@ fn a_hostile_settings_file_is_cleaned_and_capped() {
 
 #[test]
 fn a_lowercase_entry_is_kept_when_a_capitalised_one_does_not_cover_it() {
-    let both: UiState = serde_json::from_value(json!({"customDictionary": ["Mailcraft", "mailcraft"]})).unwrap();
-    assert_eq!(both.custom_dictionary, vec!["Mailcraft".to_string(), "mailcraft".to_string()]);
-    let lower_first: UiState = serde_json::from_value(json!({"customDictionary": ["mailcraft", "Mailcraft"]})).unwrap();
-    assert_eq!(lower_first.custom_dictionary, vec!["mailcraft".to_string()]);
+    let both: UiState = serde_json::from_value(json!({"customDictionary": ["Mailwaraq", "mailwaraq"]})).unwrap();
+    assert_eq!(both.custom_dictionary, vec!["Mailwaraq".to_string(), "mailwaraq".to_string()]);
+    let lower_first: UiState = serde_json::from_value(json!({"customDictionary": ["mailwaraq", "Mailwaraq"]})).unwrap();
+    assert_eq!(lower_first.custom_dictionary, vec!["mailwaraq".to_string()]);
 }
 
 #[test]
@@ -151,7 +151,7 @@ fn a_large_custom_dictionary_is_deduped_quickly() {
 }
 
 #[test]
-fn custom_words_live_in_the_settings_remove_mailcraft_data_deletes() {
+fn custom_words_live_in_the_settings_remove_mailwaraq_data_deletes() {
     // File › Info › Remove MailWaraq's data deletes the settings folder, and with it `ui.json`
     // (the desktop host; the wipe tests assert the file is gone). The browser keeps the same
     // `UiState` under its own key. The custom dictionary is that state, so it goes with it.
@@ -214,12 +214,12 @@ fn spelling_commands_answer_and_refuse_what_they_should() {
     assert!(window.ui.custom_dictionary.is_empty());
     assert!(window.execute("ui.dictionary.remove", json!({"word": "colour"})).is_err());
 
-    window.ui.custom_dictionary = (0..mailcraft_engine::spelling::MAX_CUSTOM_WORDS.saturating_sub(1)).map(|n| format!("n{n}")).collect();
+    window.ui.custom_dictionary = (0..mailwaraq_engine::spelling::MAX_CUSTOM_WORDS.saturating_sub(1)).map(|n| format!("n{n}")).collect();
     let kept = crate::spelling::words_not_added(&mut window, vec!["extra".into(), "more".into()]);
     assert_eq!(kept, vec!["more".to_string()]);
     assert!(window.ui.custom_dictionary.iter().any(|word| word == "extra"));
     assert!(!window.ui.custom_dictionary.iter().any(|word| word == "more"));
-    window.ui.custom_dictionary = (0..mailcraft_engine::spelling::MAX_CUSTOM_WORDS).map(|n| format!("w{n}")).collect();
+    window.ui.custom_dictionary = (0..mailwaraq_engine::spelling::MAX_CUSTOM_WORDS).map(|n| format!("w{n}")).collect();
     assert!(window.execute("ui.dictionary.add", json!({"word": "extra"})).unwrap_err().contains("full"));
     let rev = window.spelling_rev;
     assert_eq!(window.execute("ui.dictionary.add", json!({"word": "w0"})).unwrap()["added"], false);
@@ -239,7 +239,7 @@ fn spelling_commands_answer_and_refuse_what_they_should() {
     assert_eq!(window.spelling_rev, rev);
     assert!(window.execute("ui.dictionary.ignore", json!({"word": "has space"})).is_err());
 
-    window.spelling_ignored = (0..mailcraft_engine::spelling::MAX_CUSTOM_WORDS).map(|n| format!("i{n}")).collect();
+    window.spelling_ignored = (0..mailwaraq_engine::spelling::MAX_CUSTOM_WORDS).map(|n| format!("i{n}")).collect();
     assert!(window.execute("ui.dictionary.ignore", json!({"word": "another"})).unwrap_err().contains("full"));
 
     // Junk parameters are an error, never a panic.

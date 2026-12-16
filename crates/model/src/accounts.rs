@@ -24,9 +24,9 @@
 //! caller's to check:
 //!
 //! ```
-//! # let mailbox = mailcraft_model::Mailbox::default();
-//! # let in_view: Option<mailcraft_model::Id> = None;
-//! use mailcraft_model::AccountRow;
+//! # let mailbox = mailwaraq_model::Mailbox::default();
+//! # let in_view: Option<mailwaraq_model::Id> = None;
+//! use mailwaraq_model::AccountRow;
 //! let names: Vec<&str> = mailbox.account_rows().into_iter().map(|row| row.account().name.as_str()).collect();
 //! let default = mailbox.account_rows().into_iter().find(|row| row.is_default());
 //! // The accounts with to-dos kept by their server.

@@ -7,9 +7,9 @@
 use std::collections::BTreeSet;
 use std::sync::mpsc::Receiver;
 
-use mailcraft_engine::Session;
-use mailcraft_engine::agent::{self, Access};
-use mailcraft_model::{FolderKind, Id};
+use mailwaraq_engine::Session;
+use mailwaraq_engine::agent::{self, Access};
+use mailwaraq_model::{FolderKind, Id};
 use serde_json::{Value, json};
 
 use crate::agent_gate::answer;
@@ -19,7 +19,7 @@ use crate::{MailApp, Services};
 const NOW: i64 = 1_791_993_600;
 
 fn app() -> MailApp {
-    let mut a = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
+    let mut a = MailApp::new(Session::at(mailwaraq_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
     a.autosave = false;
     a.session.driver.set_auto_sync(false);
     a
@@ -219,7 +219,7 @@ const ROWS: &[(&str, &str, Setup)] = &[
     ("people.meeting", r#"{"send": true}"#, Setup::None),
     // The mailbox file.
     ("file.new", "{}", Setup::None),
-    ("file.open", r#"{"data": "e30=", "name": "x.mailcraft"}"#, Setup::None),
+    ("file.open", r#"{"data": "e30=", "name": "x.mailwaraq"}"#, Setup::None),
     ("file.save", "{}", Setup::None),
     ("file.saveAs", "{}", Setup::None),
     // Options, rules, junk, signatures.
@@ -359,7 +359,7 @@ fn set_up(a: &mut MailApp, setup: Setup, i: &Ids) {
         }
         Setup::Signed => {
             // (The sample's account is a local one, which signs nothing.)
-            a.session.mailbox.accounts[0].kind = mailcraft_model::AccountKind::Imap;
+            a.session.mailbox.accounts[0].kind = mailwaraq_model::AccountKind::Imap;
             let key = json!({"format": "smime", "fingerprint": "AB".repeat(32), "label": "Ada"});
             a.execute("account.setSigning", json!({"account": i.account, "key": key, "always": true})).unwrap();
             set_up(a, Setup::Writing, i);
@@ -377,7 +377,7 @@ fn set_up(a: &mut MailApp, setup: Setup, i: &Ids) {
         }
         Setup::Shared => {
             let mb = &mut a.session.mailbox;
-            mb.accounts[0].oauth = Some(mailcraft_model::OAuth { provider: mailcraft_model::OAuthProvider::Microsoft, ..Default::default() });
+            mb.accounts[0].oauth = Some(mailwaraq_model::OAuth { provider: mailwaraq_model::OAuthProvider::Microsoft, ..Default::default() });
             mb.shared_task_lists.insert(i.account, ["L1".to_string()].into());
             let t = mb.task_mut(i.task).unwrap();
             t.origin.account = i.account;
@@ -387,7 +387,7 @@ fn set_up(a: &mut MailApp, setup: Setup, i: &Ids) {
         }
         Setup::Days => {
             a.session.clock.offset = None;
-            a.session.clock.zone = mailcraft_time::Zone::named("Europe/London");
+            a.session.clock.zone = mailwaraq_time::Zone::named("Europe/London");
             a.execute("view.timeZone", json!({"zone": "Europe/London"})).unwrap();
             let other = a.execute("account.add", json!({"email": "elsewhere@example.org", "kind": "microsoft"})).unwrap()["id"].as_u64().unwrap();
             let there = a.session.mailbox.folder_of_kind(other, FolderKind::Inbox).unwrap();
@@ -397,12 +397,12 @@ fn set_up(a: &mut MailApp, setup: Setup, i: &Ids) {
         }
         Setup::Synced => {
             let mb = &mut a.session.mailbox;
-            mb.accounts[0].kind = mailcraft_model::AccountKind::Microsoft;
-            mb.accounts[0].oauth = Some(mailcraft_model::OAuth { provider: mailcraft_model::OAuthProvider::Microsoft, ..Default::default() });
+            mb.accounts[0].kind = mailwaraq_model::AccountKind::Microsoft;
+            mb.accounts[0].oauth = Some(mailwaraq_model::OAuth { provider: mailwaraq_model::OAuthProvider::Microsoft, ..Default::default() });
             mb.contact_mut(i.contact).unwrap().origin.account = i.account;
-            let red = mailcraft_model::Category { name: "Red category".into(), color: mailcraft_model::outlook_colors::OUTLOOK_COLORS[0] };
+            let red = mailwaraq_model::Category { name: "Red category".into(), color: mailwaraq_model::outlook_colors::OUTLOOK_COLORS[0] };
             let email = mb.accounts[0].email.clone();
-            let download = mailcraft_model::remote::CategoriesDownload { account: i.account, email, categories: vec![red], complete: true };
+            let download = mailwaraq_model::remote::CategoriesDownload { account: i.account, email, categories: vec![red], complete: true };
             a.session.run("sync.applyCategories", &json!({"download": download})).unwrap();
             a.session.run("sync.categoryWrites", &json!({"account": i.account, "allowed": true})).unwrap();
         }
@@ -611,7 +611,7 @@ fn rules_run_over_the_folder_shown() {
 }
 
 /// Mail in the Outbox or Sent Items with this subject.
-fn sent(a: &MailApp, subject: &str) -> Vec<mailcraft_model::Message> {
+fn sent(a: &MailApp, subject: &str) -> Vec<mailwaraq_model::Message> {
     let out: Vec<Id> = a.session.mailbox.folders.iter().filter(|f| matches!(f.kind, FolderKind::Outbox | FolderKind::Sent)).map(|f| f.id).collect();
     a.session.mailbox.messages.values().filter(|m| out.contains(&m.folder) && m.subject == subject).map(|m| (**m).clone()).collect()
 }

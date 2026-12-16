@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! The host's half of reading an account's calendars from a CalDAV server (#209, spec C5 and C9):
 //! `PROPFIND`, `REPORT` and `GET` over the crate's TLS (`https`), the requests and answers
-//! of `mailcraft-dav`, and the decisions of `sync.davRequest` (what to ask) carried out; what came
+//! of `mailwaraq-dav`, and the decisions of `sync.davRequest` (what to ask) carried out; what came
 //! back is a [`DavDownload`], which the engine takes in (`sync.applyDav`).
 //!
 //! The rules, each held where a request is made ([`Run::call`]):
@@ -18,12 +18,12 @@
 //!   machine, for tests), with the one certificate the owner trusted when there is one
 //!   ([`crate::https`]); a certificate the system doesn't trust is refused before any request.
 //! - **Redirects** are followed one at a time, at most [`MAX_REDIRECTS`], to an address on the
-//!   same origin only (the address is resolved against it, [`mailcraft_dav::href::Origin::resolve`]):
+//!   same origin only (the address is resolved against it, [`mailwaraq_dav::href::Origin::resolve`]):
 //!   a redirect to another origin ends the run with [`DavProblem::Redirected`] and the credential
 //!   goes nowhere.
 //! - **Every address the server names** is resolved against the collection it came in, must be on
 //!   the origin and inside the collection, or it is left unread and counted.
-//! - **Microsoft's and Google's hosts** are never contacted ([`mailcraft_model::DavServer::check_home`],
+//! - **Microsoft's and Google's hosts** are never contacted ([`mailwaraq_model::DavServer::check_home`],
 //!   checked for every request).
 //! - **Everything is capped:** requests and raw bytes for a run, the time it takes, pages for a
 //!   collection, resources for a collection, documents per request. A run that reaches a limit
@@ -51,13 +51,13 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
-use mailcraft_dav::answer::{Collections, Entry, Multistatus};
-use mailcraft_dav::href::{Origin, TrustedOrigin};
-use mailcraft_dav::http::{HttpExchange, HttpRequest, HttpResponse, Secret, TransportError};
-use mailcraft_dav::request::{Endpoint, Kind, MAX_MULTIGET, MAX_PAGE, RequestError};
-use mailcraft_dav::status::{self, Verdict};
-use mailcraft_model::dav_down::{MAX_CHANGES, MAX_READ, MAX_RESOURCES};
-use mailcraft_model::{DavAsk, DavAskCollection, DavCalendar, DavChange, DavDownload, DavListing, DavProblem, DavRead, DavReadState, DavServer, Rgb};
+use mailwaraq_dav::answer::{Collections, Entry, Multistatus};
+use mailwaraq_dav::href::{Origin, TrustedOrigin};
+use mailwaraq_dav::http::{HttpExchange, HttpRequest, HttpResponse, Secret, TransportError};
+use mailwaraq_dav::request::{Endpoint, Kind, MAX_MULTIGET, MAX_PAGE, RequestError};
+use mailwaraq_dav::status::{self, Verdict};
+use mailwaraq_model::dav_down::{MAX_CHANGES, MAX_READ, MAX_RESOURCES};
+use mailwaraq_model::{DavAsk, DavAskCollection, DavCalendar, DavChange, DavDownload, DavListing, DavProblem, DavRead, DavReadState, DavServer, Rgb};
 
 use crate::NetError;
 use crate::cert::CertificateProblem;
@@ -87,7 +87,7 @@ impl Default for Limits {
     }
 }
 
-/// A password for an origin (`mailcraft_model::origin_of` form), asked for only when that origin
+/// A password for an origin (`mailwaraq_model::origin_of` form), asked for only when that origin
 /// has challenged.
 pub type Passwords<'a> = &'a dyn Fn(&str) -> Option<String>;
 
@@ -306,7 +306,7 @@ pub fn run(ask: &DavAsk, passwords: Passwords<'_>, x: &dyn HttpExchange, now: i6
 
 impl Run<'_> {
     fn add_site(&mut self, url: &str) -> bool {
-        let Some(key) = mailcraft_model::origin_of(url) else { return false };
+        let Some(key) = mailwaraq_model::origin_of(url) else { return false };
         if self.sites.iter().any(|site| site.key == key) {
             return true;
         }
@@ -317,7 +317,7 @@ impl Run<'_> {
     }
 
     fn site_of(&self, url: &str) -> Option<usize> {
-        let key = mailcraft_model::origin_of(url)?;
+        let key = mailwaraq_model::origin_of(url)?;
         self.sites.iter().position(|site| site.key == key)
     }
 

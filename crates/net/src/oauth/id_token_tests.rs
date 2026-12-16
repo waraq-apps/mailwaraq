@@ -206,7 +206,7 @@ fn ok(body: &str) -> Vec<u8> {
 
 /// A token endpoint's answer with an identity token of these claims, checked against the clock.
 fn signed_in(claims: Value) -> String {
-    let now = mailcraft_time::now();
+    let now = mailwaraq_time::now();
     let claims = with(with(claims, "iat", json!(now - 60)), "exp", json!(now + 3_540));
     json!({"token_type": "Bearer", "access_token": "acc-ess", "refresh_token": "re-fresh", "id_token": token(&claims)}).to_string()
 }

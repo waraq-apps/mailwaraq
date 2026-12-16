@@ -5,7 +5,7 @@
 //! name is still checked. Nothing here reaches the network.
 use std::sync::Arc;
 
-use mailcraft_model::{Account, Security, Server};
+use mailwaraq_model::{Account, Security, Server};
 use rustls::ServerConfig;
 
 use crate::NetError;

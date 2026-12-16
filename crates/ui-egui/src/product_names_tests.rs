@@ -8,7 +8,7 @@
 //! stale), where the exceptions are phrases ([`ALLOWED_PHRASES`]): account setup and help text
 //! name Microsoft's products to say which account or which server is meant.
 
-use mailcraft_engine::Session;
+use mailwaraq_engine::Session;
 use serde_json::{Value, json};
 
 use crate::{MailApp, Services, ribbon};
@@ -74,7 +74,7 @@ const ALLOWED_PHRASES: &[(&str, &str)] = &[
 
 /// Every text the window shows through `tl!`, singular and plural, from the template.
 fn texts() -> Vec<String> {
-    let template = mailcraft_i18n::po::parse(include_str!("../../i18n/po/messages.pot"));
+    let template = mailwaraq_i18n::po::parse(include_str!("../../i18n/po/messages.pot"));
     template
         .entries
         .iter()
@@ -100,7 +100,7 @@ fn text_offenders(texts: &[String]) -> Vec<String> {
 }
 
 fn app() -> MailApp {
-    let mut app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
+    let mut app = MailApp::new(Session::at(mailwaraq_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
     app.autosave = false;
     app
 }
@@ -120,7 +120,7 @@ fn every_tab() -> Vec<(String, Vec<(&'static str, Value)>)> {
 /// Every label the guard looks at, with where it was found.
 fn labels() -> Vec<(String, String)> {
     let mut out: Vec<(String, String)> = Vec::new();
-    for f in mailcraft_engine::catalog::features() {
+    for f in mailwaraq_engine::catalog::features() {
         out.push((format!("catalog tab of {}", f.id), f.tab.to_string()));
         out.push((format!("catalog group of {}", f.id), f.group.to_string()));
         out.push((format!("catalog feature {}", f.id), f.name.to_string()));

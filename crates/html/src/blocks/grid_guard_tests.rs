@@ -12,7 +12,7 @@ fn own(link: &str) -> Option<String> {
 /// The paste and the draft of `html` (its tables marked as a draft's own), each with the pane's
 /// read of it.
 fn reads(html: &str) -> [(Vec<Block>, Vec<Block>, &'static str); 2] {
-    let draft = html.replace("<table", "<table data-mailcraft-grid=\"1\"");
+    let draft = html.replace("<table", "<table data-mailwaraq-grid=\"1\"");
     [
         (parse_text_with_tables(html, None), parse_text(html), "a paste"),
         (parse_text_with_tables(&draft, Some(own)), parse_text_own(&draft, own), "a draft"),

@@ -28,9 +28,9 @@
 //! sign-in left waiting in the browser. Once the new mailbox is kept, the rest of it waits for
 //! the runs in line: its own run is called off in turn and goes on after them (#274).
 
-use mailcraft_engine::sync_driver::Pressed;
-use mailcraft_model::sync::SharedRefusal;
-use mailcraft_model::{Account, AccountKind, FolderKind, Id};
+use mailwaraq_engine::sync_driver::Pressed;
+use mailwaraq_model::sync::SharedRefusal;
+use mailwaraq_model::{Account, AccountKind, FolderKind, Id};
 use serde_json::{Value, json};
 
 use crate::dialogs::Dialog;
@@ -94,7 +94,7 @@ impl MailApp {
             self.begin_sign_in(owner.id, oauth, &address, String::new(), false, true)?;
             return Ok(json!({"pending": "signIn", "account": owner.id}));
         }
-        let mut mail = mailcraft_engine::cmd::graph_mail::graph_mail_request(&self.session, account).map_err(|e| e.to_string())?;
+        let mut mail = mailwaraq_engine::cmd::graph_mail::graph_mail_request(&self.session, account).map_err(|e| e.to_string())?;
         // Its Outbox waits for the owner's permission (#70): a run nobody asked for leaves it
         // there, and asks Microsoft nothing about it.
         if quiet && self.session.shared_send_waits(account) {
@@ -168,14 +168,14 @@ impl MailApp {
                     kept.refresh = tokens.refresh.clone();
                 }
             }
-            let now = mailcraft_time::now();
+            let now = mailwaraq_time::now();
             self.graph_tokens.insert(account, Tokens { expires_at: tokens.expires_at.clamp(now, now.saturating_add(86_400)), ..tokens });
         }
         if let Some(mail) = result.mail.take() {
             if let Some(why) = mail.refused {
                 self.shared_refused.insert(account, why);
             }
-            match mailcraft_engine::cmd::graph_mail::apply_graph_mail(&mut self.session, mail) {
+            match mailwaraq_engine::cmd::graph_mail::apply_graph_mail(&mut self.session, mail) {
                 Ok(taken) => {
                     let said = taken["errors"].as_array().map(|all| all.iter().filter_map(Value::as_str).map(str::to_string).collect::<Vec<_>>());
                     errors.extend(said.unwrap_or_default());

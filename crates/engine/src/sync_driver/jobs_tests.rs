@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use mailcraft_model::Id;
+use mailwaraq_model::Id;
 use serde_json::json;
 
 use super::jobs::*;

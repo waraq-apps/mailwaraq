@@ -40,7 +40,7 @@
 use egui::accesskit::Role;
 use egui::{PointerButton, Rect};
 use egui_kittest::kittest::{NodeT as _, Queryable as _};
-use mailcraft_model::{Address, Attendee, Origin};
+use mailwaraq_model::{Address, Attendee, Origin};
 
 use crate::dialogs::Dialog;
 use crate::people_view::testing::{Window, click, dialog, window_on};
@@ -59,7 +59,7 @@ struct KeptSeries {
 }
 
 fn kept_series_mailbox() -> (Mailbox, KeptSeries) {
-    let mut session = Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0);
+    let mut session = Session::at(mailwaraq_engine::sample::mailbox(NOW, 0), NOW, 0);
     session.mailbox.events.clear();
     let added = session
         .run("account.add", &json!({"email": KEPT_ACCOUNT, "name": "Zoe", "incoming": {"host": "imap.example.org"}}))
@@ -91,8 +91,8 @@ fn kept_series_mailbox() -> (Mailbox, KeptSeries) {
     let params = json!({"items": [{"id": series}], "scope": "series"});
     assert!(
         matches!(
-            mailcraft_engine::cmd::calendar::mail_of(&session, "calendar.delete", &params),
-            Some(mailcraft_engine::cmd::calendar::Mail::Cancellation(n)) if n > 0
+            mailwaraq_engine::cmd::calendar::mail_of(&session, "calendar.delete", &params),
+            Some(mailwaraq_engine::cmd::calendar::Mail::Cancellation(n)) if n > 0
         ),
         "fixture: deleting the whole series makes the account's server tell the person invited"
     );

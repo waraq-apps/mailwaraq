@@ -24,9 +24,9 @@ use std::sync::Arc;
 
 use egui::accesskit::Role;
 use egui_kittest::kittest::{NodeT as _, Queryable as _};
-use mailcraft_engine::Session;
-use mailcraft_engine::cmd::calendar::{Mail, mail_of};
-use mailcraft_model::{Address, Attendee, Event, Origin};
+use mailwaraq_engine::Session;
+use mailwaraq_engine::cmd::calendar::{Mail, mail_of};
+use mailwaraq_model::{Address, Attendee, Event, Origin};
 use serde_json::json;
 
 use super::super::{CLIP_ID, Clip, Slot, load_slot};
@@ -92,7 +92,7 @@ fn button_rect(w: &Window, label: &str) -> Option<Rect> {
 
 /// A window on the sample at the named fixture clock, in the Week view and ready to be clicked.
 fn local_window() -> Window {
-    let mut w = window_on(mailcraft_engine::sample::mailbox(fixture_clock(), 0), "view.calendar");
+    let mut w = window_on(mailwaraq_engine::sample::mailbox(fixture_clock(), 0), "view.calendar");
     w.state_mut().session.driver.set_auto_sync(false);
     let _ = w.state_mut().execute("ui.dismissReminder", json!({ "all": true }));
     let _ = w.state_mut().execute("view.week", json!({}));
@@ -103,7 +103,7 @@ fn local_window() -> Window {
 /// A window on the sample whose `Lunch with Dev` an invented account's server keeps: a remote id,
 /// an organizer and one person invited, through the model's own fields. No server is reached.
 fn kept_lunch() -> (Window, Event) {
-    let mut session = Session::at(mailcraft_engine::sample::mailbox(fixture_clock(), 0), fixture_clock(), 0);
+    let mut session = Session::at(mailwaraq_engine::sample::mailbox(fixture_clock(), 0), fixture_clock(), 0);
     let added = session
         .run("account.add", &json!({ "email": "zoe@example.org", "name": "Zoe", "incoming": { "host": "imap.example.org" } }))
         .expect("an account is added");

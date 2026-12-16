@@ -4,8 +4,8 @@
 //! a setting this mailbox can't follow (one account, an unknown kind, a damaged value) starts on
 //! the usual folder, and never stops the settings from being read.
 
-use mailcraft_engine::Session;
-use mailcraft_model::{Account, FolderKind};
+use mailwaraq_engine::Session;
+use mailwaraq_model::{Account, FolderKind};
 use serde_json::json;
 
 use crate::{MailApp, Services, UiState};
@@ -15,7 +15,7 @@ const NOW: i64 = 1_791_993_600;
 
 /// The sample mailbox with a second account.
 fn two_accounts() -> MailApp {
-    let mut app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
+    let mut app = MailApp::new(Session::at(mailwaraq_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
     app.autosave = false;
     app.session.mailbox.add_account(Account { name: "Work".into(), email: "me@work.example".into(), ..Default::default() });
     app
@@ -31,9 +31,9 @@ fn all_accounts_open_at_quit_opens_again() {
     app.execute("view.allAccounts", json!({"kind": "sent"})).unwrap();
     let text = saved(&app);
     let mut next = two_accounts();
-    assert_eq!(mailcraft_engine::unified::of(&next.session), None);
+    assert_eq!(mailwaraq_engine::unified::of(&next.session), None);
     next.apply_prefs(serde_json::from_str(&text).unwrap());
-    assert_eq!(mailcraft_engine::unified::of(&next.session), Some(FolderKind::Sent));
+    assert_eq!(mailwaraq_engine::unified::of(&next.session), Some(FolderKind::Sent));
     assert_eq!(next.session.view.unified, Some(FolderKind::Sent));
 }
 
@@ -54,7 +54,7 @@ fn a_setting_the_mailbox_cant_follow_starts_on_the_usual_folder() {
     app.execute("view.allAccounts", json!({})).unwrap();
     let text = saved(&app);
     // Only one account in the next mailbox: nothing to put together.
-    let mut one = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
+    let mut one = MailApp::new(Session::at(mailwaraq_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
     one.autosave = false;
     let before = one.session.view.folder;
     one.apply_prefs(serde_json::from_str(&text).unwrap());

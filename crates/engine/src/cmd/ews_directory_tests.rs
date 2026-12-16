@@ -3,10 +3,10 @@
 //! An Exchange server account's calendars and address books as the engine works them out and
 //! takes them in, with results made by hand.
 
-use mailcraft_model::Labeled;
-use mailcraft_model::Rights;
-use mailcraft_model::contact_sync::{ContactChange, ContactChangeKind, ContactOutcome, ContactResult, ContactsUploaded, RemoteContactFolder};
-use mailcraft_model::remote::{CalendarsDownload, ContactsDownload, EventsDownload, RemoteCalendar, RemoteContact, RemoteEvent, RemoteEventKind};
+use mailwaraq_model::Labeled;
+use mailwaraq_model::Rights;
+use mailwaraq_model::contact_sync::{ContactChange, ContactChangeKind, ContactOutcome, ContactResult, ContactsUploaded, RemoteContactFolder};
+use mailwaraq_model::remote::{CalendarsDownload, ContactsDownload, EventsDownload, RemoteCalendar, RemoteContact, RemoteEvent, RemoteEventKind};
 use serde_json::json;
 
 use super::*;
@@ -34,7 +34,7 @@ const DAY: i64 = 86_400;
 
 /// An Exchange server account with an appointment made here (waiting to go), at [`NOW`].
 fn busy_session() -> (Session, Id) {
-    let mut s = Session::at(mailcraft_model::Mailbox::default(), NOW, 0);
+    let mut s = Session::at(mailwaraq_model::Mailbox::default(), NOW, 0);
     let added = s.run("account.add", &json!({"email": ME, "kind": "exchange", "ews": {"url": URL}})).unwrap();
     let account = added["id"].as_u64().unwrap();
     let main = RemoteCalendar { id: "cal-main".into(), main: true, rights: Rights::Edit, ..Default::default() };
@@ -228,7 +228,7 @@ fn a_change_to_one_occurrence_goes_up_with_the_series_version_it_was_made_to() {
         start,
         end: start + 900,
         kind: RemoteEventKind::SeriesMaster,
-        recurrence: Some(mailcraft_model::Recurrence { freq: mailcraft_model::Freq::Daily, interval: 1, ..Default::default() }),
+        recurrence: Some(mailwaraq_model::Recurrence { freq: mailwaraq_model::Freq::Daily, interval: 1, ..Default::default() }),
         ..Default::default()
     };
     let events = EventsDownload {
@@ -327,12 +327,12 @@ fn a_change_waiting_for_a_series_follows_this_account_s_own_change_to_it() {
     s.run("calendar.delete", &json!({"id": id, "scope": "occurrence", "occurrence": "2026-10-13"})).unwrap();
     s.run("calendar.delete", &json!({"id": id, "scope": "occurrence", "occurrence": "2026-10-14"})).unwrap();
     let ops = ews_directory_request(&s, account, Some(start - DAY), Some(start + 10 * DAY), Part::Whole, false).unwrap().changes.unwrap().ops;
-    let done = |series_key: &str| mailcraft_model::remote::EventsUploaded {
+    let done = |series_key: &str| mailwaraq_model::remote::EventsUploaded {
         account,
         email: ME.into(),
-        outcomes: vec![mailcraft_model::remote::EventOutcome {
+        outcomes: vec![mailwaraq_model::remote::EventOutcome {
             op: ops[0].clone(),
-            result: mailcraft_model::remote::EventResult::Done,
+            result: mailwaraq_model::remote::EventResult::Done,
             series_key: series_key.into(),
             ..Default::default()
         }],
@@ -353,14 +353,14 @@ fn a_change_waiting_for_a_series_follows_every_change_this_run_made() {
     }
     let ops = ews_directory_request(&s, account, Some(start - DAY), Some(start + 10 * DAY), Part::Whole, false).unwrap().changes.unwrap().ops;
     assert_eq!(ops.len(), 3);
-    let outcome = |at: usize, result, series_key: &str| mailcraft_model::remote::EventOutcome {
+    let outcome = |at: usize, result, series_key: &str| mailwaraq_model::remote::EventOutcome {
         op: ops[at].clone(),
         result,
         series_key: series_key.into(),
         ..Default::default()
     };
-    use mailcraft_model::remote::EventResult::{Done, Failed};
-    let uploaded = mailcraft_model::remote::EventsUploaded {
+    use mailwaraq_model::remote::EventResult::{Done, Failed};
+    let uploaded = mailwaraq_model::remote::EventsUploaded {
         account,
         email: ME.into(),
         outcomes: vec![outcome(0, Done, "sk-2"), outcome(1, Done, "sk-3"), outcome(2, Failed, "")],
@@ -390,7 +390,7 @@ fn a_series() -> (Session, Id, Id, i64) {
         start,
         end: start + 900,
         kind: RemoteEventKind::SeriesMaster,
-        recurrence: Some(mailcraft_model::Recurrence { freq: mailcraft_model::Freq::Daily, interval: 1, ..Default::default() }),
+        recurrence: Some(mailwaraq_model::Recurrence { freq: mailwaraq_model::Freq::Daily, interval: 1, ..Default::default() }),
         ..Default::default()
     };
     let events = EventsDownload { account, email: ME.into(), from: start - DAY, to: start + 10 * DAY, events: vec![series], ..Default::default() };
@@ -490,8 +490,8 @@ fn a_book_the_server_dropped_goes_and_a_pending_change_stays() {
     let pending = s.mailbox.contacts.values().find(|c| c.origin.id == "r-1").unwrap().id;
     s.mailbox.contact_changes.push(ContactChange { account, kind: ContactChangeKind::Change, contact: pending, folder, ..Default::default() });
     // The next whole listing has the main book and no second one.
-    let place = mailcraft_model::sync::JmapContactPlace {
-        owner: mailcraft_model::contact_sync::FolderOwner::Own,
+    let place = mailwaraq_model::sync::JmapContactPlace {
+        owner: mailwaraq_model::contact_sync::FolderOwner::Own,
         state: String::new(),
         books: vec![String::new()],
     };
@@ -527,8 +527,8 @@ fn a_move_into_a_book_the_server_dropped_goes_back() {
     let home = s.mailbox.contact(original).unwrap().folder;
     s.run("people.moveToFolder", &json!({"ids": [original], "folder": to})).unwrap();
     assert!(s.mailbox.contact_changes.iter().any(|c| c.kind == ContactChangeKind::Delete), "the original waits to go");
-    let place = mailcraft_model::sync::JmapContactPlace {
-        owner: mailcraft_model::contact_sync::FolderOwner::Own,
+    let place = mailwaraq_model::sync::JmapContactPlace {
+        owner: mailwaraq_model::contact_sync::FolderOwner::Own,
         state: String::new(),
         books: vec![String::new()],
     };
@@ -613,7 +613,7 @@ fn an_address_book_refused_is_no_calendar_refused() {
     let (mut s, account) = session();
     let mut result = a_result(account);
     let folder =
-        RemoteContactFolder { id: "book-1".into(), owner: mailcraft_model::contact_sync::FolderOwner::Person(String::new()), ..Default::default() };
+        RemoteContactFolder { id: "book-1".into(), owner: mailwaraq_model::contact_sync::FolderOwner::Person(String::new()), ..Default::default() };
     result.contacts.push(ContactsDownload { account, email: ME.into(), folder: Some(folder), complete: true, ..Default::default() });
     let said = apply_ews_directory(&mut s, &result).unwrap();
     assert_eq!((said["refused"].as_u64(), said["calendarsRefused"].as_u64()), (Some(1), Some(0)));
@@ -650,7 +650,7 @@ fn a_calendar_left_out_at_the_cap_is_not_taken() {
     assert_eq!(apply_ews_directory(&mut s, &a_result(account)).unwrap()["calendarsTaken"], true);
     while s.mailbox.calendars.len() < 200 {
         let id = s.mailbox.alloc_id();
-        s.mailbox.calendars.push(mailcraft_model::Calendar { id, ..Default::default() });
+        s.mailbox.calendars.push(mailwaraq_model::Calendar { id, ..Default::default() });
     }
     let mut result = a_result(account);
     if let Some(list) = result.calendars.as_mut() {

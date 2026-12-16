@@ -27,7 +27,7 @@
 use std::sync::Arc;
 
 use egui::{Modifiers, PointerButton};
-use mailcraft_model::Event;
+use mailwaraq_model::Event;
 use serde_json::json;
 
 use super::super::{COMMAND, after_noon, at, chord, click, date, drawn, selected};

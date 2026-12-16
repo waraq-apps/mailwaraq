@@ -4,7 +4,7 @@
 //! the list down while it is typed in, and what is typed stays in the field.
 
 use egui_kittest::kittest::Queryable as _;
-use mailcraft_engine::Session;
+use mailwaraq_engine::Session;
 use serde_json::json;
 
 use crate::MailApp;
@@ -13,7 +13,7 @@ use crate::ribbon::hit_id;
 type Harness = egui_kittest::Harness<'static, MailApp>;
 
 fn app() -> MailApp {
-    let mut app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(1_791_993_600, 0), 1_791_993_600, 0), crate::Services::default());
+    let mut app = MailApp::new(Session::at(mailwaraq_engine::sample::mailbox(1_791_993_600, 0), 1_791_993_600, 0), crate::Services::default());
     app.autosave = false;
     app.session.driver.set_auto_sync(false);
     app

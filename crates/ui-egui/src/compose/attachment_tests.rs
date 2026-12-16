@@ -5,8 +5,8 @@ use std::sync::{Arc, Mutex};
 
 use egui::{Key, PointerButton};
 use egui_kittest::kittest::{NodeT, Queryable};
-use mailcraft_engine::store::{self, Digest};
-use mailcraft_model::Attachment;
+use mailwaraq_engine::store::{self, Digest};
+use mailwaraq_model::Attachment;
 use serde_json::json;
 
 use super::tests::app;
@@ -94,7 +94,7 @@ fn a_reopened_draft_opens_the_bytes_of_a_stored_attachment() {
     let saved = app.execute("compose.saveDraft", json!({})).unwrap()["draft"].as_u64().unwrap();
     app.execute("compose.close", json!({})).unwrap();
     let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join("draft.mailcraft");
+    let path = dir.path().join("draft.mailwaraq");
     let bytes = b"original";
     let reference = store::stash(&path, &Digest::of(bytes), bytes).unwrap();
     app.session.path = Some(path);
@@ -117,7 +117,7 @@ fn a_reopened_draft_opens_the_bytes_of_a_stored_attachment() {
 
 #[test]
 fn opening_respects_file_checks_and_confirmation_cannot_open_a_replacement() {
-    use mailcraft_engine::agent::{Access, access};
+    use mailwaraq_engine::agent::{Access, access};
 
     let mut app = app();
     let opened = record_open(&mut app);

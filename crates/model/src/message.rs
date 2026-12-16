@@ -4,7 +4,7 @@
 
 use std::sync::Arc;
 
-use mailcraft_time::Timestamp;
+use mailwaraq_time::Timestamp;
 use serde::{Deserialize, Serialize};
 
 use crate::headers::HeaderBlock;
@@ -232,18 +232,18 @@ pub fn text_hash(text: &str) -> u64 {
     h.finish()
 }
 
-/// The header `mailcraft-net` gives a message too large to download, with its size on the server.
+/// The header `mailwaraq-net` gives a message too large to download, with its size on the server.
 pub const NOT_DOWNLOADED: &str = "X-MailWaraq-Not-Downloaded";
-/// How the note `mailcraft-net` keeps in place of such a message's text begins.
+/// How the note `mailwaraq-net` keeps in place of such a message's text begins.
 pub const NOT_DOWNLOADED_NOTE: &str = "This message is too large to download:";
 
 /// A byte count for people.
 pub fn size_label(bytes: u64) -> String {
-    size_label_in(mailcraft_i18n::Lang::English, bytes)
+    size_label_in(mailwaraq_i18n::Lang::English, bytes)
 }
 
 /// [`size_label`] in `lang` (its units, and its decimal mark: the template has it).
-pub fn size_label_in(lang: mailcraft_i18n::Lang, bytes: u64) -> String {
+pub fn size_label_in(lang: mailwaraq_i18n::Lang, bytes: u64) -> String {
     const KB: u64 = 1024;
     // Tenths of `unit`, rounded.
     let tenths = |unit: u64| (u128::from(bytes) * 10 + u128::from(unit / 2)) / u128::from(unit);
@@ -258,7 +258,7 @@ pub fn size_label_in(lang: mailcraft_i18n::Lang, bytes: u64) -> String {
         let t = tenths(KB * KB * KB);
         (lang.t("{n}.{tenth} GB"), t / 10, t % 10)
     };
-    mailcraft_i18n::fmt(template, &[("n", &n.to_string()), ("tenth", &tenth.to_string())])
+    mailwaraq_i18n::fmt(template, &[("n", &n.to_string()), ("tenth", &tenth.to_string())])
 }
 
 /// The most text of what a sender hid ([`Message::hidden_text`]) that is kept, in bytes.
@@ -392,7 +392,7 @@ pub struct Message {
     /// False for mail split before, and for a file from before, and it stays so when such mail is
     /// split again here ([`Message::split_headers`]): its block may be one lost (damaged, or
     /// named by a name that isn't one) with the server's hop in it, which no later split can
-    /// tell. Set as a message is read (`mailcraft_mime_model`) and kept only for mail read from a
+    /// tell. Set as a message is read (`mailwaraq_mime_model`) and kept only for mail read from a
     /// server of the owner's (IMAP, Microsoft Graph, JMAP, Exchange): mail from a file (opened,
     /// imported from .eml, mbox or .pst, or only looked at) leaves it false, since its hops may
     /// all be the file's giver's. Carried after that. A mailbox file (one opened from elsewhere
@@ -523,7 +523,7 @@ pub struct Message {
     #[serde(skip_serializing_if = "is_false")]
     pub incomplete: bool,
     /// Some of its header fields, recipients (To, Cc) or categories were left out as it was read,
-    /// past what is kept of one message (`mailcraft_mime`), or, before it is fetched, some of its
+    /// past what is kept of one message (`mailwaraq_mime`), or, before it is fetched, some of its
     /// recipients or its subject as its server listed it ([`crate::sync::GraphMessage::cut`]): a
     /// rule can't tell from it what they said (#566).
     #[serde(skip_serializing_if = "is_false")]
@@ -812,7 +812,7 @@ impl Message {
     /// the HTML body shows in place ([`crate::shown`]: an `<img>` asks for it by `cid:`, and it is
     /// a PNG, JPEG, GIF or WebP by its bytes) and that is marked inline. A part the body draws
     /// is marked inline when the message is read in, however its sender labelled it
-    /// (`mailcraft_mime_model::mark_drawn`: a signature picture sent as `Content-Disposition:
+    /// (`mailwaraq_mime_model::mark_drawn`: a signature picture sent as `Content-Disposition:
     /// attachment`, or one Graph calls `isInline: false`), so the mark goes with the body to disk.
     /// A file merely marked "inline" by the sending program, which no `<img>` of the body asks
     /// for, is still listed, and so is a file of any other kind, whatever the body says of it.
@@ -1048,7 +1048,7 @@ impl Message {
             return true;
         }
         let line = |name: &str, value: &str| format!("{name}: {value}").to_lowercase();
-        let ours = |name: &str| name.get(..12).is_some_and(|p| p.eq_ignore_ascii_case("x-mailcraft-"));
+        let ours = |name: &str| name.get(..12).is_some_and(|p| p.eq_ignore_ascii_case("x-mailwaraq-"));
         let all = self.all_headers();
         let rest: Vec<String> = if read.is_empty() {
             let people = |list: &[Address]| list.iter().map(Address::full).collect::<Vec<_>>().join(", ");
@@ -1139,9 +1139,9 @@ mod tests {
             (size_label(1), size_label(1024 * 1024 * 1024 * 3 / 2), size_label(u64::MAX)),
             ("1 byte".into(), "1.5 GB".into(), "17179869184.0 GB".into())
         );
-        let fr = mailcraft_i18n::test_support::po(&[("{n}.{tenth} MB", "{n},{tenth} Mo")]);
-        mailcraft_i18n::test_support::with_catalogue(mailcraft_i18n::Lang::French, &fr, || {
-            assert_eq!(size_label_in(mailcraft_i18n::Lang::French, 5 * 1024 * 1024 / 2), "2,5 Mo");
+        let fr = mailwaraq_i18n::test_support::po(&[("{n}.{tenth} MB", "{n},{tenth} Mo")]);
+        mailwaraq_i18n::test_support::with_catalogue(mailwaraq_i18n::Lang::French, &fr, || {
+            assert_eq!(size_label_in(mailwaraq_i18n::Lang::French, 5 * 1024 * 1024 / 2), "2,5 Mo");
         });
         assert_eq!(Importance::parse("HIGH"), Some(Importance::High));
     }

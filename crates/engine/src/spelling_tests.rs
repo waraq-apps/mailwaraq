@@ -5,8 +5,8 @@
 use std::collections::BTreeSet;
 use std::ops::Range;
 
-use mailcraft_model::rich::{ListKind, OBJECT, Paragraph, Run};
-use mailcraft_spell::HostChecker;
+use mailwaraq_model::rich::{ListKind, OBJECT, Paragraph, Run};
+use mailwaraq_spell::HostChecker;
 
 use crate::spelling::{Filter, MAX_CUSTOM_WORDS, MAX_PARAGRAPH_BYTES, MAX_WORD_CHARS, check_paragraph, check_plain, clean_custom_word, word_matches};
 
@@ -251,13 +251,13 @@ fn clean_custom_word_keeps_a_short_word_and_refuses_the_rest() {
 #[test]
 fn the_built_in_dictionary_marks_a_misspelling_and_refuses_another_locale() {
     let paragraph = Paragraph::new(vec![Run::plain("I saw teh cat")], ListKind::None);
-    let report = check_paragraph(&mailcraft_spell::BuiltIn, mailcraft_spell::EN_US_TAG, &paragraph, &Filter::default());
+    let report = check_paragraph(&mailwaraq_spell::BuiltIn, mailwaraq_spell::EN_US_TAG, &paragraph, &Filter::default());
     assert!(report.available);
     assert!(!report.partial);
     assert_eq!(words_of(&report), ["teh"]);
     assert_eq!(report.issues[0].span, 6..9);
-    let subject = check_plain(&mailcraft_spell::BuiltIn, mailcraft_spell::EN_US_TAG, "Lunch tomorow", &Filter::default());
+    let subject = check_plain(&mailwaraq_spell::BuiltIn, mailwaraq_spell::EN_US_TAG, "Lunch tomorow", &Filter::default());
     assert_eq!(words_of(&subject), ["tomorow"]);
     assert_eq!(subject.issues[0].span, 6..13);
-    assert!(!check_plain(&mailcraft_spell::BuiltIn, "fr-FR", "teh", &Filter::default()).available);
+    assert!(!check_plain(&mailwaraq_spell::BuiltIn, "fr-FR", "teh", &Filter::default()).available);
 }

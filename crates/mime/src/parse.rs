@@ -88,7 +88,7 @@ pub(crate) fn parse_opening(bytes: &[u8], opaque_limit: usize) -> Message {
     let mut walk = Walk { opaque_limit, ..Walk::default() };
     walk.part(&headers, body, 0, Parent::None);
     // The HTML is read once: its text (when there is no plain part to use) and the words it hides.
-    let (html_text, hidden) = walk.html.as_deref().map(mailcraft_html::text_and_hidden).unzip();
+    let (html_text, hidden) = walk.html.as_deref().map(mailwaraq_html::text_and_hidden).unzip();
     message.hidden_text = hidden.unwrap_or_default();
     // A winmail.dat's text, for a message with no text or HTML of its own.
     if walk.html.is_none()
@@ -120,7 +120,7 @@ fn read_headers(headers: &Headers, m: &mut Message) {
         let value = field.value.as_str();
         // What is read into the message, or kept only decoded, is kept as it came too
         // ([`Message::read_header`]): with the fields kept, the header as it came.
-        let into_message = !name.starts_with("x-mailcraft-")
+        let into_message = !name.starts_with("x-mailwaraq-")
             && (matches!(
                 name.as_str(),
                 "to" | "cc"
@@ -184,11 +184,11 @@ fn read_headers(headers: &Headers, m: &mut Message) {
                 }
                 m.answered |= value.contains('A');
             }
-            "x-mailcraft-flag" => complete |= value.trim().eq_ignore_ascii_case("complete"),
+            "x-mailwaraq-flag" => complete |= value.trim().eq_ignore_ascii_case("complete"),
             // MailWaraq's own note of the file a message was opened from: never a sender's.
-            "x-mailcraft-opened-file-sha256" => {}
+            "x-mailwaraq-opened-file-sha256" => {}
             // Nor of where in a .pst file a message was (#815).
-            "x-mailcraft-pst-item" => {}
+            "x-mailwaraq-pst-item" => {}
             // Read once, below.
             "from" | "subject" | "message-id" | "in-reply-to" | "date" | "importance" | "x-priority" | "mime-version" => {}
             structural if structural.starts_with("content-") => {}
@@ -228,7 +228,7 @@ fn read_headers(headers: &Headers, m: &mut Message) {
     if complete {
         m.flag = FlagStatus::Complete;
     }
-    if let Some((timestamp, _)) = headers.get("date").and_then(mailcraft_time::parse_rfc5322) {
+    if let Some((timestamp, _)) = headers.get("date").and_then(mailwaraq_time::parse_rfc5322) {
         m.date = timestamp;
     }
     if let Some(from) = headers.get("from").and_then(|v| address::parse_list(v).into_iter().next()) {
@@ -381,7 +381,7 @@ impl Walk {
         let tnef_type = matches!(mime.as_str(), "application/ms-tnef" | "application/vnd.ms-tnef") || name.eq_ignore_ascii_case("winmail.dat");
         // Only a stream that reads takes the one place: a broken one before it (a version that
         // can't be read) doesn't keep a good one shut.
-        if tnef_type && self.tnef < MAX_TNEF && data.len() <= MAX_TNEF_BYTES && mailcraft_tnef::is_tnef(&data) && self.open_tnef(&data) {
+        if tnef_type && self.tnef < MAX_TNEF && data.len() <= MAX_TNEF_BYTES && mailwaraq_tnef::is_tnef(&data) && self.open_tnef(&data) {
             self.tnef = self.tnef.saturating_add(1);
         }
         // S/MIME's opaque signed data (#30): the message is what it holds, read in its place after
@@ -397,7 +397,7 @@ impl Walk {
             && depth < MAX_DEPTH
             && self.opaque < MAX_OPAQUE
             && data.len() <= self.opaque_limit.saturating_sub(self.opaque_bytes);
-        let signed = openable.then(|| mailcraft_ber::signed_content(&data)).flatten();
+        let signed = openable.then(|| mailwaraq_ber::signed_content(&data)).flatten();
         if let Some(content) = &signed {
             self.opaque = self.opaque.saturating_add(1);
             self.opaque_bytes = self.opaque_bytes.saturating_add(content.len());
@@ -416,7 +416,7 @@ impl Walk {
     /// bounded by the reader's own cap (`Limits::max_files`, of the one stream opened), so a
     /// stream's files never keep the message's own later parts from being read.
     fn open_tnef(&mut self, data: &[u8]) -> bool {
-        let Ok(found) = mailcraft_tnef::read(data, &mailcraft_tnef::Limits::default()) else { return false };
+        let Ok(found) = mailwaraq_tnef::read(data, &mailwaraq_tnef::Limits::default()) else { return false };
         for file in found.files {
             let name = file.name.unwrap_or_default();
             let mime = match file.mime_type.as_deref().map(media::safe_media_type) {
@@ -444,7 +444,7 @@ impl Walk {
             Some(_) if text.trim().is_empty() => {}
             Some(body) => {
                 if let Some(html) = &mut self.html {
-                    html.push_str(&mailcraft_html::from_text(&text));
+                    html.push_str(&mailwaraq_html::from_text(&text));
                 }
                 if !body.is_empty() {
                     body.push_str(if body.ends_with('\n') { "\n" } else { "\n\n" });

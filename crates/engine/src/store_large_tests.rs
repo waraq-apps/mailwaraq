@@ -4,7 +4,7 @@
 //! and on what is written are the same, and a file that isn't a mailbox is not called too large.
 //! (The limits are small under test: `MAX_MAILBOX_JSON` 16 MB, `MAX_INDEX` 64 MB.)
 
-use mailcraft_model::{Address, Mailbox, Message};
+use mailwaraq_model::{Address, Mailbox, Message};
 
 use super::*;
 
@@ -12,14 +12,14 @@ struct Temp(PathBuf);
 
 impl Temp {
     fn new(name: &str) -> Temp {
-        let dir = std::env::temp_dir().join(format!("mailcraft-large-{}-{name}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("mailwaraq-large-{}-{name}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
         Temp(dir)
     }
 
     fn file(&self) -> PathBuf {
-        self.0.join("mailbox.mailcraft")
+        self.0.join("mailbox.mailwaraq")
     }
 }
 
@@ -137,7 +137,7 @@ fn the_message_export_limit_counts_base64_expansion() {
     let path = tmp.file();
     let mut mb = mailbox(1, 100);
     let id = *mb.messages.keys().next().unwrap();
-    mb.message_mut(id).unwrap().attachments.push(mailcraft_model::Attachment::new(
+    mb.message_mut(id).unwrap().attachments.push(mailwaraq_model::Attachment::new(
         "synthetic.bin",
         "application/octet-stream",
         vec![0; usize::try_from(stream::MAX_ITEM * 3 / 4).unwrap()],
@@ -220,7 +220,7 @@ fn an_append_that_would_pass_the_limit_compacts_instead_of_refusing() {
     assert_eq!(opened.mailbox.messages.values().filter(|m| m.read).count(), 3_000);
     // And the saves after it go on.
     let first = *mb.messages.keys().next().unwrap();
-    mb.message_mut(first).unwrap().flag = mailcraft_model::FlagStatus::Flagged;
+    mb.message_mut(first).unwrap().flag = mailwaraq_model::FlagStatus::Flagged;
     save(&path, &mb).unwrap();
 }
 

@@ -25,13 +25,13 @@ fn doc(html: &str) -> Doc {
             ("Sent:".into(), "Thursday, 12 November 2026 09:41".into()),
             ("To:".into(), "Charles Babbage <charles@example.org>; Team <team@example.org>".into()),
         ],
-        blocks: mailcraft_html::parse(html),
+        blocks: mailwaraq_html::parse(html),
         pictures: Default::default(),
     }
 }
 
 fn dump(name: &str, bytes: &[u8]) {
-    if let Some(dir) = std::env::var_os("MAILCRAFT_PRINT_DUMP") {
+    if let Some(dir) = std::env::var_os("MAILWARAQ_PRINT_DUMP") {
         std::fs::write(std::path::Path::new(&dir).join(name), bytes).unwrap();
     }
 }

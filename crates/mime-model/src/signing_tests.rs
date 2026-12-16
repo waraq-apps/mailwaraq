@@ -3,9 +3,9 @@
 //! #30: a message that was to go Digitally signed is refused by every sending path unless what it
 //! would be written as is a whole signed message of its key's form, with a signature in it.
 
-use mailcraft_model::digital_signature::SignatureFormat;
-use mailcraft_model::signing::SigningKey;
-use mailcraft_model::{Address, Body, Message, Original};
+use mailwaraq_model::digital_signature::SignatureFormat;
+use mailwaraq_model::signing::SigningKey;
+use mailwaraq_model::{Address, Body, Message, Original};
 
 use crate::{signable, signature_missing};
 
@@ -22,18 +22,18 @@ fn message(format: SignatureFormat) -> Message {
     }
 }
 
-fn signed_as(m: &Message, kind: mailcraft_mime::SignatureKind) -> Message {
+fn signed_as(m: &Message, kind: mailwaraq_mime::SignatureKind) -> Message {
     let (micalg, signature) = match kind {
-        mailcraft_mime::SignatureKind::Smime => ("sha-256", vec![0x30, 0x03, 0x02, 0x01, 0x01]),
-        mailcraft_mime::SignatureKind::OpenPgp => ("pgp-sha256", ARMOURED.as_bytes().to_vec()),
+        mailwaraq_mime::SignatureKind::Smime => ("sha-256", vec![0x30, 0x03, 0x02, 0x01, 0x01]),
+        mailwaraq_mime::SignatureKind::OpenPgp => ("pgp-sha256", ARMOURED.as_bytes().to_vec()),
     };
-    let body = mailcraft_mime::multipart_signed(&signable(m), kind, micalg, &signature).unwrap();
+    let body = mailwaraq_mime::multipart_signed(&signable(m), kind, micalg, &signature).unwrap();
     Message { original: Original::new(body), ..m.clone() }
 }
 
 #[test]
 fn only_a_whole_signature_of_the_keys_form_lets_it_go() {
-    use mailcraft_mime::SignatureKind::{OpenPgp, Smime};
+    use mailwaraq_mime::SignatureKind::{OpenPgp, Smime};
     let smime = message(SignatureFormat::Smime);
     let pgp = message(SignatureFormat::OpenPgp);
     assert!(signature_missing(&smime) && signature_missing(&pgp), "no signed body");

@@ -6,7 +6,7 @@
 //! credential store, and asking what a stored sign-in covers. The secrets rules and the consent
 //! rules live here once, so that no front end carries a copy of them.
 //!
-//! Everything about the address that comes back is judged by the OAuth strategy of `mailcraft-net`
+//! Everything about the address that comes back is judged by the OAuth strategy of `mailwaraq-net`
 //! (`oauth/scheme.rs`): the scheme and path to the letter, the state, the fields, the sizes. The
 //! tokens never leave this module but through the credential store: the refresh token is kept
 //! there and nowhere else, the access token is dropped, and neither appears in an error or a log
@@ -19,23 +19,23 @@ use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
-use mailcraft_model::sync::Tokens;
-use mailcraft_model::{OAuth, OAuthProvider};
-use mailcraft_net::oauth::{
+use mailwaraq_model::sync::Tokens;
+use mailwaraq_model::{OAuth, OAuthProvider};
+use mailwaraq_net::oauth::{
     CustomScheme, DEFAULT_REDIRECT_HOST, Handback, RedirectStrategy, refresh_for_at, refresh_graph_shared_at, refresh_graph_shared_send_at,
     refresh_graph_tasks_at, sign_in_ending_via, sign_in_for_permission_at,
 };
 
 // What a front end needs to name the page it asks for, without a dependency on the network crate of its own.
-pub use mailcraft_net::NetError;
-pub use mailcraft_net::oauth::{Ending, Endpoints, FavoritesRefusal, Permission, Resource, admin_consent_url, permission_endpoints};
+pub use mailwaraq_net::NetError;
+pub use mailwaraq_net::oauth::{Ending, Endpoints, FavoritesRefusal, Permission, Resource, admin_consent_url, permission_endpoints};
 
 use crate::secrets::{SecretError, microsoft_secret_key};
 use crate::{Platform, Redirect};
 
 /// The application (client) id this build presents to Microsoft's page: the project's own
-/// registration, an identifier and not a secret (`MAILCRAFT_MS_CLIENT_ID` in `.cargo/config.toml`).
-const CLIENT_ID: &str = match option_env!("MAILCRAFT_MS_CLIENT_ID") {
+/// registration, an identifier and not a secret (`MAILWARAQ_MS_CLIENT_ID` in `.cargo/config.toml`).
+const CLIENT_ID: &str = match option_env!("MAILWARAQ_MS_CLIENT_ID") {
     Some(id) => id,
     None => "",
 };

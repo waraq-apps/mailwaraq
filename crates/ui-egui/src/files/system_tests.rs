@@ -7,7 +7,7 @@
 
 use std::path::PathBuf;
 
-use mailcraft_engine::Session;
+use mailwaraq_engine::Session;
 use serde_json::{Value, json};
 
 use crate::dialogs::Dialog;
@@ -16,13 +16,13 @@ use crate::{MailApp, Services};
 const NOW: i64 = 1_791_993_600;
 
 fn app() -> MailApp {
-    let mut a = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
+    let mut a = MailApp::new(Session::at(mailwaraq_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
     a.autosave = false;
     a
 }
 
 fn scratch(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("mailcraft-system-open-{name}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("mailwaraq-system-open-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     dir

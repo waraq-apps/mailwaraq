@@ -3,10 +3,10 @@
 //! A JMAP account's calendars (#1072) as the engine asks for them and takes them in, with results made
 //! by hand: read only, never where a new event goes, the events of a calendar the list didn't make left
 //! out, and read again only a quarter of an hour on. (Against the crate's JMAP server in the process:
-//! `apps/mailcraft-cli/tests/jmap_calendars.rs`.)
+//! `apps/mailwaraq-cli/tests/jmap_calendars.rs`.)
 
-use mailcraft_model::Rights;
-use mailcraft_model::remote::{CalendarsDownload, EventsDownload, RemoteCalendar, RemoteEvent};
+use mailwaraq_model::Rights;
+use mailwaraq_model::remote::{CalendarsDownload, EventsDownload, RemoteCalendar, RemoteEvent};
 use serde_json::json;
 
 use super::tests::{ME, piece, session};
@@ -50,7 +50,7 @@ fn the_calendars_come_in_read_only_and_new_events_still_go_to_this_computer() {
         EventsDownload { account, ..read("K404", "Stray") },
     ];
     apply_jmap_mail(&mut s, JmapMailResult { calendar_list: Some(list), calendar_events: events, ..piece(account) }).unwrap();
-    let ours: Vec<&mailcraft_model::Calendar> = s.mailbox.calendars.iter().filter(|c| c.origin.account == account).collect();
+    let ours: Vec<&mailwaraq_model::Calendar> = s.mailbox.calendars.iter().filter(|c| c.origin.account == account).collect();
     assert_eq!(ours.len(), 2, "{ours:?}");
     assert!(ours.iter().all(|c| c.rights == Rights::Read));
     let titles: Vec<&str> = s.mailbox.events.values().map(|e| e.title.as_str()).collect();

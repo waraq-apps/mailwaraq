@@ -4,8 +4,8 @@
 //! another's under its name, and a search finds it by its mailbox too (#451).
 
 use egui_kittest::kittest::Queryable as _;
-use mailcraft_engine::Session;
-use mailcraft_model::Id;
+use mailwaraq_engine::Session;
+use mailwaraq_model::Id;
 use serde_json::json;
 
 use super::{FolderScope, folder_menu_all, folder_rows};
@@ -18,7 +18,7 @@ const NOW: i64 = 1_791_993_600;
 type Picker = egui_kittest::Harness<'static, (MailApp, Option<Id>)>;
 
 fn app() -> MailApp {
-    let mut app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
+    let mut app = MailApp::new(Session::at(mailwaraq_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
     app.autosave = false;
     app
 }
@@ -51,7 +51,7 @@ fn every_mailboxs_folders_are_in_the_move_menu() {
     let mut a = app();
     let local = a.session.mailbox.default_account().map(|x| x.id).unwrap();
     let other = a.execute("account.add", json!({"email": "owner@example.org", "kind": "microsoft"})).unwrap()["id"].as_u64().unwrap();
-    let archive = a.session.mailbox.folder_of_kind(other, mailcraft_model::FolderKind::Archive).unwrap();
+    let archive = a.session.mailbox.folder_of_kind(other, mailwaraq_model::FolderKind::Archive).unwrap();
     let (rows, many) = folder_rows(&a, FolderScope::EveryAccount);
     assert!(many, "two mailboxes are listed");
     assert!(rows.iter().any(|row| row.id == archive), "another mailbox's folder is listed");

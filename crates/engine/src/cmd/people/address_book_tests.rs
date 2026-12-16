@@ -3,7 +3,7 @@
 //! People's Address Book (#1262): the organisation's address list of an Exchange server account,
 //! chosen in place of the contacts.
 
-use mailcraft_model::{Address, FolderKind, Message};
+use mailwaraq_model::{Address, FolderKind, Message};
 use serde_json::json;
 
 use crate::cmd::people::{address_lists, shown_book};

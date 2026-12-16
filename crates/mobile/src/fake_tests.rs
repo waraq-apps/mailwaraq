@@ -8,8 +8,8 @@ use std::sync::{Arc, Mutex};
 use std::task::{Context, Poll, Wake, Waker};
 use std::thread::Thread;
 
-use mailcraft_engine::{Session, sample};
-use mailcraft_time::{Date, DateTime};
+use mailwaraq_engine::{Session, sample};
+use mailwaraq_time::{Date, DateTime};
 
 use crate::{Core, HostError, NetworkKind, NotificationRecord, Platform, RedirectKind, SecretStore, TroubleKind};
 
@@ -153,7 +153,7 @@ impl Platform for FakePlatform {
     }
 
     fn redirect(&self) -> Result<RedirectKind, HostError> {
-        Ok(RedirectKind::CustomScheme { scheme: "org.example.mailcraft".to_string() })
+        Ok(RedirectKind::CustomScheme { scheme: "org.example.mailwaraq".to_string() })
     }
 
     fn open_sign_in_page(&self, url: String) -> Result<(), HostError> {

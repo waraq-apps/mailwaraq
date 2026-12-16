@@ -7,9 +7,9 @@ use std::sync::{Arc, Mutex};
 
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
-use mailcraft_engine::Session;
-use mailcraft_model::sync::{DirectoryKind, DirectoryPerson, EwsResolveResult, EwsResolved};
-use mailcraft_model::{Id, Mailbox};
+use mailwaraq_engine::Session;
+use mailwaraq_model::sync::{DirectoryKind, DirectoryPerson, EwsResolveResult, EwsResolved};
+use mailwaraq_model::{Id, Mailbox};
 use serde_json::json;
 
 use crate::dialogs::Dialog;

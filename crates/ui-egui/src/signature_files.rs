@@ -8,8 +8,8 @@ use std::collections::HashMap;
 use std::io::Read as _;
 use std::path::Path;
 
-use mailcraft_model::Signature;
-use mailcraft_model::signature::{MAX_HTML, MAX_PICTURE_BYTES, MAX_TEXT};
+use mailwaraq_model::Signature;
+use mailwaraq_model::signature::{MAX_HTML, MAX_PICTURE_BYTES, MAX_TEXT};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
@@ -50,7 +50,7 @@ pub(crate) fn before_command(app: &MailApp, id: &str, p: &Value) -> Change {
             .flatten(),
         created: (id == "signature.set")
             .then(|| {
-                let name = mailcraft_model::clean_name(p.get("name")?.as_str()?)?;
+                let name = mailwaraq_model::clean_name(p.get("name")?.as_str()?)?;
                 app.session.mailbox.signature(&name).is_none().then_some(name)
             })
             .flatten(),
@@ -126,7 +126,7 @@ pub(crate) fn key_for_name(app: &MailApp, name: &str) -> Option<String> {
 }
 
 #[cfg(test)]
-pub(crate) fn setting(app: &MailApp, account: mailcraft_model::Id) -> Setting {
+pub(crate) fn setting(app: &MailApp, account: mailwaraq_model::Id) -> Setting {
     app.session.mailbox.account(account).map(|a| setting_for_name(app, &a.signature)).unwrap_or_default()
 }
 
@@ -253,7 +253,7 @@ pub(crate) fn load(path: &Path) -> Result<Signature, String> {
             return Err(tl!("The signature file is too large.").into());
         }
         let mut signature = Signature::plain_text(tl!("File signature"), "");
-        if mailcraft_model::signature::picture_mime(&bytes).is_some() {
+        if mailwaraq_model::signature::picture_mime(&bytes).is_some() {
             if crate::reading::images::decode(&bytes, 600, 600).is_none() {
                 return Err(tl!("The signature image could not be decoded.").into());
             }
@@ -271,9 +271,9 @@ pub(crate) fn load(path: &Path) -> Result<Signature, String> {
                 return Err(tl!("An HTML signature file is at most 64 KB.").into());
             }
             // As `signature.html` does: HTML with no words (a logo alone) shows its pictures' descriptions.
-            let rich = mailcraft_engine::mime::rich::from_html(text);
+            let rich = mailwaraq_engine::mime::rich::from_html(text);
             let rich = if rich.to_plain().trim().is_empty() {
-                mailcraft_model::rich::RichText::from_plain(mailcraft_html::to_text(text).trim())
+                mailwaraq_model::rich::RichText::from_plain(mailwaraq_html::to_text(text).trim())
             } else {
                 rich
             };

@@ -5,8 +5,8 @@
 //! leave, headless too: it goes to Drafts first, as #442 made it. A command that starts another
 //! message opens it beside the owner's, which stays as it is (#286).
 
-use mailcraft_model::{FolderKind, Id};
-use mailcraft_time::{Date, DateTime};
+use mailwaraq_model::{FolderKind, Id};
+use mailwaraq_time::{Date, DateTime};
 use serde_json::{Value, json};
 
 use crate::agent::{Access, Class, Verdict, answered, check, classify, describe, needs_owner};
@@ -193,7 +193,7 @@ fn discard_and_another_mailbox_ask_the_owner_whatever_is_allowed() {
     assert_eq!(answered(&s, "compose.discard", &json!({}), &[], Class::Delete), Verdict::Run);
     // Another mailbox in view closes it, what isn't saved of it saved to Drafts first (#470), or
     // let go of when the agent says so.
-    for (id, params) in [("file.new", json!({})), ("file.open", json!({"name": "other.mailcraft", "data": ""}))] {
+    for (id, params) in [("file.new", json!({})), ("file.open", json!({"name": "other.mailwaraq", "data": ""}))] {
         assert_eq!(classify(&s, id, &params), Access::Asked(Class::Mailbox), "{id}");
         match check(&s, id, &params, &everything) {
             Verdict::Ask(Class::Mailbox, what) => assert!(

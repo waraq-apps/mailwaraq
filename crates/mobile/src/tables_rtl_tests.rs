@@ -6,7 +6,7 @@
 use crate::blocks::{AlignView, BlockKindView, BlockView, CellView, Pictures, TableView, views};
 
 fn shown(html: &str) -> Vec<BlockView> {
-    views(&mailcraft_html::parse(html), &Pictures { has_part: &|_| false, width: 400, dark: false })
+    views(&mailwaraq_html::parse(html), &Pictures { has_part: &|_| false, width: 400, dark: false })
 }
 
 fn table(blocks: &[BlockView]) -> &TableView {
@@ -131,7 +131,7 @@ fn a_mixed_direction_table_sends_each_cells_direction() {
 #[test]
 fn plain_text_in_hebrew_reads_from_the_right() {
     let blocks = views(
-        &mailcraft_html::text_blocks("שלום דנה,\nהמסמך מצורף.\n\nThanks,\nDana\n"),
+        &mailwaraq_html::text_blocks("שלום דנה,\nהמסמך מצורף.\n\nThanks,\nDana\n"),
         &Pictures { has_part: &|_| false, width: 400, dark: false },
     );
     assert!(block(&blocks, "שלום").rtl);

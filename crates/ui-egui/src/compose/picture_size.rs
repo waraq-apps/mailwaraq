@@ -5,7 +5,7 @@
 //! the drag ends, so that each is one step of the message's undo.
 
 use egui::{Ui, vec2};
-use mailcraft_model::pictures::{FIRST_ID, MAX_SHOWN_WIDTH};
+use mailwaraq_model::pictures::{FIRST_ID, MAX_SHOWN_WIDTH};
 use serde_json::json;
 
 use crate::MailApp;
@@ -16,7 +16,7 @@ pub(super) fn show(app: &mut MailApp, ui: &mut Ui) {
     let Some((id, set, [w, h])) = selected(app, ui.ctx()) else { return };
     let t = Tokens::get(ui.ctx());
     let most = MAX_SHOWN_WIDTH;
-    let dragged_id = egui::Id::unique("mailcraft-picture-size").with(id);
+    let dragged_id = egui::Id::unique("mailwaraq-picture-size").with(id);
     let shown = shown_width(set, w, most);
     let mut width = ui.ctx().data(|d| d.get_temp::<u16>(dragged_id)).unwrap_or(shown);
     let tall = |width: u16| (f32::from(width) * h / w).round().max(1.0) as u32;

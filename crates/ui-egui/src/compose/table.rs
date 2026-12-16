@@ -9,7 +9,7 @@ use egui::{
     text::{Galley, LayoutJob},
     vec2,
 };
-use mailcraft_model::rich::{CellAlignment, PastedTable, Style};
+use mailwaraq_model::rich::{CellAlignment, PastedTable, Style};
 
 use crate::theme::Tokens;
 
@@ -76,7 +76,7 @@ impl TableLayout {
                     ..Default::default()
                 };
                 let background =
-                    cell.background.as_deref().and_then(mailcraft_model::rich::safe_color).and_then(|color| Color32::from_hex(&color).ok());
+                    cell.background.as_deref().and_then(mailwaraq_model::rich::safe_color).and_then(|color| Color32::from_hex(&color).ok());
                 let mut format = |style: &Style| {
                     let style = style.clone().clean();
                     let mut format = super::text_format(&style, false, tokens, &mut fonts);

@@ -4,14 +4,14 @@
 //! answers without reading every message (R6.2).
 //!
 //! ```text
-//! mailbox.mailcraft           the mailbox (store.rs)
-//! mailbox.mailcraft.blobs/    its content
-//! mailbox.mailcraft.words     this: for each message, the words of its subject, the names and
+//! mailbox.mailwaraq           the mailbox (store.rs)
+//! mailbox.mailwaraq.blobs/    its content
+//! mailbox.mailwaraq.words     this: for each message, the words of its subject, the names and
 //!                             addresses it is from, to and copied to, its text and the names of
 //!                             its attachments, each with the parts of the message it is in
 //! ```
 //!
-//! - **What a word is** is the search box's ([`mailcraft_model::words`]): letters and digits,
+//! - **What a word is** is the search box's ([`mailwaraq_model::words`]): letters and digits,
 //!   case and accents folded. A search word finds the words that start with it, in the parts of
 //!   the message its keyword names (`from:`) or in any of them.
 //! - **Derived data.** Everything in it can be worked out again from the mailbox, so it is never
@@ -24,7 +24,7 @@
 //!   read (each a list of word numbers and the parts they are in), and the messages taken out.
 //!   When what was taken out outweighs what is left, an account is removed, or mail is found
 //!   gone that went while the file was closed (removed where no index is kept, as by
-//!   `mailcraft-cli`), the file is written again whole without it ([`Index::compact`]), to a
+//!   `mailwaraq-cli`), the file is written again whole without it ([`Index::compact`]), to a
 //!   temporary file renamed over. A
 //!   record cut short at the end (the program stopped while writing) is left out, and so is
 //!   everything after it; any other damage makes the whole file go.
@@ -42,7 +42,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Weak};
 
-use mailcraft_model::{Id, Mailbox, Message, words};
+use mailwaraq_model::{Id, Mailbox, Message, words};
 
 /// The format of the file: another number is another version, thrown away and built again.
 pub const VERSION: u32 = 2;
@@ -217,9 +217,9 @@ pub fn body_on_disk(m: &Message) -> bool {
 /// [`body_in_memory`], its text and HTML read with `read` from where they are kept when they
 /// aren't in memory (a text that can't be read is taken to be empty, and so is the body when its
 /// HTML can't be: never its text part instead, which the pane may not show).
-pub fn body_text(m: &Message, read: &dyn Fn(&mailcraft_model::ContentRef) -> Option<Vec<u8>>) -> String {
+pub fn body_text(m: &Message, read: &dyn Fn(&mailwaraq_model::ContentRef) -> Option<Vec<u8>>) -> String {
     let kept = m.kept.as_deref();
-    let bring = |r: mailcraft_model::ContentRef| read(&r).map(|b| crate::store::text_of_bytes(&b));
+    let bring = |r: mailwaraq_model::ContentRef| read(&r).map(|b| crate::store::text_of_bytes(&b));
     let text = match kept.and_then(|k| k.text).filter(|_| text_kept(m)) {
         Some(r) => bring(r).unwrap_or_default(),
         None => m.body.text.clone(),
@@ -907,7 +907,7 @@ fn append(file: &Path, len: u64, bytes: &[u8]) -> std::io::Result<u64> {
 pub const READ_NOW_MOST: usize = 2_000;
 
 /// Most HTML of bodies whose shown text isn't remembered read into the index itself at once
-/// (bytes, each look counting once, `mailcraft_model::shown::ShownBudget`): a sender can make one
+/// (bytes, each look counting once, `mailwaraq_model::shown::ShownBudget`): a sender can make one
 /// body cost a third of a second to read, and a search waits on these. The rest is read in the
 /// background, and searched meanwhile as without an index (within the search's own budget).
 pub const READ_NOW_WORK: u64 = 16 << 20;
@@ -929,7 +929,7 @@ pub struct Words {
     /// words off the disk at once.
     accounts: Vec<Id>,
     /// Brought in step since its file was read: mail gone before that (removed where no index
-    /// is kept, as by `mailcraft-cli`) takes its words off the disk at the first step (#325).
+    /// is kept, as by `mailwaraq-cli`) takes its words off the disk at the first step (#325).
     stepped: bool,
     /// Messages the last [`Words::in_step`] left out of the index (for the background to read).
     left: usize,
@@ -1130,7 +1130,7 @@ impl Words {
                     later = left.into_iter().map(|(m, _)| m.clone()).collect();
                 }
             } else {
-                let mut budget = mailcraft_model::shown::ShownBudget::of(READ_NOW_WORK);
+                let mut budget = mailwaraq_model::shown::ShownBudget::of(READ_NOW_WORK);
                 for (m, fp) in left {
                     // What the sender hid, kept on disk, is read by the background beside the text.
                     if m.kept.as_deref().is_some_and(|k| k.hidden.is_some()) && m.hidden_text.is_empty() {
@@ -1183,7 +1183,7 @@ impl Words {
 /// mail, of which nothing is kept on this computer (#1818, #1834 review). A search finds that mail
 /// in memory, as it finds any message the index hasn't got.
 pub fn on_disk(mb: &Mailbox, m: &Message) -> bool {
-    !mb.account(m.account).is_some_and(mailcraft_model::Account::is_archive)
+    !mb.account(m.account).is_some_and(mailwaraq_model::Account::is_archive)
 }
 
 impl Drop for Words {

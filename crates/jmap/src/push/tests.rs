@@ -12,7 +12,7 @@ use std::collections::VecDeque;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use mailcraft_model::sync::{IdleEnd, IdleNote, JmapMailRequest};
+use mailwaraq_model::sync::{IdleEnd, IdleNote, JmapMailRequest};
 use serde_json::json;
 
 use super::*;

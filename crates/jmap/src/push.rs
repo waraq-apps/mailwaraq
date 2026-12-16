@@ -52,8 +52,8 @@ use std::collections::VecDeque;
 use std::future::Future;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use mailcraft_jmap_types::StateChange;
-use mailcraft_model::sync::{IdleEnd, IdleNote, JmapMailRequest};
+use mailwaraq_jmap_types::StateChange;
+use mailwaraq_model::sync::{IdleEnd, IdleNote, JmapMailRequest};
 use serde_json::Value;
 
 use crate::classify::{judge_response, media_type_is, parse_json};

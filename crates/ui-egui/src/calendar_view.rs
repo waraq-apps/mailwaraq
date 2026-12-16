@@ -15,13 +15,13 @@
 use std::sync::Arc;
 
 use egui::{Align2, Color32, CornerRadius, FontId, Painter, Rect, Response, Sense, Shape, Stroke, StrokeKind, Ui, pos2, vec2};
-use mailcraft_engine::cmd::calendar::{occurrences, selected_items};
-use mailcraft_engine::cmd::calendar_extra::{DEFAULT_TIME_SCALE, MAX_DAYS, TIME_SCALES, time_scale};
-use mailcraft_engine::cmd::calendar_settings::{self, MAX_PANES};
-use mailcraft_engine::cmd::view::calendar_range;
-use mailcraft_engine::{CalView, MAX_SELECTED_EVENTS, SelectedEvent};
-use mailcraft_model::{Event, Freq, Id, Importance, Occurrence, Recurrence, Response as Reply, ShowAs};
-use mailcraft_time::{Date, DateTime, Weekday};
+use mailwaraq_engine::cmd::calendar::{occurrences, selected_items};
+use mailwaraq_engine::cmd::calendar_extra::{DEFAULT_TIME_SCALE, MAX_DAYS, TIME_SCALES, time_scale};
+use mailwaraq_engine::cmd::calendar_settings::{self, MAX_PANES};
+use mailwaraq_engine::cmd::view::calendar_range;
+use mailwaraq_engine::{CalView, MAX_SELECTED_EVENTS, SelectedEvent};
+use mailwaraq_model::{Event, Freq, Id, Importance, Occurrence, Recurrence, Response as Reply, ShowAs};
+use mailwaraq_time::{Date, DateTime, Weekday};
 use serde_json::{Value, json};
 
 use crate::theme::{Tokens, c32, medium, paint_clipped, regular, semibold};
@@ -785,7 +785,7 @@ fn pane_views(app: &MailApp) -> Vec<PaneView> {
     let panes = calendar_settings::panes(&app.session);
     // A tab says its calendar's name, and whose calendar it is only where two of those in view
     // are called the same (two accounts' "Calendar").
-    let plain = |calendar: &mailcraft_model::Calendar| {
+    let plain = |calendar: &mailwaraq_model::Calendar| {
         let name = calendar.name.trim();
         if name.is_empty() { tl!("Calendar").to_string() } else { tl!(clip_text(name, 200)).to_string() }
     };
@@ -827,7 +827,7 @@ pub(crate) fn read_only(app: &MailApp, calendar: Id) -> bool {
     let mailbox = &app.session.mailbox;
     mailbox
         .calendar(calendar)
-        .is_some_and(|c| c.is_subscribed() || (!c.can_edit() && mailcraft_engine::cmd::remote::keeper(mailbox, &c.origin).is_some()))
+        .is_some_and(|c| c.is_subscribed() || (!c.can_edit() && mailwaraq_engine::cmd::remote::keeper(mailbox, &c.origin).is_some()))
 }
 
 /// Working in a block makes its calendar the one being worked in (where the ribbon's New
@@ -907,7 +907,7 @@ fn gather(app: &MailApp, from: Date, to: Date, t: &Tokens, panes: &[PaneView]) -
             let tags = ev.categories.iter().skip(1).take(3).map(|name| c32(mailbox.category_color_of(account, name))).collect();
             let pane = pane_of(panes, ev.calendar);
             let dim = panes.get(pane).is_some_and(|pane| pane.tabs.len() > 1 && pane.front != ev.calendar);
-            let free_busy = mailbox.calendar(ev.calendar).is_some_and(|c| c.rights == mailcraft_model::Rights::FreeBusy);
+            let free_busy = mailbox.calendar(ev.calendar).is_some_and(|c| c.rights == mailwaraq_model::Rights::FreeBusy);
             Some(Item { occ, ev, color, edge, tags, pane, dim, free_busy })
         })
         .collect()
@@ -990,7 +990,7 @@ fn keeps_what_is_selected(app: &MailApp) -> bool {
 
 /// Say in the status line why a cancelled appointment wasn't added to what is selected.
 fn say_cancelled(app: &mut MailApp, item: &Item) {
-    let title = mailcraft_names::shown(&item.ev.title, 80);
+    let title = mailwaraq_names::shown(&item.ev.title, 80);
     app.status(crate::i18n::fmt(tl!("\"{title}\" is cancelled, so it can't be added to the selection."), &[("title", &title)]));
 }
 
@@ -1066,13 +1066,17 @@ struct Cols {
 }
 
 impl Cols {
+    /// The left edge of column `i`: the first one is at the reading edge (the right one in
+    /// Arabic).
     fn x(&self, i: usize) -> f32 {
-        self.left + self.width * i as f32
+        let i = if crate::rtl::is_rtl() { self.n as f32 - 1.0 - i as f32 } else { i as f32 };
+        self.left + self.width * i
     }
 
     /// The rectangle over columns `first` to `last`.
     fn span(&self, first: usize, last: usize, top: f32, bottom: f32) -> Rect {
-        Rect::from_min_max(pos2(self.x(first), top), pos2(self.x(last.max(first) + 1), bottom))
+        let (a, b) = (self.x(first), self.x(last.max(first)));
+        Rect::from_min_max(pos2(a.min(b), top), pos2(a.max(b) + self.width, bottom))
     }
 
     /// The column at `x`; the nearest one when `x` is outside them all.
@@ -1080,12 +1084,13 @@ impl Cols {
         if !x.is_finite() || self.width <= 0.0 || self.width.is_nan() {
             return 0;
         }
-        (((x - self.left) / self.width).floor().max(0.0) as usize).min(self.n.saturating_sub(1))
+        let at = (((x - self.left) / self.width).floor().max(0.0) as usize).min(self.n.saturating_sub(1));
+        if crate::rtl::is_rtl() { self.n.saturating_sub(1) - at } else { at }
     }
 
     /// The right edge of the last column.
     fn right(&self) -> f32 {
-        self.x(self.n)
+        self.left + self.width * self.n as f32
     }
 }
 
@@ -1112,7 +1117,10 @@ impl Blocks {
 
     /// The columns of block number `block` (of the last one, for a number beyond it).
     fn cols(&self, block: usize) -> Cols {
-        Cols { left: self.first.left + self.pitch * block.min(self.count.saturating_sub(1)) as f32, ..self.first }
+        let last = self.count.saturating_sub(1);
+        let block = block.min(last);
+        let place = if crate::rtl::is_rtl() { last - block } else { block };
+        Cols { left: self.first.left + self.pitch * place as f32, ..self.first }
     }
 
     /// The block at `x`; the nearest one when `x` is outside them all. (The gap after a block
@@ -1121,7 +1129,9 @@ impl Blocks {
         if !x.is_finite() || self.pitch.is_nan() || self.pitch <= 0.0 {
             return 0;
         }
-        (((x - self.first.left) / self.pitch).floor().max(0.0) as usize).min(self.count.saturating_sub(1))
+        let last = self.count.saturating_sub(1);
+        let at = (((x - self.first.left) / self.pitch).floor().max(0.0) as usize).min(last);
+        if crate::rtl::is_rtl() { last - at } else { at }
     }
 
     /// The columns of the block at `x`.
@@ -1131,6 +1141,11 @@ impl Blocks {
 
     fn left(&self) -> f32 {
         self.first.left
+    }
+
+    /// The right edge of the last block's columns.
+    fn right(&self) -> f32 {
+        self.first.left + self.pitch * self.count.saturating_sub(1) as f32 + self.first.width * self.first.n as f32
     }
 }
 
@@ -1273,11 +1288,12 @@ fn date_navigator(app: &mut MailApp, ui: &mut Ui, months: usize) {
         let month = first_month.add_months(i32::try_from(m).unwrap_or(0));
         // Its name; over the first of them, the arrows.
         let (r, _) = ui.allocate_exact_size(vec2(width, MINI_TITLE_H), Sense::hover());
+        let mark = crate::rtl::mark(ui.painter());
         if m == 0 {
             for (i, (icon, tip, by)) in [("next", "Next Month", 1), ("previous", "Previous Month", -1)].into_iter().enumerate() {
                 let br = Rect::from_center_size(pos2(r.max.x - pad - 12.0 - i as f32 * 26.0, r.center().y), vec2(24.0, 24.0));
-                let resp = ui.interact(br, ui.scope_id().with(("mini_step", by)), Sense::click());
-                app.hit.add("miniStep", if by > 0 { 1 } else { 0 }, br);
+                let resp = ui.interact(crate::rtl::flip(r, br), ui.scope_id().with(("mini_step", by)), Sense::click());
+                app.hit.add("miniStep", if by > 0 { 1 } else { 0 }, crate::rtl::flip(r, br));
                 if resp.hovered() {
                     ui.painter().rect_filled(br, 4.0, if resp.is_pointer_button_down_on() { t.pressed } else { t.hover });
                 }
@@ -1294,12 +1310,16 @@ fn date_navigator(app: &mut MailApp, ui: &mut Ui, months: usize) {
             app.hit.add("miniMonth", id, r);
         }
 
+        crate::rtl::mirror_since(ui.painter(), mark, r);
         let (r, _) = ui.allocate_exact_size(vec2(width, MINI_HEAD_H), Sense::hover());
+        let mark = crate::rtl::mark(ui.painter());
         for i in 0..7u8 {
             let weekday = Weekday::from_index(i64::from(week_start.index()) + i64::from(i));
             let initial: String = tl!(weekday.short()).chars().take(1).collect();
             ui.painter().text(pos2(x0 + (f32::from(i) + 0.5) * cell_w, r.center().y), Align2::CENTER_CENTER, initial, regular(10.5), t.text_dim);
         }
+
+        crate::rtl::mirror_since(ui.painter(), mark, r);
 
         // Six weeks from the start of the week the month begins in. Only the first month shows
         // the days before it, and only the last the days after: no day is there twice.
@@ -1310,6 +1330,7 @@ fn date_navigator(app: &mut MailApp, ui: &mut Ui, months: usize) {
         };
         let (grid, _) = ui.allocate_exact_size(vec2(width, 6.0 * MINI_ROW_H), Sense::hover());
         let p = ui.painter().clone();
+        let mark = crate::rtl::mark(&p);
         for row in 0..6i64 {
             let top = grid.min.y + row as f32 * MINI_ROW_H;
             let day_of = |col: i64| first.add_days(row * 7 + col);
@@ -1322,8 +1343,8 @@ fn date_navigator(app: &mut MailApp, ui: &mut Ui, months: usize) {
             }
             // Left of the week: a click shows that week; its number in the year, when wanted.
             let margin = Rect::from_min_max(pos2(x0 - MINI_MARGIN - 4.0, top), pos2(x0 - 2.0, top + MINI_ROW_H));
-            let resp = ui.interact(margin, ui.scope_id().with(("mini_week", m, row)), Sense::click_and_drag());
-            week_rows.push((Rect::from_min_max(margin.min, pos2(grid.max.x, margin.max.y)), day_of(0)));
+            let resp = ui.interact(crate::rtl::flip(grid, margin), ui.scope_id().with(("mini_week", m, row)), Sense::click_and_drag());
+            week_rows.push((crate::rtl::flip(grid, Rect::from_min_max(margin.min, pos2(grid.max.x, margin.max.y))), day_of(0)));
             if resp.drag_started_by(egui::PointerButton::Primary) {
                 drag = Some(NavDrag { weeks: true, anchor: day_of(0), to: day_of(0) });
             }
@@ -1332,7 +1353,7 @@ fn date_navigator(app: &mut MailApp, ui: &mut Ui, months: usize) {
                 let_go |= resp.drag_stopped();
             }
             if let Ok(id) = u64::try_from(week_first.to_days()) {
-                app.hit.add("miniWeek", id, margin);
+                app.hit.add("miniWeek", id, crate::rtl::flip(grid, margin));
             }
             if resp.hovered() {
                 p.rect_filled(margin.shrink2(vec2(2.0, 2.0)), 4.0, t.hover);
@@ -1353,10 +1374,10 @@ fn date_navigator(app: &mut MailApp, ui: &mut Ui, months: usize) {
                 }
                 let cell = Rect::from_min_size(pos2(x0 + col as f32 * cell_w, top), vec2(cell_w, MINI_ROW_H));
                 let center = cell.center();
-                let resp = ui.interact(cell, ui.scope_id().with(("mini_day", m, row * 7 + col)), Sense::click_and_drag());
-                cells.push((cell, day));
+                let resp = ui.interact(crate::rtl::flip(grid, cell), ui.scope_id().with(("mini_day", m, row * 7 + col)), Sense::click_and_drag());
+                cells.push((crate::rtl::flip(grid, cell), day));
                 if let Ok(id) = u64::try_from(day.to_days()) {
-                    app.hit.add("miniDay", id, cell);
+                    app.hit.add("miniDay", id, crate::rtl::flip(grid, cell));
                 }
                 let is_today = day == today;
                 if is_today {
@@ -1375,7 +1396,7 @@ fn date_navigator(app: &mut MailApp, ui: &mut Ui, months: usize) {
                 // A day on which something happens is bold.
                 let bold = is_busy(day);
                 if let (true, Ok(id)) = (bold, u64::try_from(day.to_days())) {
-                    app.hit.add("miniBusy", id, cell);
+                    app.hit.add("miniBusy", id, crate::rtl::flip(grid, cell));
                 }
                 let font = if is_today || bold { semibold(11.0) } else { regular(11.0) };
                 p.text(center, Align2::CENTER_CENTER, day.day.to_string(), font, ink);
@@ -1391,6 +1412,7 @@ fn date_navigator(app: &mut MailApp, ui: &mut Ui, months: usize) {
             }
         }
         ui.add_space(6.0);
+        crate::rtl::mirror_since(&p, mark, grid);
     }
     if step != 0 {
         first_month = first_month.add_months(step);
@@ -1441,9 +1463,9 @@ fn date_navigator(app: &mut MailApp, ui: &mut Ui, months: usize) {
 
 /// What a calendar is called where the account it is listed under isn't beside it (the form, a
 /// menu): a calendar that an account's server keeps says whose it is.
-pub(crate) fn calendar_label(session: &mailcraft_engine::Session, calendar: &mailcraft_model::Calendar) -> String {
+pub(crate) fn calendar_label(session: &mailwaraq_engine::Session, calendar: &mailwaraq_model::Calendar) -> String {
     let name = if calendar.name.trim().is_empty() { tl!("Calendar") } else { tl!(clip_text(calendar.name.trim(), 200)) };
-    match mailcraft_engine::cmd::remote::keeper(&session.mailbox, &calendar.origin) {
+    match mailwaraq_engine::cmd::remote::keeper(&session.mailbox, &calendar.origin) {
         Some(account) => {
             let whose = if account.name.trim().is_empty() { account.email.trim() } else { account.name.trim() };
             format!("{name} ({})", clip_text(whose, 100))
@@ -1462,7 +1484,7 @@ struct CalendarRow {
     name: String,
     /// The colour it is shown in, and the one the owner chose for it here, when one was.
     color: Color32,
-    own_color: Option<mailcraft_model::Rgb>,
+    own_color: Option<mailwaraq_model::Rgb>,
     visible: bool,
     /// The account may read it and not change it.
     read_only: bool,
@@ -1588,7 +1610,7 @@ fn a_window_of_the_system_has_the_keyboard(app: &MailApp, ctx: &egui::Context) -
 /// to the ribbon and local controls; `ui.calendarCopy` itself reads the same again, and
 /// says why when it can't, because `execute` never asks `enabled`.
 pub(crate) fn copy_ready(app: &MailApp) -> bool {
-    app.session.view.module == mailcraft_engine::Module::Calendar
+    app.session.view.module == mailwaraq_engine::Module::Calendar
         && app.ctx.as_ref().is_some_and(|ctx| clear_of_the_window(app, ctx))
         && app.copy_hint.ready(&app.session)
 }
@@ -1609,7 +1631,7 @@ struct HintFor {
 }
 
 impl CopyHint {
-    fn ready(&self, s: &mailcraft_engine::Session) -> bool {
+    fn ready(&self, s: &mailwaraq_engine::Session) -> bool {
         let sel = &s.sel;
         let same = |h: &HintFor| h.rev == s.rev() && h.event == sel.event && h.event_day == sel.event_day && h.events == sel.events;
         if let Ok(kept) = self.0.try_borrow()
@@ -1655,7 +1677,7 @@ pub(crate) fn after_search(app: &mut MailApp, ctx: &egui::Context) {
 /// the ribbon and local controls; `ui.calendarPaste` itself reads the same again, and says why it
 /// can't, because `execute` never asks `enabled`. (The clip stays private to this module.)
 pub(crate) fn paste_ready(app: &MailApp) -> bool {
-    if app.session.view.module != mailcraft_engine::Module::Calendar {
+    if app.session.view.module != mailwaraq_engine::Module::Calendar {
         return false;
     }
     let Some(ctx) = app.ctx.as_ref() else { return false };
@@ -1678,7 +1700,7 @@ pub(crate) fn ready_once_searched(app: &MailApp, id: &str) -> bool {
     if !searching || !waits_for_the_calendar(id) {
         return app.enabled(id);
     }
-    if app.session.view.module != mailcraft_engine::Module::Calendar || !app.asking.is_empty() || app.ui.backstage {
+    if app.session.view.module != mailwaraq_engine::Module::Calendar || !app.asking.is_empty() || app.ui.backstage {
         return false;
     }
     match id {
@@ -1698,7 +1720,7 @@ fn calendar_copy(app: &mut MailApp, p: &Value) -> Result<Value, String> {
     if p.as_object().is_none_or(|named| !named.is_empty()) {
         return Err(tl!("Copy takes no parameters: it copies what is selected").to_string());
     }
-    if app.session.view.module != mailcraft_engine::Module::Calendar {
+    if app.session.view.module != mailwaraq_engine::Module::Calendar {
         return Err(tl!("Open the Calendar first, then copy").to_string());
     }
     let Some(ctx) = app.ctx.clone() else {
@@ -1717,7 +1739,7 @@ fn calendar_cut(app: &mut MailApp, p: &Value) -> Result<Value, String> {
     if p.as_object().is_none_or(|named| !named.is_empty()) {
         return Err(tl!("Cut takes no parameters: it cuts what is selected").to_string());
     }
-    if app.session.view.module != mailcraft_engine::Module::Calendar {
+    if app.session.view.module != mailwaraq_engine::Module::Calendar {
         return Err(tl!("Open the Calendar first, then cut").to_string());
     }
     let Some(ctx) = app.ctx.clone() else {
@@ -1744,7 +1766,7 @@ fn calendar_paste(app: &mut MailApp, p: &Value, ask: Ask) -> Result<Value, Strin
     if p.as_object().is_none_or(|named| !named.is_empty()) {
         return Err(tl!("Paste takes no parameters: it puts what was copied or cut where a time is picked").to_string());
     }
-    if app.session.view.module != mailcraft_engine::Module::Calendar {
+    if app.session.view.module != mailwaraq_engine::Module::Calendar {
         return Err(tl!("Open the Calendar first, then paste").to_string());
     }
     let Some(ctx) = app.ctx.clone() else {
@@ -1777,7 +1799,7 @@ pub(crate) fn paste_owner(app: &mut MailApp, p: &Value) -> Result<Value, String>
 /// which is where new items go.
 fn calendar_list(app: &mut MailApp, ui: &mut Ui, groups: Vec<ListGroup>) {
     let t = Tokens::get(ui.ctx());
-    let current = mailcraft_engine::cmd::calendar::current_calendar(&app.session);
+    let current = mailwaraq_engine::cmd::calendar::current_calendar(&app.session);
     let several = groups.iter().flat_map(|group| &group.rows).filter(|row| row.visible).count() > 1;
     let only_here = local_only(app);
     for (n, group) in groups.iter().enumerate() {
@@ -1798,6 +1820,7 @@ fn calendar_list(app: &mut MailApp, ui: &mut Ui, groups: Vec<ListGroup>) {
 /// that the account's server keeps: what is in it is not in the owner's Outlook calendar.
 fn local_line(app: &mut MailApp, ui: &mut Ui, t: &Tokens, calendar: Id) {
     let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), LOCAL_LINE_H), Sense::hover());
+    let mark = crate::rtl::mark(ui.painter());
     let inner = Rect::from_min_max(pos2(r.min.x + 40.0, r.min.y), pos2(r.max.x - 8.0, r.max.y));
     let font = egui::text::TextFormat { font_id: regular(11.0), color: t.orange, ..Default::default() };
     let mut job = egui::text::LayoutJob::default();
@@ -1809,6 +1832,7 @@ fn local_line(app: &mut MailApp, ui: &mut Ui, t: &Tokens, calendar: Id) {
     let tip =
         tl!("Items in this calendar are kept on this computer and nowhere else. Above the calendar you can move them to your account's calendar.");
     ui.interact(r, ui.scope_id().with(("calendar_local_line", calendar)), Sense::hover()).on_hover_text(tip);
+    crate::rtl::mirror_since(ui.painter(), mark, r);
 }
 
 /// The engine's names of the groups of calendars in the interface language; any other is the
@@ -1826,6 +1850,7 @@ fn group_title(title: &str) -> &str {
 /// The heading of a group of calendars: a click folds the group away, or brings it back.
 fn group_heading(app: &mut MailApp, ui: &mut Ui, t: &Tokens, n: usize, group: &ListGroup) {
     let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 24.0), Sense::hover());
+    let mark = crate::rtl::mark(ui.painter());
     let resp = ui.interact(r, ui.scope_id().with(("calendar_group", n)), Sense::click());
     app.hit.add("calendarGroup", n as u64, r);
     if resp.hovered() {
@@ -1838,6 +1863,7 @@ fn group_heading(app: &mut MailApp, ui: &mut Ui, t: &Tokens, n: usize, group: &L
     if resp.on_hover_text(tip).clicked() {
         let _ = app.run("ui.toggleCalendarGroup", json!({"group": group.title}));
     }
+    crate::rtl::mirror_since(ui.painter(), mark, r);
 }
 
 /// What the right button offers for a calendar of the list: to show it alone, to lay it over
@@ -1866,7 +1892,7 @@ fn calendar_menu(ui: &mut Ui, app: &mut MailApp, row: &CalendarRow, several: boo
         }
     });
     // One opened by address is the owner's own list's: it comes off it here (#70).
-    let opened = app.session.mailbox.calendar(row.id).is_some_and(|c| mailcraft_model::remote::opened_address(&c.origin.id).is_some());
+    let opened = app.session.mailbox.calendar(row.id).is_some_and(|c| mailwaraq_model::remote::opened_address(&c.origin.id).is_some());
     if opened {
         ui.separator();
         mi(ui, app, "Remove Shared Calendar", "calendar.removeShared", json!({"id": row.id}));
@@ -1906,7 +1932,7 @@ pub(crate) fn listed_twice(app: &MailApp, calendar: Id) -> Option<(String, bool)
         let address = account.email.trim().to_string();
         return (owner.listed_twice_answer(&address) == Some(true)).then_some((address, true));
     }
-    if calendar.origin.id.is_empty() || mailcraft_model::remote::opened_address(&calendar.origin.id).is_some() {
+    if calendar.origin.id.is_empty() || mailwaraq_model::remote::opened_address(&calendar.origin.id).is_some() {
         return None;
     }
     let by = calendar.owner.as_ref()?.address.trim().to_string();
@@ -1963,11 +1989,12 @@ fn calendar_row(app: &mut MailApp, ui: &mut Ui, t: &Tokens, row: &CalendarRow, c
     let name = row.name.as_str();
     {
         let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 26.0), Sense::hover());
+    let mark = crate::rtl::mark(ui.painter());
         let (check, label) = (Rect::from_min_max(r.min, pos2(r.min.x + 36.0, r.max.y)), Rect::from_min_max(pos2(r.min.x + 36.0, r.min.y), r.max));
-        let resp = ui.interact(check, ui.scope_id().with(("calendar", id)), Sense::click());
-        let named = ui.interact(label, ui.scope_id().with(("calendar_name", id)), Sense::click());
-        app.hit.add("calendar", id, check);
-        app.hit.add("calendarName", id, label);
+        let resp = ui.interact(crate::rtl::flip(r, check), ui.scope_id().with(("calendar", id)), Sense::click());
+        let named = ui.interact(crate::rtl::flip(r, label), ui.scope_id().with(("calendar_name", id)), Sense::click());
+        app.hit.add("calendar", id, crate::rtl::flip(r, check));
+        app.hit.add("calendarName", id, crate::rtl::flip(r, label));
         if current {
             ui.painter().rect_filled(r.shrink2(vec2(4.0, 1.0)), 4.0, t.selection);
         } else if resp.hovered() || named.hovered() {
@@ -2019,6 +2046,7 @@ fn calendar_row(app: &mut MailApp, ui: &mut Ui, t: &Tokens, row: &CalendarRow, c
             }
         }
     }
+    crate::rtl::mirror_since(ui.painter(), mark, r);
 }
 
 /// The row of File › Options under the working hours: whether those are used even when the
@@ -2059,13 +2087,14 @@ fn connect_notice(app: &mut MailApp, ui: &mut Ui) {
     let Some(account) = app.session.mailbox.accounts.iter().take(50).map(|a| a.id).find(|id| app.graph_consent_needed(*id)) else { return };
     let t = Tokens::get(ui.ctx());
     let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 30.0), Sense::hover());
+    let mark = crate::rtl::mark(ui.painter());
     let p = ui.painter().clone();
     p.rect_filled(r, 0.0, t.today);
     p.hline(r.x_range(), r.max.y - 0.5, Stroke::new(1.0, t.border));
     let action = tl!("Connect");
     let wide = text_w(ui, action, medium(12.0)) + 26.0;
     let button = Rect::from_min_size(pos2(r.max.x - 12.0 - wide, r.center().y - 11.0), vec2(wide, 22.0));
-    let resp = ui.interact(button, ui.scope_id().with("calendar_connect"), Sense::click());
+    let resp = ui.interact(crate::rtl::flip(r, button), ui.scope_id().with("calendar_connect"), Sense::click());
     let fill = if resp.is_pointer_button_down_on() {
         t.pressed
     } else if resp.hovered() {
@@ -2079,12 +2108,13 @@ fn connect_notice(app: &mut MailApp, ui: &mut Ui) {
         "This calendar isn't connected to your account yet. What changes elsewhere doesn't show here, and what you change here stays on this computer."
     );
     paint_clipped(&p, pos2(r.min.x + 12.0, r.center().y), button.min.x - r.min.x - 24.0, text, regular(12.0), t.text);
-    app.hit.add("calendarConnect", account, button);
+    app.hit.add("calendarConnect", account, crate::rtl::flip(r, button));
     if resp.on_hover_text(tl!("Sign in once more, so that MailWaraq may show and change your calendar")).clicked()
         && let Err(e) = app.run("ui.connectMicrosoft", json!({"account": account}))
     {
         app.status(e);
     }
+    crate::rtl::mirror_since(ui.painter(), mark, r);
 }
 
 /// What a calendar that is kept on this computer says of itself, beside a calendar that the
@@ -2094,10 +2124,10 @@ pub(crate) const LOCAL_ONLY: &str = "Only on this computer: not in your Outlook 
 const LOCAL_LINE_H: f32 = 30.0;
 
 /// The calendars that are kept on this computer only although the account has a calendar on its
-/// server, and hold something ([`mailcraft_engine::cmd::remote::only_here`]): what is in them
+/// server, and hold something ([`mailwaraq_engine::cmd::remote::only_here`]): what is in them
 /// is in nobody's Outlook calendar.
 fn local_only(app: &MailApp) -> Vec<Id> {
-    mailcraft_engine::cmd::remote::only_here(&app.session.mailbox).into_iter().map(|(calendar, _)| calendar).take(50).collect()
+    mailwaraq_engine::cmd::remote::only_here(&app.session.mailbox).into_iter().map(|(calendar, _)| calendar).take(50).collect()
 }
 
 /// A line under the header while items that are shown are kept on this computer only, although
@@ -2107,13 +2137,14 @@ fn local_only(app: &MailApp) -> Vec<Id> {
 fn local_notice(app: &mut MailApp, ui: &mut Ui) {
     let mailbox = &app.session.mailbox;
     let shown = |calendar: &Id| mailbox.calendar(*calendar).is_some_and(|c| c.visible);
-    let only_here = mailcraft_engine::cmd::remote::only_here(mailbox);
+    let only_here = mailwaraq_engine::cmd::remote::only_here(mailbox);
     let items: usize = only_here.iter().filter(|(calendar, _)| shown(calendar)).map(|(_, items)| *items).sum();
     if items == 0 {
         return;
     }
     let t = Tokens::get(ui.ctx());
     let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 30.0), Sense::hover());
+    let mark = crate::rtl::mark(ui.painter());
     let p = ui.painter().clone();
     p.rect_filled(r, 0.0, t.today);
     p.hline(r.x_range(), r.max.y - 0.5, Stroke::new(1.0, t.border));
@@ -2122,7 +2153,7 @@ fn local_notice(app: &mut MailApp, ui: &mut Ui) {
     let action = tl!("Move to My Account's Calendar");
     let wide = text_w(ui, action, medium(12.0)) + 26.0;
     let button = Rect::from_min_size(pos2(r.max.x - 12.0 - wide, r.center().y - 11.0), vec2(wide, 22.0));
-    let resp = ui.interact(button, ui.scope_id().with("calendar_local_only"), Sense::click());
+    let resp = ui.interact(crate::rtl::flip(r, button), ui.scope_id().with("calendar_local_only"), Sense::click());
     let fill = if resp.is_pointer_button_down_on() {
         t.pressed
     } else if resp.hovered() {
@@ -2138,13 +2169,14 @@ fn local_notice(app: &mut MailApp, ui: &mut Ui) {
         "{n} items here are only on this computer: not in your Outlook calendar. A change to one of them stays here."
     );
     paint_clipped(&p, pos2(r.min.x + 14.0, r.center().y), button.min.x - r.min.x - 26.0, &text, regular(12.0), t.text);
-    app.hit.add("calendarLocalOnly", items as u64, button);
+    app.hit.add("calendarLocalOnly", items as u64, crate::rtl::flip(r, button));
     let tip = tl!("Put them into the calendar of your account, where Outlook and your other devices have them too. You are asked first.");
     if resp.on_hover_text(tip).clicked()
         && let Err(e) = app.run("calendar.moveToAccount", json!({}))
     {
         app.status(e);
     }
+    crate::rtl::mirror_since(ui.painter(), mark, r);
 }
 
 fn header(app: &mut MailApp, ui: &mut Ui) {
@@ -2152,10 +2184,11 @@ fn header(app: &mut MailApp, ui: &mut Ui) {
     let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), HEADER_H), Sense::hover());
     let p = ui.painter().clone();
     let (top, height) = (r.center().y - 14.0, 28.0);
+    let mark = crate::rtl::mark(ui.painter());
 
     let label = tl!("Today");
     let tr = Rect::from_min_size(pos2(r.min.x + 12.0, top), vec2(text_w(ui, label, medium(12.0)) + 26.0, height));
-    let resp = ui.interact(tr, ui.scope_id().with("calendar_today"), Sense::click());
+    let resp = ui.interact(crate::rtl::flip(r, tr), ui.scope_id().with("calendar_today"), Sense::click());
     let fill = if resp.is_pointer_button_down_on() {
         t.pressed
     } else if resp.hovered() {
@@ -2172,7 +2205,7 @@ fn header(app: &mut MailApp, ui: &mut Ui) {
     let mut x = tr.max.x + 8.0;
     for (icon, tip, command) in [("previous", "Back", "view.previous"), ("next", "Forward", "view.next")] {
         let br = Rect::from_min_size(pos2(x, top), vec2(28.0, height));
-        let resp = ui.interact(br, ui.scope_id().with(command), Sense::click());
+        let resp = ui.interact(crate::rtl::flip(r, br), ui.scope_id().with(command), Sense::click());
         if resp.hovered() {
             p.rect_filled(br, 4.0, if resp.is_pointer_button_down_on() { t.pressed } else { t.hover });
         }
@@ -2192,6 +2225,7 @@ fn header(app: &mut MailApp, ui: &mut Ui) {
     let title = range_title(month, from, to);
     paint_clipped(&p, pos2(x, r.center().y), (r.max.x - x - 16.0).max(0.0), &title, semibold(17.0), t.text);
     p.hline(r.x_range(), r.max.y - 0.5, Stroke::new(1.0, t.border));
+    crate::rtl::mirror_since(ui.painter(), mark, r);
 }
 
 // ---- how an event is drawn ----
@@ -2350,6 +2384,12 @@ fn paint_marks(p: &Painter, item: &Item, look: &Look, right: f32, text_end: f32,
 
 /// An event block in the time grid: title, then the time and the place when there is room.
 fn paint_block(p: &Painter, rect: Rect, item: &Item, t: &Tokens, twelve: bool, selected: bool, hovered: bool) {
+    let mark = crate::rtl::mark(p);
+    paint_block_ltr(p, rect, item, t, twelve, selected, hovered);
+    crate::rtl::mirror_since(p, mark, rect);
+}
+
+fn paint_block_ltr(p: &Painter, rect: Rect, item: &Item, t: &Tokens, twelve: bool, selected: bool, hovered: bool) {
     let look = look(&item.ev, item.color, item.edge, t, hovered, item.dim);
     p.rect_filled(rect, 3.0, look.fill);
     if look.outline {
@@ -2388,6 +2428,12 @@ fn paint_block(p: &Painter, rect: Rect, item: &Item, t: &Tokens, twelve: bool, s
 /// A bar for a whole-day or multi-day event. `starts` and `ends` say whether this piece is where
 /// the event begins and finishes: a piece cut by the edge of the view is flat on that side.
 fn paint_bar(p: &Painter, rect: Rect, item: &Item, t: &Tokens, twelve: bool, starts: bool, ends: bool, selected: bool, hovered: bool) {
+    let mark = crate::rtl::mark(p);
+    paint_bar_ltr(p, rect, item, t, twelve, starts, ends, selected, hovered);
+    crate::rtl::mirror_since(p, mark, rect);
+}
+
+fn paint_bar_ltr(p: &Painter, rect: Rect, item: &Item, t: &Tokens, twelve: bool, starts: bool, ends: bool, selected: bool, hovered: bool) {
     let look = look(&item.ev, item.color, item.edge, t, hovered, item.dim);
     let (west, east) = (if starts { 3 } else { 0 }, if ends { 3 } else { 0 });
     let radius = CornerRadius { nw: west, sw: west, ne: east, se: east };
@@ -2422,6 +2468,12 @@ fn paint_bar(p: &Painter, rect: Rect, item: &Item, t: &Tokens, twelve: bool, sta
 /// A timed event in a month cell. Its title stays visible in narrow columns; the time
 /// appears beside it when both can fit and stays available in the tooltip.
 fn paint_chip(p: &Painter, rect: Rect, item: &Item, t: &Tokens, twelve: bool, selected: bool, hovered: bool) {
+    let mark = crate::rtl::mark(p);
+    paint_chip_ltr(p, rect, item, t, twelve, selected, hovered);
+    crate::rtl::mirror_since(p, mark, rect);
+}
+
+fn paint_chip_ltr(p: &Painter, rect: Rect, item: &Item, t: &Tokens, twelve: bool, selected: bool, hovered: bool) {
     let look = look(&item.ev, item.color, item.edge, t, hovered, item.dim);
     p.rect_filled(rect, 3.0, look.fill);
     if look.outline {
@@ -2478,10 +2530,10 @@ fn when_label(item: &Item, twelve: bool) -> String {
 
 /// When an occurrence is by the clock of its event's own zone (`3:00 PM – 4:00 PM (Eastern
 /// Time)`), for an event that has a zone whose clock shows another time than the calendar's.
-fn own_time(s: &mailcraft_engine::Session, item: &Item) -> Option<String> {
+fn own_time(s: &mailwaraq_engine::Session, item: &Item) -> Option<String> {
     item.ev.zone_of_end()?;
     let at = Event { start: item.occ.start, end: item.occ.end, ..(*item.ev).clone() };
-    mailcraft_model::zoned::own_time_label(&at, &|instant| s.offset_at(instant), s.prefs.twelve_hour)
+    mailwaraq_model::zoned::own_time_label(&at, &|instant| s.offset_at(instant), s.prefs.twelve_hour)
 }
 
 /// What hovering an event says: title, when (and when that is where the event is at home),
@@ -2531,7 +2583,7 @@ fn tooltip(ui: &mut Ui, item: &Item, twelve: bool, own: Option<&str>) {
         Importance::Normal => {}
     }
     if let Some(online) = &ev.online {
-        state.push(if online.provider == mailcraft_model::OnlineProvider::Teams { tl!("Teams meeting") } else { tl!("Online meeting") });
+        state.push(if online.provider == mailwaraq_model::OnlineProvider::Teams { tl!("Teams meeting") } else { tl!("Online meeting") });
     }
     if !state.is_empty() {
         line(ui, &state.join(" · "));
@@ -2547,7 +2599,7 @@ fn opens(resp: &Response) -> bool {
 /// invited (its server says so, or its organizer is none of the owner's accounts); and what the
 /// owner has answered so far, when the owner is among the people invited.
 pub(crate) fn invitation(app: &MailApp, ev: &Event) -> (bool, Option<Reply>) {
-    let own = |address: &mailcraft_model::Address| {
+    let own = |address: &mailwaraq_model::Address| {
         let email = address.email.trim();
         !email.is_empty() && app.session.mailbox.accounts.iter().take(50).any(|account| account.email.trim().eq_ignore_ascii_case(email))
     };
@@ -2596,17 +2648,17 @@ fn event_input(app: &mut MailApp, resp: Response, item: &Item, items: &[Item], t
     // then has it). One that a server keeps can go into another calendar of the same account
     // (the engine says what can't, and why: a meeting, a series); out of the account it can't,
     // as taking it out would delete it there.
-    let own = mailcraft_engine::cmd::remote::keeper(&app.session.mailbox, &item.ev.origin).is_none();
+    let own = mailwaraq_engine::cmd::remote::keeper(&app.session.mailbox, &item.ev.origin).is_none();
     let account = item.ev.origin.account;
     let others: Vec<(Id, String)> = {
         let calendars = app.session.mailbox.calendars.iter().take(50).filter(|c| c.id != item.ev.calendar);
-        let fits = |c: &&mailcraft_model::Calendar| own || (c.origin.account == account && c.can_edit());
+        let fits = |c: &&mailwaraq_model::Calendar| own || (c.origin.account == account && c.can_edit());
         calendars.filter(fits).map(|c| (c.id, calendar_label(&app.session, c))).collect()
     };
     let importance = item.ev.importance;
     let proposable = !own && item.ev.origin.guest && item.ev.response_options.allow_proposals;
     // The link to join an online meeting by, when its server gave one that is one.
-    let join = item.ev.join_link().and_then(mailcraft_model::OnlineMeeting::clean_link);
+    let join = item.ev.join_link().and_then(mailwaraq_model::OnlineMeeting::clean_link);
     let online = item.ev.online.as_ref().map(|online| online.provider.label());
     // Somebody else's meeting can be answered from here; what the owner answered so far is ticked.
     let (invited, answered) = invitation(app, &item.ev);
@@ -2777,14 +2829,13 @@ fn more_link(app: &mut MailApp, ui: &Ui, rect: Rect, salt: (&str, usize), count:
         ui.painter().rect_filled(rect, 3.0, t.hover);
     }
     let text = crate::i18n::fmt(tl!("+{n} more"), &[("n", &count.to_string())]);
-    paint_clipped(
+    crate::theme::paint_clipped_from(
         ui.painter(),
-        pos2(rect.min.x + 5.0, rect.center().y),
+        pos2(crate::rtl::x_at(rect, 5.0), rect.center().y),
         rect.width() - 8.0,
         &text,
         regular(10.5),
-        if resp.hovered() { t.accent_text } else { t.text_dim },
-    );
+        if resp.hovered() { t.accent_text } else { t.text_dim }, crate::rtl::is_rtl());
     if resp.clicked() {
         open_day(app, day);
     }
@@ -2833,7 +2884,14 @@ struct Piece {
 
 /// The part of a piece drawn at `rect` that a press at `pos` grabs.
 fn grip_of(rect: Rect, pos: egui::Pos2, piece: Piece) -> Grip {
-    let (lo, hi, at) = if piece.bar { (rect.min.x, rect.max.x, pos.x) } else { (rect.min.y, rect.max.y, pos.y) };
+    let (lo, hi, at) = if !piece.bar {
+        (rect.min.y, rect.max.y, pos.y)
+    } else if crate::rtl::is_rtl() {
+        // Time runs to the left: the start is the right edge.
+        (-rect.max.x, -rect.min.x, -pos.x)
+    } else {
+        (rect.min.x, rect.max.x, pos.x)
+    };
     // A quarter of it at each end, at most a few points: the middle is always there to move it by.
     let reach = ((hi - lo) / 4.0).clamp(0.0, if piece.bar { 7.0 } else { 5.0 });
     if piece.ends && at >= hi - reach {
@@ -2843,6 +2901,14 @@ fn grip_of(rect: Rect, pos: egui::Pos2, piece: Piece) -> Grip {
     } else {
         Grip::Move
     }
+}
+
+/// How far a bar's left end stands in from its days: 3 where the event begins or ends there
+/// (`here` for the end that is left in English, `there` for the other), else `flat`. In Arabic
+/// the two ends change places.
+fn inset_left(here: bool, there: bool, flat: f32) -> f32 {
+    let (at, other_flat) = if crate::rtl::is_rtl() { (there, flat) } else { (here, 0.0) };
+    if at { 3.0 } else { other_flat }
 }
 
 /// A time without its seconds, which a drag doesn't keep.
@@ -3023,16 +3089,17 @@ impl Zones {
             let week = (((pos.y - m.area.min.y) / m.cell_h).floor().max(0.0) as usize).min(m.weeks.saturating_sub(1));
             return Some(Under::Day(day(week.saturating_mul(7).saturating_add(m.cols.at(pos.x).index_at(pos.x)))));
         }
-        let left = |cols: &Blocks| cols.left() - GUTTER_W;
+        // Past the time bar there is nothing: it is left of the days, or right of them in Arabic.
+        let outside = |cols: &Blocks, x: f32| if crate::rtl::is_rtl() { x > cols.right() + GUTTER_W } else { x < cols.left() - GUTTER_W };
         if let Some((cols, row)) = &self.all_day
             && pos.y < row.max.y
         {
             // The row of whole days, and the days' headings over it.
-            let inside = pos.y >= row.min.y - DAY_HEAD_H && pos.x >= left(cols);
+            let inside = pos.y >= row.min.y - DAY_HEAD_H && !outside(cols, pos.x);
             return inside.then(|| Under::Day(day(cols.at(pos.x).index_at(pos.x))));
         }
         let h = self.hours.as_ref()?;
-        if pos.x < left(&h.cols) {
+        if outside(&h.cols, pos.x) {
             return None;
         }
         // Below (or above) the hours in view: their last (or first) row there is.
@@ -3208,7 +3275,7 @@ struct Clip {
     cut: bool,
     /// What went on the system's clipboard for it: a Paste of anything else isn't this one.
     text: String,
-    /// The mailbox it was taken from ([`mailcraft_engine::Session::openings`]): the same file or
+    /// The mailbox it was taken from ([`mailwaraq_engine::Session::openings`]): the same file or
     /// contents opened again is another mailbox, and what was copied out of the one it replaced
     /// is not for it.
     opening: u64,
@@ -3374,6 +3441,11 @@ fn key_pressed(app: &mut MailApp, ctx: &egui::Context, frame: &mut Frame, key: e
             false
         }
         Key::ArrowUp | Key::ArrowDown | Key::ArrowLeft | Key::ArrowRight | Key::Home | Key::End | Key::PageUp | Key::PageDown if !alt && !command => {
+            let key = match key {
+                Key::ArrowLeft if crate::rtl::is_rtl() => Key::ArrowRight,
+                Key::ArrowRight if crate::rtl::is_rtl() => Key::ArrowLeft,
+                other => other,
+            };
             move_pick(app, ctx, frame, key, shift)
         }
         _ => false,
@@ -3410,7 +3482,7 @@ fn move_pick(app: &mut MailApp, ctx: &egui::Context, frame: &mut Frame, key: egu
             let today = app.session.today();
             let day = [today, app.session.view.date].into_iter().find(in_view).unwrap_or(from);
             let slot = if month { Slot::day(day) } else { Slot::timed(day, work_start, scale.slot) };
-            let current = mailcraft_engine::cmd::calendar::current_calendar(&app.session);
+            let current = mailwaraq_engine::cmd::calendar::current_calendar(&app.session);
             return place(app, ctx, frame, slot.in_calendar(front_of(app, current)));
         }
     };
@@ -3791,7 +3863,7 @@ fn one_cut_day(app: &MailApp, clip: &Clip) -> Option<Arc<Event>> {
 /// When the paste lands: the picked time when times are picked; the picked day with the earliest
 /// timed source's own time of day when a day is picked; and the picked day itself for whole days.
 fn paste_start(app: &MailApp, clip: &Clip, slot: &Slot) -> Option<DateTime> {
-    let here = |at: mailcraft_time::Timestamp| app.session.offset_at(at);
+    let here = |at: mailwaraq_time::Timestamp| app.session.offset_at(at);
     let mut earliest_timed: Option<DateTime> = None;
     let mut whole_days = false;
     for item in &clip.items {
@@ -3826,7 +3898,7 @@ fn paste_start(app: &MailApp, clip: &Clip, slot: &Slot) -> Option<DateTime> {
 /// as main's Cut and Paste moved it. What it came to: went through, asked the owner, or refused.
 fn paste_single(app: &mut MailApp, clip: &Clip, ev: &Arc<Event>, start: DateTime, slot: &Slot, ask: Ask) -> Pasted {
     let into = other_block(app, ev, slot);
-    let here = |at: mailcraft_time::Timestamp| app.session.offset_at(at);
+    let here = |at: mailwaraq_time::Timestamp| app.session.offset_at(at);
     let day = clip.items.first().and_then(|item| item.day);
     // Where the item actually is: the occurrence's own start, or the whole event's.
     let was_start = match day {
@@ -4125,7 +4197,8 @@ fn time_grid(app: &mut MailApp, ui: &mut Ui, frame: &mut Frame, from: Date, to: 
     let full = ui.available_rect_before_wrap();
     // (A second time zone has a column of its own in the time bar, left of the first.)
     let gutter = GUTTER_W + second_zone_width(app);
-    let blocks = Blocks::of(full.min.x + gutter, full.width() - gutter, n, panes.len());
+    let start = if crate::rtl::is_rtl() { full.min.x } else { full.min.x + gutter };
+    let blocks = Blocks::of(start, full.width() - gutter, n, panes.len());
     let count = blocks.count;
     let scale = Scale::of(time_scale(&app.session));
     frame.zones.from = from;
@@ -4205,7 +4278,8 @@ fn time_grid(app: &mut MailApp, ui: &mut Ui, frame: &mut Frame, from: Date, to: 
         tab_strip(app, ui, &blocks, panes);
     }
     let heads = day_headers(ui, &g);
-    zone_labels(app, ui, &g, Rect::from_min_max(pos2(full.min.x, heads.min.y), pos2(blocks.left(), heads.max.y)));
+    let bar_x = if crate::rtl::is_rtl() { blocks.right() } else { full.min.x };
+    zone_labels(app, ui, &g, Rect::from_min_max(pos2(bar_x, heads.min.y), pos2(bar_x + gutter, heads.max.y)));
     all_day_row(app, ui, &g, frame, &bars, &hidden);
     hour_grid(app, ui, &g, frame, &mut segs);
 }
@@ -4214,14 +4288,14 @@ fn time_grid(app: &mut MailApp, ui: &mut Ui, frame: &mut Frame, from: Date, to: 
 const SECOND_ZONE_W: f32 = 52.0;
 
 fn second_zone_width(app: &MailApp) -> f32 {
-    if mailcraft_engine::cmd::zones::second_zone(&app.session).is_some() { SECOND_ZONE_W } else { 0.0 }
+    if mailwaraq_engine::cmd::zones::second_zone(&app.session).is_some() { SECOND_ZONE_W } else { 0.0 }
 }
 
 /// The instant the time bar's zones are compared at: noon of the first day in view (a week in
 /// January is labelled as the zones are in January).
-fn bar_instant(app: &MailApp, g: &Grid) -> mailcraft_time::Timestamp {
+fn bar_instant(app: &MailApp, g: &Grid) -> mailwaraq_time::Timestamp {
     let noon = DateTime { hour: 12, ..DateTime::at_midnight(g.from) };
-    mailcraft_model::zoned::instant_at(noon, &|instant| app.session.offset_at(instant))
+    mailwaraq_model::zoned::instant_at(noon, &|instant| app.session.offset_at(instant))
 }
 
 /// What the time bar says over its hours (`area`: the bar's part of the days' headings): the
@@ -4231,12 +4305,12 @@ fn bar_instant(app: &MailApp, g: &Grid) -> mailcraft_time::Timestamp {
 fn zone_labels(app: &mut MailApp, ui: &mut Ui, g: &Grid, area: Rect) {
     let t = g.t;
     let prefs = &app.session.prefs;
-    let second = mailcraft_engine::cmd::zones::second_zone(&app.session);
+    let second = mailwaraq_engine::cmd::zones::second_zone(&app.session);
     let shown = app.session.zone();
-    let worth = second.is_some() || !prefs.zone_label.trim().is_empty() || mailcraft_time::Zone::named(&prefs.time_zone).is_some();
+    let worth = second.is_some() || !prefs.zone_label.trim().is_empty() || mailwaraq_time::Zone::named(&prefs.time_zone).is_some();
     let at = bar_instant(app, g);
     let split = area.min.x + if second.is_some() { SECOND_ZONE_W } else { 0.0 };
-    let mut label = |zone: mailcraft_time::Zone, given: &str, cell: Rect, key: u64| {
+    let mut label = |zone: mailwaraq_time::Zone, given: &str, cell: Rect, key: u64| {
         let text = crate::zones::bar_label(zone, given, at);
         let p = ui.painter().with_clip_rect(cell.intersect(ui.clip_rect()));
         p.text(pos2(cell.max.x - 8.0, cell.max.y - 6.0), Align2::RIGHT_BOTTOM, clip_text(&text, 16), regular(10.5), t.text_dim);
@@ -4261,13 +4335,15 @@ fn tab_strip(app: &mut MailApp, ui: &mut Ui, blocks: &Blocks, panes: &[PaneView]
     let t = Tokens::get(ui.ctx());
     let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), TAB_H), Sense::hover());
     let p = ui.painter().clone();
-    let current = mailcraft_engine::cmd::calendar::current_calendar(&app.session);
+    let current = mailwaraq_engine::cmd::calendar::current_calendar(&app.session);
     let stacked = panes.first().is_some_and(|pane| pane.tabs.iter().any(|tab| tab.overlaid));
     let only_here = local_only(app);
     for (k, pane) in panes.iter().enumerate().take(blocks.count) {
         let cols = blocks.cols(k);
         let (left, right) = (cols.left, cols.right());
         let Some(front) = pane.tabs.iter().find(|tab| tab.id == pane.front).or(pane.tabs.first()) else { continue };
+        let block = Rect::from_min_max(pos2(left, r.min.y), pos2(right, r.max.y));
+        let mark = crate::rtl::mark(ui.painter());
         p.rect_filled(Rect::from_min_max(pos2(left, r.max.y - 3.0), pos2(right, r.max.y)), 0.0, front.color);
         let room = (right - left - 2.0).max(0.0);
         let each = room / pane.tabs.len().max(1) as f32;
@@ -4282,7 +4358,7 @@ fn tab_strip(app: &mut MailApp, ui: &mut Ui, blocks: &Blocks, panes: &[PaneView]
             let named = if only_here.contains(&tab.id) {
                 let plain = tab.name.trim();
                 let line = tl!(LOCAL_ONLY);
-                if plain.eq_ignore_ascii_case(mailcraft_engine::cmd::remote::LOCAL_CALENDAR) {
+                if plain.eq_ignore_ascii_case(mailwaraq_engine::cmd::remote::LOCAL_CALENDAR) {
                     line.to_string()
                 } else {
                     format!("{plain} · {line}")
@@ -4307,8 +4383,8 @@ fn tab_strip(app: &mut MailApp, ui: &mut Ui, blocks: &Blocks, panes: &[PaneView]
             let x0 = left + 1.0 + i as f32 * each;
             let rect = Rect::from_min_max(pos2(x0, r.min.y + 3.0), pos2(x0 + width.max(4.0), r.max.y - 3.0));
             let is_front = tab.id == front.id;
-            let resp = ui.interact(rect, ui.scope_id().with(("pane_tab", tab.id)), Sense::click());
-            app.hit.add("paneTab", tab.id, rect);
+            let resp = ui.interact(crate::rtl::flip(block, rect), ui.scope_id().with(("pane_tab", tab.id)), Sense::click());
+            app.hit.add("paneTab", tab.id, crate::rtl::flip(block, rect));
             let strength = match (is_front, resp.hovered()) {
                 (true, _) => 0.62,
                 (false, true) => 0.36,
@@ -4321,8 +4397,8 @@ fn tab_strip(app: &mut MailApp, ui: &mut Ui, blocks: &Blocks, panes: &[PaneView]
             let roomy = rect.width() >= MIN_TAB_W + 44.0;
             if let (Some(over), true) = (arrow, roomy) {
                 let at = Rect::from_center_size(pos2(rect.min.x + 12.0, rect.center().y), vec2(16.0, 16.0));
-                let arrow = ui.interact(at, ui.scope_id().with(("pane_arrow", tab.id)), Sense::click());
-                app.hit.add("paneArrow", tab.id, at);
+                let arrow = ui.interact(crate::rtl::flip(block, at), ui.scope_id().with(("pane_arrow", tab.id)), Sense::click());
+                app.hit.add("paneArrow", tab.id, crate::rtl::flip(block, at));
                 if arrow.hovered() {
                     p.rect_filled(at, 3.0, mix(fill, ink, 0.2));
                 }
@@ -4335,8 +4411,8 @@ fn tab_strip(app: &mut MailApp, ui: &mut Ui, blocks: &Blocks, panes: &[PaneView]
             }
             if roomy {
                 let at = Rect::from_center_size(pos2(rect.max.x - 11.0, rect.center().y), vec2(16.0, 16.0));
-                let close = ui.interact(at, ui.scope_id().with(("pane_close", tab.id)), Sense::click());
-                app.hit.add("paneClose", tab.id, at);
+                let close = ui.interact(crate::rtl::flip(block, at), ui.scope_id().with(("pane_close", tab.id)), Sense::click());
+                app.hit.add("paneClose", tab.id, crate::rtl::flip(block, at));
                 if close.hovered() {
                     p.rect_filled(at, 3.0, mix(fill, ink, 0.2));
                 }
@@ -4360,6 +4436,7 @@ fn tab_strip(app: &mut MailApp, ui: &mut Ui, blocks: &Blocks, panes: &[PaneView]
                 let _ = app.run("view.frontCalendar", json!({"calendar": tab.id}));
             }
         }
+        crate::rtl::mirror_since(ui.painter(), mark, block);
     }
 }
 
@@ -4382,17 +4459,19 @@ fn day_headers(ui: &mut Ui, g: &Grid) -> Rect {
             let figures = if cell.width() >= 44.0 { 20.0 } else { 13.0 };
             let inset = if cell.width() >= 44.0 { 10.0 } else { 4.0 };
             let (name_font, number_font) = if is_today { (semibold(11.5), semibold(figures)) } else { (regular(11.5), regular(figures)) };
-            paint_clipped(
+            let x = crate::rtl::x_at(cell, inset);
+            crate::theme::paint_clipped_from(
                 &p,
-                pos2(cell.min.x + inset, cell.min.y + 16.0),
+                pos2(x, cell.min.y + 16.0),
                 cell.width() - inset - 4.0,
                 tl!(name),
                 name_font,
                 if is_today { t.accent_text } else { t.text_dim },
+                crate::rtl::is_rtl(),
             );
             p.text(
-                pos2(cell.min.x + inset, cell.min.y + 36.0),
-                Align2::LEFT_CENTER,
+                pos2(x, cell.min.y + 36.0),
+                crate::rtl::anchor(),
                 day.day.to_string(),
                 number_font,
                 if is_today { t.accent_text } else { t.text },
@@ -4421,7 +4500,8 @@ fn all_day_row(app: &mut MailApp, ui: &mut Ui, g: &Grid, frame: &mut Frame, bars
     frame.zones.all_day = Some((g.blocks, r));
     let p = ui.painter().clone();
     let y = if label.rows.len() > 1 { r.min.y + 1.0 } else { r.min.y + 3.0 + BAR_H / 2.0 - label.size().y / 2.0 };
-    p.galley(pos2(g.blocks.left() - 8.0, y), label, t.text_dim);
+    let label_x = if crate::rtl::is_rtl() { r.max.x - 8.0 } else { g.blocks.left() - 8.0 };
+    p.galley(pos2(label_x, y), label, t.text_dim);
     // The pick of whole days, when there is one on the days in view: a click on a day here makes
     // it, and a drag along the row picks the days it passes, in the block it began in.
     let was = load_slot(ui.ctx());
@@ -4477,8 +4557,8 @@ fn all_day_row(app: &mut MailApp, ui: &mut Ui, g: &Grid, frame: &mut Frame, bars
             let top = r.min.y + 3.0 + bar.lane as f32 * (BAR_H + BAR_GAP);
             let span = cols.span(bar.first, bar.last, top, top + BAR_H);
             let rect = Rect::from_min_max(
-                pos2(span.min.x + if bar.starts { 3.0 } else { 0.0 }, span.min.y),
-                pos2(span.max.x - if bar.ends { 3.0 } else { 0.0 }, span.max.y),
+                pos2(span.min.x + inset_left(bar.starts, bar.ends, 0.0), span.min.y),
+                pos2(span.max.x - inset_left(bar.ends, bar.starts, 0.0), span.max.y),
             );
             let resp = ui.interact(rect, ui.scope_id().with(("bar", item.ev.id, item.occ.start.date.to_days())), Sense::click_and_drag());
             app.hit.add("event", item.ev.id, rect);
@@ -4523,7 +4603,7 @@ fn hour_grid(app: &mut MailApp, ui: &mut Ui, g: &Grid, frame: &mut Frame, segs: 
     let work = calendar_settings::work_hours(&app.session);
     let (work_start, work_end) = (work.start.clamp(0, DAY_MINUTES), work.end.clamp(0, DAY_MINUTES));
     // The second time zone of the time bar: how many minutes its clock is ahead of the calendar's.
-    let ahead = mailcraft_engine::cmd::zones::second_zone(&app.session).map(|zone| {
+    let ahead = mailwaraq_engine::cmd::zones::second_zone(&app.session).map(|zone| {
         let at = bar_instant(app, g);
         i64::from(zone.offset_at(at)) - i64::from(app.session.offset_at(at))
     });
@@ -4554,6 +4634,10 @@ fn hour_grid(app: &mut MailApp, ui: &mut Ui, g: &Grid, frame: &mut Frame, segs: 
         let last = to_index((((seen.max.y - top) / row_h).ceil() as i64).clamp(0, rows));
         let faint = Stroke::new(1.0, t.border.linear_multiply(0.45));
         let today_at = g.days.iter().position(|d| *d == g.today);
+        let rtl = crate::rtl::is_rtl();
+        // The time bar's own left edge and width: left of the days, or right of them in Arabic.
+        let bar_w = rect.width() - (blocks.right() - blocks.left());
+        let bar_x = if rtl { blocks.right() } else { rect.min.x };
         let now_y = top + now.seconds_of_day() as f32 / 3600.0 * scale.hour_h;
         for k in 0..blocks.count {
             let cols = blocks.cols(k);
@@ -4575,20 +4659,27 @@ fn hour_grid(app: &mut MailApp, ui: &mut Ui, g: &Grid, frame: &mut Frame, segs: 
                     continue;
                 }
                 // The hours are said once, in the time bar left of the first block.
-                p.hline(egui::Rangef::new(if k == 0 { left - 6.0 } else { left }, right), y, Stroke::new(1.0, t.border));
+                // (The first block is the one beside the time bar.)
+                let (from_x, to_x) = match (k == 0, rtl) {
+                    (true, false) => (left - 6.0, right),
+                    (true, true) => (left, right + 6.0),
+                    _ => (left, right),
+                };
+                p.hline(egui::Rangef::new(from_x, to_x), y, Stroke::new(1.0, t.border));
                 if k == 0
                     && let Ok(hour) = u8::try_from(minute / 60)
                     && hour < 24
                 {
-                    paint_hour(&p, pos2(left - 8.0, y + 2.0), hour, g.twelve, &t);
+                    let hour_x = if rtl { bar_x + bar_w - 8.0 } else { left - 8.0 };
+                    paint_hour(&p, pos2(hour_x, y + 2.0), hour, g.twelve, &t);
                     // The same moment by the second zone's clock, in its own column.
                     if let Some(ahead) = ahead {
-                        paint_clock(&p, pos2(rect.min.x + SECOND_ZONE_W - 8.0, y + 2.0), (minute + ahead).rem_euclid(DAY_MINUTES), g.twelve, &t);
+                        paint_clock(&p, pos2(bar_x + SECOND_ZONE_W - 8.0, y + 2.0), (minute + ahead).rem_euclid(DAY_MINUTES), g.twelve, &t);
                     }
                 }
             }
             if k == 0 && ahead.is_some() {
-                p.vline(rect.min.x + SECOND_ZONE_W, rect.y_range(), Stroke::new(1.0, t.border.linear_multiply(0.6)));
+                p.vline(bar_x + SECOND_ZONE_W, rect.y_range(), Stroke::new(1.0, t.border.linear_multiply(0.6)));
             }
             // At an hour a row, the half hours still show, faintly.
             if scale.slot >= 60 {
@@ -4597,20 +4688,21 @@ fn hour_grid(app: &mut MailApp, ui: &mut Ui, g: &Grid, frame: &mut Frame, segs: 
                 }
             }
             for i in 0..=cols.n {
-                p.vline(cols.x(i), rect.y_range(), Stroke::new(1.0, t.border));
+                p.vline(cols.left + cols.width * i as f32, rect.y_range(), Stroke::new(1.0, t.border));
             }
             // Now: a line across today's column, under the blocks, and its mark in the time bar.
             if let Some(i) = today_at {
-                p.hline(egui::Rangef::new(cols.x(i), cols.x(i + 1)), now_y, Stroke::new(2.0, t.accent));
+                p.hline(egui::Rangef::new(cols.x(i), cols.x(i) + cols.width), now_y, Stroke::new(2.0, t.accent));
                 if k == 0 {
-                    p.hline(egui::Rangef::new(rect.min.x + 6.0, left - 6.0), now_y, Stroke::new(2.0, t.accent));
+                    let mark = if rtl { egui::Rangef::new(right + 6.0, rect.max.x - 6.0) } else { egui::Rangef::new(rect.min.x + 6.0, left - 6.0) };
+                    p.hline(mark, now_y, Stroke::new(2.0, t.accent));
                     ui.ctx().request_repaint_after(std::time::Duration::from_secs(30));
                 }
             }
         }
 
         // The time bar, left of the days: its menu (the right button) changes the time scale.
-        let bar = Rect::from_min_max(pos2(rect.min.x, seen.min.y.max(top)), pos2(blocks.left() - 1.0, seen.max.y.min(rect.max.y)));
+        let bar = Rect::from_min_max(pos2(bar_x + if rtl { 1.0 } else { 0.0 }, seen.min.y.max(top)), pos2(bar_x + bar_w - if rtl { 0.0 } else { 1.0 }, seen.max.y.min(rect.max.y)));
         if bar.is_positive() {
             let resp = ui.interact(bar, ui.scope_id().with("time_bar"), Sense::click());
             app.hit.add("timeBar", 0, bar);
@@ -4647,7 +4739,7 @@ fn hour_grid(app: &mut MailApp, ui: &mut Ui, g: &Grid, frame: &mut Frame, segs: 
             let d = g.days.iter().position(|day| *day == picked.start.date)?;
             let cols = blocks.cols(pane_of(g.panes, picked.calendar));
             let (from, to) = picked.minutes();
-            Some(Rect::from_min_max(pos2(cols.x(d) + 1.0, top + scale.y(from) + 1.0), pos2(cols.x(d + 1) - 2.0, top + scale.y(to) - 1.0)))
+            Some(Rect::from_min_max(pos2(cols.x(d) + 1.0, top + scale.y(from) + 1.0), pos2(cols.x(d) + cols.width - 2.0, top + scale.y(to) - 1.0)))
         });
         if let (Some(at), Some(picked)) = (picked_at, slot.as_ref()) {
             p.rect_filled(at, 2.0, t.selection);
@@ -4666,14 +4758,16 @@ fn hour_grid(app: &mut MailApp, ui: &mut Ui, g: &Grid, frame: &mut Frame, segs: 
                 // Blocks that overlap share the day's width, in columns.
                 list.sort_by_key(|s| (s.start, std::cmp::Reverse(s.end), s.item));
                 let packed = pack_columns(&list.iter().map(|s| (s.start, s.end.max(s.start + min_minutes))).collect::<Vec<_>>());
-                // A strip on the right stays free, so there is always empty grid to click.
-                let (x0, x1) = (cols.x(d) + 1.0, cols.x(d + 1) - if cols.width >= 70.0 { 10.0 } else { 2.0 });
+                // A strip at the trailing side stays free, so there is always empty grid to click.
+                let free = if cols.width >= 70.0 { 10.0 } else { 2.0 };
+                let (x0, x1) = if crate::rtl::is_rtl() { (cols.x(d) + free, cols.x(d) + cols.width - 1.0) } else { (cols.x(d) + 1.0, cols.x(d) + cols.width - free) };
                 for (seg, (column, columns)) in list.iter().zip(packed) {
                     let Some(item) = g.items.get(seg.item) else { continue };
                     let w = (x1 - x0) / columns.max(1) as f32;
                     let y0 = top + scale.y(seg.start);
                     let y1 = (top + scale.y(seg.end)).max(y0 + MIN_BLOCK_H);
-                    let block = Rect::from_min_max(pos2(x0 + column as f32 * w, y0 + 1.0), pos2(x0 + (column + 1) as f32 * w - 1.0, y1 - 1.0));
+                    let place = if crate::rtl::is_rtl() { columns.max(1).saturating_sub(column + 1) } else { column };
+                    let block = Rect::from_min_max(pos2(x0 + place as f32 * w, y0 + 1.0), pos2(x0 + (place + 1) as f32 * w - 1.0, y1 - 1.0));
                     let resp =
                         ui.interact(block, ui.scope_id().with(("block", item.ev.id, item.occ.start.date.to_days(), d)), Sense::click_and_drag());
                     // Dragging moves the event: to another time down the column, to another day
@@ -4830,7 +4924,7 @@ fn paint_ghost(ui: &Ui, zones: &Zones, item: Option<&Item>, span: Span, copy: bo
             }
             let y0 = h.top + h.scale.y(from - day_start);
             let y1 = (h.top + h.scale.y(to - day_start)).max(y0 + MIN_BLOCK_H);
-            pieces.push((Rect::from_min_max(pos2(cols.x(i) + 1.0, y0 + 1.0), pos2(cols.x(i + 1) - 2.0, y1 - 1.0)), h.seen));
+            pieces.push((Rect::from_min_max(pos2(cols.x(i) + 1.0, y0 + 1.0), pos2(cols.x(i) + cols.width - 2.0, y1 - 1.0)), h.seen));
         }
     }
     let when = if span.all_day {
@@ -4903,7 +4997,7 @@ fn drop_event(app: &mut MailApp, drag: &Drag, span: Span, copy: bool) {
         // don't take the day up and remind the afternoon before, an appointment is busy time
         // with the usual reminder; what the owner set otherwise stays.
         let usual = app.session.prefs.default_reminder;
-        let whole_days = usual.map(|_| mailcraft_engine::cmd::calendar::ALL_DAY_REMINDER);
+        let whole_days = usual.map(|_| mailwaraq_engine::cmd::calendar::ALL_DAY_REMINDER);
         let mut params = if span.all_day {
             json!({"id": id, "allDay": true, "start": span.start.date.iso(), "end": last(span.start, span.end)})
         } else {
@@ -5046,13 +5140,18 @@ fn month_grid(app: &mut MailApp, ui: &mut Ui, frame: &mut Frame, from: Date, to:
     let numbers = app.session.prefs.week_numbers;
     let whole = ui.available_rect_before_wrap();
     let margin = if numbers { WEEK_NUMBER_W.min(whole.width() / 4.0) } else { 0.0 };
-    let blocks = Blocks::of(whole.min.x + margin, whole.width() - margin, 7, panes.len());
+    let start = if crate::rtl::is_rtl() { whole.min.x } else { whole.min.x + margin };
+    let blocks = Blocks::of(start, whole.width() - margin, 7, panes.len());
     if tabbed(panes) {
         tab_strip(app, ui, &blocks, panes);
     }
     let (head, _) = ui.allocate_exact_size(vec2(ui.available_width(), MONTH_HEAD_H), Sense::hover());
     let (full, _) = ui.allocate_exact_size(vec2(ui.available_width(), ui.available_height().max(60.0)), Sense::hover());
-    let area = Rect::from_min_max(pos2(full.min.x + margin, full.min.y), full.max);
+    let area = if crate::rtl::is_rtl() {
+        Rect::from_min_max(full.min, pos2(full.max.x - margin, full.max.y))
+    } else {
+        Rect::from_min_max(pos2(full.min.x + margin, full.min.y), full.max)
+    };
     let p = ui.painter().clone();
     for k in 0..blocks.count {
         let cols = blocks.cols(k);
@@ -5060,7 +5159,8 @@ fn month_grid(app: &mut MailApp, ui: &mut Ui, frame: &mut Frame, from: Date, to:
             let weekday = Weekday::from_index(i64::from(from.weekday().index()) + i64::try_from(i).unwrap_or(0));
             let name = if cols.width >= 96.0 { weekday.name() } else { weekday.short() };
             let inset = if cols.width >= 44.0 { 10.0 } else { 3.0 };
-            paint_clipped(&p, pos2(cols.x(i) + inset, head.center().y), cols.width - inset - 4.0, tl!(name), regular(11.5), t.text_dim);
+            let x = crate::rtl::x_at(cols.span(i, i, head.min.y, head.max.y), inset);
+            crate::theme::paint_clipped_from(&p, pos2(x, head.center().y), cols.width - inset - 4.0, tl!(name), regular(11.5), t.text_dim, crate::rtl::is_rtl());
         }
     }
     p.hline(head.x_range(), head.max.y - 0.5, Stroke::new(1.0, t.border));
@@ -5121,7 +5221,8 @@ fn month_grid(app: &mut MailApp, ui: &mut Ui, frame: &mut Frame, from: Date, to:
         let day_at = |d: usize| days.get(week * 7 + d).copied();
         // Which week of the year it is, when that is wanted: a click on it shows the week.
         if let Some(first) = day_at(0).filter(|_| numbers) {
-            let cell = Rect::from_min_max(pos2(full.min.x, top), pos2(area.min.x, top + cell_h));
+            let (from_x, to_x) = if crate::rtl::is_rtl() { (area.max.x, full.max.x) } else { (full.min.x, area.min.x) };
+            let cell = Rect::from_min_max(pos2(from_x, top), pos2(to_x, top + cell_h));
             let resp = ui.interact(cell, ui.scope_id().with(("month_week", week)), Sense::click());
             if let Ok(id) = u64::try_from(first.to_days()) {
                 app.hit.add("weekNumber", id, cell);
@@ -5180,11 +5281,13 @@ fn month_grid(app: &mut MailApp, ui: &mut Ui, frame: &mut Frame, from: Date, to:
                 let label = if day.day == 1 { crate::dates::month_day(day) } else { day.day.to_string() };
                 let font = if is_today || day.day == 1 { semibold(11.5) } else { regular(11.5) };
                 let inset = if cell.width() >= 44.0 { 9.0 } else { 4.0 };
-                let at = pos2(cell.min.x + inset, cell.min.y + NUM_H / 2.0 + 1.0);
+                let at = pos2(crate::rtl::x_at(cell, inset), cell.min.y + NUM_H / 2.0 + 1.0);
                 let clipped = p.with_clip_rect(cell.intersect(p.clip_rect()));
                 if is_today {
                     let w = text_w(ui, &label, font.clone()).max(8.0);
-                    clipped.rect_filled(Rect::from_min_max(pos2(at.x - 6.0, at.y - 10.0), pos2(at.x + w + 6.0, at.y + 10.0)), 10.0, t.accent);
+                    let pill = Rect::from_min_max(pos2(at.x - 6.0, at.y - 10.0), pos2(at.x + w + 6.0, at.y + 10.0));
+                    let pill = if crate::rtl::is_rtl() { pill.translate(vec2(-w, 0.0)) } else { pill };
+                    clipped.rect_filled(pill, 10.0, t.accent);
                 }
                 let ink = if is_today {
                     t.on_accent
@@ -5193,7 +5296,7 @@ fn month_grid(app: &mut MailApp, ui: &mut Ui, frame: &mut Frame, from: Date, to:
                 } else {
                     t.text
                 };
-                clipped.text(at, Align2::LEFT_CENTER, label, font, ink);
+                clipped.text(at, crate::rtl::anchor(), label, font, ink);
                 let resp = ui.interact(cell, ui.scope_id().with(("month_cell", k, week, d)), Sense::click_and_drag());
                 if let Ok(id) = u64::try_from(day.to_days()) {
                     app.hit.add("day", id, cell);
@@ -5243,8 +5346,8 @@ fn month_grid(app: &mut MailApp, ui: &mut Ui, frame: &mut Frame, from: Date, to:
                         (week_start + i64::try_from(d).unwrap_or(0) == begins, week_start + i64::try_from(end).unwrap_or(0) == finishes);
                     let span = cols.span(d, end, row_top(row), row_top(row) + BAR_H);
                     let rect = Rect::from_min_max(
-                        pos2(span.min.x + if starts { 3.0 } else { 0.0 }, span.min.y),
-                        pos2(span.max.x - if ends { 3.0 } else { 1.0 }, span.max.y),
+                        pos2(span.min.x + inset_left(starts, ends, 1.0), span.min.y),
+                        pos2(span.max.x - inset_left(ends, starts, 1.0), span.max.y),
                     );
                     let resp = ui.interact(
                         rect,
@@ -5291,7 +5394,7 @@ fn month_grid(app: &mut MailApp, ui: &mut Ui, frame: &mut Frame, from: Date, to:
                 let Some(day) = day_at(d) else { continue };
                 let rect = if compact {
                     let cell = cols.span(d, d, top + 4.0, top + NUM_H - 2.0);
-                    Rect::from_min_max(pos2((cell.max.x - 66.0).max(cell.min.x + 34.0), cell.min.y), pos2(cell.max.x - 3.0, cell.max.y))
+                    crate::rtl::flip(cell, Rect::from_min_max(pos2((cell.max.x - 66.0).max(cell.min.x + 34.0), cell.min.y), pos2(cell.max.x - 3.0, cell.max.y)))
                 } else {
                     let span = cols.span(d, d, row_top(limit_of(d)), row_top(limit_of(d)) + BAR_H);
                     Rect::from_min_max(pos2(span.min.x + 3.0, span.min.y), pos2(span.max.x - 3.0, span.max.y))
@@ -5311,7 +5414,7 @@ fn month_grid(app: &mut MailApp, ui: &mut Ui, frame: &mut Frame, from: Date, to:
 
 #[cfg(test)]
 mod tests {
-    use mailcraft_engine::Session;
+    use mailwaraq_engine::Session;
 
     use super::*;
 
@@ -5633,7 +5736,7 @@ mod tests {
     const COPY: egui::Modifiers = if MAC { egui::Modifiers::ALT } else { CTRL };
 
     impl Rig {
-        fn new(mailbox: mailcraft_model::Mailbox) -> Rig {
+        fn new(mailbox: mailwaraq_model::Mailbox) -> Rig {
             let mut app = MailApp::new(Session::at(mailbox, NOW, 0), crate::Services::default());
             app.autosave = false;
             app.execute("view.calendar", json!({})).unwrap();
@@ -5647,7 +5750,7 @@ mod tests {
         }
 
         fn sample() -> Rig {
-            Rig::new(mailcraft_engine::sample::mailbox(NOW, 0))
+            Rig::new(mailwaraq_engine::sample::mailbox(NOW, 0))
         }
 
         fn frame(&mut self, mut events: Vec<egui::Event>) {
@@ -6040,7 +6143,7 @@ mod tests {
 
     #[test]
     fn hostile_calendars_draw_without_panicking() {
-        let mut mailbox = mailcraft_engine::sample::mailbox(NOW, 0);
+        let mut mailbox = mailwaraq_engine::sample::mailbox(NOW, 0);
         let today = d(2026, 10, 14);
         // Thousands of events at once today, and thousands of whole-day ones.
         for i in 0..2500u32 {
@@ -6143,9 +6246,9 @@ mod tests {
         /// The sample calendar in the Week view, with an account whose Microsoft server (a
         /// stand-in) has `events`, already brought down.
         fn served(
-            events: Vec<mailcraft_model::remote::RemoteEvent>,
+            events: Vec<mailwaraq_model::remote::RemoteEvent>,
         ) -> (Rig, std::sync::Arc<std::sync::Mutex<crate::calendar_sync::testing::Server>>, Id) {
-            let mut app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), crate::Services::default());
+            let mut app = MailApp::new(Session::at(mailwaraq_engine::sample::mailbox(NOW, 0), NOW, 0), crate::Services::default());
             app.autosave = false;
             let server = crate::calendar_sync::testing::serve(&mut app);
             let account = crate::calendar_sync::testing::microsoft_account(&mut app);
@@ -6389,7 +6492,7 @@ mod tests {
         rig.frames(3);
         assert!(rig.app.session.mailbox.calendar(own).is_none());
         assert!(rig.app.hit.rect("calendarLocalLine", own).is_none() && rig.app.hit.rect("calendarLocalOnly", meetings as u64).is_none());
-        assert!(mailcraft_engine::cmd::remote::only_here(&rig.app.session.mailbox).is_empty());
+        assert!(mailwaraq_engine::cmd::remote::only_here(&rig.app.session.mailbox).is_empty());
     }
 
     #[test]
@@ -6406,7 +6509,7 @@ mod tests {
         assert_eq!(calendar_label(&rig.app.session, mailbox.calendar(own).unwrap()), "On this computer");
         // Nothing was picked: the server's is the one being worked in, so what the ribbon makes
         // reaches it.
-        let current = |rig: &Rig| mailcraft_engine::cmd::calendar::current_calendar(&rig.app.session);
+        let current = |rig: &Rig| mailwaraq_engine::cmd::calendar::current_calendar(&rig.app.session);
         assert_eq!(current(&rig), of_server);
         // Both are shown, side by side: the account's own first, then what is kept here.
         let (theirs, ours) = (rig.app.hit.rect("pane", of_server).unwrap(), rig.app.hit.rect("pane", own).unwrap());
@@ -6467,9 +6570,9 @@ mod tests {
     #[test]
     fn a_dragged_event_goes_to_its_server_and_somebody_elses_meeting_is_asked_about_first() {
         use crate::calendar_sync::testing::event as on_server;
-        use mailcraft_model::{Address, Attendee};
+        use mailwaraq_model::{Address, Attendee};
         // The owner's own appointment at noon, and a meeting Bo organizes at two.
-        let meeting = mailcraft_model::remote::RemoteEvent {
+        let meeting = mailwaraq_model::remote::RemoteEvent {
             organizer: Some(Address::new("Bo Marsh", "bo@example.org")),
             attendees: vec![Attendee { address: Address::new("Avery", "avery@mail.example"), ..Default::default() }],
             is_organizer: Some(false),
@@ -6492,7 +6595,7 @@ mod tests {
         assert!(rig.app.session.mailbox.event_changes.is_empty());
         let sent: Vec<_> = server.lock().unwrap().jobs.iter().flat_map(|job| job.ops.clone()).collect();
         assert_eq!(sent.len(), 1);
-        assert_eq!((sent[0].kind, sent[0].remote.as_str()), (mailcraft_model::remote::EventChangeKind::Update, "e-1"));
+        assert_eq!((sent[0].kind, sent[0].remote.as_str()), (mailwaraq_model::remote::EventChangeKind::Update, "e-1"));
         assert_eq!(sent[0].fields.time.map(|t| (t.start, t.end, t.all_day)), Some((NOW - 3 * 3600, NOW - 2 * 3600, false)));
 
         // Somebody else's meeting: the drag is asked about first, and nothing has moved.
@@ -6943,8 +7046,8 @@ mod tests {
     #[test]
     fn an_edge_and_a_copy_reach_the_server_and_somebody_elses_meeting_is_asked_about() {
         use crate::calendar_sync::testing::event as on_server;
-        use mailcraft_model::{Address, Attendee};
-        let meeting = mailcraft_model::remote::RemoteEvent {
+        use mailwaraq_model::{Address, Attendee};
+        let meeting = mailwaraq_model::remote::RemoteEvent {
             organizer: Some(Address::new("Bo Marsh", "bo@example.org")),
             attendees: vec![Attendee { address: Address::new("Avery", "avery@mail.example"), ..Default::default() }],
             is_organizer: Some(false),
@@ -7797,7 +7900,7 @@ mod tests {
     #[test]
     fn somebody_elses_meeting_is_answered_from_its_menu() {
         use egui_kittest::kittest::Queryable as _;
-        let mut app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), crate::Services::default());
+        let mut app = MailApp::new(Session::at(mailwaraq_engine::sample::mailbox(NOW, 0), NOW, 0), crate::Services::default());
         app.autosave = false;
         app.session.driver.set_auto_sync(false);
         app.execute("view.calendar", json!({})).unwrap();
@@ -7911,7 +8014,7 @@ mod tests {
 
         /// The calendar being worked in.
         fn current(&self) -> Id {
-            mailcraft_engine::cmd::calendar::current_calendar(&self.app.session)
+            mailwaraq_engine::cmd::calendar::current_calendar(&self.app.session)
         }
     }
 
@@ -8263,9 +8366,9 @@ mod tests {
     #[test]
     fn an_appointment_dropped_in_another_calendar_of_its_account_moves_there() {
         use crate::calendar_sync::testing::event as on_server;
-        use mailcraft_model::remote::{CalendarsDownload, EventChangeKind, RemoteCalendar, RemoteEvent};
+        use mailwaraq_model::remote::{CalendarsDownload, EventChangeKind, RemoteCalendar, RemoteEvent};
         let invited =
-            |name: &str, email: &str| mailcraft_model::Attendee { address: mailcraft_model::Address::new(name, email), ..Default::default() };
+            |name: &str, email: &str| mailwaraq_model::Attendee { address: mailwaraq_model::Address::new(name, email), ..Default::default() };
         let meeting = RemoteEvent { attendees: vec![invited("Bo", "bo@example.org")], ..on_server("m-1", "Roadmap", NOW + 20 * 3600) };
         let (mut rig, server, account) = Rig::served(vec![on_server("e-1", "Physio", NOW + 18 * 3600), meeting]);
         let list = CalendarsDownload {
@@ -8278,7 +8381,7 @@ mod tests {
             ],
             ..Default::default()
         };
-        mailcraft_engine::cmd::remote::apply_calendars(&mut rig.app.session, &list).unwrap();
+        mailwaraq_engine::cmd::remote::apply_calendars(&mut rig.app.session, &list).unwrap();
         let of = |rig: &Rig, name: &str| {
             rig.app.session.mailbox.calendars.iter().find(|c| c.origin.account == account && c.origin.id == name).map(|c| c.id).unwrap()
         };
@@ -8562,7 +8665,7 @@ mod tests {
         assert!(says(&harness, "Automatic") && says(&harness, "Teal"));
         harness.get_by_label_contains("Teal").click();
         harness.run_steps(4);
-        let teal = mailcraft_engine::cmd::calendar_settings::CALENDAR_COLORS.iter().find(|(name, _)| *name == "Teal").map(|(_, rgb)| *rgb);
+        let teal = mailwaraq_engine::cmd::calendar_settings::CALENDAR_COLORS.iter().find(|(name, _)| *name == "Teal").map(|(_, rgb)| *rgb);
         assert_eq!(harness.state().session.mailbox.calendar(team).and_then(|c| c.own_color), teal);
         assert_eq!(harness.state().session.undo_label(), Some("Calendar Colour"));
         // Show Only This Calendar hides the others.
@@ -8575,7 +8678,7 @@ mod tests {
     #[test]
     fn working_hours_come_from_the_mailbox_once_an_hour() {
         use egui::Key;
-        use mailcraft_engine::cmd::calendar_settings::{MailboxHours, work_hours};
+        use mailwaraq_engine::cmd::calendar_settings::{MailboxHours, work_hours};
         let (mut rig, server, account) = Rig::served(Vec::new());
         let wednesday = d(2026, 10, 14);
         let asked = |server: &std::sync::Arc<std::sync::Mutex<crate::calendar_sync::testing::Server>>| {
@@ -8669,7 +8772,7 @@ mod tests {
         assert!(rig.app.hit.rect("calendarConnect", account).is_none());
         let before = rig.at("Design review");
         // Its link has the host sign the owner in once more, for Microsoft Graph.
-        let asked: std::sync::Arc<std::sync::Mutex<Vec<(Id, bool, std::sync::mpsc::Sender<Result<mailcraft_model::sync::Tokens, String>>)>>> =
+        let asked: std::sync::Arc<std::sync::Mutex<Vec<(Id, bool, std::sync::mpsc::Sender<Result<mailwaraq_model::sync::Tokens, String>>)>>> =
             Default::default();
         let seen = asked.clone();
         rig.app.services.sign_in = Some(Box::new(move |request: crate::SignInRequest| {
@@ -8690,7 +8793,7 @@ mod tests {
         rig.frames(2);
         assert_eq!(rig.at("Design review"), before, "the line takes nothing from the calendar");
         // With the extras there, the line goes.
-        let hours = mailcraft_engine::cmd::calendar_settings::MailboxHours { days: vec![Weekday::Mon], start: 480, end: 1020, ..Default::default() };
+        let hours = mailwaraq_engine::cmd::calendar_settings::MailboxHours { days: vec![Weekday::Mon], start: 480, end: 1020, ..Default::default() };
         rig.app.take_in_mailbox_hours(account, &hours);
         rig.frames(2);
         assert!(rig.app.hit.rect("calendarExtras", account).is_none());
@@ -8752,7 +8855,7 @@ mod tests {
         rig.run("view.days", json!({"count": 14}));
         every_view(&mut rig);
         // Working hours nobody has: from a mailbox, in the settings file.
-        rig.app.session.prefs.mailbox_hours = Some(mailcraft_engine::cmd::calendar_settings::MailboxHours {
+        rig.app.session.prefs.mailbox_hours = Some(mailwaraq_engine::cmd::calendar_settings::MailboxHours {
             email: rig.app.session.mailbox.accounts.first().map(|a| a.email.clone()).unwrap(),
             days: vec![Weekday::Sun; 5000],
             start: u16::MAX,
@@ -8761,7 +8864,7 @@ mod tests {
             offset: Some(i32::MIN),
         });
         every_view(&mut rig);
-        rig.app.session.prefs.mailbox_hours = Some(mailcraft_engine::cmd::calendar_settings::MailboxHours {
+        rig.app.session.prefs.mailbox_hours = Some(mailwaraq_engine::cmd::calendar_settings::MailboxHours {
             email: rig.app.session.mailbox.accounts.first().map(|a| a.email.clone()).unwrap(),
             days: vec![Weekday::Sun],
             start: 1439,

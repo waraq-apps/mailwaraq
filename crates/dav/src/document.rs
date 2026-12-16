@@ -354,7 +354,7 @@ pub fn patch(original: &str, before: &str, after: &str, component: Component) ->
     // Several readers accept alternate keys for one model field. An edit must
     // account for every alias, including one the writer no longer emits.
     let aliases: &[&[&str]] = match component {
-        Component::Card => &[&["X-FAVORITE", "X-MAILCRAFT-FAVORITE"]],
+        Component::Card => &[&["X-FAVORITE", "X-MAILWARAQ-FAVORITE"]],
         Component::Event => &[
             &["PRIORITY", "X-MICROSOFT-CDO-IMPORTANCE"],
             &["CONFERENCE", "X-MICROSOFT-SKYPETEAMSMEETINGURL"],

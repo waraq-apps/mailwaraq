@@ -23,10 +23,10 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, TryRecvError};
 
-use mailcraft_engine::cmd::ews_mail::apply_ews_mail;
-use mailcraft_engine::sync_driver::Waiting;
-use mailcraft_model::sync::{EwsMailRequest, EwsMailResult, SyncPhase};
-use mailcraft_model::{AccountKind, Id};
+use mailwaraq_engine::cmd::ews_mail::apply_ews_mail;
+use mailwaraq_engine::sync_driver::Waiting;
+use mailwaraq_model::sync::{EwsMailRequest, EwsMailResult, SyncPhase};
+use mailwaraq_model::{AccountKind, Id};
 use serde_json::json;
 
 use crate::ews_mail::EwsJob;
@@ -42,7 +42,7 @@ const MOST_FULL: usize = 2;
 /// A run of an Exchange server account beside the Send/Receive that is under way.
 pub(crate) struct ExtraRun {
     pub(crate) account: Id,
-    /// The mailbox opening it was started under ([`mailcraft_engine::Session::openings`]).
+    /// The mailbox opening it was started under ([`mailwaraq_engine::Session::openings`]).
     opening: u64,
     pub(crate) pieces: Receiver<EwsMailResult>,
     cancel: Arc<AtomicBool>,

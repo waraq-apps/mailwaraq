@@ -6,8 +6,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, mpsc::Receiver};
 use std::time::Duration;
 
-use mailcraft_engine::{Module, Pane};
-use mailcraft_model::{Attachment, Id, Message};
+use mailwaraq_engine::{Module, Pane};
+use mailwaraq_model::{Attachment, Id, Message};
 use serde_json::{Value, json};
 
 use crate::MailApp;
@@ -216,9 +216,9 @@ pub(crate) fn available(app: &MailApp, id: Id, index: usize) -> bool {
 pub(crate) fn options(app: &mut MailApp, ui: &mut egui::Ui) {
     let Some(host) = &app.services.attachment_preview else { return };
     let label = match (host.pdf, host.images) {
-        (true, true) => tl!("Preview attachments with local PdfCraft and PhotoCraft"),
-        (true, false) => tl!("Preview attachments with local PdfCraft"),
-        (false, true) => tl!("Preview attachments with local PhotoCraft"),
+        (true, true) => tl!("Preview attachments with local PDFWaraq and PhotoWaraq"),
+        (true, false) => tl!("Preview attachments with local PDFWaraq"),
+        (false, true) => tl!("Preview attachments with local PhotoWaraq"),
         (false, false) => return,
     };
     let response = ui
@@ -615,7 +615,7 @@ fn show_page(app: &mut MailApp, ui: &mut egui::Ui, id: Id, index: usize) {
             // One scroll state for the preview, at the top again for another attachment: not one
             // in egui's memory for every attachment ever previewed.
             let mut area = egui::ScrollArea::both().auto_shrink([false, false]).id_salt("attachment-preview");
-            let shown = egui::Id::unique(("mailcraft-attachment-preview-shown", ui.ctx().viewport_id()));
+            let shown = egui::Id::unique(("mailwaraq-attachment-preview-shown", ui.ctx().viewport_id()));
             if ui.ctx().data(|d| d.get_temp::<(Id, usize)>(shown)) != Some((id, index)) {
                 ui.ctx().data_mut(|d| d.insert_temp(shown, (id, index)));
                 area = area.scroll_offset(egui::Vec2::ZERO);

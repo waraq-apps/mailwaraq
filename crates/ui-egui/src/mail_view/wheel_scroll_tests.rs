@@ -3,7 +3,7 @@
 //! A mouse wheel's notch moves the message list about three lines, as other desktop programs
 //! do; a touchpad's points move it exactly as far as they say (#1513).
 
-use mailcraft_engine::Session;
+use mailwaraq_engine::Session;
 use serde_json::json;
 
 use super::*;
@@ -16,12 +16,12 @@ type Window = egui_kittest::Harness<'static, MailApp>;
 
 /// The sample mailbox with 60 more messages in the Inbox, so that the list scrolls.
 fn window() -> Window {
-    let mut app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
+    let mut app = MailApp::new(Session::at(mailwaraq_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
     app.autosave = false;
     app.session.driver.set_auto_sync(false);
     let inbox = app.session.view.folder;
     for i in 0..60u32 {
-        let from = mailcraft_model::Address::new(format!("Sender {i}"), format!("s{i}@example.org"));
+        let from = mailwaraq_model::Address::new(format!("Sender {i}"), format!("s{i}@example.org"));
         let m = Message {
             folder: inbox,
             subject: format!("Message {i}"),

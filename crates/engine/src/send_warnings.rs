@@ -2,15 +2,15 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! **Send warnings** in a session (#509): the questions `compose.send` asks before a message goes,
 //! measured against the known correspondents and the owner's organisation that the sender
-//! warnings gather (`crate::sender_warnings`). The rules are `mailcraft_model::send_warnings`.
+//! warnings gather (`crate::sender_warnings`). The rules are `mailwaraq_model::send_warnings`.
 //!
 //! `compose.send` refuses a message with a warning unless it is told to send anyway
 //! (`"confirmed": true`, as every question answered is) or to move the people outside the
 //! organisation to Bcc first (`"moveToBcc": true`). The window asks the owner and says which; an
 //! agent's send is asked about in the window, and an agent can't say either for itself.
 
-use mailcraft_model::send_warnings::{self, SendWarning};
-use mailcraft_model::{Address, Id, format_list};
+use mailwaraq_model::send_warnings::{self, SendWarning};
+use mailwaraq_model::{Address, Id, format_list};
 use serde_json::Value;
 
 use crate::Session;

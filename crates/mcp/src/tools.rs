@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! MCP tools: names, schemas and implementations on top of a [`Backend`].
 
-use mailcraft_engine::agent::{self, Access, Class, FileUse};
+use mailwaraq_engine::agent::{self, Access, Class, FileUse};
 use serde_json::{Value, json};
 
 use crate::backend::Backend;
@@ -84,8 +84,8 @@ const DOUBLE_OPENS: &[char] = &['\u{226a}', '\u{22d8}', '\u{300a}', '\u{27ea}', 
 /// line break and the tab.
 fn invisible(c: char) -> bool {
     use unicode_general_category::{GeneralCategory as G, get_general_category};
-    mailcraft_names::is_format(c)
-        || mailcraft_names::is_ignorable(c)
+    mailwaraq_names::is_format(c)
+        || mailwaraq_names::is_ignorable(c)
         || matches!(c, '\u{fe00}'..='\u{fe0f}' | '\u{e0100}'..='\u{e01ef}' | '\u{180b}'..='\u{180f}')
         || matches!(get_general_category(c), G::NonspacingMark | G::SpacingMark | G::EnclosingMark)
         || c.is_control() && !matches!(c, '\n' | '\r' | '\t')
@@ -398,14 +398,14 @@ pub fn tool_definitions() -> Value {
         tool(
             "open_mailbox",
             "Open mailbox",
-            "Open a .mailcraft mailbox file, or start from the sample mailbox (sample: true) or an empty one.",
+            "Open a .mailwaraq mailbox file, or start from the sample mailbox (sample: true) or an empty one.",
             obj(json!({"path": s("Mailbox file path"), "sample": {"type": "boolean"}}), &[]),
             false
         ),
         tool(
             "save_mailbox",
             "Save mailbox",
-            "Save the mailbox to a .mailcraft file.",
+            "Save the mailbox to a .mailwaraq file.",
             obj(json!({"path": s("File path; omit to save in place")}), &[]),
             false
         ),
@@ -548,7 +548,7 @@ pub fn exec(b: &mut dyn Backend, pol: &Policy, id: &str, params: Value) -> Resul
     let r = b.call("engine.execute", json!({"command": id, "params": params}))?;
     if let Some((files, t)) = target {
         let data = r.get("data").and_then(Value::as_str).ok_or("the command gave nothing to write")?;
-        let bytes = mailcraft_engine::cmd::base64_decode(data).map_err(|e| e.to_string())?;
+        let bytes = mailwaraq_engine::cmd::base64_decode(data).map_err(|e| e.to_string())?;
         files.write(&t, &bytes)?;
         return Ok(json!({"path": t.given, "bytes": bytes.len()}));
     }
@@ -570,7 +570,7 @@ fn pick(a: &Value, keys: &[&str]) -> Value {
 
 /// Standard base64, for handing a PNG to the client.
 fn base64(bytes: &[u8]) -> String {
-    mailcraft_engine::cmd::base64_encode(bytes)
+    mailwaraq_engine::cmd::base64_encode(bytes)
 }
 
 pub fn call_tool(b: &mut dyn Backend, pol: &Policy, name: &str, a: &Value) -> ToolResult {

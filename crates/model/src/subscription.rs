@@ -13,10 +13,10 @@
 //!
 //! Plain data, like [`crate::remote`]: the engine checks an address as text ([`check_address`])
 //! and says what a look at the web should ask ([`SubscriptionAsk`]); a host with sockets
-//! (`mailcraft-net`) does the asking and brings back a [`SubscriptionOutcome`], which the engine
+//! (`mailwaraq-net`) does the asking and brings back a [`SubscriptionOutcome`], which the engine
 //! takes in (`sync.applySubscription`). All of it is hostile: it is somebody else's file.
 
-use mailcraft_time::Timestamp;
+use mailwaraq_time::Timestamp;
 use serde::{Deserialize, Serialize};
 
 use crate::Id;

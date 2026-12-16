@@ -8,9 +8,9 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use mailcraft_engine::Session;
-use mailcraft_host::SecretError;
-use mailcraft_model::{DavDownload, Id};
+use mailwaraq_engine::Session;
+use mailwaraq_host::SecretError;
+use mailwaraq_model::{DavDownload, Id};
 use serde_json::json;
 
 use crate::{DavDone, DavJob, MailApp, SecretStore, Services};
@@ -54,7 +54,7 @@ type Sent = Arc<Mutex<Vec<HashMap<String, String>>>>;
 /// A window with one account whose calendar server has a password of its own (or shares the
 /// mail one), a store, and a host that notes the passwords each job was given.
 fn app(store: &Arc<Store>, separate: bool) -> (MailApp, Id, Sent) {
-    let session = Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0);
+    let session = Session::at(mailwaraq_engine::sample::mailbox(NOW, 0), NOW, 0);
     let services = Services { secrets: Some(store.clone()), ..Services::default() };
     let mut a = MailApp::new(session, services);
     a.autosave = false;
@@ -177,7 +177,7 @@ fn signing_in(store: &Arc<Store>, separate: bool, took: bool) -> (MailApp, Id, S
         seen.lock().unwrap().push(job.passwords.clone());
         let (send, receive) = std::sync::mpsc::channel();
         let (signed_in, problem) =
-            if took { (vec![HOME.to_string()], mailcraft_model::DavProblem::None) } else { (vec![], mailcraft_model::DavProblem::WrongPassword) };
+            if took { (vec![HOME.to_string()], mailwaraq_model::DavProblem::None) } else { (vec![], mailwaraq_model::DavProblem::WrongPassword) };
         let download = DavDownload {
             account: job.ask.account,
             email: job.ask.email.clone(),
@@ -418,7 +418,7 @@ fn no_name_is_read_for_an_account_that_may_have_no_calendar_server() {
     let store = Arc::new(Store::default());
     let (mut a, id, _) = app(&store, true);
     store.set(&key(&a, id), "own").unwrap();
-    a.session.mailbox.account_mut(id).unwrap().kind = mailcraft_model::AccountKind::Microsoft;
+    a.session.mailbox.account_mut(id).unwrap().kind = mailwaraq_model::AccountKind::Microsoft;
     assert!(a.session.mailbox.account(id).unwrap().dav.is_some());
     assert!(!a.dav_secrets_first(), "no read starts");
     assert_eq!(store.asked.load(Ordering::SeqCst), 0);

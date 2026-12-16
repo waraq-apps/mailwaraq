@@ -38,7 +38,7 @@ const MAX_DELIVERY_HOPS: usize = 8;
 /// The header Exchange writes on every message it delivers, saying whether the sender signed in
 /// inside the organisation (`Internal`) or came from outside (`Anonymous`).
 pub const AUTH_AS: &str = "X-MS-Exchange-Organization-AuthAs";
-/// Most [`AUTH_AS`] headers a message keeps (`mailcraft_mime` keeps them apart from its cap on
+/// Most [`AUTH_AS`] headers a message keeps (`mailwaraq_mime` keeps them apart from its cap on
 /// headers, so that a message padded with others can't push Exchange's own out): one with this
 /// many may have had more.
 pub const MAX_AUTH_AS: usize = 16;
@@ -60,7 +60,7 @@ const EXCHANGE_ONLINE_ID: &str = "mx.microsoft.com";
 /// The names, under this, of the hosts at which Exchange Online takes mail in from the internet.
 const EXCHANGE_ONLINE_EDGE: &str = ".mail.protection.outlook.com";
 /// The header Exchange writes on every message it delivers, saying whether it came in from
-/// outside (`Incoming`) or was sent inside the organisation (`Originating`). `mailcraft_mime`
+/// outside (`Incoming`) or was sent inside the organisation (`Originating`). `mailwaraq_mime`
 /// keeps it apart from its cap on headers, as it does [`AUTH_AS`], at most [`MAX_AUTH_AS`] of them.
 pub const DIRECTIONALITY: &str = "X-MS-Exchange-Organization-MessageDirectionality";
 

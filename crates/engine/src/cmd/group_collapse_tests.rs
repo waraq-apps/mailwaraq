@@ -7,8 +7,8 @@
 
 use std::collections::BTreeSet;
 
-use mailcraft_model::Id;
-use mailcraft_time::{Date, DateTime};
+use mailwaraq_model::Id;
+use mailwaraq_time::{Date, DateTime};
 use serde_json::{Value, json};
 
 use crate::list::Row;
@@ -742,7 +742,7 @@ fn mail_arriving_in_a_collapsed_group_takes_nothing_with_it() {
     let folder = s.mailbox.message(head.id).unwrap().folder;
     let account = s.mailbox.message(head.id).unwrap().account;
     let at = s.mailbox.message(head.id).unwrap().received;
-    let newer = mailcraft_model::Message { folder, account, received: at + 1, subject: "Newer".into(), ..Default::default() };
+    let newer = mailwaraq_model::Message { folder, account, received: at + 1, subject: "Newer".into(), ..Default::default() };
     let newer = s.mailbox.add_message(newer).unwrap();
     s.mailbox_changed();
 
@@ -841,8 +841,8 @@ fn a_heading_too_long_stays_open_and_is_counted() {
     let long = "N".repeat(crate::Prefs::GROUP_CHARS + 1);
     let folder = s.view.folder;
     let account = s.mailbox.folder(folder).unwrap().account;
-    let from = mailcraft_model::Address::new(long.clone(), "long@example.org");
-    let m = mailcraft_model::Message { folder, account, from, subject: "Long".into(), ..Default::default() };
+    let from = mailwaraq_model::Address::new(long.clone(), "long@example.org");
+    let m = mailwaraq_model::Message { folder, account, from, subject: "Long".into(), ..Default::default() };
     s.mailbox.add_message(m).unwrap();
     s.mailbox_changed();
     run(&mut s, "view.sort", json!({"by": "from"}));
@@ -1001,9 +1001,9 @@ fn the_groups_of_a_folder_that_is_gone_are_let_go_of() {
 
     // Reading the same file again is not another file: Save reads its own file back that way,
     // and the groups are the owner's, not the file's.
-    let dir = std::env::temp_dir().join(format!("mailcraft-929-groups-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("mailwaraq-929-groups-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let (mine, theirs) = (dir.join("mine.mailcraft"), dir.join("theirs.mailcraft"));
+    let (mine, theirs) = (dir.join("mine.mailwaraq"), dir.join("theirs.mailwaraq"));
     run(&mut s, "file.save", json!({"path": mine}));
     run(&mut s, "file.save", json!({"path": theirs}));
     s.run("file.save", &json!({"path": mine})).unwrap();
@@ -1059,15 +1059,15 @@ fn the_group_is_the_rows_even_when_another_message_heads_it() {
 #[test]
 fn replacing_the_mailbox_leaves_the_path_as_it_was() {
     let (mut s, group) = inbox();
-    let kept = std::env::temp_dir().join("mailcraft-929-kept.mailcraft");
+    let kept = std::env::temp_dir().join("mailwaraq-929-kept.mailwaraq");
     s.path = Some(kept.clone());
     run(&mut s, "view.collapseGroup", json!({"group": group}));
 
-    s.replace_mailbox(mailcraft_model::Mailbox::with_local_account("", ""), None);
+    s.replace_mailbox(mailwaraq_model::Mailbox::with_local_account("", ""), None);
     assert_eq!(s.path.as_deref(), Some(kept.as_path()), "a mailbox from no file leaves the path alone");
     assert!(s.prefs.collapsed_groups.is_empty(), "and its groups go with the mailbox before it");
 
-    s.replace_mailbox(mailcraft_model::Mailbox::with_local_account("", ""), Some(std::env::temp_dir().join("elsewhere.mailcraft")));
+    s.replace_mailbox(mailwaraq_model::Mailbox::with_local_account("", ""), Some(std::env::temp_dir().join("elsewhere.mailwaraq")));
     assert_eq!(s.path.as_deref(), Some(kept.as_path()), "nor does one from another file");
 }
 
@@ -1119,7 +1119,7 @@ fn a_sender_named_pinned_is_not_the_pinned_group() {
     assert!(s.mailbox.messages.values().any(|m| m.folder == folder && m.pinned), "the sample's Inbox has a pinned message");
     for id in &unpinned {
         let m = std::sync::Arc::make_mut(s.mailbox.messages.get_mut(id).unwrap());
-        m.from = mailcraft_model::Address::new("Pinned".to_string(), m.from.email.clone());
+        m.from = mailwaraq_model::Address::new("Pinned".to_string(), m.from.email.clone());
     }
     s.mailbox_changed();
     run(&mut s, "view.sort", json!({"by": "from"}));

@@ -4,7 +4,7 @@
 //! ([`DavFindJob`]) and what the host tells it ([`DavFindEvent`]).
 //!
 //! The window only collects; the host searches on a thread of its own, and nothing is sent before
-//! the owner presses Find (`mailcraft_net::dav_find`). The host asks before the password may go
+//! the owner presses Find (`mailwaraq_net::dav_find`). The host asks before the password may go
 //! to a host that isn't the owner's, and the window puts the question to the owner, naming the
 //! host whole. What comes back is homes and counts, or a kind of failure the window says in its
 //! own words.
@@ -16,7 +16,7 @@ use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 use std::sync::mpsc::Receiver;
 
-use mailcraft_model::{DavFindFailure, DavFindQuestion, DavFound};
+use mailwaraq_model::{DavFindFailure, DavFindQuestion, DavFound};
 
 /// What the host is asked to do ([`crate::Services::dav_find`]).
 pub struct DavFindJob {

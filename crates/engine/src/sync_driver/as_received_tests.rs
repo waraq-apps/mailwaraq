@@ -3,13 +3,13 @@
 //! Save Message As writes a message as it was received (#1561): the server's copy asked for for
 //! the save, or the bytes the mailbox keeps of a signed message, byte for byte; else it says the
 //! file was written from what this computer keeps; and never a part of a message. Synthetic
-//! messages and results made by hand (the host's side: `apps/mailcraft`).
+//! messages and results made by hand (the host's side: `apps/mailwaraq`).
 
-use mailcraft_model::digital_signature::Verdict;
-use mailcraft_model::sync::{
+use mailwaraq_model::digital_signature::Verdict;
+use mailwaraq_model::sync::{
     EwsFolderDeltas, EwsMailResult, EwsMessagePage, GraphFetchResult, GraphFetched, GraphFolder, GraphMessage, ServerMessage,
 };
-use mailcraft_model::{AccountKind, Address, FolderKind, Id, Mailbox};
+use mailwaraq_model::{AccountKind, Address, FolderKind, Id, Mailbox};
 use serde_json::{Value, json};
 
 use super::as_received::ServerCopy;
@@ -88,7 +88,7 @@ fn save_as_the_window_does(s: &mut Session, id: Id, answer: GraphFetchResult) ->
     // (A folder of its own: the tests run side by side.)
     static N: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
     let n = N.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    let dir = std::env::temp_dir().join(format!("mailcraft-as-received-{}-{n}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("mailwaraq-as-received-{}-{n}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("saved.eml");
     let mut params = waiting.params.clone();
@@ -105,7 +105,7 @@ fn a_message_whole_here_is_saved_as_its_server_holds_it_byte_for_byte() {
     // Made of its parts, it is another file: what a save wrote before.
     let rebuilt = s.run("file.exportMessage", &json!({"id": id})).unwrap();
     assert_eq!((rebuilt["asReceived"].as_bool(), rebuilt["why"].as_str()), (Some(false), Some("notAsked")));
-    let data = mailcraft_charset::base64::STANDARD.decode(rebuilt["data"].as_str().unwrap()).unwrap();
+    let data = mailwaraq_charset::base64::STANDARD.decode(rebuilt["data"].as_str().unwrap()).unwrap();
     assert_ne!(data, RECEIVED);
     // Whole here, its server is asked for it all the same, and only for the save.
     assert_eq!(ews_mail::ews_fetch_request(&s, account, Some(id), 1).unwrap().ids, Vec::<String>::new(), "not before it is asked");
@@ -177,11 +177,11 @@ fn a_signed_message_saved_as_it_came_still_verifies() {
     // Kept with the bytes it came as (#30): those are what is saved, header and all.
     let mut mb = Mailbox::with_local_account("Bob", "bob@smime.example");
     let inbox = mb.inbox().unwrap();
-    let mut m = mailcraft_mime_model::parse_fetched(DETACHED);
+    let mut m = mailwaraq_mime_model::parse_fetched(DETACHED);
     m.folder = inbox;
     let kept = mb.add_message(m).unwrap();
     // Read before they were kept, of a Microsoft account: its server's copy is saved.
-    let mut m = mailcraft_mime_model::parse(DETACHED);
+    let mut m = mailwaraq_mime_model::parse(DETACHED);
     m.folder = inbox;
     m.server = Some(ServerMessage { id: "AAkA1".into(), folder: "F".into(), ..Default::default() });
     let before = mb.add_message(m).unwrap();
@@ -192,7 +192,7 @@ fn a_signed_message_saved_as_it_came_still_verifies() {
     assert_eq!(graph_mail::graph_fetch_request(&s, account, Some(before), 1).unwrap().ids, Vec::<String>::new());
     let said = s.run("file.exportMessage", &json!({"id": kept})).unwrap();
     assert_eq!((said["asReceived"].as_bool(), said["from"].as_str()), (Some(true), Some("kept")));
-    let saved_kept = mailcraft_charset::base64::STANDARD.decode(said["data"].as_str().unwrap()).unwrap();
+    let saved_kept = mailwaraq_charset::base64::STANDARD.decode(said["data"].as_str().unwrap()).unwrap();
     assert_eq!(saved_kept, DETACHED);
     let answer = GraphFetchResult { account, fetched: vec![GraphFetched { id: "AAkA1".into(), mime: DETACHED.to_vec() }], ..Default::default() };
     let plan = s.fetch_first_plan("file.exportMessage", &json!({"id": before})).unwrap().unwrap();
@@ -200,12 +200,12 @@ fn a_signed_message_saved_as_it_came_still_verifies() {
     assert_eq!(graph_mail::graph_fetch_request(&s, account, Some(before), 1).unwrap().ids, ["AAkA1"]);
     s.fetch_now_answered(&[before], s.openings(), answer);
     let said = s.run("file.exportMessage", &json!({"id": before})).unwrap();
-    let saved_copy = mailcraft_charset::base64::STANDARD.decode(said["data"].as_str().unwrap()).unwrap();
+    let saved_copy = mailwaraq_charset::base64::STANDARD.decode(said["data"].as_str().unwrap()).unwrap();
     assert_eq!(saved_copy, DETACHED);
     // Each read again as a message file is, its signature checks out.
     for bytes in [saved_kept, saved_copy] {
         let mut mb = Mailbox::with_local_account("Bob", "bob@smime.example");
-        let mut m = mailcraft_mime_model::parse_fetched(&bytes);
+        let mut m = mailwaraq_mime_model::parse_fetched(&bytes);
         m.folder = mb.inbox().unwrap();
         let opened = mb.add_message(m).unwrap();
         let mut s = Session::new(mb);
@@ -220,7 +220,7 @@ fn only_part_of_a_message_is_never_saved() {
     let (mut s, _, id) = exchange(None);
     // Asked by a caller that doesn't fetch first (an agent, the command line): refused, not a file
     // of the headers and preview.
-    let dir = std::env::temp_dir().join(format!("mailcraft-partial-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("mailwaraq-partial-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("part.eml");
     let save = |s: &mut Session| s.run("file.exportMessage", &json!({"id": id, "path": path.to_string_lossy()}));

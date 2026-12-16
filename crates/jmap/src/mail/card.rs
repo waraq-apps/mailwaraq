@@ -14,11 +14,11 @@
 //!   notes' authors, members no field names) is kept: an entry the contact still has keeps its key and
 //!   everything else of it.
 
-use mailcraft_model::Labeled;
-use mailcraft_model::PostalAddress;
-use mailcraft_model::contact_sync::ContactField;
-use mailcraft_model::remote::RemoteContact;
-use mailcraft_time::Date;
+use mailwaraq_model::Labeled;
+use mailwaraq_model::PostalAddress;
+use mailwaraq_model::contact_sync::ContactField;
+use mailwaraq_model::remote::RemoteContact;
+use mailwaraq_time::Date;
 use serde_json::{Map, Value, json};
 
 use crate::Id;

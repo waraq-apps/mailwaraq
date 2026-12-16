@@ -7,12 +7,12 @@
 
 use std::sync::Arc;
 
-use mailcraft_model::digital_signature::SignatureFormat;
-use mailcraft_model::encrypting::{EncryptTo, Encryption};
-use mailcraft_model::{Address, Body, Message, Original};
+use mailwaraq_model::digital_signature::SignatureFormat;
+use mailwaraq_model::encrypting::{EncryptTo, Encryption};
+use mailwaraq_model::{Address, Body, Message, Original};
 use proptest::prelude::*;
 
-use mailcraft_mime::{LayoutError, Protection, SignatureKind, multipart_signed, protection};
+use mailwaraq_mime::{LayoutError, Protection, SignatureKind, multipart_signed, protection};
 
 use crate::{
     WriteOptions, encryption_missing, entity_to_encrypt, is_encrypted, multipart_encrypted, signable, signature_missing, smime_enveloped, write,
@@ -51,7 +51,7 @@ fn smime_enveloped_data_reads_back_as_an_encrypted_message() {
     assert_eq!(protection(&body), Some(Protection::Pkcs7));
     assert!(is_encrypted(&body));
     // The bytes of the base64 are the DER.
-    let read = mailcraft_mime::parse(&body);
+    let read = mailwaraq_mime::parse(&body);
     assert_eq!(read.attachments.first().map(|a| a.data.as_slice()), Some(DER));
     assert_eq!(smime_enveloped(b""), Err(LayoutError::Empty));
 }
@@ -151,7 +151,7 @@ fn encrypt_asked_for_and_nothing_decided_is_never_sent_in_the_clear() {
 #[test]
 fn signed_then_encrypted_has_the_signed_body_inside_and_counts_as_signed() {
     let mut m = message();
-    m.sign_with = mailcraft_model::signing::SigningKey::new(SignatureFormat::Smime, &"AB".repeat(32), "Ada");
+    m.sign_with = mailwaraq_model::signing::SigningKey::new(SignatureFormat::Smime, &"AB".repeat(32), "Ada");
     m.encrypt_with = Some(plan(SignatureFormat::Smime));
     // Signed, not yet encrypted: the signature is there, the encryption isn't.
     let entity = signable(&m);
@@ -164,7 +164,7 @@ fn signed_then_encrypted_has_the_signed_body_inside_and_counts_as_signed() {
     assert!(text.starts_with("Content-Type: multipart/signed; protocol=\"application/pkcs7-signature\""), "{text}");
     assert!(!text.contains("MIME-Version"));
     assert!(!inside.ends_with(b"\r\n\r\n"));
-    let parts = mailcraft_mime::signed_parts(&inside).unwrap();
+    let parts = mailwaraq_mime::signed_parts(&inside).unwrap();
     assert_eq!(parts.content, entity);
     assert!(parts.whole);
     // Encrypted: the encrypted body is what shows, and the message isn't missing either.

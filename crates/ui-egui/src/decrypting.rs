@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! The host's side of opening Encrypted messages (#30 part 6; [`crate::Services::decrypting`]).
 //!
-//! The window asks the engine what is to be opened ([`mailcraft_engine::Session::begin_decrypt`]),
+//! The window asks the engine what is to be opened ([`mailwaraq_engine::Session::begin_decrypt`]),
 //! hands the job to the host, which opens it on a thread of its own with the keys it can reach
 //! (the system's certificate store, a smartcard, gpg-agent), and takes what comes back into the
-//! engine ([`mailcraft_engine::Session::finish_decrypt`]), which holds it in memory only. No key
+//! engine ([`mailwaraq_engine::Session::finish_decrypt`]), which holds it in memory only. No key
 //! or PIN passes through here; a smartcard's PIN is asked as signing's is
 //! ([`crate::digital_signatures::SigningPin`]).
 //!
@@ -21,8 +21,8 @@ use std::sync::Arc;
 use std::sync::mpsc::{Receiver, TryRecvError};
 use std::time::Duration;
 
-use mailcraft_engine::decrypt::{DecryptJob, Decryption, Failure, Plain};
-use mailcraft_model::{Id, Message};
+use mailwaraq_engine::decrypt::{DecryptJob, Decryption, Failure, Plain};
+use mailwaraq_model::{Id, Message};
 
 use crate::MailApp;
 

@@ -374,7 +374,7 @@ fn grid_day(w: &Window) -> String {
 }
 
 fn long(iso: &str) -> String {
-    crate::dates::long(mailcraft_time::Date::parse_iso(iso).unwrap())
+    crate::dates::long(mailwaraq_time::Date::parse_iso(iso).unwrap())
 }
 
 #[test]
@@ -553,7 +553,7 @@ fn saving_the_search_puts_it_above_the_favorite_folders() {
     assert_eq!(w.state().session.view.scope, Scope::Everywhere);
     let id = w.state().session.mailbox.search_favorites[0].id;
     let fav = w.state().hit.rect("searchFavorite", id).expect("the saved search");
-    let folder = mailcraft_engine::cmd::folder::favorites(&w.state().session)[0];
+    let folder = mailwaraq_engine::cmd::folder::favorites(&w.state().session)[0];
     let above = w.state().hit.rect("folder", folder).expect("a favorite folder");
     assert!(fav.max.y <= above.min.y + 1.0, "newest saved search is above the favorite folders");
     let home = w.state().session.mailbox.search_favorites[0].folder;

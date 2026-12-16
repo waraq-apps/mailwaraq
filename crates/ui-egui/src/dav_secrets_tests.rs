@@ -3,8 +3,8 @@
 //! The passwords of an account's calendar and contacts servers (#209): held per origin, and what
 //! was kept for a server that changed or went is not given to the next.
 
-use mailcraft_engine::Session;
-use mailcraft_model::Id;
+use mailwaraq_engine::Session;
+use mailwaraq_model::Id;
 use serde_json::json;
 
 use std::collections::HashMap;
@@ -12,7 +12,7 @@ use std::sync::{Arc, Mutex};
 
 use crate::secret_read::SecretRead;
 use crate::{MailApp, SecretStore, Services};
-use mailcraft_host::SecretError;
+use mailwaraq_host::SecretError;
 
 /// A store that keeps what it is given, and, once stuck (a locked keychain), keeps it whatever it
 /// is told to delete.
@@ -44,7 +44,7 @@ const A: &str = "https://dav.example.org";
 const B: &str = "https://cards.example.org";
 
 fn app() -> (MailApp, Id) {
-    let session = Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0);
+    let session = Session::at(mailwaraq_engine::sample::mailbox(NOW, 0), NOW, 0);
     let mut a = MailApp::new(session, Services::default());
     a.autosave = false;
     a.session.dav_enabled = true;

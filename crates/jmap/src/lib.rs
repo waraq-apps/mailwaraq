@@ -8,7 +8,7 @@
 //! no clock, so it builds for wasm32 unchanged and its futures need not be `Send`. (A `Retry-After` date is
 //! therefore for the exchange to turn into seconds: see [`connection`]. The one thing that asks the time is
 //! the writing of a message that goes out: its `Date` field is in this computer's zone, and one that was
-//! never dated is dated then, through `mailcraft-time`, as for every other way of sending; and so are when a
+//! never dated is dated then, through `mailwaraq-time`, as for every other way of sending; and so are when a
 //! run's contacts were read and the uid of a new contact's card.)
 //!
 //! **The protocol core** builds the requests and judges what comes back, and does nothing else. It is

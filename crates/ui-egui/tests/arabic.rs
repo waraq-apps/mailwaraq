@@ -2,8 +2,8 @@
 //! account) and saved as pictures to look at. Set `MAILWARAQ_SHOTS_DIR` to keep them.
 
 use egui_kittest::Harness;
-use mailcraft_engine::Session;
-use mailcraft_ui_egui::{MailApp, Services};
+use mailwaraq_engine::Session;
+use mailwaraq_ui_egui::{MailApp, Services};
 use serde_json::{Value, json};
 
 /// Wednesday 2026-10-14 16:00 UTC.
@@ -20,7 +20,7 @@ const MAIL: [(u64, &str, &str); 3] = [
 ];
 
 fn window() -> Harness<'static, MailApp> {
-    let mut mailbox = mailcraft_engine::sample::mailbox(NOW, 0);
+    let mut mailbox = mailwaraq_engine::sample::mailbox(NOW, 0);
     for (id, subject, text) in MAIL {
         if let Ok(m) = mailbox.message_mut(id) {
             m.subject = subject.into();
@@ -89,4 +89,20 @@ fn the_window_is_arabic_and_right_to_left_by_default() {
         run(&mut h, command, params);
         shot(&mut h, name);
     }
+}
+
+#[test]
+fn the_calendar_and_about_are_drawn_in_arabic() {
+    for (name, command) in [("10-calendar-day", "view.day"), ("11-calendar-week", "view.week"), ("12-calendar-month", "view.month")] {
+        let mut h = window();
+        run(&mut h, "view.calendar", json!({}));
+        run(&mut h, command, json!({}));
+        shot(&mut h, name);
+    }
+    let mut h = window();
+    run(&mut h, "ui.dialog", json!({"name": "about"}));
+    shot(&mut h, "13-about");
+    use egui_kittest::kittest::Queryable as _;
+    h.get_by_label("التراخيص والإشعارات").click();
+    shot(&mut h, "14-about-licences");
 }

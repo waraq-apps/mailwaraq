@@ -15,8 +15,8 @@
 //! asked for at the first send: `sync.holdSends`), what waits is held with that reason. It is
 //! never sent from the owner's own address instead.
 
-use mailcraft_model::sync::{MAX_SENDS, SEND_AS_DENIED, SendDone, SendOutcome, SendUp};
-use mailcraft_model::{FolderKind, Id, Mailbox, Queued};
+use mailwaraq_model::sync::{MAX_SENDS, SEND_AS_DENIED, SendDone, SendOutcome, SendUp};
+use mailwaraq_model::{FolderKind, Id, Mailbox, Queued};
 use serde_json::{Value, json};
 
 use super::{bad, fail};
@@ -37,7 +37,7 @@ pub fn specs() -> Vec<CommandSpec> {
 /// here (those carry MailWaraq's marker, or a change of the owner's waiting to go up, which only
 /// the owner's own saves and sends make: a draft begun elsewhere and sent here before it had a
 /// marker of its own). Only what the owner queued here is ever sent (AU2-V2).
-pub fn from_server(m: &mailcraft_model::Message) -> bool {
+pub fn from_server(m: &mailwaraq_model::Message) -> bool {
     m.server.is_some() && m.server_draft.as_ref().is_none_or(|sd| sd.marker.is_empty() && !sd.pending)
 }
 
@@ -48,9 +48,9 @@ pub fn sends(s: &Session, account: Id) -> Vec<SendUp> {
     let mb = &s.mailbox;
     let Some(outbox) = mb.folder_of_kind(account, FolderKind::Outbox) else { return Vec::new() };
     let kind = mb.account(account).map(|a| a.kind);
-    let exchange = kind == Some(mailcraft_model::AccountKind::Exchange);
+    let exchange = kind == Some(mailwaraq_model::AccountKind::Exchange);
     // A JMAP account's message always goes whole: its server keeps no draft of this program's.
-    let jmap = kind == Some(mailcraft_model::AccountKind::Jmap);
+    let jmap = kind == Some(mailwaraq_model::AccountKind::Jmap);
     // (Not what waits for its Send time: due is judged here, at each run, #950.)
     let now = s.now();
     let mut waiting: Vec<_> = mb.messages_in(outbox).filter(|m| m.held.is_empty() && !m.waits_until(now) && !from_server(m)).map(|m| m.id).collect();
@@ -98,7 +98,7 @@ pub fn sends(s: &Session, account: Id) -> Vec<SendUp> {
             // whatever was changed on the server meanwhile is the owner's to lose (AU2-14).
             Some(draft) if !jmap => SendUp {
                 message: m.id,
-                draft: Some(mailcraft_model::sync::DraftUp { change_key: String::new(), ..draft }),
+                draft: Some(mailwaraq_model::sync::DraftUp { change_key: String::new(), ..draft }),
                 mime: None,
                 discard: String::new(),
             },
@@ -134,7 +134,7 @@ pub fn hold_kept_encrypted(s: &mut Session, account: Id) -> bool {
     let open: Vec<Id> = s
         .mailbox
         .messages_in(outbox)
-        .filter(|m| m.held.is_empty() || m.held == mailcraft_model::MOVED_INTO_OUTBOX || m.held == mailcraft_model::DRAFT_MOVED_INTO_OUTBOX)
+        .filter(|m| m.held.is_empty() || m.held == mailwaraq_model::MOVED_INTO_OUTBOX || m.held == mailwaraq_model::DRAFT_MOVED_INTO_OUTBOX)
         .map(|m| m.id)
         .collect();
     let mut changed = false;
@@ -183,13 +183,13 @@ pub fn waiting_at(mb: &Mailbox, now: i64, account: Id) -> usize {
 
 /// Take in what became of one message sent. Whether anything changed; a line for the owner when
 /// it is held.
-pub fn send_done(mb: &mut Mailbox, account: Id, done: &SendDone, lang: mailcraft_i18n::Lang, said: &mut Vec<String>) -> bool {
+pub fn send_done(mb: &mut Mailbox, account: Id, done: &SendDone, lang: mailwaraq_i18n::Lang, said: &mut Vec<String>) -> bool {
     send_done_at(mb, account, done, lang, said, None)
 }
 
 /// [`send_done`] at `now`: a message's follow-up reminder set as "after so many days" counts them
 /// from the moment it went (#948), and one whose copy the server files in Sent Items waits for it.
-pub fn send_done_at(mb: &mut Mailbox, account: Id, done: &SendDone, lang: mailcraft_i18n::Lang, said: &mut Vec<String>, now: Option<i64>) -> bool {
+pub fn send_done_at(mb: &mut Mailbox, account: Id, done: &SendDone, lang: mailwaraq_i18n::Lang, said: &mut Vec<String>, now: Option<i64>) -> bool {
     let mut changed = false;
     // Whether the owner queued it here, as it stood before the answer: `draft_done` may take away
     // the pending change that alone says so of a draft begun elsewhere without a marker (#738).
@@ -226,16 +226,16 @@ pub fn send_done_at(mb: &mut Mailbox, account: Id, done: &SendDone, lang: mailcr
     }
     let Some(m) = mb.message(done.message).filter(|m| m.account == account) else { return changed };
     let kind = mb.account(account).map(|a| a.kind);
-    let server = if kind == Some(mailcraft_model::AccountKind::Microsoft) { "Microsoft" } else { "the server" };
+    let server = if kind == Some(mailwaraq_model::AccountKind::Microsoft) { "Microsoft" } else { "the server" };
     // A JMAP account's copy is filed in Sent (in Drafts where there is none) marked as a draft
     // before it is submitted, and the submission takes the mark off (RFC 8621 §7.5): a copy is
     // there whether or not it went, and one still marked may have gone too (the server may send it
     // and fail to change the copy), so the mark never says that it did not go.
-    let jmap = kind == Some(mailcraft_model::AccountKind::Jmap);
+    let jmap = kind == Some(mailwaraq_model::AccountKind::Jmap);
     let subject: String = m.subject.chars().filter(|c| !c.is_control()).take(60).collect();
     let subject = if subject.trim().is_empty() { lang.t("(no subject)").to_string() } else { subject };
     let couldnt = |why: &str| {
-        mailcraft_i18n::fmt(lang.t("Couldn't send '{subject}': {why}. It is held in the Outbox."), &[("subject", &subject), ("why", why)])
+        mailwaraq_i18n::fmt(lang.t("Couldn't send '{subject}': {why}. It is held in the Outbox."), &[("subject", &subject), ("why", why)])
     };
     match &done.outcome {
         SendOutcome::Waits => changed,
@@ -305,19 +305,19 @@ pub fn send_done_at(mb: &mut Mailbox, account: Id, done: &SendDone, lang: mailcr
                 refused_held(why, had)
             };
             said.push(if *lost && jmap {
-                mailcraft_i18n::fmt(
+                mailwaraq_i18n::fmt(
                     lang.t(
                         "'{subject}' may have been sent, even if its copy in Sent (or Drafts) is still marked as a draft. It is held in the Outbox.",
                     ),
                     &[("subject", &subject)],
                 )
             } else if *lost && blind {
-                mailcraft_i18n::fmt(
+                mailwaraq_i18n::fmt(
                     lang.t("'{subject}' may have been sent, a copy for a Bcc recipient perhaps not. It is held in the Outbox."),
                     &[("subject", &subject)],
                 )
             } else if *lost {
-                mailcraft_i18n::fmt(lang.t("'{subject}' may have been sent: look in Sent Items. It is held in the Outbox."), &[("subject", &subject)])
+                mailwaraq_i18n::fmt(lang.t("'{subject}' may have been sent: look in Sent Items. It is held in the Outbox."), &[("subject", &subject)])
             } else {
                 couldnt(why)
             });
@@ -356,7 +356,7 @@ fn sent_as_draft(mb: &Mailbox, account: Id, done: &SendDone) -> Option<Id> {
     if m.sign_with.is_some() || m.encrypt_with.is_some() || m.encrypt == Some(true) || m.sign == Some(true) {
         return None;
     }
-    let microsoft = a.kind == mailcraft_model::AccountKind::Microsoft;
+    let microsoft = a.kind == mailwaraq_model::AccountKind::Microsoft;
     let server_draft = m.server_draft.is_some() && m.server.as_ref().is_some_and(|s| !s.gone && !s.id.is_empty());
     (microsoft && server_draft).then(|| mb.folder_of_kind(account, FolderKind::Sent)).flatten()
 }
@@ -365,7 +365,7 @@ fn sent_as_draft(mb: &Mailbox, account: Id, done: &SendDone) -> Option<Id> {
 /// part 7): Encrypted, by its own choice or its account's setting (asked fail-closed), with a Bcc
 /// line, or some of them had theirs already. A copy made for one of them is never filed in Sent
 /// Items, so what the owner is told to look at says so.
-fn blind_copies_may_go(mb: &Mailbox, m: &mailcraft_model::Message) -> bool {
+fn blind_copies_may_go(mb: &Mailbox, m: &mailwaraq_model::Message) -> bool {
     let encrypted = m.encrypt == Some(true)
         || m.encrypt_with.is_some()
         || (m.encrypt.is_none() && mb.account(m.account).is_some_and(|a| a.encryption.when_possible));
@@ -392,9 +392,9 @@ pub fn note_blind_sent(mb: &mut Mailbox, account: Id, id: Id, addresses: &[Strin
     for address in addresses {
         let address = address.trim().to_lowercase();
         if !address.is_empty()
-            && address.len() <= mailcraft_model::MAX_ADDRESS
+            && address.len() <= mailwaraq_model::MAX_ADDRESS
             && !m.blind_sent.contains(&address)
-            && m.blind_sent.len() < mailcraft_model::encrypting::MAX_BLIND
+            && m.blind_sent.len() < mailwaraq_model::encrypting::MAX_BLIND
         {
             m.blind_sent.push(address);
             changed = true;
@@ -440,9 +440,9 @@ pub fn sending_answered(mb: &mut Mailbox, account: Id) -> bool {
 /// Again), never sent again by itself. A line for the owner for each one; whether anything changed.
 /// Only what is still in the Outbox is held: a mark anywhere else (filed in Sent Items, moved
 /// away) is a stray, and is only taken off.
-pub fn hold_unanswered(mb: &mut Mailbox, account: Id, lang: mailcraft_i18n::Lang, said: &mut Vec<String>) -> bool {
+pub fn hold_unanswered(mb: &mut Mailbox, account: Id, lang: mailwaraq_i18n::Lang, said: &mut Vec<String>) -> bool {
     let outbox = mb.folder_of_kind(account, FolderKind::Outbox);
-    let jmap = mb.account(account).is_some_and(|a| a.kind == mailcraft_model::AccountKind::Jmap);
+    let jmap = mb.account(account).is_some_and(|a| a.kind == mailwaraq_model::AccountKind::Jmap);
     let mut marked: Vec<Id> = mb.messages.values().filter(|m| m.account == account && m.sending).map(|m| m.id).collect();
     marked.sort_unstable();
     for id in &marked {
@@ -470,7 +470,7 @@ pub fn hold_unanswered(mb: &mut Mailbox, account: Id, lang: mailcraft_i18n::Lang
         } else {
             lang.t("'{subject}' may have been sent: look in Sent Items. It is held in the Outbox.")
         };
-        said.push(mailcraft_i18n::fmt(line, &[("subject", &subject)]));
+        said.push(mailwaraq_i18n::fmt(line, &[("subject", &subject)]));
     }
     !marked.is_empty()
 }
@@ -479,7 +479,7 @@ pub fn hold_unanswered(mb: &mut Mailbox, account: Id, lang: mailcraft_i18n::Lang
 /// "the server") whose answer was lost (a timeout, a connection that broke, an answer that doesn't
 /// say): they may have gone, so each still in the Outbox is held for the owner, never sent again
 /// by itself (AU3-26). A line for the owner for each; whether anything changed.
-pub fn hold_lost(mb: &mut Mailbox, account: Id, ids: &[Id], server: &str, lang: mailcraft_i18n::Lang, said: &mut Vec<String>) -> bool {
+pub fn hold_lost(mb: &mut Mailbox, account: Id, ids: &[Id], server: &str, lang: mailwaraq_i18n::Lang, said: &mut Vec<String>) -> bool {
     let outbox = mb.folder_of_kind(account, FolderKind::Outbox);
     let mut changed = false;
     for id in ids {
@@ -508,7 +508,7 @@ pub fn hold_lost(mb: &mut Mailbox, account: Id, ids: &[Id], server: &str, lang: 
         } else {
             lang.t("'{subject}' may have been sent: look in Sent Items. It is held in the Outbox.")
         };
-        said.push(mailcraft_i18n::fmt(line, &[("subject", &subject)]));
+        said.push(mailwaraq_i18n::fmt(line, &[("subject", &subject)]));
     }
     changed
 }
@@ -614,7 +614,7 @@ fn send_again(s: &mut Session, v: &Value) -> CmdResult {
         s.mailbox
             .account(m.account)
             .and_then(|a| a.signing.key.as_ref())
-            .and_then(mailcraft_model::signing::SigningKey::checked)
+            .and_then(mailwaraq_model::signing::SigningKey::checked)
             .unwrap_or_else(super::signing::no_usable_key)
     });
     let m = s.mailbox.message_mut(id)?;

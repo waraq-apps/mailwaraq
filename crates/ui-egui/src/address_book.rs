@@ -23,13 +23,13 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, TryRecvError};
 
 use egui::{Align2, Rect, RichText, Sense, Stroke, Ui, pos2, vec2};
-use mailcraft_engine::Module;
-use mailcraft_engine::cmd::ews_mail::{ews_address_list_request, ews_resolve_request_for};
-use mailcraft_engine::cmd::people;
-use mailcraft_model::sync::{
+use mailwaraq_engine::Module;
+use mailwaraq_engine::cmd::ews_mail::{ews_address_list_request, ews_resolve_request_for};
+use mailwaraq_engine::cmd::people;
+use mailwaraq_model::sync::{
     DirectoryKind, DirectoryPerson, EwsAddressList, EwsResolveRequest, EwsResolveResult, MAX_RESOLVE_PEOPLE, MAX_RESOLVE_TEXT, one_line,
 };
-use mailcraft_model::{AccountChoice, ContactKey, Id, KeyKind};
+use mailwaraq_model::{AccountChoice, ContactKey, Id, KeyKind};
 use serde_json::json;
 
 use crate::check_names::EwsResolveJob;
@@ -74,7 +74,7 @@ pub(crate) struct HeldList {
 
 /// The server and sign-in `account`'s list is downloaded with: its address, its EWS address, the
 /// user name and the certificate trusted for it (no password), or nothing when it has none.
-fn server_of(session: &mailcraft_engine::Session, account: Id) -> String {
+fn server_of(session: &mailwaraq_engine::Session, account: Id) -> String {
     ews_address_list_request(session, account).map(|r| [r.email, r.url, r.username, r.trusted].join("\n")).unwrap_or_default()
 }
 
@@ -586,8 +586,8 @@ pub(crate) fn book_choice(app: &mut MailApp, ui: &mut Ui) {
 
 /// The contacts folders of `account`, as a list of folders shows them: its own main folder
 /// first, its other own folders, then shared mailboxes' and people's, each by name.
-pub(crate) fn contact_folders(mailbox: &mailcraft_model::Mailbox, account: Id) -> Vec<Id> {
-    use mailcraft_model::contact_sync::FolderOwner;
+pub(crate) fn contact_folders(mailbox: &mailwaraq_model::Mailbox, account: Id) -> Vec<Id> {
+    use mailwaraq_model::contact_sync::FolderOwner;
     let mut folders: Vec<_> = mailbox.contact_folders.iter().filter(|f| f.account == account).collect();
     let rank = |owner: &FolderOwner| match owner {
         FolderOwner::Own => 0,
@@ -777,8 +777,8 @@ fn add_to_contacts(app: &mut MailApp, person: &DirectoryPerson) {
     let keys: Vec<serde_json::Value> = person
         .certificates
         .iter()
-        .filter(|der| mailcraft_engine::cmd::keys::card_key_from(der).is_ok())
-        .map(|der| json!({"data": mailcraft_engine::cmd::base64_encode(der)}))
+        .filter(|der| mailwaraq_engine::cmd::keys::card_key_from(der).is_ok())
+        .map(|der| json!({"data": mailwaraq_engine::cmd::base64_encode(der)}))
         .collect();
     let params = json!({
         "displayName": person.name, "email": person.email, "company": person.company,
@@ -875,14 +875,14 @@ fn card(app: &mut MailApp, ui: &mut Ui) {
                 .certificates
                 .iter()
                 .map(|der| ContactKey { kind: KeyKind::X509, data: der.to_vec(), ..ContactKey::default() })
-                .filter(|key| mailcraft_engine::cmd::keys::card_key_facts(key).format.is_some())
+                .filter(|key| mailwaraq_engine::cmd::keys::card_key_facts(key).format.is_some())
                 .collect();
             if !readable.is_empty() {
                 crate::people_view::section(ui, tl!("Certificates"));
                 for key in &readable {
                     let der = &key.data;
                     crate::security::card_key_line(app, ui, key, &t);
-                    if mailcraft_engine::cmd::keys::card_key_from(der).is_err() {
+                    if mailwaraq_engine::cmd::keys::card_key_from(der).is_err() {
                         ui.label(
                             RichText::new(tl!("Not for mail, or an authority's: Add to Contacts leaves it out."))
                                 .font(regular(11.5))

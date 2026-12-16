@@ -3,7 +3,7 @@
 //! Writing a message: recipients, subject, attachments and the body, in place of the reading pane.
 
 use egui::{Align2, Rect, Sense, Stroke, Ui, pos2, vec2};
-use mailcraft_engine::ComposeMode;
+use mailwaraq_engine::ComposeMode;
 use serde_json::json;
 
 use crate::theme::{Tokens, paint_clipped, regular};
@@ -34,7 +34,7 @@ mod tests;
 const MIN_LABEL_WIDTH: f32 = 62.0;
 
 fn header_id(compose: u64, field: &str) -> egui::Id {
-    egui::Id::unique("mailcraft-compose-header").with((compose, field))
+    egui::Id::unique("mailwaraq-compose-header").with((compose, field))
 }
 
 /// The draft's single-line field with the keyboard, if any.
@@ -89,7 +89,7 @@ fn line_edit<'t>(text: &'t mut String, id: egui::Id, hint: &str, width: f32) -> 
 /// What takes the place of the name being typed on a line of recipients when the suggestion
 /// `who` is taken: the name and the address, then `; ` for the next one; after a space, unless it
 /// is the line's `first`.
-pub(crate) fn completed(first: bool, who: &mailcraft_engine::cmd::compose::Suggestion) -> String {
+pub(crate) fn completed(first: bool, who: &mailwaraq_engine::cmd::compose::Suggestion) -> String {
     let name: String = who.name.chars().filter(|c| !c.is_control() && !"\"<>".contains(*c)).collect();
     let name = name.trim();
     let written = if name.is_empty() || name.eq_ignore_ascii_case(&who.email) {
@@ -110,7 +110,7 @@ pub(crate) fn completed(first: bool, who: &mailcraft_engine::cmd::compose::Sugge
 /// typed. `offer`: whether anything is suggested now.
 pub(crate) fn recipient_line(
     ui: &mut Ui,
-    s: &mailcraft_engine::Session,
+    s: &mailwaraq_engine::Session,
     id: egui::Id,
     edit: egui::TextEdit<'_>,
     offer: bool,
@@ -155,10 +155,10 @@ pub(crate) fn recipient_line(
 /// keyboard is drawn at least twice a second (its cursor blinks), and asking reads the whole
 /// mailbox.
 ///
-/// [`Session::rev`]: mailcraft_engine::Session::rev
-/// [`Session::openings`]: mailcraft_engine::Session::openings
-fn suggestions(ctx: &egui::Context, s: &mailcraft_engine::Session, id: egui::Id, typed: &str) -> Vec<mailcraft_engine::cmd::compose::Suggestion> {
-    type Asked = ((String, u64, u64), Vec<mailcraft_engine::cmd::compose::Suggestion>);
+/// [`Session::rev`]: mailwaraq_engine::Session::rev
+/// [`Session::openings`]: mailwaraq_engine::Session::openings
+fn suggestions(ctx: &egui::Context, s: &mailwaraq_engine::Session, id: egui::Id, typed: &str) -> Vec<mailwaraq_engine::cmd::compose::Suggestion> {
+    type Asked = ((String, u64, u64), Vec<mailwaraq_engine::cmd::compose::Suggestion>);
     let kept = id.with("suggestions");
     let asking = (typed.to_string(), s.rev(), s.openings());
     if let Some((at, found)) = ctx.data(|d| d.get_temp::<Asked>(kept))
@@ -166,7 +166,7 @@ fn suggestions(ctx: &egui::Context, s: &mailcraft_engine::Session, id: egui::Id,
     {
         return found;
     }
-    let found = mailcraft_engine::cmd::compose::suggest(s, typed, 6);
+    let found = mailwaraq_engine::cmd::compose::suggest(s, typed, 6);
     ctx.data_mut(|d| d.insert_temp::<Asked>(kept, (asking, found.clone())));
     found
 }
@@ -249,11 +249,11 @@ impl Shown {
             attachments: c
                 .attachments
                 .iter()
-                .map(|a| (mailcraft_engine::opening::file_name(&a.name), mailcraft_model::size_label_in(crate::i18n::current(), a.size() as u64)))
+                .map(|a| (mailwaraq_engine::opening::file_name(&a.name), mailwaraq_model::size_label_in(crate::i18n::current(), a.size() as u64)))
                 .collect(),
             quote: c.quote.is_some(),
-            signing: mailcraft_engine::cmd::signing::will_sign(&app.session, c)
-                .map(|key| key.as_ref().map(mailcraft_model::signing::SigningKey::shown)),
+            signing: mailwaraq_engine::cmd::signing::will_sign(&app.session, c)
+                .map(|key| key.as_ref().map(mailwaraq_model::signing::SigningKey::shown)),
         })
     }
 }
@@ -275,7 +275,7 @@ pub(crate) fn show_in(app: &mut MailApp, ui: &mut Ui, window: Option<u64>, keybo
     if let Some(warning) = app.session.compose.as_ref().map(|c| c.signature_file_warning.clone()).filter(|w| !w.is_empty()) {
         ui.colored_label(t.orange, warning);
     }
-    if app.session.compose.as_ref().is_some_and(|c| c.format == mailcraft_engine::BodyFormat::Plain && c.has_pictures()) {
+    if app.session.compose.as_ref().is_some_and(|c| c.format == mailwaraq_engine::BodyFormat::Plain && c.has_pictures()) {
         ui.horizontal_wrapped(|ui| {
             ui.colored_label(t.orange, tl!("Pictures are not included in plain-text messages. Switch to HTML to include them."));
             if ui.button(tl!("Switch to HTML")).clicked() {
@@ -374,7 +374,7 @@ fn signing_line(app: &mut MailApp, ui: &mut Ui, c: &Shown) {
         Ok(None) => return,
         Ok(Some(key)) => (crate::i18n::fmt(tl!("Digitally signed at Send with {key} (clear-signed)"), &[("key", key)]), false),
         // (The line itself opens Digital Signatures: it says so, rather than where else it is.)
-        Err(why) if *why == mailcraft_engine::cmd::signing::NO_KEY => {
+        Err(why) if *why == mailwaraq_engine::cmd::signing::NO_KEY => {
             (tl!("Click here to choose the certificate or key to sign with, or turn Sign off").to_string(), true)
         }
         Err(why) => (crate::i18n::t(why).to_string(), true),
@@ -686,6 +686,7 @@ fn header_fields(app: &mut MailApp, ui: &mut Ui, c: &Shown, focus_to: bool) {
         let last = ui.min_rect();
         let br = Rect::from_min_size(pos2(last.max.x - 12.0 - bcc_width, top + if choice { 34.0 } else { 4.0 }), vec2(bcc_width, 22.0));
         let br = crate::rtl::flip(last, br);
+        app.hit.add("composeBccLink", 0, br);
         let resp = ui.interact(br, ui.scope_id().with("show_bcc"), Sense::click());
         let color = if resp.hovered() { t.accent_text } else { t.text_dim };
         ui.painter().with_clip_rect(br).text(br.center(), Align2::CENTER_CENTER, bcc, regular(11.5), color);
@@ -716,16 +717,16 @@ fn signature(app: &mut MailApp, ui: &mut Ui) {
     // The last few signatures shown (one a window being written; at least one for each window
     // open, so that none misses every frame), under one key: not one entry in
     // egui's memory for every signature ever shown.
-    type Kept = Vec<(egui::Id, std::sync::Arc<mailcraft_model::Message>)>;
+    type Kept = Vec<(egui::Id, std::sync::Arc<mailwaraq_model::Message>)>;
     const KEPT: usize = 4;
-    let key = egui::Id::unique("mailcraft-compose-signature");
+    let key = egui::Id::unique("mailwaraq-compose-signature");
     let this = egui::Id::unique(&html);
     let known = ctx.data(|d| d.get_temp::<Kept>(key)).unwrap_or_default();
     let message = match known.iter().find(|(of, _)| *of == this) {
         Some((_, m)) => m.clone(),
         None => {
             // As it is sent: cleaned.
-            let m = std::sync::Arc::new(crate::signatures::message_of(mailcraft_engine::html::quotable(&html), &[], |_| String::new()));
+            let m = std::sync::Arc::new(crate::signatures::message_of(mailwaraq_engine::html::quotable(&html), &[], |_| String::new()));
             let mut known = known;
             if known.len() >= KEPT.max(app.windows.len().saturating_add(2)) {
                 known.remove(0);

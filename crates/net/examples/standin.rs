@@ -3,7 +3,7 @@
 //! The Graph stand-in as a server on this computer's loopback address, for host tests (a phone
 //! or an emulator reaching it through a port forward, a script, `curl`).
 //!
-//!     cargo run -p mailcraft-net --features stand-in --example standin -- --port 8780
+//!     cargo run -p mailwaraq-net --features stand-in --example standin -- --port 8780
 //!
 //! With `--e2e` it holds what the phone's end-to-end run (MB3.15) reads: the same data dated now
 //! (a phone keeps only the last month), and one message the run opens ([`E2E_SUBJECT`]). Its token
@@ -14,7 +14,7 @@
 //! calendar with an event, a To Do list with tasks and a few colour categories. Nothing leaves
 //! this machine. Stop it with Ctrl-C.
 
-use mailcraft_net::graph::standin::{StandIn, TOKEN};
+use mailwaraq_net::graph::standin::{StandIn, TOKEN};
 
 /// A moment in the stand-in's own clock (2026-09-21), so that what it holds is the same every run.
 const NOW: i64 = 1_790_000_000;

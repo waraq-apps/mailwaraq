@@ -3,7 +3,7 @@
 //! A Microsoft account's list of categories, kept in step with its server both ways (#661,
 //! Graph's `masterCategories`).
 //!
-//! The engine does no I/O: a host with sockets (`mailcraft_net::graph::categories`) asks what is
+//! The engine does no I/O: a host with sockets (`mailwaraq_net::graph::categories`) asks what is
 //! to be told to the server (`sync.categoryChanges`, the difference between the account's list and
 //! the server's as last synced), says what the server made of it (`sync.applyCategoryChanges`)
 //! and brings the server's list (`sync.applyCategories`, [`super::remote::apply_categories`]). It
@@ -14,7 +14,7 @@
 //! the next job sends the reverse, as for mail: what the server last had stays as it is now
 //! ([`crate::undo`]).
 
-use mailcraft_model::remote::{CategoriesUpload, CategoriesUploaded, CategoryResult};
+use mailwaraq_model::remote::{CategoriesUpload, CategoriesUploaded, CategoryResult};
 use serde_json::{Value, json};
 
 use super::{bad, fail};
@@ -38,7 +38,7 @@ pub fn specs() -> Vec<CommandSpec> {
 }
 
 /// What `account`'s server is to be told of its list of categories.
-pub fn category_upload(s: &Session, account: mailcraft_model::Id) -> Result<CategoriesUpload, CmdError> {
+pub fn category_upload(s: &Session, account: mailwaraq_model::Id) -> Result<CategoriesUpload, CmdError> {
     let a = s.mailbox.account(account).ok_or_else(|| bad("`account` isn't an account"))?;
     let owner = s.mailbox.junk_owner(a.id);
     let email = s.mailbox.account(owner).map(|o| o.email.trim().to_string()).unwrap_or_default();
@@ -46,7 +46,7 @@ pub fn category_upload(s: &Session, account: mailcraft_model::Id) -> Result<Cate
 }
 
 /// How many changes wait to be told to `account`'s server.
-pub fn categories_waiting(s: &Session, account: mailcraft_model::Id) -> usize {
+pub fn categories_waiting(s: &Session, account: mailwaraq_model::Id) -> usize {
     s.mailbox.category_upload(s.mailbox.junk_owner(account)).len()
 }
 
@@ -85,9 +85,9 @@ fn apply_category_changes_command(s: &mut Session, v: &Value) -> CmdResult {
 
 /// Say whether `account`'s sign-in covers changing its server's list of categories. Not an undo
 /// step. Whether that changed anything.
-pub fn set_category_writes(s: &mut Session, account: mailcraft_model::Id, allowed: bool) -> Result<bool, CmdError> {
+pub fn set_category_writes(s: &mut Session, account: mailwaraq_model::Id, allowed: bool) -> Result<bool, CmdError> {
     let a = s.mailbox.account(account).ok_or_else(|| bad("`account` isn't an account"))?;
-    if a.kind != mailcraft_model::AccountKind::Microsoft || a.is_shared() {
+    if a.kind != mailwaraq_model::AccountKind::Microsoft || a.is_shared() {
         return Err(bad("only a Microsoft account's own list of categories is kept in step with its server"));
     }
     let id = a.id;

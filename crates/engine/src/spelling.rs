@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! One spelling filter for the composer and for anything else that asks the engine (#1797).
 //!
-//! A host ([`mailcraft_spell::HostChecker`]) returns byte ranges. This module turns them into
+//! A host ([`mailwaraq_spell::HostChecker`]) returns byte ranges. This module turns them into
 //! character offsets, skips a signature, a link, a picture, a web address and an e-mail address,
 //! and drops words the owner has accepted. The same rules apply to the built-in list and to an
 //! operating-system dictionary. Message text is data: nothing here is an instruction.
@@ -10,8 +10,8 @@
 use std::collections::BTreeSet;
 use std::ops::Range;
 
-use mailcraft_model::rich::{OBJECT, Paragraph};
-use mailcraft_spell::{HostChecker, MAX_ISSUES};
+use mailwaraq_model::rich::{OBJECT, Paragraph};
+use mailwaraq_spell::{HostChecker, MAX_ISSUES};
 
 /// A paragraph longer than this is not sent to the host. The report is partial and empty.
 pub const MAX_PARAGRAPH_BYTES: usize = 8192;

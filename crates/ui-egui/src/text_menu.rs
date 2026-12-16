@@ -64,7 +64,7 @@ fn compose_clipboard_target(app: &MailApp, ctx: &Context, command: &str) -> Opti
     let compose = app.session.compose.as_ref()?;
     // A pop-out draws its own composer. The main window draws it only in Mail.
     let visible = app.hit.window() != 0
-        || (app.session.view.module == mailcraft_engine::Module::Mail && crate::windows::compose_window::pane_compose(app) == Some(compose.id));
+        || (app.session.view.module == mailwaraq_engine::Module::Mail && crate::windows::compose_window::pane_compose(app) == Some(compose.id));
     if !visible {
         // Consume a composer clipboard command without touching the clipboard when its draft is hidden.
         return Some((item, None));
@@ -153,7 +153,7 @@ pub(crate) struct Captured {
 const PENDING_PASSES: u64 = 30;
 
 fn asked() -> Id {
-    Id::unique("mailcraft-text-menu")
+    Id::unique("mailwaraq-text-menu")
 }
 
 fn pending() -> Id {

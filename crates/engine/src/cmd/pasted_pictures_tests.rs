@@ -6,7 +6,7 @@
 use serde_json::{Value, json};
 
 use crate::{Session, sample};
-use mailcraft_time::{Date, DateTime};
+use mailwaraq_time::{Date, DateTime};
 
 fn session() -> Session {
     let now = DateTime::new(Date::new(2026, 10, 14).unwrap(), 16, 0, 0).unwrap().to_timestamp(0);
@@ -24,7 +24,7 @@ fn png() -> Vec<u8> {
 }
 
 fn data_uri(bytes: &[u8]) -> String {
-    format!("data:image/png;base64,{}", mailcraft_charset::base64::STANDARD.encode(bytes))
+    format!("data:image/png;base64,{}", mailwaraq_charset::base64::STANDARD.encode(bytes))
 }
 
 /// What a copy of a logo above two lines of a signature writes.
@@ -49,7 +49,7 @@ fn a_logo_pasted_with_its_text_into_a_signature_is_kept_where_it_stood() {
     assert_eq!(pictures[0].alt, "Lumen logo");
     // The picture is the first thing in the text, then the name, in bold and blue.
     let plain = e.body.plain();
-    assert!(plain.starts_with(mailcraft_model::rich::OBJECT) && plain.contains("Avery Quinn") && plain.contains("Lumen Studio"), "{plain:?}");
+    assert!(plain.starts_with(mailwaraq_model::rich::OBJECT) && plain.contains("Avery Quinn") && plain.contains("Lumen Studio"), "{plain:?}");
     let at = plain.chars().position(|c| c == 'A').unwrap();
     let style = e.body.text().style_at(at);
     assert!(style.bold && style.color.as_deref() == Some("#1f6feb"), "{style:?}");
@@ -64,7 +64,7 @@ fn a_picture_that_does_not_fit_a_signature_is_left_out_and_the_text_is_pasted_an
     run(&mut s, "signature.set", json!({"name": "Work", "text": ""}));
     run(&mut s, "signature.open", json!({"name": "Work"}));
     let mut big = png();
-    big.resize(mailcraft_model::signature::MAX_PICTURE_BYTES + 1, 0);
+    big.resize(mailwaraq_model::signature::MAX_PICTURE_BYTES + 1, 0);
     let out = run(&mut s, "edit.paste", json!({"html": copied(&big)}));
     assert!(out["note"].as_str().is_some_and(|n| n.contains("left out")), "{out}");
     let e = s.signature_edit.as_ref().unwrap();
@@ -100,7 +100,7 @@ fn a_logo_pasted_into_a_message_is_kept_in_the_message() {
     let c = s.compose.as_ref().unwrap();
     assert_eq!(c.pictures.len(), 1);
     assert_eq!((c.pictures[0].mime.as_str(), c.pictures[0].data.to_vec()), ("image/png", png()));
-    assert!(c.body.plain().starts_with(mailcraft_model::rich::OBJECT), "{:?}", c.body.plain());
+    assert!(c.body.plain().starts_with(mailwaraq_model::rich::OBJECT), "{:?}", c.body.plain());
     // It goes out as part of the message.
     let id = run(&mut s, "compose.send", json!({}))["id"].as_u64().unwrap();
     let m = s.mailbox.message(id).unwrap();
@@ -148,7 +148,7 @@ fn a_paste_that_comes_to_the_pictures_cap_keeps_the_pictures_it_just_added() {
     {
         let c = s.compose.as_mut().unwrap();
         for n in 0..20 {
-            mailcraft_model::pictures::add(&mut c.pictures, &mut c.picture_seq, &Default::default(), "old.png", picture_of(100 + n), None, None)
+            mailwaraq_model::pictures::add(&mut c.pictures, &mut c.picture_seq, &Default::default(), "old.png", picture_of(100 + n), None, None)
                 .unwrap();
         }
     }
@@ -177,7 +177,7 @@ fn many_huge_or_hostile_pictures_in_a_paste_never_panic() {
     let one = format!("<img src=\"{}\">", data_uri(&png()));
     let html = format!("<p>x</p>{}", one.repeat(40));
     let _ = s.run("edit.paste", &json!({"html": html}));
-    assert!(s.signature_edit.as_ref().unwrap().signature.pictures().len() <= mailcraft_model::signature::MAX_PICTURES);
+    assert!(s.signature_edit.as_ref().unwrap().signature.pictures().len() <= mailwaraq_model::signature::MAX_PICTURES);
     for html in [
         "<img src=\"data:image/png;base64,",
         "<img src='data:image/png;base64,AAAA' width=-5 alt=\"\u{202e}\">",
@@ -214,7 +214,7 @@ fn a_picture_marker_written_as_text_in_a_paste_never_brings_back_a_kept_picture(
         run(&mut s, "compose.set", json!({"format": "html"}));
         let id = {
             let c = s.compose.as_mut().unwrap();
-            mailcraft_model::pictures::add(&mut c.pictures, &mut c.picture_seq, &Default::default(), "kept.png", secret.clone(), None, None).unwrap()
+            mailwaraq_model::pictures::add(&mut c.pictures, &mut c.picture_seq, &Default::default(), "kept.png", secret.clone(), None, None).unwrap()
         };
         let html = format!("<img src=\"{}\"> a {reference}{id}{reference} b", data_uri(&png()));
         run(&mut s, "edit.paste", json!({"html": html}));

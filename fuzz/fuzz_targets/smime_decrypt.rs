@@ -6,7 +6,7 @@
 //! with the bytes also offered as the owner's certificate.
 #![no_main]
 
-use mailcraft_smime::{Unwrapped, decrypt, is_enveloped};
+use mailwaraq_smime::{Unwrapped, decrypt, is_enveloped};
 use zeroize::Zeroizing;
 
 const CA: &[u8] = include_bytes!("../../crates/smime/testdata/ca.rsa.der");

@@ -6,10 +6,10 @@
 
 use std::collections::BTreeSet;
 
-use mailcraft_model::Labeled;
-use mailcraft_model::contact_sync::{ContactChangeKind, ContactField, ContactOp, ContactResult, FolderOwner};
-use mailcraft_model::remote::{ContactsDownload, RemoteContact};
-use mailcraft_model::sync::{JmapContactPlace, JmapContactsRequest, JmapMailRequest, JmapMailResult};
+use mailwaraq_model::Labeled;
+use mailwaraq_model::contact_sync::{ContactChangeKind, ContactField, ContactOp, ContactResult, FolderOwner};
+use mailwaraq_model::remote::{ContactsDownload, RemoteContact};
+use mailwaraq_model::sync::{JmapContactPlace, JmapContactsRequest, JmapMailRequest, JmapMailResult};
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
@@ -216,7 +216,7 @@ fn many_changes_come_in_rounds_and_books_are_capped() {
         }
     });
     let got = downloads(&run_stand_in(&stand_in, &ask(JmapContactsRequest::default())));
-    assert_eq!(got.len(), mailcraft_model::contact_sync::MAX_CONTACT_FOLDERS);
+    assert_eq!(got.len(), mailwaraq_model::contact_sync::MAX_CONTACT_FOLDERS);
 }
 
 fn op(kind: ContactChangeKind, contact: u64, remote: &str, fields: &[ContactField], values: RemoteContact) -> ContactOp {
@@ -529,7 +529,7 @@ fn a_get_that_lists_a_card_twice_and_leaves_one_out_is_no_complete_read() {
 
 #[test]
 fn a_whole_read_whose_last_page_crosses_the_cap_is_not_complete() {
-    let total = mailcraft_model::remote::MAX_CONTACTS + 3;
+    let total = mailwaraq_model::remote::MAX_CONTACTS + 3;
     let fake = Fake::new(move |req, _| {
         if req.method() == Method::Get {
             return json_reply(

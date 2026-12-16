@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! File: the mailbox file, importing and exporting, options.
 
-use mailcraft_model::{Id, Mailbox};
-use mailcraft_time::Weekday;
+use mailwaraq_model::{Id, Mailbox};
+use mailwaraq_time::Weekday;
 use serde_json::{Value, json};
 
 use super::{bad, deliver, fail, source};
@@ -213,7 +213,7 @@ const SINGLE_FILE_MAX: u64 = if cfg!(test) { 1 << 20 } else { 1 << 30 };
 /// What a self-contained copy of the mailbox would hold in memory, counted without reading any
 /// content kept outside it: the text, HTML and attachments in memory, and the lengths of the
 /// parts kept in the content folder.
-fn single_file_bytes(mb: &mailcraft_model::Mailbox) -> u64 {
+fn single_file_bytes(mb: &mailwaraq_model::Mailbox) -> u64 {
     let mut total = 0u64;
     let mut add = |n: u64| total = total.saturating_add(n);
     for m in mb.messages.values() {
@@ -386,8 +386,8 @@ fn export_message(s: &mut Session, v: &Value) -> CmdResult {
         return Err(failed!("“{subject}” was too large to download: only its header is here, so it can't be saved as a message", subject));
     }
     // A draft keeps its Bcc line; a sent or received message never had one to show.
-    let opts = mailcraft_mime_model::WriteOptions { include_bcc: m.draft, offset_minutes: s.offset_at(m.date) };
-    let r = deliver(v, &name, mailcraft_mime_model::write(&m, &opts))?;
+    let opts = mailwaraq_mime_model::WriteOptions { include_bcc: m.draft, offset_minutes: s.offset_at(m.date) };
+    let r = deliver(v, &name, mailwaraq_mime_model::write(&m, &opts))?;
     // What went out, for the log: never the file's path or name, the subject or an address (#1401).
     log::info!("export: eml, 1 message, written from its parts ({})", why.code());
     Ok(with(with(r, "asReceived", json!(false)), "why", json!(why.code())))
@@ -425,8 +425,8 @@ pub fn print_request(s: &Session, v: &Value) -> Result<crate::print::Request, cr
     };
     let paper = match p::str(v, "paper") {
         None => None,
-        Some(p) if p.eq_ignore_ascii_case("a4") => Some(mailcraft_print::Paper::A4),
-        Some(p) if p.eq_ignore_ascii_case("letter") => Some(mailcraft_print::Paper::LETTER),
+        Some(p) if p.eq_ignore_ascii_case("a4") => Some(mailwaraq_print::Paper::A4),
+        Some(p) if p.eq_ignore_ascii_case("letter") => Some(mailwaraq_print::Paper::LETTER),
         Some(other) => return Err(bad(format!("unknown paper {other:?}; expected a4 or letter"))),
     };
     let what = match what {
@@ -495,12 +495,12 @@ fn save_as_pdf(s: &mut Session, v: &Value) -> CmdResult {
 /// `r` with `"truncated": true` and the most pages a print has, when the print stopped there with
 /// something left out: never silently.
 fn with_cut(r: Value, cut: bool) -> Value {
-    if cut { with(with(r, "truncated", json!(true)), "maxPages", json!(mailcraft_print::MAX_PAGES)) } else { r }
+    if cut { with(with(r, "truncated", json!(true)), "maxPages", json!(mailwaraq_print::MAX_PAGES)) } else { r }
 }
 
 /// The name of a message as a file of its own: its subject, fit for a file name, as `.eml`;
 /// `message.eml` when nothing of the subject is left (none, or only what a name can't keep).
-pub fn eml_name(m: &mailcraft_model::Message) -> String {
+pub fn eml_name(m: &mailwaraq_model::Message) -> String {
     export_name_or(&m.subject, "eml", "message")
 }
 
@@ -508,14 +508,14 @@ fn export_folder(s: &mut Session, v: &Value) -> CmdResult {
     let id = p::id_strict(v, "id")?.unwrap_or(s.view.folder);
     let folder = s.mailbox.folder(id).ok_or_else(|| failed!("no folder with id {id}", id))?;
     // Each message whole: what the mailbox keeps outside memory goes into the file.
-    let mut whole: Vec<std::sync::Arc<mailcraft_model::Message>> = Vec::new();
+    let mut whole: Vec<std::sync::Arc<mailwaraq_model::Message>> = Vec::new();
     for m in s.mailbox.messages_in(id) {
         whole.push(s.loaded_to_write(m.id)?);
     }
     whole.sort_by_key(|m| (m.date, m.id));
-    let messages: Vec<&mailcraft_model::Message> = whole.iter().map(|m| m.as_ref()).collect();
-    let opts = mailcraft_mime_model::WriteOptions { include_bcc: false, offset_minutes: s.offset_at(s.now()) };
-    let bytes = mailcraft_mime_model::write_mbox(&messages, &opts);
+    let messages: Vec<&mailwaraq_model::Message> = whole.iter().map(|m| m.as_ref()).collect();
+    let opts = mailwaraq_mime_model::WriteOptions { include_bcc: false, offset_minutes: s.offset_at(s.now()) };
+    let bytes = mailwaraq_mime_model::write_mbox(&messages, &opts);
     let r = deliver(v, &export_name(&folder.name, "mbox"), bytes)?;
     log::info!("export: mbox, {} messages", messages.len());
     Ok(with(r, "messages", json!(messages.len())))
@@ -529,13 +529,13 @@ fn with(mut r: Value, key: &str, value: Value) -> Value {
 }
 
 fn export_calendar(s: &mut Session, v: &Value) -> CmdResult {
-    let opts = mailcraft_ical::WriteOptions { method: String::new(), now: s.now() };
+    let opts = mailwaraq_ical::WriteOptions { method: String::new(), now: s.now() };
     // Each time in its zone, with the zone's definition: what another program reads right
     // wherever it is. (Floating, as before, when the system can't say which zone this is.)
     let zone = Some(s.zone());
     if let Some(id) = p::id_strict(v, "id")? {
         let e = s.mailbox.event(id).ok_or_else(|| failed!("no event with id {id}", id))?;
-        let text = mailcraft_ical::write_in(&[e], &[], &opts, zone);
+        let text = mailwaraq_ical::write_in(&[e], &[], &opts, zone);
         return deliver(v, &export_name(if e.title.is_empty() { "event" } else { &e.title }, "ics"), text.into_bytes());
     }
     let calendar = p::id(v, "calendar");
@@ -544,11 +544,11 @@ fn export_calendar(s: &mut Session, v: &Value) -> CmdResult {
     {
         return Err(failed!("no calendar with id {id}", id = c));
     }
-    let events: Vec<&mailcraft_model::Event> =
+    let events: Vec<&mailwaraq_model::Event> =
         s.mailbox.events.values().map(|e| e.as_ref()).filter(|e| calendar.is_none_or(|c| e.calendar == c)).collect();
-    let tasks: Vec<&mailcraft_model::Task> = if calendar.is_none() { s.mailbox.tasks.values().map(|t| t.as_ref()).collect() } else { Vec::new() };
+    let tasks: Vec<&mailwaraq_model::Task> = if calendar.is_none() { s.mailbox.tasks.values().map(|t| t.as_ref()).collect() } else { Vec::new() };
     let name = calendar.and_then(|c| s.mailbox.calendar(c)).map_or("calendar", |c| c.name.as_str());
-    let r = deliver(v, &export_name(name, "ics"), mailcraft_ical::write_in(&events, &tasks, &opts, zone).into_bytes())?;
+    let r = deliver(v, &export_name(name, "ics"), mailwaraq_ical::write_in(&events, &tasks, &opts, zone).into_bytes())?;
     Ok(with(with(r, "events", json!(events.len())), "tasks", json!(tasks.len())))
 }
 
@@ -556,9 +556,9 @@ fn export_contacts(s: &mut Session, v: &Value) -> CmdResult {
     let ids: Vec<Id> = match p::ids_strict(v)? {
         Some(ids) => ids,
         // Every contact, whichever the People list shows.
-        None => crate::cmd::people::sorted_of(s, "", mailcraft_model::AccountChoice::All),
+        None => crate::cmd::people::sorted_of(s, "", mailwaraq_model::AccountChoice::All),
     };
-    let contacts: Vec<&mailcraft_model::Contact> = ids.iter().filter_map(|id| s.mailbox.contact(*id)).collect();
+    let contacts: Vec<&mailwaraq_model::Contact> = ids.iter().filter_map(|id| s.mailbox.contact(*id)).collect();
     if contacts.is_empty() {
         return Err(fail("there are no contacts to export"));
     }
@@ -566,7 +566,7 @@ fn export_contacts(s: &mut Session, v: &Value) -> CmdResult {
         [one] => export_name(&one.name(), "vcf"),
         _ => "contacts.vcf".to_string(),
     };
-    let r = deliver(v, &name, mailcraft_vcard::write(&contacts).into_bytes())?;
+    let r = deliver(v, &name, mailwaraq_vcard::write(&contacts).into_bytes())?;
     Ok(with(r, "contacts", json!(contacts.len())))
 }
 

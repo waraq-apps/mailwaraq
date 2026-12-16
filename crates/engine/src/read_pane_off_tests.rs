@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! With the reading pane off nothing is shown, so selecting a message doesn't mark it read
 //! (#1734); opening it in a window of its own (`"open": true`) does.
-use mailcraft_time::{Date, DateTime};
+use mailwaraq_time::{Date, DateTime};
 use serde_json::{Value, json};
 
 use crate::session::Pane;
@@ -17,14 +17,14 @@ fn run(s: &mut Session, id: &str, params: Value) -> Value {
 }
 
 /// A session with the pane as given, and an unread message in the list.
-fn with(pane: Pane) -> (Session, mailcraft_model::Id) {
+fn with(pane: Pane) -> (Session, mailwaraq_model::Id) {
     let mut s = Session::at(sample::mailbox(now(), 0), now(), 0);
     s.view.reading_pane = pane;
     let id = s.rows().iter().map(|r| r.id).find(|id| s.mailbox.message(*id).is_some_and(|m| !m.read && !m.draft)).unwrap();
     (s, id)
 }
 
-fn read(s: &Session, id: mailcraft_model::Id) -> bool {
+fn read(s: &Session, id: mailwaraq_model::Id) -> bool {
     s.mailbox.message(id).unwrap().read
 }
 

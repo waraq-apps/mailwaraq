@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Account Settings › Other addresses you send from (#797): shown for an IMAP account only,
 //! saved through `account.setSenderAddresses`, and an address that isn't one keeps the page open.
-use mailcraft_engine::Session;
+use mailwaraq_engine::Session;
 
 use super::senders::Row;
 use super::*;
@@ -13,7 +13,7 @@ const NOW: i64 = 1_791_993_600;
 
 /// A window with an IMAP account and a Microsoft account; their ids.
 fn app() -> (MailApp, Id, Id) {
-    let mut a = MailApp::new(Session::at(mailcraft_model::Mailbox::default(), NOW, 0), Services::default());
+    let mut a = MailApp::new(Session::at(mailwaraq_model::Mailbox::default(), NOW, 0), Services::default());
     a.autosave = false;
     a.session.driver.set_auto_sync(false);
     let add = |a: &mut MailApp, params: Value| a.session.run("account.add", &params).unwrap()["id"].as_u64().unwrap();

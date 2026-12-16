@@ -4,7 +4,7 @@
 //! signature so the reader gets past its first check.
 #![no_main]
 
-use mailcraft_tnef::{Limits, SIGNATURE, read};
+use mailwaraq_tnef::{Limits, SIGNATURE, read};
 
 libfuzzer_sys::fuzz_target!(|data: &[u8]| {
     let limits = Limits::default();

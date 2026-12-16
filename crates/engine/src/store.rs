@@ -7,11 +7,11 @@
 //! message read. The mailbox a program works on is kept in two parts instead:
 //!
 //! ```text
-//! mailbox.mailcraft           the mailbox without its content (format 3, a log of records, see
+//! mailbox.mailwaraq           the mailbox without its content (format 3, a log of records, see
 //!                             store_index.rs): accounts, folders, every message's headers and
 //!                             flags, contacts, events, tasks, and for each message the content it
 //!                             keeps outside: [SHA-256, length]
-//! mailbox.mailcraft.blobs/    the content, one file per distinct body or attachment
+//! mailbox.mailwaraq.blobs/    the content, one file per distinct body or attachment
 //!     3f/3f2a…                named by the SHA-256 of its bytes (64 lowercase hex digits), in a
 //!                             folder named by the first two
 //!     headers-<n>.pack        messages' header blocks, packed (#1376, store_pack.rs)
@@ -32,18 +32,18 @@
 //!   form before this one (format 2, with the same content folder), or this form. Either of the
 //!   first two becomes this form the first time a changed mailbox is saved, written whole and
 //!   renamed over (until then the old file is the mailbox), and the old file is kept beside it as
-//!   `mailbox.mailcraft.format1` or `.format2`. A format 1 file too large to hold in memory whole is read as a stream
+//!   `mailbox.mailwaraq.format1` or `.format2`. A format 1 file too large to hold in memory whole is read as a stream
 //!   (`store_stream.rs`, #649): its content goes to the content folder as each message is read. Everything read back is hostile: a content file is
 //!   taken only when it is a plain file of the length and SHA-256 the mailbox file names; names
 //!   are 64 hex digits or nothing; sizes are capped; a record counts only whole, with its
 //!   checksum, and closed by a commit. Bytes after the last commit (a save cut short, or damage)
 //!   are reported, and so is a save left out because a record of it is damaged (the saves after
 //!   it are read: [`Opened::notice`]); either way the file is kept aside as
-//!   `mailbox.mailcraft.damaged-<time>` before it is next written.
+//!   `mailbox.mailwaraq.damaged-<time>` before it is next written.
 //! - **What comes into memory** ([`fill`]): every message's headers, and the bodies of the newest
 //!   mail (by date) up to a budget, the smaller of [`MAX_CONTENT`] and a sixteenth of the
 //!   machine's memory ([`body_budget`]). Attachments, and the bodies of older mail, stay on disk
-//!   and are named on the message ([`mailcraft_model::Attachment::kept`], [`Message::kept`]);
+//!   and are named on the message ([`mailwaraq_model::Attachment::kept`], [`Message::kept`]);
 //!   they are read when something needs them ([`fetch`], behind `Session::content`): a message
 //!   shown, searched, answered, exported or sent, a file saved. What is fetched is kept for a
 //!   while in a cache bounded by bytes ([`CACHE_MAX`]); what a session brings into its messages
@@ -72,8 +72,8 @@ use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, OnceLock, Weak};
 use std::time::{Duration, Instant, SystemTime};
 
-use mailcraft_model::load_limit::{self, Budget};
-use mailcraft_model::{Contact, ContentRef, Event, Id, KeptBody, Mailbox, Message, Task};
+use mailwaraq_model::load_limit::{self, Budget};
+use mailwaraq_model::{Contact, ContentRef, Event, Id, KeptBody, Mailbox, Message, Task};
 use serde::{Deserialize, Serialize};
 
 use crate::io::{BackgroundSave, ContentSource, MAX_FILE, MAX_MAILBOX_JSON, OpenProgress, SaveProgress, SaveReport, SaveStage};
@@ -521,7 +521,7 @@ impl WireParts {
     /// The name of the header block, unless it says more bytes than a block can be (a hostile
     /// file): then there is none, and the message's other header lines are all it has.
     fn header_wire(&self) -> Option<HeaderWire> {
-        self.headers.clone().filter(|h| h.len <= mailcraft_model::headers::MAX_HEADER_BLOCK as u64)
+        self.headers.clone().filter(|h| h.len <= mailwaraq_model::headers::MAX_HEADER_BLOCK as u64)
     }
 }
 
@@ -2012,7 +2012,7 @@ fn parse_item(key: &Key, item: &index::Item, budget: &Arc<Budget>) -> Result<(Pa
     let parsed = match key.0 {
         Coll::Message => {
             let mut m: Message = load_limit::read_json(item.json(), budget).map_err(damaged)?;
-            // What nothing reads by name goes to the message's block (`mailcraft_model::headers`).
+            // What nothing reads by name goes to the message's block (`mailwaraq_model::headers`).
             m.split_headers();
             let refs = item.refs();
             let wire = if refs.is_empty() { None } else { Some(Box::new(load_limit::read_json::<WireParts>(refs, budget).map_err(damaged)?)) };
@@ -2047,7 +2047,7 @@ fn stash_block((parsed, fp): (Parsed, Fp), pack: Option<&Mutex<pack::Writer>>) -
                 }
             };
             if let Some(m) = Arc::get_mut(&mut m) {
-                m.header_block = mailcraft_model::HeaderBlock { data: Arc::default(), kept: Some(r.to_model()) };
+                m.header_block = mailwaraq_model::HeaderBlock { data: Arc::default(), kept: Some(r.to_model()) };
             }
             let mut wire = wire.unwrap_or_default();
             wire.headers = Some(HeaderWire { hash: r.hash.hex(), len: r.len, at: Some(at) });
@@ -2422,7 +2422,7 @@ const MIN_JSON_ITEMS: usize = 250_000;
 /// which a one-line `{}` message already costs. A file with more is refused while it is read, not
 /// after it has used the memory.
 pub(crate) fn max_json_items() -> usize {
-    usize::try_from(body_budget().saturating_mul(4) / mailcraft_model::MIN_ITEM_BYTES).unwrap_or(usize::MAX).max(MIN_JSON_ITEMS)
+    usize::try_from(body_budget().saturating_mul(4) / mailwaraq_model::MIN_ITEM_BYTES).unwrap_or(usize::MAX).max(MIN_JSON_ITEMS)
 }
 
 /// Bytes of parsed values (every list element, map entry and compound value of the mailbox, at any
@@ -2701,7 +2701,7 @@ fn fill(st: &mut State, dir: &Path, mailbox: &mut Mailbox, head: Head, mut parts
             let text = want(&wire.text, true, now, &mut st.live);
             let html = want(&wire.html, true, now, &mut st.live);
             // (A name for more than a hidden text can be is not read: the cap holds in a hostile file.)
-            let hidden_wire = wire.hidden.clone().filter(|(_, len)| *len <= mailcraft_model::MAX_HIDDEN_TEXT as u64);
+            let hidden_wire = wire.hidden.clone().filter(|(_, len)| *len <= mailwaraq_model::MAX_HIDDEN_TEXT as u64);
             let hidden = want(&hidden_wire, true, now, &mut st.live);
             let attachments: Vec<Option<Want>> = wire.attachments.iter().map(|a| want(a, false, true, &mut st.live)).collect();
             // (A message's original, #30, is never brought in at opening: it is read when it is
@@ -2865,7 +2865,7 @@ fn fill(st: &mut State, dir: &Path, mailbox: &mut Mailbox, head: Head, mut parts
             }
         }
         // (A missing HTML is noted on the text, which is otherwise there to read.)
-        kept.text_hash = mailcraft_model::text_hash(&m.body.text);
+        kept.text_hash = mailwaraq_model::text_hash(&m.body.text);
         m.kept = (!kept.is_empty()).then(|| Box::new(kept));
         for (i, want) in attachments.iter().enumerate() {
             let (Some(want), Some(a)) = (want, m.attachments.get_mut(i)) else { continue };
@@ -2881,7 +2881,7 @@ fn fill(st: &mut State, dir: &Path, mailbox: &mut Mailbox, head: Head, mut parts
             // (Not counted among what is unavailable: without it the message is as one read
             // before it was kept, #30. A name that isn't one: no original.)
             m.original =
-                stand(want, &mut Filled::default()).zip(want.kept()).map(|(_, r)| mailcraft_model::Original { data: Arc::default(), kept: Some(r) });
+                stand(want, &mut Filled::default()).zip(want.kept()).map(|(_, r)| mailwaraq_model::Original { data: Arc::default(), kept: Some(r) });
             if let Some(p) = held.as_mut().and_then(|p| p.original.as_mut()) {
                 p.held = false;
             }
@@ -2896,7 +2896,7 @@ fn fill(st: &mut State, dir: &Path, mailbox: &mut Mailbox, head: Head, mut parts
         // The header block stays on disk, named on the message (HS); a name that isn't one: no
         // block, and the message has the header lines it reads by name.
         if let Some(want) = &headers {
-            m.header_block = mailcraft_model::HeaderBlock { data: Arc::default(), kept: want.kept() };
+            m.header_block = mailwaraq_model::HeaderBlock { data: Arc::default(), kept: want.kept() };
             if let Some(p) = held.as_mut().and_then(|p| p.headers.as_mut()) {
                 p.held = false;
             }
@@ -3060,7 +3060,7 @@ pub fn load_all(path: &Path, mailbox: &mut Mailbox) -> Result<usize, String> {
         // A header block that can't be read is unavailable (HS): the message is whole without
         // it, with the header lines it reads by name.
         if let Some(r) = m.header_block.kept.filter(|_| m.header_block.data.is_empty()) {
-            match take(&r).map(|bytes| mailcraft_model::HeaderBlock::read(&bytes)) {
+            match take(&r).map(|bytes| mailwaraq_model::HeaderBlock::read(&bytes)) {
                 Ok(Some(block)) => {
                     m.header_block = block;
                     n += 1;
@@ -3166,13 +3166,13 @@ pub fn evictable(path: &Path, id: Id, m: &Message) -> Option<Message> {
             .map_or_else(|| Digest::of(block), |(_, hash)| *hash)
             == p.r.hash
     {
-        lean.header_block = mailcraft_model::HeaderBlock { data: Arc::default(), kept: Some(p.r.to_model()) };
+        lean.header_block = mailwaraq_model::HeaderBlock { data: Arc::default(), kept: Some(p.r.to_model()) };
         any = true;
     }
     if !any {
         return None;
     }
-    kept.text_hash = mailcraft_model::text_hash(&lean.body.text);
+    kept.text_hash = mailwaraq_model::text_hash(&lean.body.text);
     lean.kept = (!kept.is_empty()).then(|| Box::new(kept));
     Some(lean)
 }
@@ -3401,7 +3401,7 @@ fn prepare(
         lean.original = None;
     }
     if parts.headers.is_some() {
-        lean.header_block = mailcraft_model::HeaderBlock::default();
+        lean.header_block = mailwaraq_model::HeaderBlock::default();
     }
     let json = serde_json::to_vec(&lean).map_err(|e| e.to_string())?;
     let refs = if parts.is_empty() { Vec::new() } else { parts.json().into_bytes() };

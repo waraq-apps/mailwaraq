@@ -27,8 +27,8 @@ use std::sync::mpsc::{Receiver, TryRecvError};
 use std::time::Duration;
 
 use egui::{Align, Align2, Layout, Margin, Rect, Response, RichText, Role, Sense, Stroke, StrokeKind, TextEdit, Ui, WidgetInfo, pos2, vec2};
-use mailcraft_model::provider::{Discovered, Via};
-use mailcraft_model::{Account, AccountKind, Directory, Id, KeepOffline, OAuth, OAuthProvider, Rgb, Security, Server, is_within, provider};
+use mailwaraq_model::provider::{Discovered, Via};
+use mailwaraq_model::{Account, AccountKind, Directory, Id, KeepOffline, OAuth, OAuthProvider, Rgb, Security, Server, is_within, provider};
 use serde_json::{Map, Value, json};
 
 use crate::approval::SignInEnd;
@@ -289,7 +289,7 @@ pub fn address(text: &str) -> Option<(&str, &str)> {
     ok.then_some((text, domain))
 }
 
-/// What `mailcraft-proto`'s IMAP LOGIN says, in English, when the server announces LOGINDISABLED
+/// What `mailwaraq-proto`'s IMAP LOGIN says, in English, when the server announces LOGINDISABLED
 /// (RFC 3501 §6.2.3): no password on this connection, an app password included. (The window
 /// says it in its own language from the text the host hands over, #872; this is only to know it
 /// by.)
@@ -512,7 +512,7 @@ pub struct AccountSetup {
     /// Autodiscover answer is awaited, and for IMAP when the owner says it isn't Exchange.
     discovered: Option<Discovered>,
     /// Whether the servers took the password, once the host knows.
-    check: Option<Receiver<Result<(), mailcraft_i18n::Text>>>,
+    check: Option<Receiver<Result<(), mailwaraq_i18n::Text>>>,
     /// The owner is in the browser, signing in for this wizard.
     waiting: bool,
     /// This is a reconnect of an existing Google OAuth account, not an app-password conversion.
@@ -527,7 +527,7 @@ pub struct AccountSetup {
     approved: bool,
     /// What a sign-in as somebody other than the address typed brought back, while the owner
     /// says what to do about it. Kept in memory only, and gone with the dialog.
-    someone_else: Option<mailcraft_model::sync::Tokens>,
+    someone_else: Option<mailwaraq_model::sync::Tokens>,
     /// The account the approval page is about, when it is one that exists (0: the one that is
     /// being set up), and its organisation's directory, when that is known.
     existing: Id,
@@ -575,7 +575,7 @@ pub struct AccountSetup {
     /// What the Exchange server pages keep (#252).
     exchange: exchange::Exchange,
     /// The settings are of an Exchange server account: where it connects is shown, not changed.
-    ews: Option<mailcraft_model::EwsServer>,
+    ews: Option<mailwaraq_model::EwsServer>,
 }
 
 impl Drop for AccountSetup {
@@ -976,7 +976,7 @@ impl AccountSetup {
         if incoming.port().is_none() || outgoing.port().is_none() {
             return Some(tl!("A port is a number from 1 to 65535").to_string());
         }
-        if !incoming.host.trim().is_empty() && mailcraft_model::pop::looks_like_pop(&incoming.host, incoming.port().unwrap_or(0)) {
+        if !incoming.host.trim().is_empty() && mailwaraq_model::pop::looks_like_pop(&incoming.host, incoming.port().unwrap_or(0)) {
             return Some(
                 tl!("MailWaraq doesn't support POP yet. Use your provider's IMAP server instead (usually imap.<your domain>, port 993).").to_string(),
             );
@@ -1205,7 +1205,7 @@ impl AccountSetup {
                     self.error = tl!("Google sign-in is not configured for this build. Use an app password instead.").to_string();
                 } else {
                     self.forget_password();
-                    self.oauth = Some(OAuth { provider: mailcraft_model::OAuthProvider::Google, ..Default::default() });
+                    self.oauth = Some(OAuth { provider: mailwaraq_model::OAuthProvider::Google, ..Default::default() });
                     self.proceed(app);
                 }
             }
@@ -1519,7 +1519,7 @@ impl AccountSetup {
 
     /// Convert only after the user explicitly chose Google sign-in and the sign-in identified
     /// the SAME existing account. Until this point the app password has not been changed.
-    fn convert_existing_google(&mut self, app: &mut MailApp, tokens: mailcraft_model::sync::Tokens) {
+    fn convert_existing_google(&mut self, app: &mut MailApp, tokens: mailwaraq_model::sync::Tokens) {
         let Some(id) = self.edit.as_ref().map(|edit| edit.id) else { return };
         let Some(existing) = app.session.mailbox.account(id).cloned() else {
             // (Its removal couldn't revoke this grant: it came after. It is revoked now, #2427.)
@@ -1561,7 +1561,7 @@ impl AccountSetup {
 
     /// Reauthorize an existing Google OAuth account without changing its account ID,
     /// mail, folders, server settings, or sign-in method.
-    fn reconnect_existing_google(&mut self, app: &mut MailApp, tokens: mailcraft_model::sync::Tokens) {
+    fn reconnect_existing_google(&mut self, app: &mut MailApp, tokens: mailwaraq_model::sync::Tokens) {
         let Some(id) = self.edit.as_ref().map(|edit| edit.id) else { return };
         let valid = app.session.mailbox.account(id).is_some_and(|account| {
             account.oauth.as_ref().is_some_and(|oauth| oauth.provider == OAuthProvider::Google)
@@ -1588,7 +1588,7 @@ impl AccountSetup {
     /// Add the account the owner just signed in to, with the tokens that brought back. One that
     /// signed in as somebody other than the address typed is not added: the owner is asked
     /// whether to sign in again, set up that account, or confirm a personal custom-domain alias.
-    fn add_signed_in(&mut self, app: &mut MailApp, tokens: mailcraft_model::sync::Tokens) {
+    fn add_signed_in(&mut self, app: &mut MailApp, tokens: mailwaraq_model::sync::Tokens) {
         if tokens.someone_else(self.email.trim(), "") {
             self.someone_else = Some(tokens);
             self.go(Page::SomeoneElse);
@@ -1598,7 +1598,7 @@ impl AccountSetup {
     }
 
     /// Add the identity already checked against the address, or explicitly confirmed as its alias.
-    fn add_confirmed_signed_in(&mut self, app: &mut MailApp, tokens: mailcraft_model::sync::Tokens) {
+    fn add_confirmed_signed_in(&mut self, app: &mut MailApp, tokens: mailwaraq_model::sync::Tokens) {
         // Which kind of Microsoft account it is: the directory the sign-in named says; without
         // that, whose servers the address was found to use (work or school mail, or Outlook.com).
         self.directory = match Directory::of_tenant(&tokens.tenant) {
@@ -1610,7 +1610,7 @@ impl AccountSetup {
             Some((command, mut params)) => {
                 // A Microsoft account is kept in step through Microsoft Graph, without mail servers
                 // (R3), unless the owner asked for mail only (that is IMAP's, until R3.8).
-                if !self.mail_only && self.oauth.as_ref().is_some_and(|o| o.provider == mailcraft_model::OAuthProvider::Microsoft) {
+                if !self.mail_only && self.oauth.as_ref().is_some_and(|o| o.provider == mailwaraq_model::OAuthProvider::Microsoft) {
                     params["kind"] = json!("microsoft");
                 }
                 app.execute(command, params)
@@ -1939,7 +1939,7 @@ impl AccountSetup {
         let answer = match self.check.as_ref().map(Receiver::try_recv) {
             Some(Err(TryRecvError::Empty)) => return,
             Some(Ok(answer)) => answer,
-            Some(Err(TryRecvError::Disconnected)) | None => Err(mailcraft_i18n::Text::verbatim(tl!("Checking the account stopped unexpectedly"))),
+            Some(Err(TryRecvError::Disconnected)) | None => Err(mailwaraq_i18n::Text::verbatim(tl!("Checking the account stopped unexpectedly"))),
         };
         self.check = None;
         match answer {
@@ -2511,7 +2511,7 @@ impl AccountSetup {
             .edit
             .as_ref()
             .and_then(|edit| app.session.mailbox.account(edit.id))
-            .filter(|a| mailcraft_engine::cmd::signing::can_sign(a))
+            .filter(|a| mailwaraq_engine::cmd::signing::can_sign(a))
             .map(|a| a.signing.key.as_ref().map(|k| k.label.clone()));
         let signatures: Vec<String> = app.session.mailbox.signatures.iter().map(|x| x.name.clone()).collect();
         page(ui, &t, |ui| {
@@ -3043,8 +3043,8 @@ mod tests {
     use egui::accesskit::Role;
     use egui_kittest::Harness;
     use egui_kittest::kittest::Queryable as _;
-    use mailcraft_engine::Session;
-    use mailcraft_model::sync::{SyncRequest, SyncResult, Tokens as SignedIn};
+    use mailwaraq_engine::Session;
+    use mailwaraq_model::sync::{SyncRequest, SyncResult, Tokens as SignedIn};
 
     use super::*;
     use crate::dialogs::Dialog;
@@ -3096,7 +3096,7 @@ mod tests {
 
     /// The app over the sample mailbox, or over the empty one of a first run.
     fn app(sample: bool) -> MailApp {
-        let mailbox = if sample { mailcraft_engine::sample::mailbox(NOW, 0) } else { mailcraft_model::Mailbox::with_local_account("", "") };
+        let mailbox = if sample { mailwaraq_engine::sample::mailbox(NOW, 0) } else { mailwaraq_model::Mailbox::with_local_account("", "") };
         let mut app = MailApp::new(Session::at(mailbox, NOW, 0), Services::default());
         // Nothing happens by itself: what a test sees synchronised, it or the wizard asked for.
         app.autosave = false;
@@ -3154,7 +3154,7 @@ mod tests {
         SignedIn {
             access: "tok-1".into(),
             refresh: "ref-1".into(),
-            expires_at: mailcraft_time::now() + 3600,
+            expires_at: mailwaraq_time::now() + 3600,
             name: name.into(),
             email: "noor@example.org".into(),
             tenant: String::new(),
@@ -3165,16 +3165,16 @@ mod tests {
     /// A host that tries accounts on their servers: it answers `answer`, or keeps trying. The log
     /// is the accounts it was handed, each with its secret.
     fn checks(app: &mut MailApp, answer: Option<Result<(), &str>>) -> Log<(Account, String)> {
-        let answer = answer.map(|a| a.map_err(mailcraft_i18n::Text::verbatim));
+        let answer = answer.map(|a| a.map_err(mailwaraq_i18n::Text::verbatim));
         checks_said(app, answer)
     }
 
     /// [`checks`] with the answer as the host says it: a text for the window to say in its
     /// language.
-    fn checks_said(app: &mut MailApp, answer: Option<Result<(), mailcraft_i18n::Text>>) -> Log<(Account, String)> {
+    fn checks_said(app: &mut MailApp, answer: Option<Result<(), mailwaraq_i18n::Text>>) -> Log<(Account, String)> {
         let asked: Log<(Account, String)> = Default::default();
         let log = asked.clone();
-        let silent: Log<mpsc::Sender<Result<(), mailcraft_i18n::Text>>> = Default::default();
+        let silent: Log<mpsc::Sender<Result<(), mailwaraq_i18n::Text>>> = Default::default();
         app.services.test_account = Some(Box::new(move |account, secret| {
             log.lock().unwrap().push((account, secret));
             let (tx, rx) = mpsc::channel();
@@ -3590,7 +3590,7 @@ mod tests {
         let asked = lookups(&mut a, Some(Ok(vec![MICROSOFT_MX])));
         let signed = sign_ins(&mut a, Some(Ok(signed_in("Noor Haddad"))));
         let synced = syncs(&mut a);
-        let jobs: Log<Option<mailcraft_model::sync::GraphMailRequest>> = Default::default();
+        let jobs: Log<Option<mailwaraq_model::sync::GraphMailRequest>> = Default::default();
         let log = jobs.clone();
         a.services.graph = Some(Box::new(move |req: crate::GraphRequest| {
             log.lock().unwrap().push(req.mail.clone());
@@ -3645,7 +3645,7 @@ mod tests {
             rx
         }));
         let imap = syncs(&mut a);
-        let jobs: Log<(String, String, Option<mailcraft_model::sync::GraphMailRequest>)> = Default::default();
+        let jobs: Log<(String, String, Option<mailwaraq_model::sync::GraphMailRequest>)> = Default::default();
         let log = jobs.clone();
         a.services.graph = Some(Box::new(move |req: crate::GraphRequest| {
             log.lock().unwrap().push((req.access.clone(), req.refresh.clone(), req.mail.clone()));
@@ -3741,7 +3741,7 @@ mod tests {
         lookups(&mut a, Some(Ok(vec![MICROSOFT_MX])));
         sign_ins(&mut a, Some(Ok(signed_in_as("admin@example.org"))));
         let synced = syncs(&mut a);
-        let jobs: Log<Option<mailcraft_model::sync::GraphMailRequest>> = Default::default();
+        let jobs: Log<Option<mailwaraq_model::sync::GraphMailRequest>> = Default::default();
         let log = jobs.clone();
         a.services.graph = Some(Box::new(move |req: crate::GraphRequest| {
             log.lock().unwrap().push(req.mail.clone());

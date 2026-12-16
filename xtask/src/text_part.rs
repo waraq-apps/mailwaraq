@@ -13,7 +13,7 @@
 //!
 //! The ways around a `body.text` count too, so that a reader can't slip by unlisted: a `Body {`
 //! (taking one apart, or making one), the type by its name or a path to it (`: Body`, `&Body`,
-//! `-> Body`, `&mailcraft_model::Body`), or inside another (`Vec<Body>`, `Option<…::Body>`,
+//! `-> Body`, `&mailwaraq_model::Body`), or inside another (`Vec<Body>`, `Option<…::Body>`,
 //! `HashMap<Id, Body>`, `(u8, Body)`, `[Body; 2]`, `Deref<Target = Body>`), another name given it (`type B = Body;`,
 //! `use …::Body as B;`), a whole body used as a value, whatever owns it (`.body`
 //! then `;`, `,`, `)`, `]`, `}`, `{` or `as`: bound, given, lent, matched, put in a list, a tuple
@@ -93,7 +93,7 @@ fn around(code: &str) -> usize {
                 .any(|m| rest.strip_prefix(m).is_some_and(|r| r.trim_start().starts_with('(')))
     };
     // The type itself, as a parameter, a result or a binding (`: Body`, `&Body`, `-> Body`), by
-    // its name or a path of modules to it (`&mailcraft_model::Body`; not a variant of another
+    // its name or a path of modules to it (`&mailwaraq_model::Body`; not a variant of another
     // type, `TextStyle::Body`).
     let typed = |before: &str, after: &str| {
         let mut before = before.trim_end();

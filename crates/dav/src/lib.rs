@@ -7,7 +7,7 @@
 //! settings and writes are not wired in here; [`discovery`] finds an account's servers and decides
 //! where its password may go.
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
-pub use mailcraft_model::dav::{Collection, Resource};
+pub use mailwaraq_model::dav::{Collection, Resource};
 pub mod answer;
 pub mod discovery;
 pub mod document;

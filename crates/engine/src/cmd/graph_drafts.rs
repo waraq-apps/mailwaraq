@@ -9,8 +9,8 @@
 //! taken in by the draft's id here and its marker: the server's id, what went up, its change key.
 //! A draft saved again while its run was under way stays pending for the next one.
 
-use mailcraft_model::sync::{AttachmentUp, AttachmentsUp, DraftBody, DraftDone, DraftState, DraftUp, ServerDraft, ServerMessage, fingerprint};
-use mailcraft_model::{FolderKind, Id, Mailbox, Message, Queued};
+use mailwaraq_model::sync::{AttachmentUp, AttachmentsUp, DraftBody, DraftDone, DraftState, DraftUp, ServerDraft, ServerMessage, fingerprint};
+use mailwaraq_model::{FolderKind, Id, Mailbox, Message, Queued};
 
 use crate::Session;
 
@@ -132,7 +132,7 @@ pub fn draft_up_whole(m: &Message) -> Option<DraftUp> {
 /// the draft's id here and `seed`. (Markers made before the tag, without it, are still read: a
 /// marker is only ever compared whole.)
 pub fn marker(tag: &str, id: Id, seed: u64) -> String {
-    format!("mailcraft-draft-{tag}-{id:x}-{seed:x}")
+    format!("mailwaraq-draft-{tag}-{id:x}-{seed:x}")
 }
 
 /// How many messages' clear copies a run looks for ([`clear_copies`]).
@@ -154,7 +154,7 @@ fn may_have_clear_copy(mb: &Mailbox, m: &Message, now: i64) -> bool {
 /// one there that nothing here knows the id of. Looked for by the marker, which the message keeps
 /// until its first whole look, across a restart too; and then, or once the message is gone from
 /// here, by the mailbox's own list until a save of it can no longer arrive
-/// ([`mailcraft_model::sync::ClearMarker`]).
+/// ([`mailwaraq_model::sync::ClearMarker`]).
 pub fn clear_copies(mb: &Mailbox, account: Id, now: i64) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     // (Those of messages not yet on the mailbox's list first; then the list, in its order, which a
@@ -168,7 +168,7 @@ pub fn clear_copies(mb: &Mailbox, account: Id, now: i64) -> Vec<String> {
         .filter(|marker| !kept.contains(marker));
     // Only markers of this mailbox's own tag: one made before the tag existed may be another
     // install's too, and what it finds there may be that one's draft (#2425).
-    let own = format!("mailcraft-draft-{}-", mb.draft_tag);
+    let own = format!("mailwaraq-draft-{}-", mb.draft_tag);
     for marker in of_messages.chain(kept.iter().copied()) {
         if out.len() >= MAX_CLEAR_COPIES {
             break;
@@ -211,7 +211,7 @@ pub fn keep_marker(mb: &mut Mailbox, account: Id, id: Id, now: i64) -> bool {
     else {
         return false;
     };
-    add_marker(mb, account, marker, now.saturating_add(mailcraft_model::sync::LATE_SAVE))
+    add_marker(mb, account, marker, now.saturating_add(mailwaraq_model::sync::LATE_SAVE))
 }
 
 /// Keep looking for `marker`'s clear copies, of `account`'s, by the mailbox's list until `until`.
@@ -223,10 +223,10 @@ pub(crate) fn add_marker(mb: &mut Mailbox, account: Id, marker: String, until: i
         return changed;
     }
     // (The oldest go first: bounded.)
-    while mb.clear_markers.len() >= mailcraft_model::sync::MAX_CLEAR_MARKERS {
+    while mb.clear_markers.len() >= mailwaraq_model::sync::MAX_CLEAR_MARKERS {
         mb.clear_markers.remove(0);
     }
-    mb.clear_markers.push(mailcraft_model::sync::ClearMarker { account, marker, until, told: false });
+    mb.clear_markers.push(mailwaraq_model::sync::ClearMarker { account, marker, until, told: false });
     true
 }
 
@@ -238,9 +238,9 @@ pub(crate) fn add_marker(mb: &mut Mailbox, account: Id, marker: String, until: i
 pub fn clear_copies_done(
     mb: &mut Mailbox,
     account: Id,
-    looked: &mailcraft_model::sync::ClearCopies,
+    looked: &mailwaraq_model::sync::ClearCopies,
     now: i64,
-    lang: mailcraft_i18n::Lang,
+    lang: mailwaraq_i18n::Lang,
     said: &mut Vec<String>,
 ) -> bool {
     let marker = &looked.marker;
@@ -268,7 +268,7 @@ pub fn clear_copies_done(
     }
     // (A copy the server keeps is said once, however many looks find it: #2222.)
     let told_before = mb.clear_markers.iter().any(|c| c.account == account && c.marker == *marker && c.told);
-    let shown = mailcraft_model::sync::ClearCopies { refused: if told_before { 0 } else { looked.refused }, ..looked.clone() };
+    let shown = mailwaraq_model::sync::ClearCopies { refused: if told_before { 0 } else { looked.refused }, ..looked.clone() };
     let mut told = false;
     for id in &ids {
         let Ok(m) = mb.message_mut(*id) else { continue };
@@ -285,7 +285,7 @@ pub fn clear_copies_done(
     // Looked for again until a save whose answer was lost can no longer arrive; one whose look
     // didn't finish, kept on the list too, so that it waits its turn behind the others.
     if !ids.is_empty() {
-        changed |= add_marker(mb, account, marker.clone(), now.saturating_add(mailcraft_model::sync::LATE_SAVE));
+        changed |= add_marker(mb, account, marker.clone(), now.saturating_add(mailwaraq_model::sync::LATE_SAVE));
     }
     if let Some(at) = mb.clear_markers.iter().position(|c| c.account == account && c.marker == *marker) {
         let kept = mb.clear_markers.get(at).cloned().unwrap_or_default();
@@ -315,7 +315,7 @@ pub fn clear_copies_done(
 }
 
 /// Tell the owner what a look for the clear copies of `subject` found.
-fn say(subject: &str, looked: &mailcraft_model::sync::ClearCopies, lang: mailcraft_i18n::Lang, said: &mut Vec<String>) {
+fn say(subject: &str, looked: &mailwaraq_model::sync::ClearCopies, lang: mailwaraq_i18n::Lang, said: &mut Vec<String>) {
     if !looked.taken.is_empty() {
         let what = lang.t("a copy saved on the server before, not Encrypted, was found in Drafts there and moved to its Deleted Items");
         said.push(format!("'{subject}': {what}"));
@@ -331,7 +331,7 @@ fn say(subject: &str, looked: &mailcraft_model::sync::ClearCopies, lang: mailcra
 /// on and sent it (#30 part 7, review of #1116): the draft is no longer here (Send made it the
 /// Outbox message that carries its marker), and what the server made of it is deleted there as a
 /// discarded draft is, and the owner told so, never left there unsaid. Whether anything changed.
-fn clear_copy_of_one_sent(mb: &mut Mailbox, account: Id, done: &DraftDone, lang: mailcraft_i18n::Lang, said: &mut Vec<String>) -> bool {
+fn clear_copy_of_one_sent(mb: &mut Mailbox, account: Id, done: &DraftDone, lang: mailwaraq_i18n::Lang, said: &mut Vec<String>) -> bool {
     let marker = &done.change.marker;
     if done.id.is_empty() || marker.is_empty() {
         return false;
@@ -356,7 +356,7 @@ fn clear_copy_of_one_sent(mb: &mut Mailbox, account: Id, done: &DraftDone, lang:
 
 /// Take in what became of one draft. Whether anything changed here; a line for the owner, when
 /// the server wouldn't take it.
-pub fn draft_done(mb: &mut Mailbox, account: Id, done: &DraftDone, lang: mailcraft_i18n::Lang, said: &mut Vec<String>) -> bool {
+pub fn draft_done(mb: &mut Mailbox, account: Id, done: &DraftDone, lang: mailwaraq_i18n::Lang, said: &mut Vec<String>) -> bool {
     let change = &done.change;
     let Some(m) = mb.message(change.message).filter(|m| m.account == account) else {
         return clear_copy_of_one_sent(mb, account, done, lang, said);
@@ -406,7 +406,7 @@ pub fn draft_done(mb: &mut Mailbox, account: Id, done: &DraftDone, lang: mailcra
             sd.pending = false;
             let why = if status == 403 { lang.t("this account may not save it") } else { lang.t("it can't take it") };
             let line = lang.t("Couldn't save the draft '{subject}' on the server: the server says {why}.");
-            said.push(mailcraft_i18n::fmt(line, &[("subject", &subject), ("why", why)]));
+            said.push(mailwaraq_i18n::fmt(line, &[("subject", &subject), ("why", why)]));
         }
         return true;
     }
@@ -517,8 +517,8 @@ mod clear_tests;
 
 #[cfg(test)]
 mod tests {
-    use mailcraft_model::Mailbox;
-    use mailcraft_model::sync::ServerMessage;
+    use mailwaraq_model::Mailbox;
+    use mailwaraq_model::sync::ServerMessage;
     use serde_json::json;
 
     use crate::Session;

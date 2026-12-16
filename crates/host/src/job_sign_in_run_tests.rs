@@ -2,21 +2,21 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! A calendar or To Do job whose renewed sign-in is somebody else's sends nothing and reads
 //! nothing: the run stops before its first request, and its answer is refused whole. Played
-//! against the stand-in for Microsoft Graph (`mailcraft_net::graph::standin`), with renewals that
+//! against the stand-in for Microsoft Graph (`mailwaraq_net::graph::standin`), with renewals that
 //! ask nobody. Nothing here leaves this machine; every address is invented.
 #![cfg(not(target_arch = "wasm32"))]
 
 use std::sync::mpsc::channel;
 
-use mailcraft_engine::Session;
-use mailcraft_engine::sync_driver::{Busy, CalendarFacts, CalendarPlan};
-use mailcraft_model::remote::{EventChangeKind, EventFields, EventOp, EventsUpload};
-use mailcraft_model::remote_tasks::{TaskOp, TaskOpKind, TasksUpload};
-use mailcraft_model::sync::{GraphMailRequest, SendUp, Tokens};
-use mailcraft_model::{Account, AccountKind, Address, Id, OAuth, OpenedCalendar, TaskPatch};
-use mailcraft_net::NetError;
-use mailcraft_net::graph::standin::{StandIn, TOKEN};
-use mailcraft_net::oauth::GraphTokens;
+use mailwaraq_engine::Session;
+use mailwaraq_engine::sync_driver::{Busy, CalendarFacts, CalendarPlan};
+use mailwaraq_model::remote::{EventChangeKind, EventFields, EventOp, EventsUpload};
+use mailwaraq_model::remote_tasks::{TaskOp, TaskOpKind, TasksUpload};
+use mailwaraq_model::sync::{GraphMailRequest, SendUp, Tokens};
+use mailwaraq_model::{Account, AccountKind, Address, Id, OAuth, OpenedCalendar, TaskPatch};
+use mailwaraq_net::NetError;
+use mailwaraq_net::graph::standin::{StandIn, TOKEN};
+use mailwaraq_net::oauth::GraphTokens;
 use serde_json::json;
 
 use crate::calendar_job::{CalendarAuth, CalendarJobs, CalendarPolled, calendar_request};
@@ -31,7 +31,7 @@ const STRANGER: &str = "mallory@example.net";
 /// A renewal that names `who` as the one who signed in, with a token the stand-in takes.
 fn signed_in_as(who: &str) -> Result<GraphTokens, NetError> {
     let tokens =
-        Tokens { access: TOKEN.into(), refresh: "ref-2".into(), expires_at: mailcraft_time::now() + 3_600, email: who.into(), ..Default::default() };
+        Tokens { access: TOKEN.into(), refresh: "ref-2".into(), expires_at: mailwaraq_time::now() + 3_600, email: who.into(), ..Default::default() };
     Ok(GraphTokens { tokens, extras_missing: false, covers_favorites: false })
 }
 
@@ -56,7 +56,7 @@ fn tasks_job() -> TasksJob {
         account,
         oauth: OAuth::default(),
         refresh: "r".into(),
-        zone: mailcraft_time::Zone::UTC,
+        zone: mailwaraq_time::Zone::UTC,
         cancel: Default::default(),
     }
 }
@@ -88,7 +88,7 @@ fn a_to_do_job_with_the_accounts_own_sign_in_goes_as_before() {
 // --- The calendar --------------------------------------------------------------------------
 
 fn session() -> (Session, Id) {
-    let mut s = Session::at(mailcraft_model::Mailbox::with_local_account("", ""), NOW, 0);
+    let mut s = Session::at(mailwaraq_model::Mailbox::with_local_account("", ""), NOW, 0);
     let added = s.run("account.add", &json!({"email": OWNER, "kind": "microsoft"})).unwrap();
     (s, added["id"].as_u64().unwrap())
 }
@@ -218,7 +218,7 @@ fn the_token_for_other_peoples_calendars_is_checked_too() {
 fn mail_run(
     account: Account,
     signer: Account,
-    outbox: Vec<mailcraft_model::Message>,
+    outbox: Vec<mailwaraq_model::Message>,
     mail: Option<GraphMailRequest>,
     who: &'static str,
 ) -> GraphResult {
@@ -248,8 +248,8 @@ fn ada() -> Account {
     Account { id: 4, kind: AccountKind::Microsoft, email: OWNER.into(), ..Default::default() }
 }
 
-fn hello() -> mailcraft_model::Message {
-    mailcraft_model::Message { id: 9, to: vec![Address::new("Bob", "bob@example.org")], subject: "Hello".into(), ..Default::default() }
+fn hello() -> mailwaraq_model::Message {
+    mailwaraq_model::Message { id: 9, to: vec![Address::new("Bob", "bob@example.org")], subject: "Hello".into(), ..Default::default() }
 }
 
 #[test]

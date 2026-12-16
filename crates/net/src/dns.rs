@@ -9,8 +9,8 @@
 
 use std::time::Duration;
 
-use mailcraft_model::provider::is_domain;
-use mailcraft_proto::ProtoError;
+use mailwaraq_model::provider::is_domain;
+use mailwaraq_proto::ProtoError;
 use serde_json::Value;
 
 use crate::NetError;

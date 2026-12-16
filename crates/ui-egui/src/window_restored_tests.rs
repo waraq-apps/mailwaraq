@@ -6,7 +6,7 @@
 //! only in such a pass: the window stays as eframe last saw it, minimized, and its close button and
 //! everything in it do nothing. The main window's logic, which still runs, asks for that pass.
 
-use mailcraft_engine::Session;
+use mailwaraq_engine::Session;
 use serde_json::json;
 
 use crate::{MailApp, Services};
@@ -28,7 +28,7 @@ fn backend() -> egui::Context {
 /// The app with a message open in a window of the system, made while the main window was on
 /// screen.
 fn with_window(ctx: &egui::Context) -> (MailApp, egui::ViewportId) {
-    let mut app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
+    let mut app = MailApp::new(Session::at(mailwaraq_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
     app.autosave = false;
     app.session.driver.set_auto_sync(false);
     let message = app.session.mailbox.messages.values().find(|m| !m.draft).map(|m| m.id).unwrap();

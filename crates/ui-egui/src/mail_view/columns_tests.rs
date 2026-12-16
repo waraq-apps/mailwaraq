@@ -4,7 +4,7 @@
 use super::*;
 use crate::people_view::testing;
 use egui::PointerButton;
-use mailcraft_engine::SortBy;
+use mailwaraq_engine::SortBy;
 
 #[test]
 fn headers_sort_in_both_directions_and_selection_survives() {
@@ -34,7 +34,7 @@ fn settings_round_trip_keeps_order_widths_and_enabled_state() {
     let prefs = w.state().prefs();
     let prefs = serde_json::from_value(serde_json::to_value(prefs).unwrap()).unwrap();
     let mut next = MailApp::new(
-        mailcraft_engine::Session::at(mailcraft_engine::sample::mailbox(testing::now(), 0), testing::now(), 0),
+        mailwaraq_engine::Session::at(mailwaraq_engine::sample::mailbox(testing::now(), 0), testing::now(), 0),
         crate::Services::default(),
     );
     next.apply_prefs(prefs);
@@ -45,7 +45,7 @@ fn settings_round_trip_keeps_order_widths_and_enabled_state() {
 
 #[test]
 fn rendered_cells_align_with_headers_and_the_scrollbar_stays_on_screen() {
-    let mut mailbox = mailcraft_engine::sample::mailbox(testing::now(), 0);
+    let mut mailbox = mailwaraq_engine::sample::mailbox(testing::now(), 0);
     let folder = mailbox.inbox().unwrap();
     let account = mailbox.default_account().unwrap().id;
     for i in 0..80 {
@@ -143,7 +143,7 @@ fn sent_items_name_who_mail_went_to() {
     let mut w = testing::window("view.mail");
     let app = w.state();
     let account = app.session.mailbox.default_account().unwrap().id;
-    let sent = app.session.mailbox.folder_of_kind(account, mailcraft_model::FolderKind::Sent).unwrap();
+    let sent = app.session.mailbox.folder_of_kind(account, mailwaraq_model::FolderKind::Sent).unwrap();
     let m = app.session.mailbox.messages.values().find(|m| m.folder == sent && !m.to.is_empty()).expect("the sample has sent mail").clone();
     assert_eq!(super::super::who(&app.session, &m, false), m.to.iter().map(|a| a.display()).collect::<Vec<_>>().join("; "));
     assert!(!outgoing(app));

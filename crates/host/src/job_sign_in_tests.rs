@@ -3,8 +3,8 @@
 //! Whose sign-in a job's answer came with: the one rule for the calendar's and the to-dos' jobs.
 //! Every address is invented.
 
-use mailcraft_model::sync::Tokens;
-use mailcraft_model::{Account, OAuth, OAuthProvider};
+use mailwaraq_model::sync::Tokens;
+use mailwaraq_model::{Account, OAuth, OAuthProvider};
 
 use crate::job_sign_in::foreign_sign_in;
 

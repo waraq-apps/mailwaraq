@@ -7,8 +7,8 @@ use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 use std::time::Duration;
 
-use mailcraft_model::remote::{CategoryRename, CategoryRenamed, EventsUpload};
-use mailcraft_model::sync::GraphMailRequest;
+use mailwaraq_model::remote::{CategoryRename, CategoryRenamed, EventsUpload};
+use mailwaraq_model::sync::GraphMailRequest;
 
 use super::mail::whole_run;
 use super::pace::{Gate, Retry};
@@ -138,7 +138,7 @@ fn a_refused_sign_in_leaves_the_rename_for_a_later_run() {
     assert!(came.token_refused && !came.renamed.done && !came.renamed.denied && !came.renamed.refused);
     assert_eq!(categories_of(&server, &kept), names(&["Holiday"]));
     // A mail run says so, as for any other part of it that the sign-in stops.
-    let mut last = mailcraft_model::sync::GraphMailResult::default();
+    let mut last = mailwaraq_model::sync::GraphMailResult::default();
     let request =
         GraphMailRequest { account: 3, email: "owner@example.org".into(), rename: Some(rename("Holiday", "Holiday 2026")), ..Default::default() };
     super::mail::renamed_into(&graph, &request, &AtomicBool::new(false), &mut last, &mut |_| {});
@@ -692,7 +692,7 @@ fn a_run_stopped_while_the_names_are_written_says_it_was_stopped_and_keeps_what_
         GraphMailRequest { account: 3, email: "owner@example.org".into(), rename: Some(rename("Holiday", "Holiday 2026")), ..Default::default() };
     // The owner stops the run once the first twenty were answered.
     let cancel = AtomicBool::new(false);
-    let mut last = mailcraft_model::sync::GraphMailResult::default();
+    let mut last = mailwaraq_model::sync::GraphMailResult::default();
     super::mail::renamed_into(&graph, &request, &cancel, &mut last, &mut |piece| {
         if piece.renaming.is_some_and(|r| r.done >= 20) {
             cancel.store(true, std::sync::atomic::Ordering::Relaxed);
@@ -703,7 +703,7 @@ fn a_run_stopped_while_the_names_are_written_says_it_was_stopped_and_keeps_what_
     assert_eq!((came.done, came.changed, came.stuck), (false, 20, 0), "{came:?}");
     assert_eq!(ids.iter().filter(|id| categories_of(&server, id) == names(&["Holiday 2026"])).count(), 20);
     // A run that got to its end is not one that was stopped, whatever is asked right after it.
-    let mut last = mailcraft_model::sync::GraphMailResult::default();
+    let mut last = mailwaraq_model::sync::GraphMailResult::default();
     super::mail::renamed_into(&graph, &request, &AtomicBool::new(false), &mut last, &mut |_| {});
     assert!(!last.stopped && last.renamed.as_ref().is_some_and(|r| r.done && r.changed == 25), "{:?}", last.renamed);
     // Stopped while the lists are read: said too, and nothing is changed.

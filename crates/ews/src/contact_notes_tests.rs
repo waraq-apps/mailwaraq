@@ -3,8 +3,8 @@
 //! A contact's notes kept here only in part (cut at what the mailbox keeps, or too long to be
 //! read at all) are never written back over what the server has whole (#2303).
 
-use mailcraft_model::contact_sync::{ContactChangeKind, ContactField, ContactOp, ContactOutcome, ContactResult, ContactsUpload};
-use mailcraft_model::remote::RemoteContact;
+use mailwaraq_model::contact_sync::{ContactChangeKind, ContactField, ContactOp, ContactOutcome, ContactResult, ContactsUpload};
+use mailwaraq_model::remote::RemoteContact;
 
 use super::rules_tests::{Script, ok};
 use crate::directory_run::sync_directory;
@@ -20,7 +20,7 @@ fn push(server: &Script, fields: &[ContactField], notes: &str) -> ContactOutcome
         ..Default::default()
     };
     let client = crate::Client::new("http://127.0.0.1/EWS/Exchange.asmx", crate::Secret::new("test")).unwrap();
-    let request = mailcraft_model::sync::EwsDirectoryRequest {
+    let request = mailwaraq_model::sync::EwsDirectoryRequest {
         account: 1,
         email: "ada@example.org".into(),
         contact_changes: Some(ContactsUpload { account: 1, email: "ada@example.org".into(), ops: vec![op] }),

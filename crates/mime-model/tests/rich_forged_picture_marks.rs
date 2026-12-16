@@ -5,8 +5,8 @@
 //! time it took it. Every way HTML becomes rich text is in the table below, so a new one is
 //! checked as soon as it is listed.
 
-use mailcraft_mime_model::rich::{ImgRef, from_html, from_html_for_compose, from_html_with_pasted_pictures, from_html_with_pictures};
-use mailcraft_model::RichText;
+use mailwaraq_mime_model::rich::{ImgRef, from_html, from_html_for_compose, from_html_with_pasted_pictures, from_html_with_pictures};
+use mailwaraq_model::RichText;
 
 /// The id the one real picture (`cid:real@example.org`) is taken as.
 const REAL: u32 = 7;

@@ -568,7 +568,7 @@ impl State {
 
 /// The received-date filters used by plain lists, including the existing sync window.
 fn received_period(text: &str) -> Option<(Option<i64>, Option<i64>)> {
-    let upper = |clause: &str| mailcraft_time::iso_to_timestamp(clause.strip_prefix("receivedDateTime lt ")?, 0);
+    let upper = |clause: &str| mailwaraq_time::iso_to_timestamp(clause.strip_prefix("receivedDateTime lt ")?, 0);
     let lower = super::messages::received_from;
     if let Some((from, until)) = text.split_once(" and ") {
         Some((Some(lower(from)?), Some(upper(until)?)))

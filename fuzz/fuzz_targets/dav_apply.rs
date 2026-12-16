@@ -3,8 +3,8 @@
 //! What a calendar server sends is taken in without a panic and within the caps: arbitrary bytes as
 //! a resource's document, and as the whole download (`sync.applyDav`, #209).
 #![no_main]
-use mailcraft_engine::Session;
-use mailcraft_model::{DavChange, DavDownload, DavListing, DavRead, DavReadState};
+use mailwaraq_engine::Session;
+use mailwaraq_model::{DavChange, DavDownload, DavListing, DavRead, DavReadState};
 use serde_json::json;
 
 const COLLECTION: &str = "https://dav.example.org/cal/ada/work/";
@@ -13,7 +13,7 @@ fn session() -> Option<(Session, u64, String)> {
     let mut s = Session::empty();
     s.dav_enabled = true;
     // (A mailbox in a file, so that the documents kept beside it are worked too.)
-    s.path = Some(std::env::temp_dir().join(format!("mc-fuzz-dav-apply-{}", std::process::id())).join("mailbox.mailcraft"));
+    s.path = Some(std::env::temp_dir().join(format!("mc-fuzz-dav-apply-{}", std::process::id())).join("mailbox.mailwaraq"));
     let id = s.run("account.add", &json!({"email": "ada@example.org", "incoming": {"host": "imap.example.org"}})).ok()?["id"].as_u64()?;
     s.run("account.davSet", &json!({"id": id, "calendarHomes": ["https://dav.example.org/cal/ada/"]})).ok()?;
     // (The settings a read is made under: a download without them is refused before anything.)
@@ -31,7 +31,7 @@ libfuzzer_sys::fuzz_target!(|data: &[u8]| {
         email: "ada@example.org".into(),
         server: server.clone(),
         listing: Some(DavListing {
-            calendars: vec![mailcraft_model::DavCalendar { href: COLLECTION.into(), name: text.chars().take(100).collect(), ..Default::default() }],
+            calendars: vec![mailwaraq_model::DavCalendar { href: COLLECTION.into(), name: text.chars().take(100).collect(), ..Default::default() }],
             complete: true,
             capped: false,
         }),

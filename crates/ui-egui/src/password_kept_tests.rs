@@ -7,8 +7,8 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, mpsc};
 
-use mailcraft_engine::Session;
-use mailcraft_model::sync::{EwsFolderDeltas, EwsMailResult, EwsMessagePage, SyncRequest, SyncResult, SyncStage, SyncStep};
+use mailwaraq_engine::Session;
+use mailwaraq_model::sync::{EwsFolderDeltas, EwsMailResult, EwsMessagePage, SyncRequest, SyncResult, SyncStage, SyncStep};
 use serde_json::json;
 
 use crate::{MailApp, SecretStore, Services};
@@ -28,7 +28,7 @@ impl SecretStore for Store {
     fn get(&self, key: &str) -> Option<String> {
         self.kept.lock().unwrap().get(key).cloned()
     }
-    fn set(&self, key: &str, secret: &str) -> Result<(), mailcraft_host::SecretError> {
+    fn set(&self, key: &str, secret: &str) -> Result<(), mailwaraq_host::SecretError> {
         *self.writes.lock().unwrap() += 1;
         self.kept.lock().unwrap().insert(key.to_string(), secret.to_string());
         Ok(())
@@ -48,7 +48,7 @@ impl Store {
 type Pipe<T> = Arc<Mutex<Option<mpsc::Sender<T>>>>;
 
 fn app(store: &Store) -> MailApp {
-    let mut a = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
+    let mut a = MailApp::new(Session::at(mailwaraq_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
     a.autosave = false;
     a.services.secrets = Some(Arc::new(store.clone()));
     a

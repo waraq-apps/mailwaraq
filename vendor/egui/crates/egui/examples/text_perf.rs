@@ -16,7 +16,7 @@
 //! Paired benchmark comparisons require the *same* `--font` file for old036fork,
 //! stock037release and final037fork; the default bundled font sets differ between
 //! 0.36 and 0.37. ASCII/Latin is exercised here. Non-Latin requires a licensed
-//! fallback fixture (for example the pinned craft-fonts Arabic/Thai/CJK fonts)
+//! fallback fixture (for example the pinned waraq-fonts Arabic/Thai/CJK fonts)
 //! and is not silently covered by tofu glyphs.
 
 #![allow(

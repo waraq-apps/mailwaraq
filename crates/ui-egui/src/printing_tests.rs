@@ -239,8 +239,8 @@ fn the_dialog_stays_while_a_job_is_on_its_way() {
 
 #[test]
 fn the_calendar_prints_in_the_style_chosen() {
-    use mailcraft_engine::print::{Request, What};
-    use mailcraft_engine::print_views::CalendarStyle;
+    use mailwaraq_engine::print::{Request, What};
+    use mailwaraq_engine::print_views::CalendarStyle;
     let (mut h, jobs, _) = window(true);
     h.state_mut().run("view.calendar", json!({})).unwrap();
     h.run_steps(2);
@@ -272,13 +272,13 @@ fn the_dialog_keeps_the_days_and_the_style_it_was_asked_for() {
     let Some(crate::dialogs::Dialog::Print(d)) = &h.state().dialog else { panic!("no dialog") };
     assert_eq!(d.month(), Some(false));
     let what = d.request().what;
-    let day = |s: &str| mailcraft_time::Date::parse_iso(s);
+    let day = |s: &str| mailwaraq_time::Date::parse_iso(s);
     assert_eq!(
         what,
-        mailcraft_engine::print::What::Calendar {
+        mailwaraq_engine::print::What::Calendar {
             from: day("2026-10-12"),
             to: day("2026-10-16"),
-            style: Some(mailcraft_engine::print_views::CalendarStyle::Agenda)
+            style: Some(mailwaraq_engine::print_views::CalendarStyle::Agenda)
         }
     );
 }
@@ -340,7 +340,7 @@ fn the_web_pictures_a_message_shows_are_handed_to_the_print_and_none_is_fetched(
         std::sync::mpsc::channel().1
     }));
     let inbox = app.session.mailbox.inbox().unwrap();
-    let mut m = mailcraft_model::Message { folder: inbox, subject: "Only pictures".into(), ..Default::default() };
+    let mut m = mailwaraq_model::Message { folder: inbox, subject: "Only pictures".into(), ..Default::default() };
     m.body.html = Some(r#"<img src="https://pictures.example/a.png" alt="Spring sale" width="40" height="40"><img src="https://pictures.example/b.png" alt="Shop now" width="40" height="40">"#.into());
     let id = app.session.mailbox.add_message(m).unwrap();
     let ctx = h.ctx.clone();

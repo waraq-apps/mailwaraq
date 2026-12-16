@@ -4,10 +4,10 @@
 //! computer has been carried to another time zone since the last command, the zone is settled
 //! before the gate reads the session, as `Session::run` settles it before the undo.
 
-use mailcraft_engine::Session;
-use mailcraft_engine::model::Id;
-use mailcraft_engine::model::remote::{EventsDownload, RemoteEvent};
-use mailcraft_engine::time::{Date, DateTime, Timestamp, Zone};
+use mailwaraq_engine::Session;
+use mailwaraq_engine::model::Id;
+use mailwaraq_engine::model::remote::{EventsDownload, RemoteEvent};
+use mailwaraq_engine::time::{Date, DateTime, Timestamp, Zone};
 use serde_json::{Value, json};
 
 use crate::Headless;
@@ -33,7 +33,7 @@ fn october(account: Id, events: Vec<RemoteEvent>) -> Value {
 /// the session and the id of "Standup".
 fn edited_then_brought() -> (Session, Id) {
     let now = at(14, 16);
-    let mut s = Session::in_zone(mailcraft_engine::sample::mailbox(now, -240), now, Zone::named("America/New_York").unwrap());
+    let mut s = Session::in_zone(mailwaraq_engine::sample::mailbox(now, -240), now, Zone::named("America/New_York").unwrap());
     s.settle_zone();
     let added = s.run("account.add", &json!({"email": "ada@example.org", "incoming": {"host": "outlook.example.org"}, "auth": "oauth2"})).unwrap();
     let account = added["id"].as_u64().unwrap();
@@ -67,7 +67,7 @@ fn headless_an_undo_after_an_unsettled_zone_move_needs_delete_to_take_an_event_a
     assert_eq!(h.session.mailbox.zone, "Europe/London");
 
     // Allowed to delete, it runs, and takes "Standup" away until the next download.
-    h.allow = vec![mailcraft_engine::agent::Class::Delete];
+    h.allow = vec![mailwaraq_engine::agent::Class::Delete];
     h.call("engine.execute", json!({"command": "edit.undo"})).unwrap();
     assert!(h.session.mailbox.event(brought).is_none());
 }

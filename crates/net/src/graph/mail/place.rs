@@ -31,9 +31,9 @@
 
 use std::collections::HashMap;
 
-use mailcraft_model::sync::{MAX_PLACES, MessageOutcome, PlaceDone, PlaceUp};
-use mailcraft_model::{Address, Importance};
-use mailcraft_time::{DateTime, Timestamp};
+use mailwaraq_model::sync::{MAX_PLACES, MessageOutcome, PlaceDone, PlaceUp};
+use mailwaraq_model::{Address, Importance};
+use mailwaraq_time::{DateTime, Timestamp};
 use serde_json::{Map, Value, json};
 
 use super::super::pace::Kind;

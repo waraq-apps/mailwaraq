@@ -6,8 +6,8 @@
 //! Draft open another message beside it and ask nothing (#286).
 
 use egui::Key;
-use mailcraft_engine::Session;
-use mailcraft_model::{FolderKind, Id};
+use mailwaraq_engine::Session;
+use mailwaraq_model::{FolderKind, Id};
 use serde_json::{Value, json};
 
 use super::*;
@@ -18,7 +18,7 @@ use crate::people_view::testing;
 const NOW: i64 = 1_791_993_600;
 
 fn app() -> MailApp {
-    let mut a = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
+    let mut a = MailApp::new(Session::at(mailwaraq_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
     a.autosave = false;
     a
 }
@@ -296,8 +296,8 @@ fn the_question_opened_by_name_runs_nothing_after_it() {
 /// Discard go on to open the other mailbox.
 #[test]
 fn another_mailbox_asks_first() {
-    let file = std::env::temp_dir().join(format!("mc-470-{}.mailcraft", std::process::id()));
-    mailcraft_engine::store::save(&file, &mailcraft_model::Mailbox::with_local_account("", "")).unwrap();
+    let file = std::env::temp_dir().join(format!("mc-470-{}.mailwaraq", std::process::id()));
+    mailwaraq_engine::store::save(&file, &mailwaraq_model::Mailbox::with_local_account("", "")).unwrap();
     let open = json!({"path": file.to_string_lossy()});
     for (id, params) in [("file.new", json!({})), ("file.open", open)] {
         for answer in ["cancel", "save", "discard"] {
@@ -330,8 +330,8 @@ fn open_asks_once_a_file_is_chosen() {
     let mut a = app();
     written(&mut a, "Mine");
     assert!(!crate::dialogs::leaves_message(&a, "file.open", &json!({})));
-    assert!(crate::dialogs::leaves_message(&a, "file.open", &json!({"path": "/somewhere/Archive.mailcraft"})));
-    assert!(crate::dialogs::leaves_message(&a, "file.open", &json!({"name": "a.mailcraft", "data": ""})));
+    assert!(crate::dialogs::leaves_message(&a, "file.open", &json!({"path": "/somewhere/Archive.mailwaraq"})));
+    assert!(crate::dialogs::leaves_message(&a, "file.open", &json!({"name": "a.mailwaraq", "data": ""})));
     assert!(crate::dialogs::leaves_message(&a, "file.new", &json!({})));
 }
 

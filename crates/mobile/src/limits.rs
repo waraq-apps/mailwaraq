@@ -6,7 +6,7 @@
 //! - **The phone's defaults.** A Microsoft account added on the phone keeps one month of mail in
 //!   full ([`PHONE_KEEP`]), fetches a message whole in the background only up to 1 MB
 //!   ([`PHONE_DOWNLOAD`]; attachments come when opened), and its mail older than the month isn't
-//!   listed at all, not even its headers ([`mailcraft_model::Mailbox::listed_since`]).
+//!   listed at all, not even its headers ([`mailwaraq_model::Mailbox::listed_since`]).
 //! - **Caps.** At most 500 MB of mail on the phone's disk, and a number of messages worked out
 //!   from what the platform says the app may hold in memory ([`DeviceLimits::phone`]).
 //! - **Once.** A mailbox kept on a phone before these defaults (its accounts at a computer's 12
@@ -14,10 +14,10 @@
 //!   core opens it, and thinned to them; never again after that, so that what the owner chooses
 //!   later stands.
 
-use mailcraft_engine::Session;
+use mailwaraq_engine::Session;
 
 use crate::Core;
-use mailcraft_model::{AccountKind, DeviceLimits, KeepOffline, PHONE_DEFAULTS, PHONE_DOWNLOAD, PHONE_KEEP, PHONE_STORAGE};
+use mailwaraq_model::{AccountKind, DeviceLimits, KeepOffline, PHONE_DEFAULTS, PHONE_DOWNLOAD, PHONE_KEEP, PHONE_STORAGE};
 
 /// Move the mailbox to the phone's defaults if it hasn't been yet: its limits, and each Microsoft
 /// account's window and download size. True when something changed (thinning is then due).
@@ -111,7 +111,7 @@ impl Default for DownloadSettings {
 
 /// The settings of a new account, given it as a command each: its window and download size
 /// (`account.edit`), and the phone's storage cap (`account.deviceLimits`).
-pub(crate) fn apply_to(session: &mut Session, account: u64, settings: DownloadSettings) -> Result<(), mailcraft_engine::CmdError> {
+pub(crate) fn apply_to(session: &mut Session, account: u64, settings: DownloadSettings) -> Result<(), mailwaraq_engine::CmdError> {
     let keep = KeepOffline::from(settings.window).code();
     let size = serde_json::to_value(PHONE_DOWNLOAD).ok().and_then(|v| v.as_str().map(str::to_string)).unwrap_or_default();
     session.run("account.edit", &serde_json::json!({"id": account, "keepOffline": keep, "downloadInFull": size}))?;
@@ -119,8 +119,8 @@ pub(crate) fn apply_to(session: &mut Session, account: u64, settings: DownloadSe
 }
 
 /// The phone's storage cap, in megabytes, within the bounds `account.deviceLimits` takes.
-pub(crate) fn set_storage(session: &mut Session, megabytes: u64) -> Result<(), mailcraft_engine::CmdError> {
-    use mailcraft_model::device_limits::{MAX_STORAGE, MIN_STORAGE};
+pub(crate) fn set_storage(session: &mut Session, megabytes: u64) -> Result<(), mailwaraq_engine::CmdError> {
+    use mailwaraq_model::device_limits::{MAX_STORAGE, MIN_STORAGE};
     let bytes = megabytes.saturating_mul(1 << 20).clamp(MIN_STORAGE, MAX_STORAGE);
     session.run("account.deviceLimits", &serde_json::json!({"storage": bytes})).map(|_| ())
 }
@@ -145,7 +145,7 @@ const STORAGE_CHOICES_MB: [u64; 6] = [250, 500, 1024, 2048, 5120, 10240];
 pub(crate) fn storage_of(session: &Session) -> DeviceStorage {
     let cap = session.mailbox.device_limits.map_or(PHONE_STORAGE, |l| l.storage);
     let cap_mb = cap >> 20;
-    let used_bytes = session.mailbox.messages.values().map(|m| mailcraft_engine::cmd::device_limits::local_bytes(m)).fold(0u64, u64::saturating_add);
+    let used_bytes = session.mailbox.messages.values().map(|m| mailwaraq_engine::cmd::device_limits::local_bytes(m)).fold(0u64, u64::saturating_add);
     let mut choices_mb = STORAGE_CHOICES_MB.to_vec();
     if !choices_mb.contains(&cap_mb) {
         choices_mb.push(cap_mb);

@@ -59,7 +59,7 @@ fn copy_is_refused_while_an_appointment_window_is_the_active_one() {
     // and none of the guards the command already has is the one refusing — so the missing guard
     // is the active layer, not a dialog, a question, a File page or a menu.
     let ctx = w.ctx.clone();
-    assert_eq!(w.state().session.view.module, mailcraft_engine::Module::Calendar, "fixture: the Calendar is still the module");
+    assert_eq!(w.state().session.view.module, mailwaraq_engine::Module::Calendar, "fixture: the Calendar is still the module");
     assert!(w.state().dialog.is_none(), "fixture: no dialog");
     assert!(w.state().asking.is_empty(), "fixture: no agent question");
     assert!(!w.state().ui.backstage, "fixture: no File page");

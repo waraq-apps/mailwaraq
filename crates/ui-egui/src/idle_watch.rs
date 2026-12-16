@@ -34,8 +34,8 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, TryRecvError};
 
-use mailcraft_model::sync::{IdleEnd, IdleNote, JmapMailRequest, SyncRequest};
-use mailcraft_model::{AccountKind, Id};
+use mailwaraq_model::sync::{IdleEnd, IdleNote, JmapMailRequest, SyncRequest};
+use mailwaraq_model::{AccountKind, Id};
 
 use crate::MailApp;
 use crate::jmap_mail::JmapJob;
@@ -151,7 +151,7 @@ impl MailApp {
                 self.idle.retry.remove(&id);
                 self.jmap_secret_refused(id);
                 let name = self.session.mailbox.account(id).map(|a| a.name.clone()).unwrap_or_default();
-                let said = mailcraft_i18n::said!("The server turned down the sign-in for {name}: sign in again", name);
+                let said = mailwaraq_i18n::said!("The server turned down the sign-in for {name}: sign in again", name);
                 self.status(said.in_lang(crate::i18n::current()));
                 self.note_said_problems(id, vec![said], true);
                 continue;
@@ -208,7 +208,7 @@ impl MailApp {
         {
             return Vec::new();
         }
-        let watched = |a: &&mailcraft_model::Account| match a.kind {
+        let watched = |a: &&mailwaraq_model::Account| match a.kind {
             AccountKind::Imap => self.services.idle.is_some() && a.incoming.is_some(),
             // (One whose server turned its secret down waits for the owner, as its runs do.)
             AccountKind::Jmap => self.services.jmap_push.is_some() && a.jmap.is_some() && !self.jmap_refused.contains(&a.id),
@@ -257,7 +257,7 @@ impl MailApp {
         let a = self.session.mailbox.account(account)?;
         let mut request = SyncRequest { account: a.clone(), ..Default::default() };
         if a.oauth.is_some() {
-            let token = self.tokens.get(&account).filter(|t| t.fresh(mailcraft_time::now() + 600))?;
+            let token = self.tokens.get(&account).filter(|t| t.fresh(mailwaraq_time::now() + 600))?;
             request.access_token = token.access.clone();
         } else {
             request.password = self.passwords.get(&account).filter(|p| !p.is_empty())?.clone();

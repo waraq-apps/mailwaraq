@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Pictures from the web, and a sender's picture. The one way out is
-//! `mailcraft_net::pictures::fetch`: it tells the server nothing but the address (no cookies, no
+//! `mailwaraq_net::pictures::fetch`: it tells the server nothing but the address (no cookies, no
 //! referrer, no credentials), goes to public hosts only (checked on every redirect and against
 //! the addresses connected to), follows at most five redirects and is capped in size and time.
 //! What arrives must be a PNG, JPEG, GIF or WebP by its own bytes (a sender's picture may also be
@@ -10,10 +10,10 @@
 
 use std::sync::Arc;
 
-use mailcraft_engine::store::Digest;
-use mailcraft_model::auth_results;
-use mailcraft_model::provider;
-use mailcraft_net::pictures::{Cancel, PictureError};
+use mailwaraq_engine::store::Digest;
+use mailwaraq_model::auth_results;
+use mailwaraq_model::provider;
+use mailwaraq_net::pictures::{Cancel, PictureError};
 
 use crate::message::sniff;
 use crate::records::{FetchedPicture, SenderFacts};
@@ -21,7 +21,7 @@ use crate::text::{self, MAX_ADDRESS};
 use crate::{Core, CoreError};
 
 /// Largest picture taken: the downloader's own cap, held again here.
-const MAX_BYTES: usize = mailcraft_net::pictures::MAX_BYTES;
+const MAX_BYTES: usize = mailwaraq_net::pictures::MAX_BYTES;
 /// Largest sender's picture, which is small.
 const MAX_SENDER_BYTES: usize = 1024 * 1024;
 /// Longest web address that is asked for (the downloader refuses more of its own).
@@ -73,7 +73,7 @@ fn download(url: &str, cap: usize, icons: bool, cancel: &Cancel) -> Result<Fetch
     if url.len() > MAX_URL {
         return Err(CoreError::BadRequest { reason: "that address is too long".to_string() });
     }
-    let bytes = mailcraft_net::pictures::fetch_cancellable(url, cancel).map_err(|e| match e {
+    let bytes = mailwaraq_net::pictures::fetch_cancellable(url, cancel).map_err(|e| match e {
         PictureError::Cancelled => failed("it was stopped"),
         e => CoreError::Failed { reason: e.to_string() },
     })?;

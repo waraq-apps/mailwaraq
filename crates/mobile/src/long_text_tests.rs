@@ -3,7 +3,7 @@
 //! A text block is sent in pieces the phone can draw: no piece past [`MAX_BLOCK_CHARS`], every
 //! character kept in order (#1966).
 
-use mailcraft_html::{Block, BlockKind, Marker, Span};
+use mailwaraq_html::{Block, BlockKind, Marker, Span};
 
 use crate::blocks::{BlockKindView, BlockView, MAX_BLOCK_CHARS, MarkerView, Pictures, views};
 
@@ -153,7 +153,7 @@ fn a_line_break_left_over_makes_no_block_of_its_own() {
 
 /// A data table (one with lines, which the parser keeps for a cell alone) round `blocks` in its first cell.
 fn table_of(blocks: Vec<Block>) -> Block {
-    let mut parsed = mailcraft_html::parse("<table border=\"1\"><tr><td>x</td><td>y</td></tr></table>");
+    let mut parsed = mailwaraq_html::parse("<table border=\"1\"><tr><td>x</td><td>y</td></tr></table>");
     let mut table = parsed.remove(0);
     if let BlockKind::Table(t) = &mut table.kind
         && let Some(cell) = t.rows.first_mut().and_then(|r| r.cells.first_mut())

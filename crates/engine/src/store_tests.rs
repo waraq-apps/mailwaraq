@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 use std::time::{Duration, Instant, SystemTime};
 
-use mailcraft_model::{Address, Attachment, Mailbox, Message};
+use mailwaraq_model::{Address, Attachment, Mailbox, Message};
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
@@ -14,7 +14,7 @@ struct Temp(PathBuf);
 
 impl Temp {
     fn new(name: &str) -> Temp {
-        let dir = std::env::temp_dir().join(format!("mailcraft-store-{}-{name}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("mailwaraq-store-{}-{name}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
         Temp(dir)
@@ -22,7 +22,7 @@ impl Temp {
 
     /// Where the mailbox file of this test goes.
     fn file(&self) -> PathBuf {
-        self.0.join("mailbox.mailcraft")
+        self.0.join("mailbox.mailwaraq")
     }
 }
 
@@ -151,17 +151,17 @@ fn names_are_sha256_and_nothing_else() {
     ] {
         assert_eq!(Digest::parse(bad), None, "{bad:?}");
     }
-    assert_eq!(blob_dir(Path::new("some/where/mailbox.mailcraft")), Path::new("some/where/mailbox.mailcraft.blobs"));
-    assert!(is_temp_of("mailbox.mailcraft.412-1f3a-7.tmp", "mailbox.mailcraft"));
+    assert_eq!(blob_dir(Path::new("some/where/mailbox.mailwaraq")), Path::new("some/where/mailbox.mailwaraq.blobs"));
+    assert!(is_temp_of("mailbox.mailwaraq.412-1f3a-7.tmp", "mailbox.mailwaraq"));
     for other in [
-        "mailbox.mailcraft",
-        "mailbox.mailcraft.tmp",
-        "mailbox.mailcraft.412-zz-7.tmp",
-        "mailbox.mailcraft.blobs",
+        "mailbox.mailwaraq",
+        "mailbox.mailwaraq.tmp",
+        "mailbox.mailwaraq.412-zz-7.tmp",
+        "mailbox.mailwaraq.blobs",
         "ui.json",
-        "mailbox.mailcraft.1-a-2-3.tmp",
+        "mailbox.mailwaraq.1-a-2-3.tmp",
     ] {
-        assert!(!is_temp_of(other, "mailbox.mailcraft"), "{other}");
+        assert!(!is_temp_of(other, "mailbox.mailwaraq"), "{other}");
     }
 }
 
@@ -236,7 +236,7 @@ fn an_account_a_newer_version_added_is_saved_as_its_file_had_it() {
     let tmp = Temp::new("newer-account");
     let path = tmp.file();
     let mut mb = mailbox(3);
-    let newer = mb.add_account(mailcraft_model::Account { email: "ada@jmap.example".into(), ..Default::default() });
+    let newer = mb.add_account(mailwaraq_model::Account { email: "ada@jmap.example".into(), ..Default::default() });
     let mut file = serde_json::to_value(&mb).unwrap();
     let written = json!({
         "id": newer,
@@ -270,7 +270,7 @@ fn peek(path: &Path) -> Mailbox {
     let aside = path.with_file_name("peek");
     let _ = fs::remove_dir_all(&aside);
     fs::create_dir_all(&aside).unwrap();
-    let copy = aside.join("mailbox.mailcraft");
+    let copy = aside.join("mailbox.mailwaraq");
     fs::copy(path, &copy).unwrap();
     for (file, _) in files(&blob_dir(path)) {
         let to = blob_dir(&copy).join(file.strip_prefix(blob_dir(path)).unwrap());
@@ -351,7 +351,7 @@ fn an_old_single_file_opens_and_becomes_the_split_form_on_the_next_save() {
     load(&path, &mut reopened);
     assert!(reopened.split && reopened.mailbox == mb);
     // The file as it was is kept beside it, whole.
-    assert_eq!(fs::read(tmp.0.join("mailbox.mailcraft.format1")).unwrap(), before);
+    assert_eq!(fs::read(tmp.0.join("mailbox.mailwaraq.format1")).unwrap(), before);
     // The file alone is no longer the whole mailbox, and says so instead of opening empty.
     let alone = crate::io::read_mailbox(&fs::read(&path).unwrap()).unwrap_err();
     assert!(alone.contains("folder beside it"), "{alone}");
@@ -394,15 +394,15 @@ fn one_self_contained_file_still_works_everywhere() {
     let mut s = Session::new(mb.clone());
     // Without a place for files `file.save` answers the bytes; they open again by themselves.
     let saved = s.run("file.save", &json!({})).unwrap();
-    assert_eq!((saved["name"].as_str(), saved.get("path")), (Some("mailbox.mailcraft"), None));
+    assert_eq!((saved["name"].as_str(), saved.get("path")), (Some("mailbox.mailwaraq"), None));
     assert!(s.dirty || s.path.is_none());
     let mut other = Session::empty();
-    other.run("file.open", &json!({"name": "mailbox.mailcraft", "data": saved["data"]})).unwrap();
+    other.run("file.open", &json!({"name": "mailbox.mailwaraq", "data": saved["data"]})).unwrap();
     assert!(other.mailbox == mb && other.path.is_none());
 
     // `file.saveAs` writes that one file; a mailbox with no place yet lives there from then on.
     let tmp = Temp::new("single");
-    let copy = tmp.0.join("copy.mailcraft");
+    let copy = tmp.0.join("copy.mailwaraq");
     let r = s.run("file.saveAs", &json!({"path": copy})).unwrap();
     assert_eq!((r["copy"].as_bool(), s.path.as_deref(), s.dirty), (Some(false), Some(copy.as_path()), false));
     assert!(crate::io::read_mailbox(&fs::read(&copy).unwrap()).unwrap() == mb);
@@ -417,7 +417,7 @@ fn one_self_contained_file_still_works_everywhere() {
     assert!(r["blobs"].as_u64().unwrap() > 0 && s.path.as_deref() == Some(home.as_path()) && !s.dirty);
     assert!(blob_dir(&home).is_dir());
     // From a mailbox that has its place, Save As is a copy: saving goes on at home.
-    let export = tmp.0.join("export.mailcraft");
+    let export = tmp.0.join("export.mailwaraq");
     let r = s.run("file.saveAs", &json!({"path": export})).unwrap();
     assert_eq!((r["copy"].as_bool(), s.path.as_deref()), (Some(true), Some(home.as_path())));
     assert!(crate::io::read_mailbox(&fs::read(&export).unwrap()).unwrap() == s.mailbox);
@@ -428,7 +428,7 @@ fn one_self_contained_file_still_works_everywhere() {
         assert_eq!((r["messages"].as_u64(), r["unavailable"].as_u64()), (Some(12), Some(0)));
         assert!(t.loaded_mailbox().unwrap() == s.mailbox && t.path.as_deref() == Some(file.as_path()));
     }
-    assert!(s.run("file.open", &json!({"path": tmp.0.join("nothing.mailcraft")})).is_err());
+    assert!(s.run("file.open", &json!({"path": tmp.0.join("nothing.mailwaraq")})).is_err());
     assert!(s.run("file.open", &json!({"path": tmp.0.join("message.eml")})).unwrap_err().to_string().contains("File › Import"));
 }
 
@@ -480,7 +480,7 @@ fn a_save_after_a_read_mark_writes_the_mailbox_file_and_nothing_else() {
     let third = save(&path, &mb).unwrap();
     assert_eq!((third.blobs, third.blob_bytes), (1, 300_000));
     // Moving every message to another folder changes them all, and still writes no content.
-    let archive = mb.folders.iter().find(|f| f.kind == mailcraft_model::FolderKind::Archive).unwrap().id;
+    let archive = mb.folders.iter().find(|f| f.kind == mailwaraq_model::FolderKind::Archive).unwrap().id;
     for id in mb.messages.keys().copied().collect::<Vec<_>>() {
         mb.move_message(id, archive).unwrap();
     }
@@ -498,7 +498,7 @@ fn a_crash_leaves_the_old_state_or_the_new() {
 
     // Stopped while writing the new mailbox file: the half of it is in a temporary file beside
     // the old one, which nobody reads.
-    let half = tmp.0.join(format!("mailbox.mailcraft.{}-1f-0.tmp", std::process::id()));
+    let half = tmp.0.join(format!("mailbox.mailwaraq.{}-1f-0.tmp", std::process::id()));
     fs::write(&half, &old_file[..old_file.len() / 2]).unwrap();
     let stray = blob_dir(&path).join("ab").join(format!("{}.77-2e-1.tmp", "ab".repeat(32)));
     fs::create_dir_all(stray.parent().unwrap()).unwrap();
@@ -606,7 +606,7 @@ fn a_missing_content_folder_never_stops_the_mailbox_from_opening() {
     fs::rename(&away, blob_dir(&path)).unwrap();
     let mut whole_again = mb.clone();
     whole_again.message_mut(id).unwrap().read = true;
-    whole_again.message_mut(rewritten).unwrap().body = mailcraft_model::Body { text: "Written anew.".into(), html: None };
+    whole_again.message_mut(rewritten).unwrap().body = mailwaraq_model::Body { text: "Written anew.".into(), html: None };
     whole_again.message_mut(renamed).unwrap().message_id = "somebody-else@mail.example.org".into();
     let mut back = open(&path).unwrap();
     assert_eq!(back.unavailable, 0);
@@ -634,7 +634,7 @@ fn link(target: &Path, link: &Path) -> bool {
 #[test]
 fn a_mailbox_kept_elsewhere_through_a_link_stays_there() {
     let tmp = Temp::new("linked");
-    let real = tmp.0.join("elsewhere").join("real.mailcraft");
+    let real = tmp.0.join("elsewhere").join("real.mailwaraq");
     fs::create_dir_all(real.parent().unwrap()).unwrap();
     let mut mb = mailbox(8);
     save(&real, &mb).unwrap();
@@ -762,7 +762,7 @@ fn a_hostile_mailbox_file_names_nothing_outside_its_folder() {
         .add_message(Message {
             folder: inbox,
             attachments: vec![file.clone(), file],
-            body: mailcraft_model::Body { text: long_text(1), html: None },
+            body: mailwaraq_model::Body { text: long_text(1), html: None },
             ..Default::default()
         })
         .unwrap();
@@ -798,7 +798,7 @@ fn a_hostile_mailbox_file_names_nothing_outside_its_folder() {
         let mut changed = opened.mailbox.clone();
         changed.message_mut(id).unwrap().read ^= true;
         save(&path, &changed).unwrap();
-        let kept = tmp.0.join("mailbox.mailcraft.format2");
+        let kept = tmp.0.join("mailbox.mailwaraq.format2");
         assert_eq!(serde_json::from_slice::<Value>(&fs::read(&kept).unwrap()).unwrap(), bad, "attack {n}");
         fs::remove_file(&kept).unwrap();
         assert_eq!(files(&tmp.0).iter().filter(|(f, _)| !f.starts_with(blob_dir(&path))).count(), 2, "attack {n}");
@@ -1253,7 +1253,7 @@ fn a_save_that_fails_is_reported_leaves_the_file_and_works_when_tried_again() {
     assert!(files(&tmp.0).iter().all(|(f, _)| f.extension().is_none_or(|e| e != "tmp")));
 
     // Nowhere to write at all: an error, and nothing appears.
-    let nowhere = tmp.0.join("no such folder").join("mailbox.mailcraft");
+    let nowhere = tmp.0.join("no such folder").join("mailbox.mailwaraq");
     assert!(save(&nowhere, &new).is_err() && save_single(&nowhere, &new).is_err());
     assert!(!nowhere.parent().unwrap().exists());
 }
@@ -1264,7 +1264,7 @@ fn a_save_that_fails_is_reported_leaves_the_file_and_works_when_tried_again() {
 #[test]
 fn another_mailbox_saves_the_message_being_written_to_drafts_first() {
     let tmp = Temp::new("replace-compose");
-    let (home, other) = (tmp.file(), tmp.0.join("other.mailcraft"));
+    let (home, other) = (tmp.file(), tmp.0.join("other.mailwaraq"));
     save_single(&other, &mailbox(4)).unwrap();
     let saver = Saver::spawn(|| {}).unwrap();
     saver.follow(&home);
@@ -1298,7 +1298,7 @@ fn another_mailbox_saves_the_message_being_written_to_drafts_first() {
 #[test]
 fn replacing_a_mailbox_a_host_keeps_saved_writes_its_last_changes_first() {
     let tmp = Temp::new("replace");
-    let (home, other) = (tmp.file(), tmp.0.join("other.mailcraft"));
+    let (home, other) = (tmp.file(), tmp.0.join("other.mailwaraq"));
     save(&home, &mailbox(8)).unwrap();
     save_single(&other, &mailbox(4)).unwrap();
     let change = |s: &mut Session| {
@@ -1598,14 +1598,14 @@ fn forwarding_exporting_and_sending_carry_what_is_on_disk() {
     // (An original in HTML is carried below the owner's text; one in plain text is in it.)
     let quoted = c.quote.as_ref().map_or_else(|| c.body.plain(), |q| q.text.clone());
     // (An original in HTML is quoted as its HTML reads, line breaks aside, never as its text part.)
-    let said = was.body.html.as_deref().map_or_else(|| was.body.text.clone(), mailcraft_html::to_text);
+    let said = was.body.html.as_deref().map_or_else(|| was.body.text.clone(), mailwaraq_html::to_text);
     let squash = |t: &str| t.split_whitespace().collect::<Vec<_>>().join(" ");
     assert!(c.attachments.iter().all(Attachment::is_loaded) && squash(&quoted).contains(&squash(said.trim())), "{quoted}");
     s.run("compose.discard", &json!({})).unwrap_or_default();
 
     // Exported as .eml: the files are in it.
     let eml = s.run("file.exportMessage", &json!({"id": id})).unwrap();
-    let parsed = mailcraft_mime_model::parse(&crate::cmd::base64_decode(eml["data"].as_str().unwrap()).unwrap());
+    let parsed = mailwaraq_mime_model::parse(&crate::cmd::base64_decode(eml["data"].as_str().unwrap()).unwrap());
     assert_eq!(
         parsed.attachments.iter().map(|a| a.data.as_slice()).collect::<Vec<_>>(),
         was.attachments.iter().map(|a| a.data.as_slice()).collect::<Vec<_>>()
@@ -1613,7 +1613,7 @@ fn forwarding_exporting_and_sending_carry_what_is_on_disk() {
     assert_eq!(parsed.body.text.trim(), was.body.text.trim());
     // A folder as .mbox too.
     let mbox = s.run("file.exportFolder", &json!({"id": was.folder})).unwrap();
-    let all = mailcraft_mime_model::parse_mbox(&crate::cmd::base64_decode(mbox["data"].as_str().unwrap()).unwrap());
+    let all = mailwaraq_mime_model::parse_mbox(&crate::cmd::base64_decode(mbox["data"].as_str().unwrap()).unwrap());
     assert_eq!(all.len(), 24);
     assert!(all.iter().all(|m| m.attachments.iter().all(|a| !a.data.is_empty())));
 
@@ -1623,7 +1623,7 @@ fn forwarding_exporting_and_sending_carry_what_is_on_disk() {
     assert!(loaded[0].is_loaded());
     assert_eq!(loaded[0].attachments[0].data, was.attachments[0].data);
     // What the host makes of the copy, Encrypted, reaches the message itself (CodeRabbit on #1116).
-    loaded[0].sealed.put(mailcraft_model::Original::new(b"sealed".to_vec()).unwrap());
+    loaded[0].sealed.put(mailwaraq_model::Original::new(b"sealed".to_vec()).unwrap());
     assert!(s.mailbox.message(id).unwrap().sealed.take().is_some(), "one slot");
     fs::remove_file(blob_file(&path, &was.attachments[0].data)).unwrap();
     clear_cache();
@@ -1632,8 +1632,8 @@ fn forwarding_exporting_and_sending_carry_what_is_on_disk() {
     // A synchronisation's request takes the Outbox through the same door.
     let mut imap = Session::new(s.mailbox.clone());
     imap.path = s.path.clone();
-    imap.mailbox.accounts.iter_mut().for_each(|a| a.kind = mailcraft_model::AccountKind::Imap);
-    let outbox_folder = imap.mailbox.folder_of_kind(was.account, mailcraft_model::FolderKind::Outbox).unwrap();
+    imap.mailbox.accounts.iter_mut().for_each(|a| a.kind = mailwaraq_model::AccountKind::Imap);
+    let outbox_folder = imap.mailbox.folder_of_kind(was.account, mailwaraq_model::FolderKind::Outbox).unwrap();
     imap.mailbox.move_message(id, outbox_folder).unwrap();
     // (A message moved into an Outbox is held, not sent, until Send Again: #607.)
     imap.mailbox.message_mut(id).unwrap().held.clear();
@@ -1641,10 +1641,10 @@ fn forwarding_exporting_and_sending_carry_what_is_on_disk() {
     assert!(request.outbox.len() == 1 && request.outbox[0].id == id && request.outbox[0].is_loaded());
 
     // Saved as one file, or saved to another place, the mailbox takes everything along.
-    let single = tmp.0.join("single.mailcraft");
+    let single = tmp.0.join("single.mailwaraq");
     s.run("file.saveAs", &json!({"path": single})).unwrap();
     assert!(crate::io::read_mailbox(&fs::read(&single).unwrap()).unwrap() == mb);
-    let other = tmp.0.join("elsewhere").join("mailbox.mailcraft");
+    let other = tmp.0.join("elsewhere").join("mailbox.mailwaraq");
     fs::create_dir_all(other.parent().unwrap()).unwrap();
     s.run("file.save", &json!({"path": other})).unwrap();
     assert!(whole(&other) == mb && files(&blob_dir(&other)).len() == files(&blob_dir(&path)).len());
@@ -1706,7 +1706,7 @@ fn a_picture_that_can_t_be_read_is_asked_for_once_not_every_frame() {
         .add_message(Message {
             folder: inbox,
             subject: "With a picture".into(),
-            body: mailcraft_model::Body { text: "See the logo.".into(), html: Some("<p><img src=\"cid:logo@x.example\"></p>".into()) },
+            body: mailwaraq_model::Body { text: "See the logo.".into(), html: Some("<p><img src=\"cid:logo@x.example\"></p>".into()) },
             attachments: vec![picture.clone()],
             ..Default::default()
         })
@@ -1739,7 +1739,7 @@ fn a_mailbox_isn_t_saved_where_its_content_isn_t() {
         assert_eq!(opened.mailbox.message(*id).unwrap().is_loaded(), whole_inside, "message {id}");
     }
     assert!(opened.mailbox.messages.values().any(|m| !m.is_loaded()));
-    let other = tmp.0.join("other.mailcraft");
+    let other = tmp.0.join("other.mailwaraq");
     let err = save(&other, &opened.mailbox).unwrap_err();
     assert!(err.contains("opened from another mailbox"), "{err}");
     assert!(!other.exists() && !blob_dir(&other).exists());
@@ -1920,12 +1920,12 @@ fn undo_after_a_sweep_brings_back_a_message_whose_content_is_still_there() {
     assert_eq!(back.mailbox.message(other).unwrap().body.text, UNAVAILABLE);
 }
 
-/// `MAILCRAFT_BENCH_MESSAGES=50000 cargo test -p mailcraft-engine --release -- --ignored
+/// `MAILWARAQ_BENCH_MESSAGES=50000 cargo test -p mailwaraq-engine --release -- --ignored
 /// fifty_thousand_messages` (2 GB under the system's temporary folder while it runs).
 #[test]
 #[ignore = "builds 2 GB of mail; run by hand"]
 fn fifty_thousand_messages_with_two_gigabytes_of_content_open_under_a_small_budget() {
-    let messages: usize = std::env::var("MAILCRAFT_BENCH_MESSAGES").ok().and_then(|n| n.parse().ok()).unwrap_or(50_000);
+    let messages: usize = std::env::var("MAILWARAQ_BENCH_MESSAGES").ok().and_then(|n| n.parse().ok()).unwrap_or(50_000);
     let body_len = (2u64 << 30) / messages as u64;
     let tmp = Temp::new("fifty-thousand");
     let path = tmp.file();
@@ -1944,7 +1944,7 @@ fn fifty_thousand_messages_with_two_gigabytes_of_content_open_under_a_small_budg
             from: Address::new("Ada Aldrin", "ada@example.org"),
             to: vec![Address::new("Avery Quinn", "avery@example.org")],
             date: 1_600_000_000 + i as i64 * 60,
-            body: mailcraft_model::Body { text, html: None },
+            body: mailwaraq_model::Body { text, html: None },
             ..Default::default()
         };
         mb.add_message(m).unwrap();
@@ -2008,7 +2008,7 @@ fn content_let_go_of_goes_from_disk_once_a_state_that_new_is_saved_in_the_backgr
     saver.flush();
     assert_eq!(content_files(&path), before);
     let m = mb.message_mut(id).unwrap();
-    (m.body, m.attachments) = (mailcraft_model::Body { text: "The words of it.".into(), html: None }, Vec::new());
+    (m.body, m.attachments) = (mailwaraq_model::Body { text: "The words of it.".into(), html: None }, Vec::new());
     saver.submit(&path, &mb, 2);
     saver.flush();
     let after = content_files(&path);

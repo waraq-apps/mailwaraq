@@ -9,7 +9,7 @@
 use std::collections::HashSet;
 
 use egui::{Align2, Key, Ui, vec2};
-use mailcraft_model::Id;
+use mailwaraq_model::Id;
 use serde_json::{Value, json};
 
 use crate::forms::Form;
@@ -152,8 +152,8 @@ pub enum Dialog {
         params: Value,
         ask: Box<Question>,
     },
-    /// About MailWaraq, on one of its tabs: [`AboutTab`].
-    About(AboutTab),
+    /// Opens the shared About window.
+    About,
     /// The page that offers a Microsoft account kept in step by IMAP the switch to Microsoft
     /// Graph ([`crate::graph_switch`]).
     GraphSwitch {
@@ -206,15 +206,6 @@ pub enum Dialog {
     Symbol(crate::symbol::Symbol),
 }
 
-/// The tabs of About: the program, the people who made it, and the people who test it
-/// ([`crate::credits`]).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum AboutTab {
-    #[default]
-    About,
-    Contributors,
-    Testers,
-}
 
 /// What a [`Dialog::Confirm`] asks.
 pub struct Question {
@@ -243,7 +234,7 @@ pub struct Question {
     /// member that went or changed meanwhile, or another mailbox in view, refuses the whole batch
     /// rather than acting on a smaller or another one; a replaced event refuses the yes rather than
     /// reaching the one that took its id. `None` for every other question.
-    pub(crate) calendar: Option<mailcraft_engine::agent::bind::Shown>,
+    pub(crate) calendar: Option<mailwaraq_engine::agent::bind::Shown>,
     /// A cut whose paste asked this question: the calendar's clipboard as it was then, kept with
     /// the question so that the yes which moves the items is the one that takes it off, and a
     /// cancelled or refused one leaves it ([`crate::calendar_view::CutReceipt`]). `None` for
@@ -341,9 +332,7 @@ impl Dialog {
             Dialog::Confirm { .. } => "confirm",
             Dialog::Report { name, .. } => name,
             Dialog::Refused { .. } => "refused",
-            Dialog::About(AboutTab::About) => "about",
-            Dialog::About(AboutTab::Contributors) => "contributors",
-            Dialog::About(AboutTab::Testers) => "testers",
+            Dialog::About => "about",
             Dialog::GraphSwitch { .. } => "graphSwitch",
             Dialog::Form(f) => f.name(),
             Dialog::ReportProblem(_) => "reportProblem",
@@ -430,14 +419,14 @@ impl Dialog {
                 // For the account named, else the first that can have them.
                 let account = match id("id") {
                     Some(id) => id,
-                    None => app.session.mailbox.accounts.iter().find(|a| mailcraft_engine::cmd::dav_account::may_have(a))?.id,
+                    None => app.session.mailbox.accounts.iter().find(|a| mailwaraq_engine::cmd::dav_account::may_have(a))?.id,
                 };
                 Dialog::DavSettings(Box::new(crate::dav_settings::DavSettings::open(app, account)?))
             }
             "replyTo" => Dialog::ReplyTo { text: app.session.compose.as_ref()?.reply_to.clone(), error: String::new() },
             "sharedMailbox" => {
                 // Under the account named, else the first that can open one.
-                let can = |a: &&mailcraft_model::Account| crate::shared_mailboxes::can_open_shared(a);
+                let can = |a: &&mailwaraq_model::Account| crate::shared_mailboxes::can_open_shared(a);
                 let mailbox = &app.session.mailbox;
                 let account = match id("account") {
                     Some(id) => mailbox.account(id).filter(can)?.id,
@@ -447,7 +436,7 @@ impl Dialog {
             }
             "openCalendar" => {
                 // Under the account named, else the first that can open one.
-                let can = |a: &&mailcraft_model::Account| crate::open_shared::can_open(a);
+                let can = |a: &&mailwaraq_model::Account| crate::open_shared::can_open(a);
                 let mailbox = &app.session.mailbox;
                 let account = match id("account") {
                     Some(id) => mailbox.account(id).filter(can)?.id,
@@ -475,23 +464,17 @@ impl Dialog {
             "dateTime" => {
                 app.session.doc()?;
                 let at = app.session.now();
-                Dialog::DateTime { choices: mailcraft_engine::cmd::writing_tools::date_time_choices(&app.session, at), selected: 0, at }
+                Dialog::DateTime { choices: mailwaraq_engine::cmd::writing_tools::date_time_choices(&app.session, at), selected: 0, at }
             }
             "password" => Dialog::Password { account: id("account")?, password: String::new(), shown: false },
             // Opened by name (`ui.dialog`, which an agent may run), it has nothing waiting for its
             // answer: what runs after it is only ever set by the window itself (`leaving`), or the
             // owner's click would run what an agent named, past what it may do (#442).
             "discardDraft" => Dialog::DiscardDraft { then: String::new(), params: json!({}) },
-            "about" => match params.get("tab").and_then(Value::as_str) {
-                Some("contributors") => Dialog::About(AboutTab::Contributors),
-                Some("testers") => Dialog::About(AboutTab::Testers),
-                _ => Dialog::About(AboutTab::About),
-            },
-            "contributors" => Dialog::About(AboutTab::Contributors),
+            "about" => Dialog::About,
             // (Never over a report being written or on its way.)
             "reportProblem" if matches!(&app.dialog, Some(Dialog::ReportProblem(d)) if d.busy()) => return None,
             "reportProblem" => Dialog::ReportProblem(Box::new(crate::report_problem::Draft::new(app, params))),
-            "testers" => Dialog::About(AboutTab::Testers),
             // An item that repeats is asked about before it opens: just this one, or the series?
             "editEvent" if opening_question(app, params).is_some() => {
                 Dialog::Confirm { command: "calendar.edit".to_string(), params: json!({}), ask: Box::new(opening_question(app, params)?) }
@@ -575,11 +558,11 @@ pub fn confirmation(app: &MailApp, id: &str, params: &Value) -> Option<Question>
     let mb = &app.session.mailbox;
     // Read as the command reads it (#553): one named wrongly asks nothing, and the command refuses it.
     // (No folder in view to fall back on while every account's of a kind is, #625.)
-    let in_view = mailcraft_engine::unified::of(&app.session).is_none().then_some(app.session.view.folder);
-    let folder = |key: &str| mailcraft_engine::p::id_strict(params, key).ok()?.or(in_view).and_then(|f| mb.folder(f));
+    let in_view = mailwaraq_engine::unified::of(&app.session).is_none().then_some(app.session.view.folder);
+    let folder = |key: &str| mailwaraq_engine::p::id_strict(params, key).ok()?.or(in_view).and_then(|f| mb.folder(f));
     // (A JMAP account's too: its deletions go up with its next run. Not an Exchange server
     // account's, as before.)
-    let on_server = |account: u64| mb.account(account).is_some_and(|a| a.kind.has_server() && a.kind != mailcraft_model::AccountKind::Exchange);
+    let on_server = |account: u64| mb.account(account).is_some_and(|a| a.kind.has_server() && a.kind != mailwaraq_model::AccountKind::Exchange);
     let server_too = |yes: bool| if yes { format!(" {}", tl!("They are removed from the mail server too.")) } else { String::new() };
     let question = |title: &str, text: String, action: &str| Some(Question::new(title, text, action, Value::Null));
     match id {
@@ -636,17 +619,17 @@ pub fn confirmation(app: &MailApp, id: &str, params: &Value) -> Option<Question>
             if !(params.is_object() || params.is_null()) {
                 return None;
             }
-            let ids: Vec<u64> = match mailcraft_engine::p::ids_strict(params) {
+            let ids: Vec<u64> = match mailwaraq_engine::p::ids_strict(params) {
                 Ok(Some(ids)) => ids,
                 Ok(None) => selected(),
                 Err(_) => return None,
             };
             // An ordinary delete only asks when it is for good: the message is in Deleted Items already.
-            let for_good = |m: &mailcraft_model::Message| {
+            let for_good = |m: &mailwaraq_model::Message| {
                 id == "mail.deletePermanently"
-                    || mb.folder_of_kind(m.account, mailcraft_model::FolderKind::Deleted).is_none_or(|bin| mb.subtree(bin).contains(&m.folder))
+                    || mb.folder_of_kind(m.account, mailwaraq_model::FolderKind::Deleted).is_none_or(|bin| mb.subtree(bin).contains(&m.folder))
             };
-            let going: Vec<&mailcraft_model::Message> = ids.iter().filter_map(|id| mb.message(*id)).filter(|m| for_good(m)).collect();
+            let going: Vec<&mailwaraq_model::Message> = ids.iter().filter_map(|id| mb.message(*id)).filter(|m| for_good(m)).collect();
             if going.is_empty() {
                 // (Once the owner said yes to it, it isn't asked again; Delete Permanently still is, above.)
                 let answered = params.get("conversation").and_then(Value::as_bool) == Some(true);
@@ -659,7 +642,7 @@ pub fn confirmation(app: &MailApp, id: &str, params: &Value) -> Option<Question>
                 tln!(n, "{n} message will be permanently deleted.", "{n} messages will be permanently deleted.")
             };
             // (Of a JMAP account, only what its server has: the rest is this computer's alone.)
-            let jmap = |m: &mailcraft_model::Message| mb.account(m.account).is_some_and(|a| a.kind == mailcraft_model::AccountKind::Jmap);
+            let jmap = |m: &mailwaraq_model::Message| mb.account(m.account).is_some_and(|a| a.kind == mailwaraq_model::AccountKind::Jmap);
             let text = if going.iter().any(|m| on_server(m.account) && (m.server.is_some() || !jmap(m))) {
                 let too = if n == 1 {
                     tl!("It is removed from the mail server too, and that can't be undone.")
@@ -677,8 +660,8 @@ pub fn confirmation(app: &MailApp, id: &str, params: &Value) -> Option<Question>
         // A contact has no Deleted Items to go to: deleting one is for good (#186). One the
         // account may only read can't be deleted here, and the command says so without asking.
         "people.delete" => {
-            let c = mb.contact(mailcraft_engine::p::id_strict(params, "id").ok()?.or(app.session.sel.contact)?)?;
-            if mailcraft_engine::cmd::contacts_remote::read_only(mb, c) {
+            let c = mb.contact(mailwaraq_engine::p::id_strict(params, "id").ok()?.or(app.session.sel.contact)?)?;
+            if mailwaraq_engine::cmd::contacts_remote::read_only(mb, c) {
                 return None;
             }
             let name = c.name();
@@ -699,7 +682,7 @@ pub fn confirmation(app: &MailApp, id: &str, params: &Value) -> Option<Question>
                 crate::i18n::fmt(tl!("Everything in \"{folder}\" will be permanently deleted."), &[("folder", crate::nav::folder_name(f))]);
             // (Of a JMAP account, only when its server has some of it: what is this computer's
             // alone, a draft or mail brought in from a file, is removed nowhere else.)
-            let jmap = mb.account(f.account).is_some_and(|a| a.kind == mailcraft_model::AccountKind::Jmap);
+            let jmap = mb.account(f.account).is_some_and(|a| a.kind == mailwaraq_model::AccountKind::Jmap);
             let going = mb.subtree(f.id);
             let theirs = || mb.messages.values().any(|m| m.server.is_some() && going.contains(&m.folder));
             let text = format!("{everything}{}", server_too(on_server(f.account) && (!jmap || theirs())));
@@ -708,8 +691,8 @@ pub fn confirmation(app: &MailApp, id: &str, params: &Value) -> Option<Question>
         // Copies only this computer has of mail its server has (#1401): what goes is counted first.
         // None found: the command runs and says so.
         "mail.removeImportedDuplicates" if params.get("preview").and_then(Value::as_bool) != Some(true) => {
-            let scope = mailcraft_engine::p::id_strict(params, "folder").ok()?;
-            let found = mailcraft_engine::cmd::imported_dupes::twins(mb, scope);
+            let scope = mailwaraq_engine::p::id_strict(params, "folder").ok()?;
+            let found = mailwaraq_engine::cmd::imported_dupes::twins(mb, scope);
             let n = found.remove.len();
             if n == 0 {
                 return None;
@@ -803,7 +786,7 @@ pub fn confirmation(app: &MailApp, id: &str, params: &Value) -> Option<Question>
         // A calendar opened by address is removed here only: the server's is not touched (#70).
         "calendar.removeShared" => {
             let address = match params.get("id").and_then(Value::as_u64).and_then(|c| mb.calendar(c)) {
-                Some(calendar) => mailcraft_model::remote::opened_address(&calendar.origin.id)?,
+                Some(calendar) => mailwaraq_model::remote::opened_address(&calendar.origin.id)?,
                 None => params.get("address").and_then(Value::as_str)?.to_string(),
             };
             let text = crate::i18n::fmt(
@@ -839,17 +822,17 @@ pub fn confirmation(app: &MailApp, id: &str, params: &Value) -> Option<Question>
         // (#143). Nothing to remove: nothing to ask.
         "ui.keepOffline" => {
             let account = mb.account(params.get("account").and_then(Value::as_u64)?)?;
-            let keep = params.get("keepOffline").and_then(Value::as_str).and_then(mailcraft_model::KeepOffline::parse)?;
+            let keep = params.get("keepOffline").and_then(Value::as_str).and_then(mailwaraq_model::KeepOffline::parse)?;
             if keep >= account.keep_offline {
                 return None;
             }
-            let (messages, bytes) = mailcraft_engine::cmd::offline::would_free(&app.session, account.id, keep);
+            let (messages, bytes) = mailwaraq_engine::cmd::offline::would_free(&app.session, account.id, keep);
             if messages == 0 {
                 return None;
             }
             let text = crate::i18n::fmt(
                 tl!("About {size} of mail older than {window} will be removed from this computer. It stays on the server."),
-                &[("size", &mailcraft_model::size_label_in(crate::i18n::current(), bytes)), ("window", crate::keep_offline::label(keep))],
+                &[("size", &mailwaraq_model::size_label_in(crate::i18n::current(), bytes)), ("window", crate::keep_offline::label(keep))],
             );
             question(tl!("Mail to Keep Offline"), text, tl!("OK"))
         }
@@ -857,7 +840,7 @@ pub fn confirmation(app: &MailApp, id: &str, params: &Value) -> Option<Question>
         "ui.checkCalendar" => {
             let named = params.get("account").and_then(Value::as_u64).and_then(|id| mb.account(id));
             let account = named
-                .or_else(|| mb.accounts.iter().find(|a| a.oauth.as_ref().is_some_and(|o| o.provider == mailcraft_model::OAuthProvider::Microsoft)))?;
+                .or_else(|| mb.accounts.iter().find(|a| a.oauth.as_ref().is_some_and(|o| o.provider == mailwaraq_model::OAuthProvider::Microsoft)))?;
             let whose = if account.email.trim().is_empty() { account.name.as_str() } else { account.email.as_str() };
             let text = crate::i18n::fmt(
                 tl!(
@@ -870,14 +853,14 @@ pub fn confirmation(app: &MailApp, id: &str, params: &Value) -> Option<Question>
         // Moving what is only on this computer into the account's calendar puts it on the
         // server: asked about once, and about the invitations a meeting would send.
         "calendar.moveToAccount" if params.get("send").is_none() => {
-            let only_here = mailcraft_engine::cmd::remote::only_here(mb);
+            let only_here = mailwaraq_engine::cmd::remote::only_here(mb);
             let calendars: Vec<u64> = match params.get("calendar").and_then(Value::as_u64) {
                 Some(one) => vec![one],
                 None => only_here.iter().map(|(calendar, _)| *calendar).collect(),
             };
-            let items: Vec<&mailcraft_model::Event> =
+            let items: Vec<&mailwaraq_model::Event> =
                 mb.events.values().filter(|e| calendars.contains(&e.calendar)).map(|e| e.as_ref()).take(10_000).collect();
-            if items.is_empty() || mailcraft_engine::cmd::remote::server_calendar_id(mb).is_none() {
+            if items.is_empty() || mailwaraq_engine::cmd::remote::server_calendar_id(mb).is_none() {
                 return None;
             }
             let meetings = items.iter().filter(|e| !e.attendees.is_empty()).count();
@@ -924,7 +907,7 @@ pub fn confirmation(app: &MailApp, id: &str, params: &Value) -> Option<Question>
 
 /// Before Delete takes a whole conversation of more than one message (#503): the conversations
 /// of the list all of whose messages there `ids` has, of the accounts that ask
-/// ([`mailcraft_model::Mailbox::asks_before_deleting_conversation`]). Its messages in other
+/// ([`mailwaraq_model::Mailbox::asks_before_deleting_conversation`]). Its messages in other
 /// folders aren't deleted, and the question says so. Going ahead deletes what was asked about;
 /// Don't ask again turns the question off for those accounts first.
 fn conversation_question(app: &MailApp, ids: &[u64]) -> Option<Question> {
@@ -935,11 +918,11 @@ fn conversation_question(app: &MailApp, ids: &[u64]) -> Option<Question> {
     let mb = &s.mailbox;
     let rows = list_rows(s);
     let picked: HashSet<u64> = ids.iter().copied().collect();
-    let account = |r: &mailcraft_engine::list::Row| mb.message(r.id).map(|m| m.account);
+    let account = |r: &mailwaraq_engine::list::Row| mb.message(r.id).map(|m| m.account);
     // A conversation is asked about when its row goes: not when each of its messages was picked
     // by its own row under it, the conversation open.
-    let by_rows = |r: &mailcraft_engine::list::Row| r.open && !s.picked_whole(r) && r.members.iter().all(|id| s.sel.messages.contains(id));
-    let asking: Vec<&mailcraft_engine::list::Row> = rows
+    let by_rows = |r: &mailwaraq_engine::list::Row| r.open && !s.picked_whole(r) && r.members.iter().all(|id| s.sel.messages.contains(id));
+    let asking: Vec<&mailwaraq_engine::list::Row> = rows
         .iter()
         .filter(|r| r.under.is_none() && r.members.len() > 1 && r.members.iter().all(|id| picked.contains(id)) && !by_rows(r))
         .filter(|r| account(r).is_some_and(|a| mb.asks_before_deleting_conversation(a)))
@@ -954,7 +937,7 @@ fn conversation_question(app: &MailApp, ids: &[u64]) -> Option<Question> {
     // lists some of their messages, and may list them from other folders.
     let folder_id = s.view.folder;
     let threads = s.threads();
-    let keys: HashSet<(Id, mailcraft_model::ThreadKey)> =
+    let keys: HashSet<(Id, mailwaraq_model::ThreadKey)> =
         asking.iter().filter_map(|r| mb.message(r.id)).map(|m| (m.account, threads.key(m.id))).collect();
     let accounts: HashSet<Id> = keys.iter().map(|(a, _)| *a).collect();
     // What of them stays: in this folder, and in the others the conversation is read from (not
@@ -1025,7 +1008,7 @@ fn conversation_question(app: &MailApp, ids: &[u64]) -> Option<Question> {
     let tick = if owners.len() > 1 { tl!("Don't ask again for these accounts") } else { tl!("Don't ask again for this account") };
     // Turned off only where Account Settings can turn it on again: not for the account on this
     // computer, which has no address and no such page.
-    let settable = owners.iter().all(|o| mb.account(*o).is_some_and(|a| !a.email.is_empty() && a.kind != mailcraft_model::AccountKind::Unknown));
+    let settable = owners.iter().all(|o| mb.account(*o).is_some_and(|a| !a.email.is_empty() && a.kind != mailwaraq_model::AccountKind::Unknown));
     let then = owners.into_iter().map(|a| ("account.edit", json!({"id": a, "askBeforeDeletingConversation": false}))).collect();
     // It goes ahead with what it counted, asked again only if one of them would now go for good.
     let ask = Question::new(tl!("Delete Conversation"), text, tl!("Delete"), pinned(mb, ids, "conversation"));
@@ -1036,9 +1019,9 @@ fn conversation_question(app: &MailApp, ids: &[u64]) -> Option<Question> {
 /// counted, with the folder each was counted in (`counted`, which [`go_ahead`] reads and takes
 /// out), or, more than a command takes by `ids` (a whole large folder), the selection, as before
 /// (#503).
-fn pinned(mb: &mailcraft_model::Mailbox, ids: &[Id], said: &str) -> Value {
+fn pinned(mb: &mailwaraq_model::Mailbox, ids: &[Id], said: &str) -> Value {
     let mut with = json!({ said: true });
-    if ids.len() <= mailcraft_engine::p::MAX_IDS {
+    if ids.len() <= mailwaraq_engine::p::MAX_IDS {
         with["ids"] = json!(ids);
         with["counted"] = json!(ids.iter().map(|id| mb.message(*id).map_or(0, |m| m.folder)).collect::<Vec<_>>());
     }
@@ -1047,8 +1030,8 @@ fn pinned(mb: &mailcraft_model::Mailbox, ids: &[Id], said: &str) -> Value {
 
 /// The message list's rows as the window shows them, or, when they are of another list, as they
 /// would be built now (a search within its budget, `list::rows`).
-fn list_rows(s: &mailcraft_engine::Session) -> std::sync::Arc<Vec<mailcraft_engine::list::Row>> {
-    s.rows_in_view().unwrap_or_else(|| std::sync::Arc::new(mailcraft_engine::list::rows(s)))
+fn list_rows(s: &mailwaraq_engine::Session) -> std::sync::Arc<Vec<mailwaraq_engine::list::Row>> {
+    s.rows_in_view().unwrap_or_else(|| std::sync::Arc::new(mailwaraq_engine::list::rows(s)))
 }
 
 /// `params` for a question about a command that, given no target, acts on what is selected (or in
@@ -1068,9 +1051,9 @@ pub(crate) fn pin_targets(app: &MailApp, id: &str, mut params: Value) -> Value {
     // reaching a smaller one. (A legacy focus with no typed set is never written in: its own
     // question answers with a scope, which a list beside it would make unreadable.)
     let unnamed = !["id", "ids", "items", "day", "occurrence"].iter().any(|k| named(k));
-    let set = mailcraft_engine::cmd::calendar::delete_form(sel, &params).ok() == Some(mailcraft_engine::cmd::calendar::DeleteForm::Batch);
+    let set = mailwaraq_engine::cmd::calendar::delete_form(sel, &params).ok() == Some(mailwaraq_engine::cmd::calendar::DeleteForm::Batch);
     let counted_set = (id == "calendar.delete" && unnamed && set)
-        .then(|| mailcraft_engine::cmd::calendar::selected_items(&app.session, &Value::Null))
+        .then(|| mailwaraq_engine::cmd::calendar::selected_items(&app.session, &Value::Null))
         .and_then(Result::ok)
         .filter(|items| !items.is_empty())
         .map(|items| {
@@ -1087,7 +1070,7 @@ pub(crate) fn pin_targets(app: &MailApp, id: &str, mut params: Value) -> Value {
         "people.delete" if !named("id") => sel.contact.map(|c| ("id", json!(c))),
         // (Not while every account's folder of a kind is in view, #625: the command refuses to
         // guess which account's.)
-        "folder.empty" | "folder.delete" if !named("id") && mailcraft_engine::unified::of(&app.session).is_none() => {
+        "folder.empty" | "folder.delete" if !named("id") && mailwaraq_engine::unified::of(&app.session).is_none() => {
             Some(("id", json!(app.session.view.folder)))
         }
         // The message the question was about, not whatever is selected when the owner says yes
@@ -1138,7 +1121,7 @@ pub(crate) fn answered(params: &Value, with: &Value, note: Option<(&str, &str)>)
 pub(crate) fn leaves_message(app: &MailApp, id: &str, params: &Value) -> bool {
     let choosing = id == "file.open" && (params.get("path").is_none_or(Value::is_null) && params.get("data").is_none_or(Value::is_null));
     // (One that first asks which days asks this once they are chosen.)
-    mailcraft_engine::cmd::compose::leaves(id)
+    mailwaraq_engine::cmd::compose::leaves(id)
         && !choosing
         && !(id == "file.open" && crate::opening::reads_ahead(app, params))
         && params.get("discard").and_then(Value::as_bool) != Some(true)
@@ -1150,26 +1133,26 @@ pub(crate) fn leaves_message(app: &MailApp, id: &str, params: &Value) -> bool {
 /// saved draft that is gone (#494): every one for another mailbox, else the current one.
 pub(crate) fn unsaved_closed_by(app: &MailApp, id: &str, params: &Value) -> usize {
     let s = &app.session;
-    mailcraft_engine::cmd::compose::closed_by(s, id, params).into_iter().filter(|c| mailcraft_engine::cmd::compose::unsaved(s, c)).count()
+    mailwaraq_engine::cmd::compose::closed_by(s, id, params).into_iter().filter(|c| mailwaraq_engine::cmd::compose::unsaved(s, c)).count()
 }
 
 /// Whether what waits for Unsaved Message closes every message being written (quitting, another
 /// mailbox), not only the current one.
 fn closes_all(then: &str) -> bool {
-    then == "quit" || mailcraft_engine::cmd::compose::REPLACING.contains(&then)
+    then == "quit" || mailwaraq_engine::cmd::compose::REPLACING.contains(&then)
 }
 
 /// Save every message being written with changes that aren't saved (or whose draft is gone) to
 /// Drafts: `false`, with why said, at the first that can't be.
 fn save_all(app: &mut MailApp) -> bool {
     let s = &app.session;
-    let unsaved: Vec<u64> = s.all_composing().filter(|c| mailcraft_engine::cmd::compose::unsaved(s, c)).map(|c| c.id).collect();
+    let unsaved: Vec<u64> = s.all_composing().filter(|c| mailwaraq_engine::cmd::compose::unsaved(s, c)).map(|c| c.id).collect();
     unsaved.into_iter().all(|id| app.run("compose.saveDraft", json!({"compose": id})).is_ok())
 }
 
 /// Close every message being written without saving it: `false` at the first that can't be.
 fn discard_all(app: &mut MailApp) -> bool {
-    for _ in 0..=mailcraft_engine::composing::MAX_COMPOSING {
+    for _ in 0..=mailwaraq_engine::composing::MAX_COMPOSING {
         if app.session.compose.is_none() {
             return true;
         }
@@ -1256,7 +1239,7 @@ pub(crate) fn go_ahead(app: &mut MailApp, command: &str, mut params: Value) -> O
     let event = named.and_then(Value::as_u64).or(app.session.sel.event.filter(|_| command != "ui.openWindow"));
     if opening && let Some(event) = event {
         let one = params.get("scope").and_then(Value::as_str) == Some("occurrence");
-        let day = params.get("occurrence").and_then(Value::as_str).and_then(mailcraft_time::Date::parse_iso).filter(|_| one);
+        let day = params.get("occurrence").and_then(Value::as_str).and_then(mailwaraq_time::Date::parse_iso).filter(|_| one);
         app.session.driver.calendar.opened = params.get("scope").is_some().then_some((event, day));
     }
     let opened = if command == "ui.openWindow" { app.run_or_else(command, params.clone()) } else { app.run(command, params.clone()) };
@@ -1309,7 +1292,7 @@ fn names_a_set(app: &MailApp, id: &str, params: &Value) -> bool {
         // (As the command reads it: `id` named at all, even `null`, is the one legacy target; a
         // payload it refuses for naming its target two ways is no one event either.)
         "calendar.delete" => {
-            mailcraft_engine::cmd::calendar::delete_form(&app.session.sel, params).ok() != Some(mailcraft_engine::cmd::calendar::DeleteForm::One)
+            mailwaraq_engine::cmd::calendar::delete_form(&app.session.sel, params).ok() != Some(mailwaraq_engine::cmd::calendar::DeleteForm::One)
         }
         _ => false,
     }
@@ -1319,14 +1302,14 @@ fn names_a_set(app: &MailApp, id: &str, params: &Value) -> bool {
 /// series, while Paste keeps the strict occurrence reader.
 /// `None` when it is no set, or names none that can be read — a stale or invalid member included.
 /// The command then refuses the whole batch, and nothing is described from the selection.
-fn set_items(app: &MailApp, id: &str, params: &Value) -> Option<Vec<mailcraft_engine::SelectedEvent>> {
+fn set_items(app: &MailApp, id: &str, params: &Value) -> Option<Vec<mailwaraq_engine::SelectedEvent>> {
     if !names_a_set(app, id, params) {
         return None;
     }
     let items = if id == "calendar.delete" {
-        mailcraft_engine::cmd::calendar::delete_items(&app.session, params)
+        mailwaraq_engine::cmd::calendar::delete_items(&app.session, params)
     } else {
-        mailcraft_engine::cmd::calendar::selected_items(&app.session, params)
+        mailwaraq_engine::cmd::calendar::selected_items(&app.session, params)
     };
     items.ok().filter(|items| !items.is_empty())
 }
@@ -1337,13 +1320,13 @@ fn set_items(app: &MailApp, id: &str, params: &Value) -> Option<Vec<mailcraft_en
 /// the question offers no day (a plain yes, or a whole-series question with no chooser); `Err`
 /// when it offers more than one, or one that isn't a day: nothing here can hold the yes to a
 /// single occurrence, so nothing is asked.
-fn offered_day(ask: &Question) -> Result<Option<mailcraft_time::Date>, String> {
+fn offered_day(ask: &Question) -> Result<Option<mailwaraq_time::Date>, String> {
     let offered = std::iter::once(&ask.with).chain(ask.more.iter().map(|(_, with)| with));
-    let mut day: Option<mailcraft_time::Date> = None;
+    let mut day: Option<mailwaraq_time::Date> = None;
     for answer in offered {
         let Some(value) = answer.get("occurrence").filter(|value| !value.is_null()) else { continue };
         let Some(iso) = value.as_str() else { return Err(unreadable_items()) };
-        let Some(parsed) = mailcraft_time::Date::parse_iso(iso) else { return Err(unreadable_items()) };
+        let Some(parsed) = mailwaraq_time::Date::parse_iso(iso) else { return Err(unreadable_items()) };
         match day {
             Some(day) if day != parsed => return Err(unreadable_items()),
             _ => day = Some(parsed),
@@ -1383,14 +1366,14 @@ pub(crate) fn bind_calendar(app: &MailApp, id: &str, params: &Value, ask: &mut Q
     // items (or the one event) and what the command would do with them, and the yes is checked
     // against those as they were (never against the question's own wording, which the description
     // doesn't repeat).
-    let what = mailcraft_engine::agent::describe(&app.session, id, params);
+    let what = mailwaraq_engine::agent::describe(&app.session, id, params);
     // The occurrence the question itself offers as "just this one" — the day the owner is shown
     // — read now, while it is asked. A day the parameters already name (even `null`, which names
     // none) or the selection names is bound as it is: this is supplemental, never a way to move
     // the yes to another day than the one the parameters fix.
     let names = |key: &str| params.get(key).is_some_and(|value| !value.is_null());
     let planned = if set || names("scope") || names("occurrence") { None } else { offered_day(ask)? };
-    let shown = mailcraft_engine::agent::bind::Shown::new_for_owner(&app.session, id, params, &what, planned).ok_or_else(|| {
+    let shown = mailwaraq_engine::agent::bind::Shown::new_for_owner(&app.session, id, params, &what, planned).ok_or_else(|| {
         if set {
             tl!("These calendar items can't be shown to you as one batch, so nothing was asked or done.").to_string()
         } else {
@@ -1427,9 +1410,9 @@ pub(crate) fn carry_cut(app: &mut MailApp, receipt: crate::calendar_view::CutRec
 /// `None` when the batch writes to nobody and answers nobody (a copy, or a set no server keeps),
 /// and when the owner already said what may be written (`send`), as for every other calendar
 /// question.
-fn batch_question(app: &MailApp, id: &str, params: &Value, items: &[mailcraft_engine::SelectedEvent]) -> Option<Question> {
-    use mailcraft_engine::cmd::calendar::{Mail, mail_of};
-    use mailcraft_engine::cmd::remote::keeper;
+fn batch_question(app: &MailApp, id: &str, params: &Value, items: &[mailwaraq_engine::SelectedEvent]) -> Option<Question> {
+    use mailwaraq_engine::cmd::calendar::{Mail, mail_of};
+    use mailwaraq_engine::cmd::remote::keeper;
     // (Said already: the question that was answered added it, and nothing is asked twice.)
     if params.get("send").is_some_and(|said| !said.is_null()) {
         return None;
@@ -1468,17 +1451,17 @@ fn batch_question(app: &MailApp, id: &str, params: &Value, items: &[mailcraft_en
     // Who each item writes to, by which account's server: the command's own plan, which its
     // count, the agent's question and this question all come from.
     let plan = if cut {
-        mailcraft_engine::cmd::calendar::paste_notices(&app.session, params)
+        mailwaraq_engine::cmd::calendar::paste_notices(&app.session, params)
     } else {
-        mailcraft_engine::cmd::calendar::delete_notices(&app.session, params)
+        mailwaraq_engine::cmd::calendar::delete_notices(&app.session, params)
     };
     let plan = plan.unwrap_or_default();
     let head = if cut {
         // Where a cut takes them: the time asked for, and the calendar (and account) that take them.
-        let start = mailcraft_engine::p::datetime(params, "start").ok().flatten()?;
+        let start = mailwaraq_engine::p::datetime(params, "start").ok().flatten()?;
         let clock = crate::dates::clock(start, app.session.prefs.twelve_hour);
         let when = crate::i18n::fmt(tl!("{day} at {time}"), &[("day", &crate::dates::long(start.date)), ("time", &clock)]);
-        let target = match mailcraft_engine::p::id_strict(params, "calendar") {
+        let target = match mailwaraq_engine::p::id_strict(params, "calendar") {
             Ok(target) => target,
             // (A calendar named wrongly is the command's to refuse whole: nothing is asked about
             // a destination that isn't the one it would refuse.)
@@ -1621,18 +1604,18 @@ fn batch_question(app: &MailApp, id: &str, params: &Value, items: &[mailcraft_en
     // writes about it with who it goes to (and for a cut where it goes), and what writes to
     // nobody after them.
     let summary: Vec<&str> = [head.as_str(), telling.as_str(), guest_note].into_iter().filter(|part| !part.is_empty()).collect();
-    let lands = if cut { mailcraft_engine::cmd::calendar::paste_places(&app.session, params).unwrap_or_default() } else { Vec::new() };
-    let places = Places { starts: mailcraft_engine::cmd::calendar::item_starts(&app.session, items), lands };
+    let lands = if cut { mailwaraq_engine::cmd::calendar::paste_places(&app.session, params).unwrap_or_default() } else { Vec::new() };
+    let places = Places { starts: mailwaraq_engine::cmd::calendar::item_starts(&app.session, items), lands };
     // The meetings somebody else organizes that a choice of the question declines: that choice
     // writes to their organizers, which the list says under a heading of its own rather than
     // under what writes to nobody.
-    let declines: Vec<mailcraft_engine::cmd::calendar::Notice> = if guests > 0 {
+    let declines: Vec<mailwaraq_engine::cmd::calendar::Notice> = if guests > 0 {
         let mut declining = params.clone();
         if let Some(fields) = declining.as_object_mut() {
             fields.insert("decline".into(), json!(true));
         }
-        let plan = mailcraft_engine::cmd::calendar::delete_notices(&app.session, &declining).unwrap_or_default();
-        plan.into_iter().filter(|notice| notice.kind == mailcraft_engine::cmd::calendar::NoticeKind::Decline).collect()
+        let plan = mailwaraq_engine::cmd::calendar::delete_notices(&app.session, &declining).unwrap_or_default();
+        plan.into_iter().filter(|notice| notice.kind == mailwaraq_engine::cmd::calendar::NoticeKind::Decline).collect()
     } else {
         Vec::new()
     };
@@ -1727,7 +1710,7 @@ impl Listing {
 
 /// How an account is named where its server is said to write to people: its address (its name
 /// when it has none), as one line of text.
-fn account_text(mb: &mailcraft_model::Mailbox, account: Id) -> String {
+fn account_text(mb: &mailwaraq_model::Mailbox, account: Id) -> String {
     let named =
         mb.account(account).map(|account| if account.email.trim().is_empty() { account.name.trim() } else { account.email.trim() }).unwrap_or("");
     let named = one_line(named, 120);
@@ -1736,16 +1719,16 @@ fn account_text(mb: &mailcraft_model::Mailbox, account: Id) -> String {
 
 /// `text` as one line, without control or format characters (a right-to-left override, a
 /// zero-width space), at most `most` characters, as names are shown elsewhere
-/// ([`mailcraft_names::shown`]): a title or an address from a server is shown, never obeyed.
+/// ([`mailwaraq_names::shown`]): a title or an address from a server is shown, never obeyed.
 fn one_line(text: &str, most: usize) -> String {
-    mailcraft_names::shown(text, most)
+    mailwaraq_names::shown(text, most)
 }
 
 /// The heading a batch question puts over the items of one account whose server sends `kind` of
 /// mail. (A decline is never in a question's plan: the window asks before `decline` is said, and
 /// asks nothing once it is.)
-fn mail_heading(kind: mailcraft_engine::cmd::calendar::NoticeKind) -> Option<&'static str> {
-    use mailcraft_engine::cmd::calendar::NoticeKind;
+fn mail_heading(kind: mailwaraq_engine::cmd::calendar::NoticeKind) -> Option<&'static str> {
+    use mailwaraq_engine::cmd::calendar::NoticeKind;
     match kind {
         NoticeKind::Cancellation => Some(tl!("Cancellations from the server of {account}:")),
         NoticeKind::Update => Some(tl!("New times from the server of {account}:")),
@@ -1756,7 +1739,7 @@ fn mail_heading(kind: mailcraft_engine::cmd::calendar::NoticeKind) -> Option<&'s
 
 /// When an item is, as a batch question says it: its day, and the time it starts unless it takes
 /// whole days.
-fn when_text(at: mailcraft_time::DateTime, all_day: bool, twelve_hour: bool) -> String {
+fn when_text(at: mailwaraq_time::DateTime, all_day: bool, twelve_hour: bool) -> String {
     let day = crate::dates::long(at.date);
     if all_day {
         return day;
@@ -1765,11 +1748,11 @@ fn when_text(at: mailcraft_time::DateTime, all_day: bool, twelve_hour: bool) -> 
 }
 
 /// Where the items of a batch question are, as the engine places them: when each starts here
-/// ([`mailcraft_engine::cmd::calendar::item_starts`]) and, for a cut, where each one's start goes
-/// ([`mailcraft_engine::cmd::calendar::paste_places`]).
+/// ([`mailwaraq_engine::cmd::calendar::item_starts`]) and, for a cut, where each one's start goes
+/// ([`mailwaraq_engine::cmd::calendar::paste_places`]).
 struct Places {
-    starts: Vec<(mailcraft_engine::SelectedEvent, mailcraft_time::DateTime)>,
-    lands: Vec<(mailcraft_engine::SelectedEvent, mailcraft_time::DateTime)>,
+    starts: Vec<(mailwaraq_engine::SelectedEvent, mailwaraq_time::DateTime)>,
+    lands: Vec<(mailwaraq_engine::SelectedEvent, mailwaraq_time::DateTime)>,
 }
 
 /// One item as a batch question names it: its title and when it is — the date and time it starts
@@ -1778,7 +1761,7 @@ struct Places {
 /// when `places` puts it somewhere, where a cut puts it. A whole series named without a day is the
 /// entire series, when `series_whole` (a Delete takes it so). An item the engine can't place is
 /// named by its own day alone, never at a time it isn't.
-fn item_text(session: &mailcraft_engine::Session, item: &mailcraft_engine::SelectedEvent, places: &Places, series_whole: bool) -> Option<String> {
+fn item_text(session: &mailwaraq_engine::Session, item: &mailwaraq_engine::SelectedEvent, places: &Places, series_whole: bool) -> Option<String> {
     let event = session.mailbox.event(item.id)?;
     let name = one_line(&event.title, 80);
     if series_whole && item.day.is_none() && event.recurrence.is_some() {
@@ -1799,14 +1782,14 @@ fn item_text(session: &mailcraft_engine::Session, item: &mailcraft_engine::Selec
 }
 
 /// How many people one item's mail goes to, for an item past the first [`NOTICES_SHOWN`].
-fn notice_count(notice: &mailcraft_engine::cmd::calendar::Notice) -> String {
+fn notice_count(notice: &mailwaraq_engine::cmd::calendar::Notice) -> String {
     let people = notice.to.len().saturating_add(notice.unnamed);
     tln!(people, "to {n} person", "to {n} people")
 }
 
 /// Who one item's mail goes to: the first [`PEOPLE_SHOWN`] addresses and how many more, those
 /// without an address counted with them.
-fn notice_people(notice: &mailcraft_engine::cmd::calendar::Notice) -> String {
+fn notice_people(notice: &mailwaraq_engine::cmd::calendar::Notice) -> String {
     let shown: Vec<String> = notice.to.iter().take(PEOPLE_SHOWN).map(|address| one_line(address, 120)).collect();
     // A punctuation-only msgid is not extracted. Keep both slots in the pattern so that
     // every catalogue can choose its separator (for example Chinese's enumeration comma).
@@ -1835,17 +1818,17 @@ fn notice_people(notice: &mailcraft_engine::cmd::calendar::Notice) -> String {
 /// somebody else's meetings, under a heading that names `telling`, the question's button that
 /// declines them and tells their organizers.
 fn listing(
-    session: &mailcraft_engine::Session,
-    plan: &[mailcraft_engine::cmd::calendar::Notice],
-    declines: &[mailcraft_engine::cmd::calendar::Notice],
+    session: &mailwaraq_engine::Session,
+    plan: &[mailwaraq_engine::cmd::calendar::Notice],
+    declines: &[mailwaraq_engine::cmd::calendar::Notice],
     telling: &str,
-    items: &[mailcraft_engine::SelectedEvent],
+    items: &[mailwaraq_engine::SelectedEvent],
     places: &Places,
     series_whole: bool,
     summary: String,
 ) -> Listing {
     let mb = &session.mailbox;
-    let mailing: Vec<(&mailcraft_engine::cmd::calendar::Notice, &str)> =
+    let mailing: Vec<(&mailwaraq_engine::cmd::calendar::Notice, &str)> =
         plan.iter().filter_map(|notice| mail_heading(notice.kind).map(|heading| (notice, heading))).collect();
     let mut keyed: Vec<(Id, &str, ListGroup)> = Vec::new();
     for (n, &(notice, heading)) in mailing.iter().enumerate() {
@@ -1963,8 +1946,8 @@ fn indented(ui: &mut Ui, by: i8, add: impl FnOnce(&mut Ui)) {
 ///    note), and declining an invitation that is being deleted (`decline`).
 /// 3. A change to the owner's own copy of somebody else's meeting, which nobody else hears of.
 fn calendar_question(app: &MailApp, id: &str, params: &Value) -> Option<Question> {
-    use mailcraft_engine::cmd::calendar::{Mail, mail_of};
-    use mailcraft_engine::cmd::remote::keeper;
+    use mailwaraq_engine::cmd::calendar::{Mail, mail_of};
+    use mailwaraq_engine::cmd::remote::keeper;
     let mb = &app.session.mailbox;
     let has = |key: &str| params.get(key).is_some_and(|v| !v.is_null());
     let note_hint = tl!("A note to go with it (optional)");
@@ -1993,12 +1976,12 @@ fn calendar_question(app: &MailApp, id: &str, params: &Value) -> Option<Question
     // A window is asked about only when it is an appointment's: `ui.openWindow` opens the event it
     // names and never the one selected, so a message's, a draft's or a new item's window asks
     // nothing about an occurrence left selected (by a reminder that was opened, #1152).
-    let named = if opening { Some(params.get("event").and_then(Value::as_u64)?) } else { mailcraft_engine::p::id_strict(params, "id").ok()? };
+    let named = if opening { Some(params.get("event").and_then(Value::as_u64)?) } else { mailwaraq_engine::p::id_strict(params, "id").ok()? };
     let e = mb.event(named.or(app.session.sel.event)?)?;
     // 1. Just this one, or the entire series? Asked of the occurrence that is selected (the
     // grid selects the one it acts on); nothing is asked about what is the same for both.
     // (An occurrence is named by the day it starts on here, whatever zone its series repeats in.)
-    let here = |instant: mailcraft_time::Timestamp| app.session.offset_at(instant);
+    let here = |instant: mailwaraq_time::Timestamp| app.session.offset_at(instant);
     let day = app.session.sel.event_day.filter(|day| app.session.sel.event == Some(e.id) && e.series_day_on(*day, &here).is_some());
     let about_days = match id {
         "calendar.move" | "calendar.delete" | "calendar.respond" | "ui.openWindow" => true,
@@ -2109,12 +2092,12 @@ pub fn as_opened(app: &mut MailApp, id: &str, params: Value) -> Value {
     // `calendar.newMeeting`, which says what goes to whom).
     if id == "people.meeting" && input_dialog(id, &params) == Some("meeting") {
         // One named wrongly invites nobody, never the selected contact (#553).
-        let contact = mailcraft_engine::p::id_strict(&params, "id")
+        let contact = mailwaraq_engine::p::id_strict(&params, "id")
             .ok()
             .and_then(|c| c.or(app.session.sel.contact))
             .and_then(|c| app.session.mailbox.contact(c));
         let mut params = params;
-        if let (Some(to), Some(map)) = (contact.and_then(mailcraft_model::Contact::address), params.as_object_mut()) {
+        if let (Some(to), Some(map)) = (contact.and_then(mailwaraq_model::Contact::address), params.as_object_mut()) {
             map.remove("id");
             map.entry("attendees").or_insert_with(|| json!(to.full()));
         }
@@ -3175,36 +3158,10 @@ pub fn show(app: &mut MailApp, ctx: &egui::Context) {
                 leave_message(app, a, &then, params);
             }
         }
-        Dialog::About(tab) => {
-            let width = match tab {
-                AboutTab::About => 420.0,
-                AboutTab::Contributors => 720.0,
-                AboutTab::Testers => 520.0,
-            };
-            let open = window(ctx, tl!("About MailWaraq"), width, |ui| {
-                ui.label(egui::RichText::new("MailWaraq").font(semibold(20.0)).color(t.accent_text));
-                ui.label(
-                    egui::RichText::new(crate::i18n::fmt(tl!("Version {version}"), &[("version", env!("CARGO_PKG_VERSION"))])).color(t.text_dim),
-                );
-                ui.label(tl!("Mail, calendar, people and tasks, written from scratch in Rust."));
-                crate::backstage::credit(ui);
-                ui.label(tl!("Open source under the MIT License or the Apache License 2.0, at your option. The interface fonts are Inter, Source Sans 3 and JetBrains Mono (SIL Open Font License). Every icon is drawn in code."));
-                let parity = mailcraft_engine::catalog::parity(&app.session.registry);
-                ui.label(
-                    egui::RichText::new(crate::i18n::fmt(
-                        tl!("{commands} commands; {percent}% of the feature catalog has one."),
-                        &[("commands", &parity["commands"].to_string()), ("percent", &parity["percent"].to_string())],
-                    ))
-                    .color(t.text_dim),
-                );
-                ui.add_space(4.0);
-                button_row(ui, |ui| {
-                    if plain_button(ui, tl!("Close")).clicked() || enter {
-                        close = true;
-                    }
-                });
-            });
-            close |= !open;
+        // The shared About window draws itself ([`crate::waraq`]); nothing is left to show here.
+        Dialog::About => {
+            app.about.open();
+            close = true;
         }
         Dialog::GraphSwitch { account } => {
             let account = *account;

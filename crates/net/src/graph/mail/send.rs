@@ -22,7 +22,7 @@
 //! (429, 503) hasn't taken it: it waits for the next run. No subject, address or id goes into a
 //! log line.
 
-use mailcraft_model::sync::{DraftDone, MAX_SENDS, SEND_AS_DENIED, SendDone, SendOutcome, SendUp};
+use mailwaraq_model::sync::{DraftDone, MAX_SENDS, SEND_AS_DENIED, SendDone, SendOutcome, SendUp};
 use serde_json::Value;
 
 use super::super::pace::Kind;
@@ -59,12 +59,12 @@ fn one(graph: &Graph<'_>, send: &SendUp, done: &mut SendDone) -> Result<(), NetE
         // A message to be Digitally signed goes only as its own bytes (#30 R19): sending the
         // server's draft would have Microsoft build it again, unsigned. Never sent that way.
         (Some(_), Some(message)) if message.sign_with.is_some() => {
-            done.outcome = SendOutcome::Held { lost: false, why: mailcraft_mime::NOT_SIGNED.to_string() };
+            done.outcome = SendOutcome::Held { lost: false, why: mailwaraq_mime::NOT_SIGNED.to_string() };
             return Ok(());
         }
         // The same for one to be Encrypted (#30 part 7): never sent as the server's draft, which is clear.
         (Some(_), Some(message)) if message.encrypt_with.is_some() || message.encrypt == Some(true) => {
-            done.outcome = SendOutcome::Held { lost: false, why: mailcraft_mime::NOT_ENCRYPTED.to_string() };
+            done.outcome = SendOutcome::Held { lost: false, why: mailwaraq_mime::NOT_ENCRYPTED.to_string() };
             return Ok(());
         }
         (Some(draft), _) => {
@@ -95,14 +95,14 @@ fn one(graph: &Graph<'_>, send: &SendUp, done: &mut SendDone) -> Result<(), NetE
             // after: never all of them held at once, CodeRabbit on #1116.) The whole message is
             // checked first, as SMTP and Exchange do: a Bcc recipient with no Encrypted message of
             // their own holds it, never leaves them out (#2222).
-            if mailcraft_mime_model::encryption_missing(message) {
-                done.outcome = SendOutcome::Held { lost: false, why: mailcraft_mime::NOT_ENCRYPTED.to_string() };
+            if mailwaraq_mime_model::encryption_missing(message) {
+                done.outcome = SendOutcome::Held { lost: false, why: mailwaraq_mime::NOT_ENCRYPTED.to_string() };
                 return Ok(());
             }
-            let mut parts: Vec<(Option<String>, std::borrow::Cow<'_, mailcraft_model::Message>)> = Vec::new();
+            let mut parts: Vec<(Option<String>, std::borrow::Cow<'_, mailwaraq_model::Message>)> = Vec::new();
             for (address, copy) in message.blind_messages(true) {
-                if mailcraft_mime_model::body_not_encrypted(&copy) {
-                    done.outcome = SendOutcome::Held { lost: false, why: mailcraft_mime::NOT_ENCRYPTED.to_string() };
+                if mailwaraq_mime_model::body_not_encrypted(&copy) {
+                    done.outcome = SendOutcome::Held { lost: false, why: mailwaraq_mime::NOT_ENCRYPTED.to_string() };
                     return Ok(());
                 }
                 parts.push((Some(address), std::borrow::Cow::Owned(copy)));

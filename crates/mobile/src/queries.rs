@@ -7,10 +7,10 @@
 
 use std::collections::BTreeMap;
 
-use mailcraft_engine::Session;
-use mailcraft_engine::cmd::calendar::occurrences;
-use mailcraft_model::{Address, Contact, Event, FolderKind, Id, Importance, Message, Task};
-use mailcraft_time::Date;
+use mailwaraq_engine::Session;
+use mailwaraq_engine::cmd::calendar::occurrences;
+use mailwaraq_model::{Address, Contact, Event, FolderKind, Id, Importance, Message, Task};
+use mailwaraq_time::Date;
 
 use crate::records::{
     AccountRecord, AddressRecord, CalendarRange, EventRecord, FolderList, FolderRecord, MessageRow, MessageWindow, PeopleWindow, PersonRecord,
@@ -29,7 +29,7 @@ pub(crate) fn bad(message: &str) -> CoreError {
     CoreError::BadRequest { reason: message.to_string() }
 }
 
-pub(crate) fn rgb(c: mailcraft_model::Rgb) -> u32 {
+pub(crate) fn rgb(c: mailwaraq_model::Rgb) -> u32 {
     (u32::from(c.0) << 16) | (u32::from(c.1) << 8) | u32::from(c.2)
 }
 
@@ -87,8 +87,8 @@ fn next_events(s: &Session, today: Date) -> Vec<EventRecord> {
 /// What the owner has answered to a meeting somebody else organizes: the response of the
 /// attendee that is one of the mailbox's own addresses (`none` when there isn't one).
 pub(crate) fn my_answer(s: &Session, e: &Event) -> String {
-    let mine = |a: &mailcraft_model::Attendee| s.mailbox.accounts.iter().any(|x| x.email.eq_ignore_ascii_case(&a.address.email));
-    code(&e.attendees.iter().find(|a| mine(a)).map_or(mailcraft_model::Response::None, |a| a.response))
+    let mine = |a: &mailwaraq_model::Attendee| s.mailbox.accounts.iter().any(|x| x.email.eq_ignore_ascii_case(&a.address.email));
+    code(&e.attendees.iter().find(|a| mine(a)).map_or(mailwaraq_model::Response::None, |a| a.response))
 }
 
 fn events_between(s: &Session, from: Date, to: Date) -> Vec<EventRecord> {
@@ -114,17 +114,17 @@ pub(crate) fn task_record(t: &Task) -> TaskRecord {
     }
 }
 
-/// The preview of the message of `r` ([`mailcraft_engine::list::row_preview`]): from a copy with
+/// The preview of the message of `r` ([`mailwaraq_engine::list::row_preview`]): from a copy with
 /// its body read back when the mailbox kept it on disk, without changing the mailbox; empty when
-/// it can't be read, or is over [`mailcraft_engine::list::MAX_PREVIEW_READ`] (a phone must not allocate a whole body for
+/// it can't be read, or is over [`mailwaraq_engine::list::MAX_PREVIEW_READ`] (a phone must not allocate a whole body for
 /// each of up to 200 rows).
 // ponytail: the upgrade is a verified prefix read from the store (the engine would have to say
 // how a prefix is checked against the SHA-256 of the whole), so a long body still has a preview.
 fn preview_of(s: &Session, m: &Message) -> String {
-    mailcraft_engine::list::row_preview(s, m, MAX_PREVIEW)
+    mailwaraq_engine::list::row_preview(s, m, MAX_PREVIEW)
 }
 
-pub(crate) fn row(s: &Session, m: &Message, r: &mailcraft_engine::list::Row) -> MessageRow {
+pub(crate) fn row(s: &Session, m: &Message, r: &mailwaraq_engine::list::Row) -> MessageRow {
     MessageRow {
         id: m.id,
         account: m.account,
@@ -133,9 +133,9 @@ pub(crate) fn row(s: &Session, m: &Message, r: &mailcraft_engine::list::Row) -> 
         from_address: text::clip(&m.from.email, MAX_ADDRESS),
         subject: text::clip(&m.subject, MAX_SUBJECT),
         preview: preview_of(s, m),
-        when: mailcraft_engine::list::when(m),
+        when: mailwaraq_engine::list::when(m),
         unread: r.unread > 0,
-        flagged: m.flag == mailcraft_model::FlagStatus::Flagged,
+        flagged: m.flag == mailwaraq_model::FlagStatus::Flagged,
         has_attachments: m.has_attachments(),
         important: m.importance == Importance::High,
         answered: m.answered,
@@ -168,8 +168,8 @@ pub(crate) fn date_of(s: &str) -> Result<Date, CoreError> {
 }
 
 /// The kind of an account in the words the app reads.
-pub(crate) fn account_kind(kind: mailcraft_model::AccountKind) -> &'static str {
-    use mailcraft_model::AccountKind;
+pub(crate) fn account_kind(kind: mailwaraq_model::AccountKind) -> &'static str {
+    use mailwaraq_model::AccountKind;
     match kind {
         AccountKind::Microsoft => "microsoft",
         AccountKind::Imap => "imap",

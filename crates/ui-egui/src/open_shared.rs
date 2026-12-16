@@ -17,16 +17,16 @@
 
 use std::collections::HashSet;
 
-use mailcraft_model::Id;
-use mailcraft_model::remote::{OpenedWhy, opened_id};
+use mailwaraq_model::Id;
+use mailwaraq_model::remote::{OpenedWhy, opened_id};
 use serde_json::{Value, json};
 
 use crate::MailApp;
 use crate::dialogs::{Dialog, Question};
 
 /// Whether other people's calendars can be opened under `account` (the engine's rule).
-pub(crate) fn can_open(account: &mailcraft_model::Account) -> bool {
-    mailcraft_engine::cmd::calendar_opened::eligible(account).is_ok()
+pub(crate) fn can_open(account: &mailwaraq_model::Account) -> bool {
+    mailwaraq_engine::cmd::calendar_opened::eligible(account).is_ok()
 }
 
 /// What the window keeps of opening calendars by address.

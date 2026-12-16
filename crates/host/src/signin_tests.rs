@@ -4,7 +4,7 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, PoisonError};
 
-use mailcraft_model::sync::Tokens;
+use mailwaraq_model::sync::Tokens;
 
 use crate::signin::{
     Ending, Endpoints, FavoritesRefusal, NetError, Page, SignIns, Why, forget, hint_of, keep_refresh, page, renewed, sensible_email,
@@ -168,7 +168,7 @@ struct Bouncing {
 
 impl Platform for Bouncing {
     fn redirect(&self) -> Redirect {
-        Redirect::CustomScheme("work.mailcraft.android".to_string())
+        Redirect::CustomScheme("work.mailwaraq.android".to_string())
     }
 
     fn open_sign_in_page(&self, url: &str) -> Result<(), PlatformError> {
@@ -179,7 +179,7 @@ impl Platform for Bouncing {
             *opened
         };
         let tail = if n == 1 { "error=invalid_scope".to_string() } else { "code=second-code".to_string() };
-        let taken = self.signins.deliver(format!("work.mailcraft.android://oauth2redirect?{tail}&state={state}"));
+        let taken = self.signins.deliver(format!("work.mailwaraq.android://oauth2redirect?{tail}&state={state}"));
         if !taken {
             // (Nobody waits for this address: the sign-in would sit out its five minutes.)
             self.gave_up.store(true, std::sync::atomic::Ordering::Release);
@@ -279,12 +279,12 @@ struct Straight {
 
 impl Platform for Straight {
     fn redirect(&self) -> Redirect {
-        Redirect::CustomScheme("work.mailcraft.android".to_string())
+        Redirect::CustomScheme("work.mailwaraq.android".to_string())
     }
 
     fn open_sign_in_page(&self, url: &str) -> Result<(), PlatformError> {
         let state = url.split(['?', '&']).find_map(|f| f.strip_prefix("state=")).unwrap_or_default().to_string();
-        self.signins.deliver(format!("work.mailcraft.android://oauth2redirect?code=the-code&state={state}"));
+        self.signins.deliver(format!("work.mailwaraq.android://oauth2redirect?code=the-code&state={state}"));
         Ok(())
     }
 }

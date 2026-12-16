@@ -8,10 +8,10 @@ use std::collections::VecDeque;
 use std::sync::mpsc;
 use std::sync::{Arc, Mutex};
 
-use mailcraft_engine::Session;
-use mailcraft_model::remote::{CalendarsDownload, OpenedRefusal, OpenedWhy, RemoteCalendar, opened_id};
-use mailcraft_model::sync::Tokens;
-use mailcraft_model::{CalendarOwner, Id, Rights};
+use mailwaraq_engine::Session;
+use mailwaraq_model::remote::{CalendarsDownload, OpenedRefusal, OpenedWhy, RemoteCalendar, opened_id};
+use mailwaraq_model::sync::Tokens;
+use mailwaraq_model::{CalendarOwner, Id, Rights};
 use serde_json::json;
 
 use crate::{GraphRequest, GraphResult, MailApp, Services, SignInRequest};
@@ -26,7 +26,7 @@ type Jobs = Arc<Mutex<Vec<(bool, usize)>>>;
 type SignIns = Arc<Mutex<Vec<(bool, bool)>>>;
 
 fn tokens(access: &str, refresh: &str) -> Tokens {
-    Tokens { access: access.into(), refresh: refresh.into(), expires_at: mailcraft_time::now() + 3_600, ..Default::default() }
+    Tokens { access: access.into(), refresh: refresh.into(), expires_at: mailwaraq_time::now() + 3_600, ..Default::default() }
 }
 
 fn window(answer: Result<Tokens, String>) -> (MailApp, Id, Answers, Jobs, SignIns) {
@@ -172,7 +172,7 @@ fn a_calendar_opened_while_another_dialog_is_up_is_answered_not_left_waiting() {
     answers.lock().unwrap().push_back(GraphResult { shared_calendars_consent_needed: true, ..Default::default() });
     app.begin_open_shared(owner, CY).unwrap();
     // Another dialog took the window before the job answered.
-    app.dialog = Some(crate::dialogs::Dialog::About(Default::default()));
+    app.dialog = Some(crate::dialogs::Dialog::About);
     job(&mut app);
     // The request is finished with a no that says why, and nothing is left waiting.
     assert!(app.open_shared.waiting.is_none());

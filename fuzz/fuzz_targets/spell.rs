@@ -6,7 +6,7 @@
 
 libfuzzer_sys::fuzz_target!(|data: &[u8]| {
     let text = String::from_utf8_lossy(data);
-    let Some(dict) = mailcraft_spell::en_us() else { return };
+    let Some(dict) = mailwaraq_spell::en_us() else { return };
     let ranges = dict.check_text(&text, 32);
     let mut last = 0usize;
     for range in ranges {

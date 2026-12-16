@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Undo for a Microsoft account, as the engine merges it. (Against the Graph stand-in, end to
-//! end: `apps/mailcraft-cli/tests/graph_undo.rs`.)
+//! end: `apps/mailwaraq-cli/tests/graph_undo.rs`.)
 
-use mailcraft_model::sync::MessageChange;
-use mailcraft_model::{Account, ServerFolder};
+use mailwaraq_model::sync::MessageChange;
+use mailwaraq_model::{Account, ServerFolder};
 use serde_json::json;
 
 use super::*;
@@ -174,7 +174,7 @@ fn an_undo_while_many_messages_wait_to_go_onto_an_imap_server_is_quick() {
 /// keying once about 0.05 s.)
 #[test]
 fn an_undo_of_a_full_list_kept_in_step_is_worked_out_in_one_pass() {
-    use mailcraft_model::{Category, MAX_CATEGORIES, Rgb};
+    use mailwaraq_model::{Category, MAX_CATEGORIES, Rgb};
     let account: Id = 7;
     let name = |i: usize| format!("A category with a long name shared by many, number {i:04}");
     let list = |color: Rgb| (0..MAX_CATEGORIES).map(|i| Category { name: name(i), color }).collect::<Vec<_>>();

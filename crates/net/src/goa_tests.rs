@@ -3,8 +3,8 @@
 //! Separate GOA mail credentials and hosts that cannot resolve GOA.
 
 use crate::fake::{Fake, ImapWorld, SmtpWorld};
-use mailcraft_model::sync::SyncRequest;
-use mailcraft_model::{Account, AccountKind, Address, GoaAccount, Message, Security, Server};
+use mailwaraq_model::sync::SyncRequest;
+use mailwaraq_model::{Account, AccountKind, Address, GoaAccount, Message, Security, Server};
 
 #[test]
 fn goa_outgoing_credentials_are_separate_and_redacted_in_every_piece() {

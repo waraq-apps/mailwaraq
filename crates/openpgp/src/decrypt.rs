@@ -570,7 +570,7 @@ fn material(algorithm: PublicKeyAlgorithm, fields: &[u8]) -> Option<Material> {
 // ---- the session key ----
 
 /// The session key of what the agent decrypted for `recipient` with `key`: `value` is what
-/// `PKDECRYPT` gave back and `padding` its `PADDING` status (see `mailcraft_assuan::SessionKey`).
+/// `PKDECRYPT` gave back and `padding` its `PADDING` status (see `mailwaraq_assuan::SessionKey`).
 /// For RSA, `value` is the decrypted message or the PKCS #1 v1.5 frame; for ECDH and X25519 it
 /// is the shared secret, from which the key encryption key is derived and the session key
 /// unwrapped. `None` for anything wrong, all alike.

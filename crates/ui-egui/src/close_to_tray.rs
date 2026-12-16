@@ -7,7 +7,7 @@ use egui::{Context, Id};
 use crate::MailApp;
 
 fn pending() -> Id {
-    Id::unique("mailcraft.closeToTrayNotice")
+    Id::unique("mailwaraq.closeToTrayNotice")
 }
 
 /// A close-button request only: an explicit Quit never asks about hiding.
@@ -22,7 +22,7 @@ pub fn confirm_hide(ctx: &Context, app: &MailApp) -> bool {
 
 /// The host rechecks tray availability after the first-close notice has been accepted.
 pub fn take_hide_request(ctx: &Context) -> bool {
-    ctx.data_mut(|d| d.remove_temp::<bool>(Id::unique("mailcraft.hideAfterTrayNotice"))).unwrap_or(false)
+    ctx.data_mut(|d| d.remove_temp::<bool>(Id::unique("mailwaraq.hideAfterTrayNotice"))).unwrap_or(false)
 }
 
 /// An explicit Quit dismisses the explanation before any unsaved-work question is shown.
@@ -56,7 +56,7 @@ pub(crate) fn show(ctx: &Context, app: &mut MailApp) {
         app.ui.close_to_tray_notice_seen = true;
         ctx.data_mut(|d| d.remove::<bool>(pending()));
         // This is a request to hide, not to quit if the tray disappears in the meantime.
-        ctx.data_mut(|d| d.insert_temp(Id::unique("mailcraft.hideAfterTrayNotice"), true));
+        ctx.data_mut(|d| d.insert_temp(Id::unique("mailwaraq.hideAfterTrayNotice"), true));
         ctx.request_repaint();
     } else if cancel || modal.should_close() {
         ctx.data_mut(|d| d.remove::<bool>(pending()));

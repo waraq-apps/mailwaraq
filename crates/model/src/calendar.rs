@@ -12,7 +12,7 @@
 
 use std::collections::HashSet;
 
-use mailcraft_time::{Date, DateTime, Weekday, month_name};
+use mailwaraq_time::{Date, DateTime, Weekday, month_name};
 use serde::{Deserialize, Serialize};
 
 use crate::{Address, Id, Importance, Origin, Rgb};
@@ -428,7 +428,7 @@ impl OnlineMeeting {
         let host = rest.split(['/', '?', '#']).next().unwrap_or("");
         let plain = url.len() <= MAX_JOIN_LINK && !url.chars().any(|c| c.is_control() || c.is_whitespace() || matches!(c, '"' | '<' | '>' | '\\'));
         let named = !host.is_empty() && host.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | ':' | '[' | ']'));
-        let parses = || mailcraft_link::WebLink::parse(url).is_some_and(|l| l.is_https());
+        let parses = || mailwaraq_link::WebLink::parse(url).is_some_and(|l| l.is_https());
         (plain && named && parses()).then(|| format!("https://{rest}"))
     }
 

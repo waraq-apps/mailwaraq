@@ -3,8 +3,8 @@
 //! #1581: a message that failed to download is counted in the runs it failed in, handed to the
 //! next request with its count, forgotten once it comes, and taken up again on the owner's word.
 
-use mailcraft_model::sync::{FolderDelta, MAX_FAILING, MAX_TRIES, SyncResult};
-use mailcraft_model::{FolderKind, Id};
+use mailwaraq_model::sync::{FolderDelta, MAX_FAILING, MAX_TRIES, SyncResult};
+use mailwaraq_model::{FolderKind, Id};
 use serde_json::json;
 
 use crate::Session;
@@ -18,7 +18,7 @@ fn account(s: &mut Session) -> Id {
 }
 
 fn delta(validity: u32, new: Vec<u32>, failed: Vec<u32>) -> FolderDelta {
-    let new = new.into_iter().map(|uid| mailcraft_model::Message { uid, ..Default::default() }).collect();
+    let new = new.into_iter().map(|uid| mailwaraq_model::Message { uid, ..Default::default() }).collect();
     FolderDelta { remote: "INBOX".into(), kind: FolderKind::Inbox, uid_validity: validity, uid_seen: 1, new, failed, ..Default::default() }
 }
 

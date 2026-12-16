@@ -15,8 +15,8 @@ use super::*;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use mailcraft_engine::model::{DavServer, Mailbox};
-use mailcraft_engine::time::Zone;
+use mailwaraq_engine::model::{DavServer, Mailbox};
+use mailwaraq_engine::time::Zone;
 
 /// The fixture's second account, whose calendar is `Fixture::remote`.
 fn second(f: &Fixture) -> Id {

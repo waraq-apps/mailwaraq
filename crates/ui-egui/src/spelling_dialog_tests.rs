@@ -6,7 +6,7 @@ use std::ops::Range;
 use egui::{Event, Key, Modifiers, PointerButton, vec2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable as _;
-use mailcraft_spell::{EN_US_TAG, HostChecker};
+use mailwaraq_spell::{EN_US_TAG, HostChecker};
 use serde_json::json;
 
 use super::SpellingDialog;
@@ -66,7 +66,7 @@ fn word_byte(b: u8) -> bool {
 
 fn hosted() -> MailApp {
     let mut app = MailApp::new(
-        mailcraft_engine::Session::at(mailcraft_engine::sample::mailbox(1_791_993_600, 0), 1_791_993_600, 0),
+        mailwaraq_engine::Session::at(mailwaraq_engine::sample::mailbox(1_791_993_600, 0), 1_791_993_600, 0),
         Services { spelling: Some(Box::new(Host)), ..Services::default() },
     );
     app.autosave = false;
@@ -265,7 +265,7 @@ fn change_all_leaves_a_misspelling_in_the_quoted_original() {
 }
 
 fn plain_note(app: &mut MailApp, text: &str) -> u64 {
-    use mailcraft_model::{Address, Message};
+    use mailwaraq_model::{Address, Message};
     let inbox = app.session.mailbox.inbox().unwrap();
     let account = app.session.mailbox.accounts[0].id;
     app.session
@@ -276,7 +276,7 @@ fn plain_note(app: &mut MailApp, text: &str) -> u64 {
             from: Address::new("Sam Rivera", "sam@rivera.example"),
             to: vec![Address::new("Avery Quinn", "avery@lumen.example")],
             subject: "Notes".into(),
-            body: mailcraft_model::Body { text: text.into(), html: None },
+            body: mailwaraq_model::Body { text: text.into(), html: None },
             ..Default::default()
         })
         .unwrap()
@@ -493,7 +493,7 @@ fn change_all_leaves_the_subject_when_the_body_cannot_grow() {
     let mut app = hosted();
     let width = 4_000usize;
     let line = format!("teh {}", "x".repeat(width - 4));
-    let count = mailcraft_model::rich::MAX_CHARS / (width + 1);
+    let count = mailwaraq_model::rich::MAX_CHARS / (width + 1);
     let mut body = String::new();
     for i in 0..count {
         if i > 0 {
@@ -501,11 +501,11 @@ fn change_all_leaves_the_subject_when_the_body_cannot_grow() {
         }
         body.push_str(&line);
     }
-    let slack = mailcraft_model::rich::MAX_CHARS.saturating_sub(body.chars().count());
+    let slack = mailwaraq_model::rich::MAX_CHARS.saturating_sub(body.chars().count());
     body.push_str(&"y".repeat(slack));
     message(&mut app, "teh night", &body);
     let before = plain(&app);
-    assert_eq!(before.chars().count(), mailcraft_model::rich::MAX_CHARS, "the draft is full");
+    assert_eq!(before.chars().count(), mailwaraq_model::rich::MAX_CHARS, "the draft is full");
     let mistake = super::Mistake {
         place: super::Place::Body,
         from: 0,

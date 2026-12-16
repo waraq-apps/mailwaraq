@@ -4,7 +4,7 @@
 //! CardDAV server (#209): what to ask (`sync.davRequest`), what came back (`sync.applyDav`), what
 //! was changed here and goes up (`sync.davChanges`) and what the server made of it
 //! (`sync.applyDavUploaded`). As for every server the engine does no I/O with it: a host with
-//! sockets (`mailcraft_net::dav`) does the part in between.
+//! sockets (`mailwaraq_net::dav`) does the part in between.
 //!
 //! **Calendars down (D5).** `sync.davRequest` says per collection what the host asks: the sync
 //! token or change tag kept at the last complete read, and what is here already (by address and
@@ -12,7 +12,7 @@
 //! where it stopped. `sync.applyDav`
 //! takes the answer in: the calendars of the account's homes (each a calendar here, read-only until
 //! changes are sent up, D6) and each collection's changed resources. A resource is one `VCALENDAR`;
-//! `mailcraft_ical` reads it into events (a single event, or a series with the days it skips and
+//! `mailwaraq_ical` reads it into events (a single event, or a series with the days it skips and
 //! its changed occurrences as events of their own, as for a subscribed calendar), each kept under
 //! the resource's address and ETag (`Origin::id`, `Origin::change_key`; a changed occurrence under
 //! the address and `#` and its own mark). The document itself is kept as it came
@@ -26,19 +26,19 @@
 //!
 //! **Nothing the server still has is removed here.** A resource goes only on the server's own
 //! word: a change that says it is gone, or a whole listing of its collection
-//! ([`DavRead::members`](mailcraft_model::DavRead::members)) that doesn't name it; a calendar only
+//! ([`DavRead::members`](mailwaraq_model::DavRead::members)) that doesn't name it; a calendar only
 //! when a whole listing of the homes doesn't. A read that stopped short, a time range, a
 //! recurrence worked out here or a document that isn't a whole calendar never removes anything.
 //! Where the server's copy and a change here meet, the server's wins (v1): nothing here is
 //! changed yet, so nothing waits.
 //!
-//! The commands are the host's, never an agent's, and ship switched off (`MAILCRAFT_DAV=1`).
+//! The commands are the host's, never an agent's, and ship switched off (`MAILWARAQ_DAV=1`).
 
 use std::collections::{HashMap, HashSet};
 
-use mailcraft_model::dav_down::{MAX_ACCOUNT_RESOURCES, MAX_ACCOUNT_TEXT, MAX_CHANGES, MAX_KNOWN, MAX_READ, MAX_RESOURCES};
-use mailcraft_model::remote::MAX_KEY;
-use mailcraft_model::{
+use mailwaraq_model::dav_down::{MAX_ACCOUNT_RESOURCES, MAX_ACCOUNT_TEXT, MAX_CHANGES, MAX_KNOWN, MAX_READ, MAX_RESOURCES};
+use mailwaraq_model::remote::MAX_KEY;
+use mailwaraq_model::{
     Calendar, DavAsk, DavAskCollection, DavChange, DavCollectionState, DavDownload, DavKnown, DavListing, DavProblem, DavRead, DavReadState,
     DavServer, Event, Id, Origin, Rights, origin_of,
 };
@@ -464,7 +464,7 @@ fn take_listing(
 ) -> bool {
     let mut changed = false;
     let mut whole = listing.complete && !listing.capped && listing.calendars.len() <= DavServer::MAX_COLLECTIONS;
-    let mut listed: Vec<&mailcraft_model::DavCalendar> = Vec::new();
+    let mut listed: Vec<&mailwaraq_model::DavCalendar> = Vec::new();
     for calendar in listing.calendars.iter().take(DavServer::MAX_COLLECTIONS) {
         let events = calendar.components.is_empty() || calendar.components.iter().any(|c| c == "VEVENT");
         if !ok_collection(&calendar.href) {
@@ -525,7 +525,7 @@ fn take_listing(
     }
     for item in &listed {
         // (No control or format character, as for an event's title.)
-        let name: String = mailcraft_names::incoming(&item.name, mailcraft_model::MAX_NAME).unwrap_or_default();
+        let name: String = mailwaraq_names::incoming(&item.name, mailwaraq_model::MAX_NAME).unwrap_or_default();
         let name = if name.trim().is_empty() { "Calendar".to_string() } else { name.trim().to_string() };
         // A calendar the mailbox has no room for is not kept, so never read (`DavAsk::no_room`),
         // and that is said.
@@ -673,7 +673,7 @@ fn take_read(
                 remember(s, account, collection, change, now, true);
                 continue;
             };
-            let events = mailcraft_ical::parse(raw, offset_at).events;
+            let events = mailwaraq_ical::parse(raw, offset_at).events;
             let parsed = events.len();
             fresh = keyed(&change.href, events);
             // (Each event the document holds came out of it: a part the reader couldn't make out is
@@ -886,22 +886,22 @@ fn keyed(href: &str, events: Vec<Event>) -> Vec<(String, Event)> {
 /// right-to-left override makes a title read as something else), every text capped, as for a
 /// subscribed calendar.
 fn tidy(event: &mut Event) {
-    let line = |text: &str| mailcraft_names::incoming(text, MAX_LINE).unwrap_or_default();
+    let line = |text: &str| mailwaraq_names::incoming(text, MAX_LINE).unwrap_or_default();
     let plain =
-        |text: &str, max: usize| -> String { text.chars().filter(|c| !c.is_control() && !mailcraft_names::is_format(*c)).take(max).collect() };
+        |text: &str, max: usize| -> String { text.chars().filter(|c| !c.is_control() && !mailwaraq_names::is_format(*c)).take(max).collect() };
     event.title = line(&event.title);
     event.location = line(&event.location);
     event.description = event
         .description
         .chars()
-        .filter(|c| matches!(c, '\n' | '\t') || !(c.is_control() || mailcraft_names::is_format(*c)))
+        .filter(|c| matches!(c, '\n' | '\t') || !(c.is_control() || mailwaraq_names::is_format(*c)))
         .take(MAX_NOTE)
         .collect();
     event.uid = plain(&event.uid, MAX_KEY);
     event.start_zone = plain(&event.start_zone, MAX_LINE);
     event.end_zone = plain(&event.end_zone, MAX_LINE);
     event.categories.truncate(MAX_CATEGORIES);
-    event.categories = event.categories.iter().filter_map(|c| mailcraft_names::incoming(c, MAX_LINE)).collect();
+    event.categories = event.categories.iter().filter_map(|c| mailwaraq_names::incoming(c, MAX_LINE)).collect();
     event.attendees.truncate(MAX_ATTENDEES);
     for person in event.organizer.iter_mut().chain(event.attendees.iter_mut().map(|a| &mut a.address)) {
         person.name = line(&person.name);
@@ -933,7 +933,7 @@ pub(crate) fn text_size(e: &Event) -> usize {
         e.origin.change_key.len(),
         e.origin.series.len(),
         e.online.as_ref().map_or(0, |o| o.join_url.len()),
-        e.exceptions.len().saturating_mul(std::mem::size_of::<mailcraft_time::Date>()),
+        e.exceptions.len().saturating_mul(std::mem::size_of::<mailwaraq_time::Date>()),
         people,
         categories,
     ]

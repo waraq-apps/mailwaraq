@@ -6,9 +6,9 @@
 
 use std::sync::{Arc, Mutex, mpsc};
 
-use mailcraft_engine::Session;
-use mailcraft_model::signing::Unsigned;
-use mailcraft_model::sync::{SyncRequest, SyncResult};
+use mailwaraq_engine::Session;
+use mailwaraq_model::signing::Unsigned;
+use mailwaraq_model::sync::{SyncRequest, SyncResult};
 use serde_json::json;
 
 use crate::{GraphResult, MailApp, Services};
@@ -17,7 +17,7 @@ const NOW: i64 = 1_791_993_600;
 
 #[test]
 fn a_signing_failure_of_the_graph_leg_outlives_a_clean_imap_leg() {
-    let mut a = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
+    let mut a = MailApp::new(Session::at(mailwaraq_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
     a.autosave = false;
     let pipe: Arc<Mutex<Option<mpsc::Sender<SyncResult>>>> = Default::default();
     let feed = pipe.clone();

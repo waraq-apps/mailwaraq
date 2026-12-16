@@ -4,8 +4,8 @@
 //! folder. What is done to a message from it is done in the message's own account, and each
 //! account's next Send/Receive asks its own server for it, as from that account's folder.
 
-use mailcraft_model::sync::{FolderDelta, RemoteOp, SyncResult};
-use mailcraft_model::{Address, Body, FolderKind, Id, Message};
+use mailwaraq_model::sync::{FolderDelta, RemoteOp, SyncResult};
+use mailwaraq_model::{Address, Body, FolderKind, Id, Message};
 use serde_json::json;
 
 use crate::Session;

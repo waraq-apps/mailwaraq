@@ -1,8 +1,8 @@
-# Translating MailCraft
+# Translating MailWaraq
 
 > **Last reviewed:** 2026-10-29 · **Last updated:** 2026-11-28 · **Change:** minor
 
-MailCraft's interface comes in English and, as preview languages, French, German, Spanish,
+MailWaraq's interface comes in English and, as preview languages, French, German, Spanish,
 Italian, Dutch, Romanian, Hungarian, Polish, Slovenian, Czech, Simplified Chinese, Georgian, Japanese, Hebrew, Brazilian Portuguese, European Portuguese and Turkish. Preview translations may be marked for further review; the initial Simplified Chinese catalogue was reviewed by its contributor.
 Simplified Chinese, Japanese and Hebrew are offered on desktop only until the browser build has a CJK or Hebrew font.
 File › Options names each preview in its own words ("Français (aperçu)", "Deutsch (Vorschau)", "Português do Brasil (pré-visualização)", "Português europeu (pré-visualização)"). Reviewing
@@ -50,7 +50,7 @@ has reviewed a whole language, its entry in `crates/i18n/src/lib.rs` stops being
 - Keep every `{placeholder}` as it is: the program fills it. Its place in the sentence may move.
 - Keep `&` before a letter (a keyboard accelerator), " › " between the parts of a menu path, and
   shortcut text such as `Ctrl+Shift+R`.
-- Don't translate the names of products and protocols: MailCraft, Microsoft 365, Outlook.com,
+- Don't translate the names of products and protocols: MailWaraq, Microsoft 365, Outlook.com,
   Gmail, Graph, IMAP, SMTP.
 - Use the language's own punctuation and the usual words of mail programs in it. Dates have their
   own entries (month and day names, patterns such as `{weekday} {day} {month}`), reordered as the

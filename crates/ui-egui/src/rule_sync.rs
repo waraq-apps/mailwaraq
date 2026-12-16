@@ -7,7 +7,7 @@
 //! with what is to be told to the server (`sync.ruleChanges`); the host tells it, then reads the
 //! server's rules whole, and the window takes in what the server made of the changes
 //! (`sync.applyRuleChanges`) and then what it has (`sync.applyRules`). The merge is the engine's
-//! ([`mailcraft_engine::cmd::rules_remote`]).
+//! ([`mailwaraq_engine::cmd::rules_remote`]).
 //!
 //! **The permission.** Reading the server's rules takes `MailboxSettings.Read`, which a sign-in
 //! asks for; changing them takes `MailboxSettings.ReadWrite`, which a new sign-in's page asks for
@@ -22,10 +22,10 @@ use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 use std::sync::mpsc::Receiver;
 
-use mailcraft_engine::cmd::rules_remote;
-use mailcraft_engine::sync_driver::{RulesCame, RulesFacts};
-use mailcraft_model::remote_rules::{RulesDownload, RulesUpload, RulesUploaded};
-use mailcraft_model::{Account, Id};
+use mailwaraq_engine::cmd::rules_remote;
+use mailwaraq_engine::sync_driver::{RulesCame, RulesFacts};
+use mailwaraq_model::remote_rules::{RulesDownload, RulesUpload, RulesUploaded};
+use mailwaraq_model::{Account, Id};
 
 use crate::task_sync::fingerprint;
 use crate::{MailApp, Tokens, now_ms};
@@ -34,7 +34,7 @@ use crate::{MailApp, Tokens, now_ms};
 pub struct RulesJob {
     pub account: Account,
     /// The account's sign-in settings, with the application id filled in.
-    pub oauth: mailcraft_model::OAuth,
+    pub oauth: mailwaraq_model::OAuth,
     /// The account's refresh token: the job gets its own token with it.
     pub refresh: String,
     /// What the server is to be told first. Empty for a job that only reads: nothing waits, or
@@ -68,7 +68,7 @@ pub struct RulesResult {
     pub errors: Vec<String>,
 }
 
-pub(crate) use mailcraft_engine::sync_driver::Permission;
+pub(crate) use mailwaraq_engine::sync_driver::Permission;
 
 /// The state of the rules jobs, in the window.
 #[derive(Default)]

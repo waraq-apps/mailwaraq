@@ -5,8 +5,8 @@
 
 use std::sync::{Arc, Mutex};
 
-use mailcraft_engine::Session;
-use mailcraft_model::{DavCalendar, DavChange, DavDownload, DavListing, DavRead, DavReadState, Id};
+use mailwaraq_engine::Session;
+use mailwaraq_model::{DavCalendar, DavChange, DavDownload, DavListing, DavRead, DavReadState, Id};
 use serde_json::json;
 
 use crate::{DavDone, DavJob, MailApp, Services};
@@ -16,7 +16,7 @@ const HOME: &str = "https://dav.example.org";
 const OTHER: &str = "https://cards.example.org";
 
 fn app(separate: bool) -> (MailApp, Id) {
-    let session = Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0);
+    let session = Session::at(mailwaraq_engine::sample::mailbox(NOW, 0), NOW, 0);
     let mut a = MailApp::new(session, Services::default());
     a.autosave = false;
     a.session.dav_enabled = true;
@@ -138,7 +138,7 @@ fn a_job_that_ended_without_an_answer_is_trouble_not_a_hang() {
 }
 
 /// A job that answers with `problem` and counts the jobs started.
-fn failing_job(a: &mut MailApp, problem: mailcraft_model::DavProblem) -> Arc<Mutex<Vec<std::collections::HashMap<String, String>>>> {
+fn failing_job(a: &mut MailApp, problem: mailwaraq_model::DavProblem) -> Arc<Mutex<Vec<std::collections::HashMap<String, String>>>> {
     let jobs: Arc<Mutex<Vec<std::collections::HashMap<String, String>>>> = Arc::default();
     let seen = jobs.clone();
     a.services.dav = Some(Box::new(move |job: DavJob| {
@@ -162,7 +162,7 @@ fn failing_job(a: &mut MailApp, problem: mailcraft_model::DavProblem) -> Arc<Mut
 fn a_password_the_server_refused_is_not_sent_again_until_the_owner_gives_another() {
     let (mut a, id) = app(false);
     a.passwords.insert(id, "mail".into());
-    let jobs = failing_job(&mut a, mailcraft_model::DavProblem::WrongPassword);
+    let jobs = failing_job(&mut a, mailwaraq_model::DavProblem::WrongPassword);
     a.dav_passwords.insert((id, HOME.into()), "held".into());
     a.dav_tick();
     a.dav_tick();
@@ -214,7 +214,7 @@ fn a_password_of_their_own_given_or_taken_back_forgets_what_was_held() {
 fn a_server_that_refused_a_password_is_tried_again_after_hours_and_the_owner_is_told() {
     let (mut a, id) = app(false);
     a.passwords.insert(id, "mail".into());
-    let jobs = failing_job(&mut a, mailcraft_model::DavProblem::WrongPassword);
+    let jobs = failing_job(&mut a, mailwaraq_model::DavProblem::WrongPassword);
     a.dav_tick();
     a.dav_tick();
     assert_eq!(jobs.lock().unwrap().len(), 1);
@@ -243,7 +243,7 @@ fn one_account_in_trouble_does_not_hold_up_another() {
     a.services.dav = Some(Box::new(move |job: DavJob| {
         log.lock().unwrap().push(job.ask.account);
         let (send, receive) = std::sync::mpsc::channel();
-        let problem = if job.ask.account == first { mailcraft_model::DavProblem::Unreachable } else { mailcraft_model::DavProblem::None };
+        let problem = if job.ask.account == first { mailwaraq_model::DavProblem::Unreachable } else { mailwaraq_model::DavProblem::None };
         let download = DavDownload {
             account: job.ask.account,
             email: job.ask.email.clone(),
@@ -299,7 +299,7 @@ fn say(a: &MailApp) -> String {
 fn i2_a_run_that_stopped_for_its_limits_is_not_trouble() {
     let (mut a, id) = app(false);
     a.passwords.insert(id, "mail".into());
-    let _ = failing_job(&mut a, mailcraft_model::DavProblem::Limits);
+    let _ = failing_job(&mut a, mailwaraq_model::DavProblem::Limits);
     a.dav_tick();
     a.dav_tick();
     assert!(!a.dav.trouble.contains_key(&id), "no back-off: more is waiting, and it goes on at the next run");
@@ -315,7 +315,7 @@ fn i5_the_owner_is_told_which_account_by_its_own_name_and_again_for_another_acco
     a.execute("account.davSet", json!({"id": second, "calendarHomes": ["https://dav2.example.org/cal/grace/"]})).unwrap();
     a.passwords.insert(first, "m1".into());
     a.passwords.insert(second, "m2".into());
-    let _ = failing_job(&mut a, mailcraft_model::DavProblem::WrongPassword);
+    let _ = failing_job(&mut a, mailwaraq_model::DavProblem::WrongPassword);
     a.dav_tick();
     a.dav_tick();
     let said = say(&a);
@@ -332,7 +332,7 @@ fn i5_the_owner_is_told_which_account_by_its_own_name_and_again_for_another_acco
 fn i5_a_refusal_is_forgotten_when_the_user_name_is_put_right() {
     let (mut a, id) = app(false);
     a.passwords.insert(id, "mail".into());
-    let jobs = failing_job(&mut a, mailcraft_model::DavProblem::WrongPassword);
+    let jobs = failing_job(&mut a, mailwaraq_model::DavProblem::WrongPassword);
     a.dav_tick();
     a.dav_tick();
     assert_eq!(jobs.lock().unwrap().len(), 1);
@@ -359,7 +359,7 @@ fn no_job_starts_while_the_credential_store_is_still_being_read() {
     // told the owner so, for a password that was remembered all along (#209).
     let (mut a, id) = app(false);
     a.ui.remember_sign_in = true;
-    let jobs = failing_job(&mut a, mailcraft_model::DavProblem::None);
+    let jobs = failing_job(&mut a, mailwaraq_model::DavProblem::None);
     let (send, receive) = std::sync::mpsc::channel();
     a.secret_read = Some((a.session.openings(), receive));
     a.dav_tick();
@@ -380,7 +380,7 @@ fn no_job_starts_while_the_credential_store_is_still_being_read() {
 fn r6_a_job_out_while_the_server_was_put_away_and_set_again_is_not_taken_in() {
     let (mut a, id) = app(false);
     a.passwords.insert(id, "mail".into());
-    let _ = failing_job(&mut a, mailcraft_model::DavProblem::Unreachable);
+    let _ = failing_job(&mut a, mailwaraq_model::DavProblem::Unreachable);
     a.dav_tick();
     // While the job is out: off, and on again with the same settings.
     a.execute("account.davOff", json!({"id": id})).unwrap();
@@ -394,7 +394,7 @@ fn r6_a_job_out_while_the_server_was_put_away_and_set_again_is_not_taken_in() {
 fn r6_an_account_that_is_full_is_said_once_while_it_stays_so_and_neither_it_nor_errors_hold_the_account_up() {
     let (mut a, id) = app(false);
     a.passwords.insert(id, "mail".into());
-    let run = |a: &mut MailApp, problem: mailcraft_model::DavProblem| {
+    let run = |a: &mut MailApp, problem: mailwaraq_model::DavProblem| {
         a.status_msg = None;
         let _ = failing_job(a, problem);
         a.dav.next = 0.0;
@@ -403,7 +403,7 @@ fn r6_an_account_that_is_full_is_said_once_while_it_stays_so_and_neither_it_nor_
         assert!(!a.dav.trouble.contains_key(&id), "{problem:?}: the next run comes at the usual time");
         say(a)
     };
-    use mailcraft_model::DavProblem as P;
+    use mailwaraq_model::DavProblem as P;
     assert!(run(&mut a, P::Full).contains("as much"));
     assert!(run(&mut a, P::Full).is_empty(), "said once while every run finds it so");
     assert!(run(&mut a, P::None).is_empty());
@@ -418,7 +418,7 @@ fn r6_an_account_that_is_full_is_said_once_while_it_stays_so_and_neither_it_nor_
 
 /// A job whose answer, `problem` and the origins that took their password, waits until the test
 /// lets it go; and the passwords each job was given.
-fn held_job(a: &mut MailApp, problem: mailcraft_model::DavProblem, took: &[&str]) -> (Jobs, std::sync::mpsc::Sender<()>) {
+fn held_job(a: &mut MailApp, problem: mailwaraq_model::DavProblem, took: &[&str]) -> (Jobs, std::sync::mpsc::Sender<()>) {
     type Answer = (std::sync::mpsc::Sender<DavDone>, DavDownload);
     let jobs: Jobs = Arc::default();
     let seen = jobs.clone();
@@ -468,7 +468,7 @@ fn until_taken_in(a: &mut MailApp, id: Id) {
 #[test]
 fn a_password_given_while_the_refused_job_was_out_is_kept() {
     let (mut a, id) = app(true);
-    let (jobs, go) = held_job(&mut a, mailcraft_model::DavProblem::WrongPassword, &[]);
+    let (jobs, go) = held_job(&mut a, mailwaraq_model::DavProblem::WrongPassword, &[]);
     a.dav_passwords.insert((id, HOME.into()), "old".into());
     a.dav_tick();
     assert_eq!(jobs.lock().unwrap().len(), 1, "the job is out with the old password");
@@ -483,7 +483,7 @@ fn a_password_given_while_the_refused_job_was_out_is_kept() {
 fn a_server_that_took_its_password_keeps_it_when_another_refuses() {
     let (mut a, id) = app(true);
     a.execute("account.davSet", json!({"id": id, "contactHomes": [format!("{OTHER}/card/ada/")]})).unwrap();
-    let (_, go) = held_job(&mut a, mailcraft_model::DavProblem::WrongPassword, &[HOME]);
+    let (_, go) = held_job(&mut a, mailwaraq_model::DavProblem::WrongPassword, &[HOME]);
     a.dav_passwords.insert((id, HOME.into()), "calendars".into());
     a.dav_passwords.insert((id, OTHER.into()), "contacts".into());
     a.dav_tick();

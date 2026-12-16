@@ -5,8 +5,8 @@
 //! its paperclip. As Outlook has it: a meeting invitation's own calendar part isn't a file, a
 //! calendar file attached to a mail is.
 
-use mailcraft_model::sync::{GraphMessage, MessagePage, ServerMessage};
-use mailcraft_model::{AccountKind, Folder, FolderKind, Mailbox};
+use mailwaraq_model::sync::{GraphMessage, MessagePage, ServerMessage};
+use mailwaraq_model::{AccountKind, Folder, FolderKind, Mailbox};
 
 use super::*;
 use crate::columns::{has_files, sorts_with_files};
@@ -42,7 +42,7 @@ fn mailbox() -> (Mailbox, Id) {
     mb.accounts[0].kind = AccountKind::Microsoft;
     let folder = mb.alloc_id();
     mb.folders.push(Folder { id: folder, account, name: "Inbox".into(), kind: FolderKind::Inbox, ..Default::default() });
-    mb.folder_mut(folder).unwrap().server = Some(mailcraft_model::ServerFolder { id: "F".into(), ..Default::default() });
+    mb.folder_mut(folder).unwrap().server = Some(mailwaraq_model::ServerFolder { id: "F".into(), ..Default::default() });
     (mb, account)
 }
 
@@ -206,13 +206,13 @@ fn a_draft_goes_by_its_own_files() {
         folder: drafts,
         draft: true,
         subject: "Plan".into(),
-        to: vec![mailcraft_model::Address::new("", "kit@example.net")],
+        to: vec![mailwaraq_model::Address::new("", "kit@example.net")],
         body: read.body,
         attachments: read.attachments,
         server: Some(ServerMessage { id: "D-1".into(), folder: "F-dr".into(), ..Default::default() }),
         // What a page said before its file was taken off here.
         server_attachments: Some(false),
-        server_draft: Some(mailcraft_model::sync::ServerDraft { marker: "mailcraft-draft-1".into(), ..Default::default() }),
+        server_draft: Some(mailwaraq_model::sync::ServerDraft { marker: "mailwaraq-draft-1".into(), ..Default::default() }),
         ..Default::default()
     };
     let id = s.mailbox.add_message(m).unwrap();

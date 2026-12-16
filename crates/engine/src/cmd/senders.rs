@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! An account's other sender addresses (#797): the aliases and role addresses its outgoing
-//! server lets it send from. The model is `mailcraft_model::senders`; a message's From is
+//! server lets it send from. The model is `mailwaraq_model::senders`; a message's From is
 //! `compose.set`'s `from`, and a reply or forward is from the address the original was sent to.
 
-use mailcraft_model::{Account, AccountKind, MAX_SENDER_ADDRESSES, SenderAddress, SenderProblem, clean_sender_addresses};
+use mailwaraq_model::{Account, AccountKind, MAX_SENDER_ADDRESSES, SenderAddress, SenderProblem, clean_sender_addresses};
 use serde_json::{Value, json};
 
 use super::bad;

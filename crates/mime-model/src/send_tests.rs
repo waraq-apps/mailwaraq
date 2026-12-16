@@ -3,7 +3,7 @@
 //! What goes to other people carries none of this mailbox's own marks (#2350); the copy kept here
 //! keeps them.
 
-use mailcraft_model::{Address, FlagStatus, Message};
+use mailwaraq_model::{Address, FlagStatus, Message};
 
 use crate::{WriteOptions, write, write_to_send};
 

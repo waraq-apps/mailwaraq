@@ -165,7 +165,7 @@ fn a_message_whose_html_is_kept_on_disk_reads_as_nothing_until_it_is_brought_in(
     assert_eq!(stub.body.text, "Only text.");
 }
 
-/// Rough cost of the shown text (`cargo test -p mailcraft-model --release shown_text_cost -- --ignored --nocapture`).
+/// Rough cost of the shown text (`cargo test -p mailwaraq-model --release shown_text_cost -- --ignored --nocapture`).
 #[test]
 #[ignore = "a timing note, not a check"]
 fn shown_text_cost() {
@@ -230,7 +230,7 @@ fn a_costly_body_is_worked_out_once() {
     assert_eq!(remembered::worked(), before + 2);
 }
 
-/// Rough cost (`cargo test -p mailcraft-model --release costly_body_cost -- --ignored --nocapture`).
+/// Rough cost (`cargo test -p mailwaraq-model --release costly_body_cost -- --ignored --nocapture`).
 #[test]
 #[ignore = "a timing note, not a check"]
 fn costly_body_cost() {
@@ -281,7 +281,7 @@ fn what_is_remembered_stays_within_its_budget() {
 /// alt text the pane writes.
 #[test]
 fn a_search_finds_every_word_a_body_shows() {
-    use mailcraft_html::corpus::*;
+    use mailwaraq_html::corpus::*;
     let corpus = [
         OUTLOOK_REPLY,
         GMAIL_REPLY,
@@ -337,7 +337,7 @@ fn found(html: &str, text: &str, word: &str) -> bool {
 }
 
 /// Rough cost of a search through 10,000 bodies with no word index
-/// (`cargo test -p mailcraft-model --release search_without_index_cost -- --ignored --nocapture`).
+/// (`cargo test -p mailwaraq-model --release search_without_index_cost -- --ignored --nocapture`).
 #[test]
 #[ignore = "a timing note, not a check"]
 fn search_without_index_cost() {

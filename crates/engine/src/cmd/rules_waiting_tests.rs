@@ -5,11 +5,11 @@
 //! for a Microsoft account and an Exchange server account, and through a JMAP account's fetch
 //! too, though its runs don't yet put new mail through the rules as it arrives.
 
-use mailcraft_model::sync::{
+use mailwaraq_model::sync::{
     EwsFolderDeltas, EwsMailResult, EwsMessagePage, FolderListing, GraphFetchResult, GraphFetched, GraphFolder, GraphMailResult, GraphMessage,
     JmapMailResult, MessagePage, ServerMessage,
 };
-use mailcraft_model::{Address, FlagStatus, FolderKind, Id, Message, ServerFolder};
+use mailwaraq_model::{Address, FlagStatus, FolderKind, Id, Message, ServerFolder};
 use serde_json::json;
 
 use crate::Session;
@@ -175,7 +175,7 @@ fn an_exchange_rule_reading_text_waits_on_new_mail_older_than_mail_to_keep_offli
     // 2026-10-15.
     const NOW: i64 = 1_792_000_000;
     const DAY: i64 = 86_400;
-    let mut s = Session::at(mailcraft_model::Mailbox::with_local_account("", ""), NOW, 0);
+    let mut s = Session::at(mailwaraq_model::Mailbox::with_local_account("", ""), NOW, 0);
     let url = "https://exchange.example.org/EWS/Exchange.asmx";
     let account = s.run("account.add", &json!({"email": ME, "kind": "exchange", "ews": {"url": url}})).unwrap()["id"].as_u64().unwrap();
     let rule =
@@ -267,7 +267,7 @@ fn arrives(s: &mut Session, account: Id, subject: &str) {
 /// An IMAP account beside the one under test, read once: its Inbox, which a rule of the other
 /// account copies Zoe's mail into, and the account.
 fn imap_inbox(s: &mut Session) -> (Id, Id) {
-    use mailcraft_model::sync::{FolderDelta, SyncResult};
+    use mailwaraq_model::sync::{FolderDelta, SyncResult};
     let servers = json!({"email": "blake@other.example", "incoming": {"host": "imap.other.example"}, "outgoing": {"host": "smtp.other.example"}});
     let b = s.run("account.add", &servers).unwrap()["id"].as_u64().unwrap();
     let delta = FolderDelta { remote: "INBOX".into(), kind: FolderKind::Inbox, uid_validity: 9, ..Default::default() };
@@ -285,7 +285,7 @@ fn copy_out(s: &mut Session, account: Id, to: Id) {
 /// The copies in `to`, and those waiting to be made on the server of `b`.
 fn copies(s: &Session, to: Id, b: Id) -> (usize, usize) {
     let made = s.mailbox.messages.values().filter(|m| m.folder == to).count();
-    let placed = s.mailbox.queued.iter().filter(|q| matches!(q, mailcraft_model::Queued::PlaceMessage { account, .. } if *account == b)).count();
+    let placed = s.mailbox.queued.iter().filter(|q| matches!(q, mailwaraq_model::Queued::PlaceMessage { account, .. } if *account == b)).count();
     (made, placed)
 }
 
@@ -378,7 +378,7 @@ fn a_jmap_rule_copying_listed_mail_into_another_account_copies_it_once_it_is_fet
 /// the message goes as the server says, and that is all.
 #[test]
 fn a_copy_into_another_account_that_waits_for_a_download_that_never_comes_leaves_nothing_waiting() {
-    use mailcraft_model::Queued;
+    use mailwaraq_model::Queued;
     let mut s = Session::empty();
     let account = s.run("account.add", &json!({"email": ME, "kind": "microsoft"})).unwrap()["id"].as_u64().unwrap();
     let inbox = s.mailbox.folder_of_kind(account, FolderKind::Inbox).unwrap();
@@ -604,7 +604,7 @@ fn a_fetch_runs_rules_that_waited_for_time_as_they_would_have_run() {
     let m = here(&s, account, "N1").id;
     let message = std::sync::Arc::make_mut(s.mailbox.messages.get_mut(&m).unwrap());
     let waiting = message.rules_waiting.as_mut().unwrap();
-    (waiting.deferred, waiting.rules) = (true, vec![mailcraft_model::RuleWaiting { rule: s.mailbox.rules[0].id, delete_only: false }]);
+    (waiting.deferred, waiting.rules) = (true, vec![mailwaraq_model::RuleWaiting { rule: s.mailbox.rules[0].id, delete_only: false }]);
     s.run("mail.flag", &json!({"id": m})).unwrap();
     let fetched = vec![whole("N1", "Plan", "", "The plan.")];
     graph_mail::apply_graph_fetch(&mut s, GraphFetchResult { account, email: ME.into(), fetched, ..Default::default() }).unwrap();
@@ -753,7 +753,7 @@ fn a_move_that_waited_past_a_rule_that_couldnt_tell_is_made_once_downloaded() {
 /// later rule copies nothing into another account (#566).
 #[test]
 fn run_rules_now_copies_nothing_into_another_account_past_a_header_rule_that_cant_tell() {
-    use mailcraft_model::sync::{FolderDelta, SyncResult};
+    use mailwaraq_model::sync::{FolderDelta, SyncResult};
     let mut s = Session::empty();
     let servers = json!({"email": "ada@mail.example", "incoming": {"host": "imap.mail.example"}, "outgoing": {"host": "imap.mail.example"}});
     let a = s.run("account.add", &servers).unwrap()["id"].as_u64().unwrap();
@@ -787,8 +787,8 @@ fn run_rules_now_copies_nothing_into_another_account_past_a_header_rule_that_can
 /// doesn't put it onto that server past it (#566).
 #[test]
 fn a_server_rule_with_parts_not_known_here_that_stops_holds_a_copy_onto_another_server() {
-    use mailcraft_model::remote_rules::{RemoteRule, RulesDownload};
-    use mailcraft_model::{Action, Condition};
+    use mailwaraq_model::remote_rules::{RemoteRule, RulesDownload};
+    use mailwaraq_model::{Action, Condition};
     let mut failed = Vec::new();
     for action in ["copyTo", "moveTo"] {
         let mut s = Session::empty();
@@ -823,8 +823,8 @@ fn a_server_rule_with_parts_not_known_here_that_stops_holds_a_copy_onto_another_
 /// The same server rule with every part known stops the copy too.
 #[test]
 fn a_known_server_rule_that_stops_holds_the_copy() {
-    use mailcraft_model::remote_rules::{RemoteRule, RulesDownload};
-    use mailcraft_model::{Action, Condition};
+    use mailwaraq_model::remote_rules::{RemoteRule, RulesDownload};
+    use mailwaraq_model::{Action, Condition};
     let mut s = Session::empty();
     let (account, _, _) = microsoft_with(&mut s, "Kept");
     let (to, b) = imap_inbox(&mut s);
@@ -932,7 +932,7 @@ fn run_rules_now_puts_nothing_onto_another_server_past_an_exception_about_me_it_
 }
 
 /// An Exchange server lists a recipient its directory knows by an `EX`
-/// address with the name alone (`mailcraft_ews::items::mailbox`), so the listing doesn't say
+/// address with the name alone (`mailwaraq_ews::items::mailbox`), so the listing doesn't say
 /// whether I am in To. A rule "from Zoe, except if my address is in To: delete it" can't tell
 /// yet, and must not act on the guess that I am not; once fetched, To says I am.
 #[test]
@@ -1000,7 +1000,7 @@ fn a_copy_that_waited_is_made_when_another_rule_put_the_mail_in_deleted_items() 
 /// copy was made of it, and the copy would never come (#566).
 #[test]
 fn a_move_into_another_account_waits_behind_a_copy_that_waits() {
-    use mailcraft_model::sync::{FolderDelta, SyncResult};
+    use mailwaraq_model::sync::{FolderDelta, SyncResult};
     let mut s = Session::empty();
     let (account, _, _) = microsoft_with(&mut s, "Kept");
     let (to, b) = imap_inbox(&mut s);
@@ -1124,7 +1124,7 @@ fn an_exception_for_the_end_of_a_subject_a_listing_cut_waits_for_the_download() 
         assert!(m.headers_cut && m.subject.chars().count() <= 998, "{action}: the listing's subject is said cut");
         assert_eq!((m.folder, copies(&s, to, b).1), (inbox, 0), "{action}: acted on past an exception the listing cut off");
     }
-    // A Microsoft account's listing, cut as `mailcraft_net` cuts it.
+    // A Microsoft account's listing, cut as `mailwaraq_net` cuts it.
     let mut s = Session::empty();
     let (account, inbox, _) = microsoft_with(&mut s, "Kept");
     let (to, b) = imap_inbox(&mut s);
@@ -1241,7 +1241,7 @@ fn a_second_delivery_at_a_later_inbox_check_is_mail_the_account_had() {
         "conditions": [{"type": "subjectContains", "value": "news"}], "actions": [{"type": "copyTo", "value": copies}]});
     s.run("rules.add", &rule).unwrap();
     let twin = |id: &str| GraphMessage { message_id: "weekly@list.example".into(), ..listed(id, "F-in", "Weekly news") };
-    // A check: a piece for each page, then the one that ends it, as `mailcraft_net` hands them over.
+    // A check: a piece for each page, then the one that ends it, as `mailwaraq_net` hands them over.
     let check = |s: &mut Session, pages: Vec<GraphMessage>| {
         let piece = |messages: Vec<GraphMessage>, end: bool| GraphMailResult {
             account,
@@ -1479,7 +1479,7 @@ Content-Type: application/octet-stream; name=\"big.bin\"\r\nContent-Disposition:
 /// version is here, the rules go by it.
 #[test]
 fn a_downloaded_draft_relisted_keeps_what_it_was_and_no_rule_decides_on_it_until_it_is_fetched() {
-    use mailcraft_model::{Action, Condition, Importance, Matching, Rule, Sensitivity};
+    use mailwaraq_model::{Action, Condition, Importance, Matching, Rule, Sensitivity};
     let conditions = [
         Condition::FromContains(vec!["ada".into()]),
         Condition::ToContains(vec!["ben".into()]),
@@ -1638,6 +1638,6 @@ fn an_account_that_no_longer_fetches_again_keeps_nothing_waiting_for_it() {
     s.run("account.edit", &json!({"id": account, "kind": "exchange", "ews": {"url": "https://exchange.example.org/EWS/Exchange.asmx"}})).ok();
     assert!(s.mailbox.message(id).unwrap().stale, "an account that fetches again keeps it waiting");
     s.run("account.edit", &json!({"id": account, "kind": "imap", "incoming": {"host": "imap.example.org"}})).unwrap();
-    assert_eq!(s.mailbox.account(account).unwrap().kind, mailcraft_model::AccountKind::Imap);
+    assert_eq!(s.mailbox.account(account).unwrap().kind, mailwaraq_model::AccountKind::Imap);
     assert!(!s.mailbox.message(id).unwrap().stale);
 }

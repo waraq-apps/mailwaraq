@@ -35,9 +35,9 @@ use std::sync::Arc;
 use std::sync::mpsc::{Receiver, TryRecvError};
 
 use egui::{Color32, Sense, Stroke, Ui, vec2};
-pub use mailcraft_model::auth_results::vouched;
-use mailcraft_model::auth_results::{domain, sender};
-use mailcraft_model::{Id, Message};
+pub use mailwaraq_model::auth_results::vouched;
+use mailwaraq_model::auth_results::{domain, sender};
+use mailwaraq_model::{Id, Message};
 use serde_json::{Value, json};
 
 use super::Place;
@@ -244,7 +244,7 @@ fn remembered_unvouched(app: &MailApp, m: &Message) -> bool {
 /// Whether `address` is one of the contacts' own addresses: that address exactly, letter case
 /// aside, and plain ASCII ([`sender`]), so that a lookalike stands for nobody. Not one of a
 /// contact an agent made or gave the address to, until the owner has edited that contact
-/// ([`mailcraft_model::Contact::by_agent`]).
+/// ([`mailwaraq_model::Contact::by_agent`]).
 ///
 /// This is asked at every frame, for the reading pane and for each row of a list, so the contacts
 /// are read once, into a set of the addresses, which is made again when the mailbox changes.
@@ -622,7 +622,7 @@ pub fn line(app: &mut MailApp, ui: &mut Ui, m: &Message, doc: &Doc, access: Acce
 /// A number of bytes for the owner to read: `340 KB`, `12.4 MB`.
 fn size_label(bytes: u64) -> String {
     // (In KB at least.)
-    mailcraft_model::size_label_in(crate::i18n::current(), bytes.max(1024))
+    mailwaraq_model::size_label_in(crate::i18n::current(), bytes.max(1024))
 }
 
 /// The rows of File › Options: the switch for all mail, the senders and the domains that are
