@@ -151,24 +151,9 @@ impl<W: Copy + Eq> ResetBridge<W> {
         event: &WindowEvent,
         events: &mut Vec<Event>,
     ) -> bool {
-        let WindowEvent::ImeResetCompleted { request_id } = event else {
-            return false;
-        };
-        let Some(pending) = self.pending else {
-            return false;
-        };
-        if self.window != Some(window)
-            || pending.id.viewport_id() != viewport
-            || pending.id.as_u64() != *request_id
-            || !pending.dispatched
-        {
-            return false;
-        }
-        self.pending = None;
-        events.push(Event::ImeResetCompleted {
-            request_id: pending.id,
-        });
-        true
+        // The program's winit sends no completion event ([`crate::State`] reports it at once).
+        let _ = (window, viewport, event, events);
+        false
     }
 }
 

@@ -2229,18 +2229,6 @@ impl State {
                 }
             }
 
-            WindowEvent::ImeResetCompleted { .. } => {
-                let forwarded = self.ime_reset.on_event(
-                    window.id(),
-                    self.viewport_id,
-                    event,
-                    &mut self.egui_input.events,
-                );
-                EventResponse {
-                    repaint: forwarded,
-                    consumed: false,
-                }
-            }
             WindowEvent::Ime(ime) => {
                 if matches!(ime, winit::event::Ime::Commit(_))
                     && let Some((before_bytes, after_bytes)) = ime_delete_surrounding(window)
@@ -3545,7 +3533,10 @@ impl State {
                 .is_some_and(|ime| ime.should_interrupt_composition && ime.reset_request.is_none());
         if reset_request.is_some() || stock_interrupt {
             if let Some(request) = reset_request {
-                window.reset_ime_with_request(request.as_u64());
+                // The program's winit has no tokened reset: interrupt, and report it done.
+                window.set_ime_allowed(false);
+                window.set_ime_allowed(true);
+                self.egui_input.events.push(egui::Event::ImeResetCompleted { request_id: request });
             } else {
                 // Preserve the stock untokened interruption operation and timing.
                 window.set_ime_allowed(false);
@@ -6197,9 +6188,8 @@ pub fn create_winit_window_attributes_with_startup_notify(
         if let Some(show) = _taskbar {
             window_attributes = window_attributes.with_skip_taskbar(!show);
         }
-        if let Some(tool_window) = _tool_window {
-            window_attributes = window_attributes.with_tool_window(tool_window);
-        }
+        // Tool windows need a winit this program doesn't use.
+        let _ = _tool_window;
 
         // don't request the undecorated-window drop shadow in fullscreen (#8399)
         let want_undecorated_shadow = !decorations.unwrap_or(true) && !fullscreen.unwrap_or(false);
@@ -6413,7 +6403,6 @@ pub fn short_window_event_description(event: &winit::event::WindowEvent) -> &'st
         WindowEvent::KeyboardInput { .. } => "WindowEvent::KeyboardInput",
         WindowEvent::ModifiersChanged { .. } => "WindowEvent::ModifiersChanged",
         WindowEvent::Ime { .. } => "WindowEvent::Ime",
-        WindowEvent::ImeResetCompleted { .. } => "WindowEvent::ImeResetCompleted",
         WindowEvent::CursorMoved { .. } => "WindowEvent::CursorMoved",
         WindowEvent::CursorEntered { .. } => "WindowEvent::CursorEntered",
         WindowEvent::CursorLeft { .. } => "WindowEvent::CursorLeft",
