@@ -2686,6 +2686,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "http"
+version = "1.6.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a07dc2d082802d1782faa5b3c8ac252f3a4fc89f51e76c3f37dc2d1a5b857c05"
+dependencies = [
+ "bytes",
+ "itoa",
+]
+
+[[package]]
+name = "httparse"
+version = "1.10.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6dbf3de79e51f3d586ab4cb9d5c3e2c14aa28ed23d180cf89b4df0454a69cc87"
+
+[[package]]
 name = "hybrid-array"
 version = "0.4.15"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3577,6 +3593,7 @@ dependencies = [
 name = "mailwaraq-spell"
 version = "0.16.0"
 dependencies = [
+ "flate2",
  "proptest",
 ]
 
@@ -3628,6 +3645,9 @@ dependencies = [
  "skrifa 0.50.0",
  "tempfile",
  "toml",
+ "waraq-about",
+ "waraq-egui-kit",
+ "waraq-licence",
  "zeroize",
 ]
 
@@ -6807,6 +6827,35 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8ecb6da28b8a351d773b68d5825ac39017e680750f980f3a1a85cd8dd28a47c1"
 
 [[package]]
+name = "ureq"
+version = "3.5.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3ac5cecf619ca81f66a96482db09687c9f7465af65f4300a8c30cca05bd5a59d"
+dependencies = [
+ "base64 0.23.1",
+ "log",
+ "percent-encoding",
+ "rustls",
+ "rustls-pki-types",
+ "rustls-platform-verifier",
+ "ureq-proto",
+ "utf8-zero",
+ "webpki-roots",
+]
+
+[[package]]
+name = "ureq-proto"
+version = "0.7.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "cab9375d563e483ef4fa1268fbd7c0fefc0e39598920872e1e7eff4f05210b57"
+dependencies = [
+ "base64 0.23.1",
+ "http",
+ "httparse",
+ "log",
+]
+
+[[package]]
 name = "usvg"
 version = "0.50.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6824,6 +6873,12 @@ dependencies = [
  "svgtypes",
  "tiny-skia-path 0.12.0",
 ]
+
+[[package]]
+name = "utf8-zero"
+version = "0.8.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b8c0a043c9540bae7c578c88f91dda8bd82e59ae27c21baca69c8b191aaf5a6e"
 
 [[package]]
 name = "uuid"
@@ -6888,6 +6943,43 @@ checksum = "29790946404f91d9c5d06f9874efddea1dc06c5efe94541a7d6863108e3a5e4b"
 dependencies = [
  "same-file",
  "winapi-util",
+]
+
+[[package]]
+name = "waraq-about"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=about-v1.0.0#297be5de649f98a604f5cb305da0addf86a330ff"
+dependencies = [
+ "egui",
+ "waraq-egui-kit",
+]
+
+[[package]]
+name = "waraq-egui-kit"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-egui-kit?rev=ee46aaace97a0520428c9b96bcc2a8e6d7c18556#ee46aaace97a0520428c9b96bcc2a8e6d7c18556"
+dependencies = [
+ "egui",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "waraq-licence"
+version = "1.1.0"
+source = "git+https://github.com/waraq-apps/waraq-licence?tag=v1.1.0#dc3e78eba51dc0097ac3a8ad55a1885c2af6aecc"
+dependencies = [
+ "base64 0.22.1",
+ "egui",
+ "getrandom 0.3.4",
+ "hmac 0.12.1",
+ "p256 0.13.2",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "ureq",
+ "waraq-egui-kit",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -7121,6 +7213,15 @@ name = "webpki-root-certs"
 version = "1.0.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e49d0e65abc00c142e8f9428da991da9f1a250c39be97459901eb12b9b49f62a"
+dependencies = [
+ "rustls-pki-types",
+]
+
+[[package]]
+name = "webpki-roots"
+version = "1.0.12"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7265c9301c16a8711c992c2d8da90ee77ef54b1ed51482d6dfeb00dc756b1297"
 dependencies = [
  "rustls-pki-types",
 ]
