@@ -171,6 +171,11 @@ impl PaintList {
         self.0.get_mut(idx.0).map(f);
     }
 
+    /// Change every shape added since the list had `start` entries, in place.
+    pub fn mutate_since(&mut self, start: usize, f: impl FnMut(&mut ClippedShape)) {
+        self.0.iter_mut().skip(start).for_each(f);
+    }
+
     /// Transform each [`Shape`] and clip rectangle by this much, in-place
     pub fn transform(&mut self, transform: TSTransform) {
         let end = self.next_idx();

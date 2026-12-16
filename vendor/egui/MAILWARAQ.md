@@ -10,4 +10,5 @@ MailWaraq's changes:
   window's left-to-right layout code mirrors by itself.
 - Left and right panels swap sides.
 - egui-winit builds on the program's winit: without the fork's tokened IME reset and tool windows.
+- `PaintList::mutate_since`, for mirroring rows the program paints by hand.
 - The collapsing header no longer mirrors its row by hand.

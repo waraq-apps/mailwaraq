@@ -683,6 +683,10 @@ fn header(app: &mut MailApp, ui: &mut Ui, m: &Arc<Message>, place: Place, pictur
                         if more > 0 {
                             names.push_str(&format!("; {}", tln!(more, "and {n} more", "and {n} more")));
                         }
+                        // Right to left, the addresses keep their own direction inside the line.
+                        if crate::rtl::is_rtl() {
+                            names = format!("\u{2066}{names}\u{2069}");
+                        }
                         let said = crate::i18n::fmt(said, &[("names", &names)]);
                         let text = egui::RichText::new(said).font(regular(11.5)).color(t.text_dim);
                         fields.add(ui, field, egui::Label::new(text).truncate());

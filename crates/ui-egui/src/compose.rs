@@ -68,9 +68,11 @@ fn line(ui: &mut Ui, label: &str, label_width: f32, right: f32) -> Rect {
     let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 30.0), Sense::hover());
     let end = r.max.x - 12.0 - right;
     let start = (r.min.x + 16.0 + label_width).min(end);
+    let mark = crate::rtl::mark(ui.painter());
     paint_clipped(ui.painter(), pos2(r.min.x + 16.0, r.center().y), (start - r.min.x - 24.0).max(0.0), label, regular(12.0), t.text_dim);
     ui.painter().line_segment([pos2(r.min.x + 16.0, r.max.y), pos2(r.max.x - 12.0, r.max.y)], Stroke::new(1.0, t.border));
-    Rect::from_min_max(pos2(start, r.min.y + 3.0), pos2(end, r.max.y - 3.0))
+    crate::rtl::mirror_since(ui.painter(), mark, r);
+    crate::rtl::flip(r, Rect::from_min_max(pos2(start, r.min.y + 3.0), pos2(end, r.max.y - 3.0)))
 }
 
 /// The text of a labelled line, `width` wide.
@@ -80,7 +82,7 @@ fn line_edit<'t>(text: &'t mut String, id: egui::Id, hint: &str, width: f32) -> 
         .frame(egui::Frame::NONE)
         .hint_text(hint)
         .font(regular(13.0))
-        .align(egui::Align2::LEFT_CENTER)
+        .align(crate::rtl::anchor())
         .desired_width(width)
 }
 
@@ -379,6 +381,7 @@ fn signing_line(app: &mut MailApp, ui: &mut Ui, c: &Shown) {
     };
     let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 26.0), Sense::hover());
     let icon = Rect::from_center_size(pos2(r.min.x + 24.0, r.center().y), vec2(16.0, 16.0));
+    let mark = crate::rtl::mark(ui.painter());
     icons::paint(ui.painter(), icon, "digitalSign", if problem { t.red } else { t.icon }, t.accent);
     let resp = ui.interact(r, ui.scope_id().with("compose_signing"), Sense::click());
     // Read out as what it says, a button that opens Digital Signatures.
@@ -389,6 +392,7 @@ fn signing_line(app: &mut MailApp, ui: &mut Ui, c: &Shown) {
         let _ = app.run("ui.dialog", json!({"name": "digitalSignatures", "account": c.account}));
     }
     ui.painter().line_segment([pos2(r.min.x + 16.0, r.max.y), pos2(r.max.x - 12.0, r.max.y)], Stroke::new(1.0, t.border));
+    crate::rtl::mirror_since(ui.painter(), mark, r);
 }
 
 /// What Encrypt will do to the message at Send, shown before it (#30 R16a): Encrypted, to how many
@@ -407,6 +411,7 @@ fn encryption_line(app: &mut MailApp, ui: &mut Ui) {
     let Some((text, problem)) = line else { return };
     let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 26.0), Sense::hover());
     let icon = Rect::from_center_size(pos2(r.min.x + 24.0, r.center().y), vec2(16.0, 16.0));
+    let mark = crate::rtl::mark(ui.painter());
     icons::paint(ui.painter(), icon, "lock", if problem { t.red } else { t.icon }, t.accent);
     let colour = if problem { t.red } else { t.text_dim };
     paint_clipped(ui.painter(), pos2(r.min.x + 40.0, r.center().y), (r.width() - 52.0).max(0.0), &text, regular(12.0), colour);
@@ -415,6 +420,7 @@ fn encryption_line(app: &mut MailApp, ui: &mut Ui) {
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, &text));
     resp.on_hover_text(format!("{}: {text}", tl!("Encrypt")));
     ui.painter().line_segment([pos2(r.min.x + 16.0, r.max.y), pos2(r.max.x - 12.0, r.max.y)], Stroke::new(1.0, t.border));
+    crate::rtl::mirror_since(ui.painter(), mark, r);
 }
 
 fn attachment_chip(app: &mut MailApp, ui: &mut Ui, t: &Tokens, compose: u64, index: usize, name: &str, size: &str) {
@@ -621,16 +627,20 @@ fn header_fields(app: &mut MailApp, ui: &mut Ui, c: &Shown, focus_to: bool) {
     let choice = from_list::has_choice(&app.session.mailbox);
     if choice {
         let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 30.0), Sense::hover());
+        let mark = crate::rtl::mark(ui.painter());
         paint_clipped(ui.painter(), pos2(r.min.x + 16.0, r.center().y), (label_width - 8.0).max(0.0), from, regular(12.0), t.text_dim);
+        crate::rtl::mirror_since(ui.painter(), mark, r);
         let current = from_list::current(&app.session.mailbox, c.account, &c.from);
         let end = r.max.x - 12.0;
         let pick = Rect::from_min_max(pos2((r.min.x + 16.0 + label_width).min(end), r.min.y + 4.0), pos2(end, r.max.y - 4.0));
-        app.hit.add("composeFrom", 0, pick);
-        let resp = ui.interact(pick, ui.scope_id().with("compose_from"), Sense::click());
+        app.hit.add("composeFrom", 0, crate::rtl::flip(r, pick));
+        let resp = ui.interact(crate::rtl::flip(r, pick), ui.scope_id().with("compose_from"), Sense::click());
+        let mark = crate::rtl::mark(ui.painter());
         if resp.hovered() {
             ui.painter().rect_filled(pick.expand2(vec2(4.0, 0.0)), 4.0, t.hover);
         }
         paint_clipped(ui.painter(), pos2(pick.min.x, pick.center().y), pick.width(), &format!("{current} ▾"), regular(13.0), t.text);
+        crate::rtl::mirror_since(ui.painter(), mark, r);
         // (In the order of the folder pane, #702; an account's other addresses under its own.)
         let choices = from_list::choices(&app.session.mailbox);
         let opening = !egui::Popup::is_id_open(ui.ctx(), egui::Popup::default_response_id(&resp));
@@ -675,6 +685,7 @@ fn header_fields(app: &mut MailApp, ui: &mut Ui, c: &Shown, focus_to: bool) {
         // A quiet way to get the Bcc line.
         let last = ui.min_rect();
         let br = Rect::from_min_size(pos2(last.max.x - 12.0 - bcc_width, top + if choice { 34.0 } else { 4.0 }), vec2(bcc_width, 22.0));
+        let br = crate::rtl::flip(last, br);
         let resp = ui.interact(br, ui.scope_id().with("show_bcc"), Sense::click());
         let color = if resp.hovered() { t.accent_text } else { t.text_dim };
         ui.painter().with_clip_rect(br).text(br.center(), Align2::CENTER_CENTER, bcc, regular(11.5), color);

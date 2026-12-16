@@ -501,7 +501,8 @@ fn scroll_style(ui: &mut Ui, t: &Tokens) {
 
 /// The lane the scroll bar's handle runs in, right of the rows: a step darker than the list.
 fn scroll_lane(outer: Rect) -> Rect {
-    Rect::from_min_max(pos2(outer.max.x - SCROLL_MARGIN - SCROLL_TRACK, outer.min.y), pos2(outer.max.x - SCROLL_MARGIN, outer.max.y))
+    let lane = Rect::from_min_max(pos2(outer.max.x - SCROLL_MARGIN - SCROLL_TRACK, outer.min.y), pos2(outer.max.x - SCROLL_MARGIN, outer.max.y));
+    crate::rtl::flip(outer, lane)
 }
 
 /// The arrows at the ends of the scroll bar's lane: a click moves the list by a row, and holding
@@ -767,7 +768,8 @@ fn list_body(app: &mut MailApp, ui: &mut Ui, in_columns: bool) {
         // The bar's looks are the bar's alone.
         ui.set_style(plain);
         let (area, _) = ui.allocate_exact_size(vec2(ui.available_width(), total), Sense::hover());
-        let origin = area.min;
+        // Right to left the lane, and the bar in it, are at the left.
+        let origin = area.min + vec2(if crate::rtl::is_rtl() { lane_w } else { 0.0 }, 0.0);
         // Rows end where the scroll bar's lane starts, whether the list scrolls or not (at the
         // list's right edge where the bar floats over them).
         let width = (area.width() - lane_w).max(0.0);
@@ -799,7 +801,9 @@ fn list_body(app: &mut MailApp, ui: &mut Ui, in_columns: bool) {
             if let Some(group) = &row.group {
                 // Text on the list itself: no bar, no box.
                 let gr = Rect::from_min_max(pos2(origin.x + ROW_INSET, origin.y + top - GROUP_H), pos2(origin.x + width, origin.y + top));
+                let mark = crate::rtl::mark(ui.painter());
                 group_heading(app, ui, row, group, gr, &drawn, focus, &t);
+                crate::rtl::mirror_since(ui.painter(), mark, gr);
             }
             if row.folded.is_none() {
                 let rect = Rect::from_min_size(pos2(origin.x, origin.y + top), vec2(width, row_h));
@@ -1049,7 +1053,7 @@ fn message_row(app: &mut MailApp, ui: &mut Ui, row: &Row, rect: Rect, look: Look
         return;
     }
     if swipe.offset.abs() < 0.1 {
-        return message_row_content(app, ui, row, rect, look);
+        return mirrored_row(app, ui, row, rect, look);
     }
     let t = Tokens::get(ui.ctx());
     let (background, ink) = if swipe.action == crate::swipe::Action::Delete {
@@ -1078,8 +1082,15 @@ fn message_row(app: &mut MailApp, ui: &mut Ui, row: &Row, rect: Rect, look: Look
     p.rect_filled(moved, 0.0, t.surface);
     ui.scope(|ui| {
         ui.set_clip_rect(rect.intersect(ui.clip_rect()));
-        message_row_content(app, ui, row, moved, look);
+        mirrored_row(app, ui, row, moved, look);
     });
+}
+
+/// A row is painted left to right and mirrored for a right-to-left language.
+fn mirrored_row(app: &mut MailApp, ui: &mut Ui, row: &Row, rect: Rect, look: Look<'_>) {
+    let mark = crate::rtl::mark(ui.painter());
+    message_row_content(app, ui, row, rect, look);
+    crate::rtl::mirror_since(ui.painter(), mark, rect);
 }
 
 fn message_row_content(app: &mut MailApp, ui: &mut Ui, row: &Row, rect: Rect, look: Look<'_>) {
@@ -1096,10 +1107,10 @@ fn message_row_content(app: &mut MailApp, ui: &mut Ui, row: &Row, rect: Rect, lo
     // row, so a click there changes the mark and leaves the selection alone.
     let strip = Rect::from_min_max(rect.min, pos2(rect.min.x + READ_STRIP, rect.max.y));
     let read_resp = ui
-        .interact(strip, ui.scope_id().with(("msg_read", key)), Sense::click())
+        .interact(crate::rtl::flip(rect, strip), ui.scope_id().with(("msg_read", key)), Sense::click())
         .on_hover_cursor(egui::CursorIcon::PointingHand)
         .on_hover_text(if unread { tl!("Mark as read") } else { tl!("Mark as unread") });
-    app.hit.add("messageRead", row.id, strip);
+    app.hit.add("messageRead", row.id, crate::rtl::flip(rect, strip));
     let one = app.session.prefs.one_line || in_columns;
     let line1 = if one { rect.center().y } else { rect.min.y + SENDER_Y };
     let line2 = if one { rect.center().y } else { rect.min.y + SUBJECT_Y };
@@ -1129,8 +1140,8 @@ fn message_row_content(app: &mut MailApp, ui: &mut Ui, row: &Row, rect: Rect, lo
     let arrow_rect = Rect::from_min_max(pos2(strip.max.x, line1 - 11.0), pos2(rect.min.x + TEXT_LEFT, line1 + 11.0));
     let arrow = conversation.then(|| {
         let tip = if row.open { tl!("Hide the messages of this conversation") } else { tl!("Show the messages of this conversation") };
-        app.hit.add("conversationArrow", row.id, arrow_rect);
-        ui.interact(arrow_rect, ui.scope_id().with(("msg_arrow", key)), Sense::click())
+        app.hit.add("conversationArrow", row.id, crate::rtl::flip(rect, arrow_rect));
+        ui.interact(crate::rtl::flip(rect, arrow_rect), ui.scope_id().with(("msg_arrow", key)), Sense::click())
             .on_hover_cursor(egui::CursorIcon::PointingHand)
             .on_hover_text(tip)
     });
@@ -1145,14 +1156,14 @@ fn message_row_content(app: &mut MailApp, ui: &mut Ui, row: &Row, rect: Rect, lo
     let delete_rect = flag_target.translate(vec2(-(QUICK_TARGET.x + QUICK_GAP), 0.0));
     let flagged = m.flag == FlagStatus::Flagged;
     let quick = over.then(|| {
-        let delete = ui.interact(delete_rect, ui.scope_id().with(("msg_delete", key)), Sense::click()).on_hover_text(tl!("Delete"));
-        let flag = ui.interact(flag_target, ui.scope_id().with(("msg_flag", key)), Sense::click()).on_hover_text(if flagged {
+        let delete = ui.interact(crate::rtl::flip(rect, delete_rect), ui.scope_id().with(("msg_delete", key)), Sense::click()).on_hover_text(tl!("Delete"));
+        let flag = ui.interact(crate::rtl::flip(rect, flag_target), ui.scope_id().with(("msg_flag", key)), Sense::click()).on_hover_text(if flagged {
             tl!("Clear flag")
         } else {
             tl!("Flag for follow-up")
         });
-        app.hit.add("messageDelete", row.id, delete_rect);
-        app.hit.add("messageFlag", row.id, flag_target);
+        app.hit.add("messageDelete", row.id, crate::rtl::flip(rect, delete_rect));
+        app.hit.add("messageFlag", row.id, crate::rtl::flip(rect, flag_target));
         (delete, flag)
     });
     // What Delete takes is what is drawn selected: an open conversation's row when it was picked

@@ -274,8 +274,10 @@ pub(crate) fn show_rows<G: Copy + PartialEq>(
         for r in layout.visible(viewport.min.y, viewport.max.y) {
             if let Some(group) = r.heading {
                 let bar = Rect::from_min_size(pos2(origin.x, origin.y + r.top - GROUP_H), vec2(width, GROUP_H));
+                let mark = crate::rtl::mark(ui.painter());
                 ui.painter().rect_filled(bar, 0.0, t.panel);
                 paint_clipped(ui.painter(), pos2(bar.min.x + 12.0, bar.center().y), width - 24.0, &label(group), semibold(11.5), t.text_dim);
+                crate::rtl::mirror_since(ui.painter(), mark, bar);
             }
             row(ui, r.id, r.copy, Rect::from_min_size(pos2(origin.x, origin.y + r.top), vec2(width, layout.row_h)));
         }
@@ -561,7 +563,11 @@ fn list(app: &mut MailApp, ui: &mut Ui, layout: &PeopleList) {
         reveal,
         app.overlay_scroll_bars,
         |g| group_label(g, &layout.names),
-        |ui, id, copy, rect| contact_row(app, ui, id, copy, rect, labelled),
+        |ui, id, copy, rect| {
+            let mark = crate::rtl::mark(ui.painter());
+            contact_row(app, ui, id, copy, rect, labelled);
+            crate::rtl::mirror_since(ui.painter(), mark, rect);
+        },
     );
 }
 

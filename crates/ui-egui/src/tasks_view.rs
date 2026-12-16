@@ -370,7 +370,11 @@ fn list(app: &mut MailApp, ui: &mut Ui, lists: &Lists) {
         Heading::Category(i) => names.get(i as usize).map_or_else(String::new, |n| one_line(n, 200)),
         Heading::NoCategory => tl!("No category").to_string(),
     };
-    show_rows(ui, &lists.layout, reveal, app.overlay_scroll_bars, label, |ui, id, copy, rect| task_row(app, ui, id, copy, rect, today, labelled));
+    show_rows(ui, &lists.layout, reveal, app.overlay_scroll_bars, label, |ui, id, copy, rect| {
+        let mark = crate::rtl::mark(ui.painter());
+        task_row(app, ui, id, copy, rect, today, labelled);
+        crate::rtl::mirror_since(ui.painter(), mark, rect);
+    });
 }
 
 /// The field above the list: type a title, press Enter, and the task exists.
@@ -511,7 +515,7 @@ fn task_row(app: &mut MailApp, ui: &mut Ui, id: Id, copy: u16, rect: Rect, today
     app.hit.add("task", id, rect);
     // The check box has its own click target, on top of the row's.
     let check = check_rect(rect);
-    let check_resp = ui.interact(check, ui.scope_id().with(("task_check", id, copy)), Sense::click());
+    let check_resp = ui.interact(crate::rtl::flip(rect, check), ui.scope_id().with(("task_check", id, copy)), Sense::click());
     // The selection is on one of a task's rows: the one clicked or stepped to.
     let selected = row_selected(ui.ctx(), TASK_ROW, app.session.sel.task, (id, copy));
     if resp.clicked() || resp.secondary_clicked() {

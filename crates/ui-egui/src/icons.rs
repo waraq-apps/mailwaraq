@@ -465,6 +465,16 @@ impl Pen<'_> {
 /// `c` (a disabled button, the module bar), every part is drawn in `c`. Below 16 pt a few icons
 /// leave out the detail that would not hold at that size.
 pub fn paint(p: &Painter, r: Rect, name: &str, c: Color32, accent: Color32) {
+    // An arrow that means a direction in the text points the other way, right to left.
+    let turns = crate::rtl::is_rtl() && matches!(name, "reply" | "replyAll" | "forward" | "send" | "sent" | "move");
+    let mark = turns.then(|| crate::rtl::mark(p));
+    paint_unturned(p, r, name, c, accent);
+    if let Some(mark) = mark {
+        crate::rtl::reflect_since(p, mark, r);
+    }
+}
+
+fn paint_unturned(p: &Painter, r: Rect, name: &str, c: Color32, accent: Color32) {
     let Some(pen) = Pen::new(p, r, c, accent) else { return };
     let t = crate::theme::Tokens::get(p.ctx());
     let mono = c == accent;
