@@ -54,3 +54,29 @@ pub(crate) fn add_fonts(defs: &mut FontDefinitions) {
         defs.families.insert(weight.family(), list);
     }
 }
+
+/// Draws the licence screens. True when the window must show nothing else this frame.
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) fn gate(app: &mut crate::MailApp, ui: &mut egui::Ui) -> bool {
+    use waraq_licence::ui::Access;
+    let lang = lang();
+    let Some(gate) = app.licence.as_mut() else { return false };
+    let access = gate.show(ui, lang);
+    if access == Access::ReadOnly {
+        let title = if crate::i18n::current().code() == "ar" { "بريد ورق" } else { "MailWaraq" };
+        gate.sync_title(ui.ctx(), title, lang);
+    }
+    access == Access::Blocked
+}
+
+/// With the licence ended, mail can be read but nothing that changes the mailbox or sends runs.
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) fn refuse_when_read_only(app: &mut crate::MailApp, id: &str) -> Result<(), String> {
+    let changes = app.session.registry.get(id).is_some_and(|spec| spec.mutates && !spec.reads);
+    let Some(gate) = app.licence.as_mut() else { return Ok(()) };
+    if !changes || gate.can_edit() {
+        return Ok(());
+    }
+    gate.show_expired_card();
+    Err(tl!("The licence does not allow changes: MailWaraq is read-only.").to_string())
+}

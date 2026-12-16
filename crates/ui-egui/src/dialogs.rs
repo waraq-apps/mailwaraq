@@ -154,6 +154,8 @@ pub enum Dialog {
     },
     /// Opens the shared About window.
     About,
+    /// Opens the licence's account window.
+    Licence,
     /// The page that offers a Microsoft account kept in step by IMAP the switch to Microsoft
     /// Graph ([`crate::graph_switch`]).
     GraphSwitch {
@@ -333,6 +335,7 @@ impl Dialog {
             Dialog::Report { name, .. } => name,
             Dialog::Refused { .. } => "refused",
             Dialog::About => "about",
+            Dialog::Licence => "licence",
             Dialog::GraphSwitch { .. } => "graphSwitch",
             Dialog::Form(f) => f.name(),
             Dialog::ReportProblem(_) => "reportProblem",
@@ -472,6 +475,7 @@ impl Dialog {
             // owner's click would run what an agent named, past what it may do (#442).
             "discardDraft" => Dialog::DiscardDraft { then: String::new(), params: json!({}) },
             "about" => Dialog::About,
+            "licence" => Dialog::Licence,
             // (Never over a report being written or on its way.)
             "reportProblem" if matches!(&app.dialog, Some(Dialog::ReportProblem(d)) if d.busy()) => return None,
             "reportProblem" => Dialog::ReportProblem(Box::new(crate::report_problem::Draft::new(app, params))),
@@ -3159,6 +3163,13 @@ pub fn show(app: &mut MailApp, ctx: &egui::Context) {
             }
         }
         // The shared About window draws itself ([`crate::waraq`]); nothing is left to show here.
+        Dialog::Licence => {
+            #[cfg(not(target_arch = "wasm32"))]
+            if let Some(gate) = app.licence.as_mut() {
+                gate.open_account();
+            }
+            close = true;
+        }
         Dialog::About => {
             app.about.open();
             close = true;

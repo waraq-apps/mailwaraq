@@ -1934,6 +1934,16 @@ fn main() -> eframe::Result {
                 services.claim_mailbox =
                     claimer.map(|c| Box::new(move |path: &std::path::Path| c.claim(path)) as Box<dyn Fn(&std::path::Path) -> bool>);
                 let mut app = MailApp::new(session, services);
+                // The licence lock: the program's own release version, the approved small icon.
+                {
+                    use mailwaraq_ui_egui::waraq_licence::{Config, ui::AppName, ui::Gate};
+                    let mut name = AppName::new("MailWaraq", "بريد ورق");
+                    const ICON: &[u8] = include_bytes!("../../../assets/app-icon/hicolor/64x64/apps/com.waraq.mailwaraq.png");
+                    if let Ok(icon) = eframe::icon_data::from_png_bytes(ICON) {
+                        name = name.with_icon(icon.rgba, icon.width, icon.height);
+                    }
+                    app.licence = Some(Gate::start(Config::new("mail", env!("CARGO_PKG_VERSION")), name));
+                }
                 app.trust_anchors_arriving = Some(anchors);
                 // Nowhere to keep the mailbox (the sample, a run without preferences): don't try.
                 app.autosave = kept;

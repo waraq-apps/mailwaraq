@@ -1989,7 +1989,7 @@ fn calendar_row(app: &mut MailApp, ui: &mut Ui, t: &Tokens, row: &CalendarRow, c
     let name = row.name.as_str();
     {
         let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 26.0), Sense::hover());
-    let mark = crate::rtl::mark(ui.painter());
+        let mark = crate::rtl::mark(ui.painter());
         let (check, label) = (Rect::from_min_max(r.min, pos2(r.min.x + 36.0, r.max.y)), Rect::from_min_max(pos2(r.min.x + 36.0, r.min.y), r.max));
         let resp = ui.interact(crate::rtl::flip(r, check), ui.scope_id().with(("calendar", id)), Sense::click());
         let named = ui.interact(crate::rtl::flip(r, label), ui.scope_id().with(("calendar_name", id)), Sense::click());
@@ -2045,8 +2045,8 @@ fn calendar_row(app: &mut MailApp, ui: &mut Ui, t: &Tokens, row: &CalendarRow, c
                 }
             }
         }
+        crate::rtl::mirror_since(ui.painter(), mark, r);
     }
-    crate::rtl::mirror_since(ui.painter(), mark, r);
 }
 
 /// The row of File › Options under the working hours: whether those are used even when the

@@ -1,8 +1,15 @@
 //! The window in Arabic, its default language: drawn on the sample mailbox (never a real
 //! account) and saved as pictures to look at. Set `MAILWARAQ_SHOTS_DIR` to keep them.
 
+use std::sync::Arc;
+
 use egui_kittest::Harness;
 use mailwaraq_engine::Session;
+use mailwaraq_ui_egui::waraq_licence::{
+    Config, Licence,
+    net::NoNetwork,
+    ui::{AppName, Gate},
+};
 use mailwaraq_ui_egui::{MailApp, Services};
 use serde_json::{Value, json};
 
@@ -106,3 +113,29 @@ fn the_calendar_and_about_are_drawn_in_arabic() {
     h.get_by_label("التراخيص والإشعارات").click();
     shot(&mut h, "14-about-licences");
 }
+
+/// The licence as the desktop program sets it, with no network and a folder of its own. `signed`
+/// stands in for a licensed computer (no user); otherwise nobody has signed in.
+fn gate(signed: bool) -> Gate {
+    let mut config = Config::new("mail", env!("CARGO_PKG_VERSION"));
+    config.data_dir = std::env::temp_dir().join(format!("mw-licence-{}-{signed}", std::process::id()));
+    std::fs::create_dir_all(&config.data_dir).expect("folder");
+    config.bypass = signed;
+    Gate::with_licence(Arc::new(Licence::with_transport(config, Arc::new(NoNetwork))), AppName::new("MailWaraq", "بريد ورق"))
+}
+
+#[test]
+fn the_account_page_and_the_lock() {
+    let mut h = window();
+    h.state_mut().licence = Some(gate(true));
+    run(&mut h, "ui.dialog", json!({"name": "licence"}));
+    shot(&mut h, "15-account");
+
+    let mut h = window();
+    h.state_mut().licence = Some(gate(false));
+    h.run_steps(6);
+    assert!(h.state_mut().execute("mail.markRead", json!({"id": 13})).is_err(), "a change ran without a licence");
+    assert!(h.state_mut().execute("mail.select", json!({"id": 12})).is_ok(), "reading is allowed");
+    shot(&mut h, "16-sign-in");
+}
+

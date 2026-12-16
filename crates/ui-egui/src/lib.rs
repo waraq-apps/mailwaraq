@@ -105,6 +105,9 @@ pub mod compose;
 mod confirm_ids_tests;
 pub mod control;
 mod waraq;
+/// The licence library, for the program that sets [`MailApp::licence`].
+#[cfg(not(target_arch = "wasm32"))]
+pub use waraq_licence;
 #[cfg(test)]
 mod arabic_tests;
 pub mod data_removal;
@@ -1920,6 +1923,9 @@ pub struct MailApp {
     pub dialog: Option<dialogs::Dialog>,
     /// The shared About window ([`waraq`]).
     pub about: waraq_about::AboutDialog,
+    /// The Waraq licence lock. The desktop program sets it; without it nothing is locked.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub licence: Option<waraq_licence::ui::Gate>,
     /// The contacts picked together in the People list with Ctrl (⌘ on a Mac) and a click, the
     /// selected one among them; empty when one contact alone is selected. The window's own: a
     /// command is given the ids (Merge Contacts…, #506).
@@ -2405,6 +2411,9 @@ impl MailApp {
             advanced_search_held: None,
             search_box_shown: false,
             compose_bcc: Default::default(),
+            about: Default::default(),
+            #[cfg(not(target_arch = "wasm32"))]
+            licence: None,
             body_focus_wanted: None,
             recipient_focus_wanted: None,
             signature_focus_wanted: false,
@@ -3125,6 +3134,8 @@ impl MailApp {
         if let Some(r) = self.ui_command(id, &params) {
             return r;
         }
+        #[cfg(not(target_arch = "wasm32"))]
+        waraq::refuse_when_read_only(self, id)?;
         // (The main window's: the reading pane's message being written, #286.)
         let composing = windows::compose_window::pane_compose(self).is_some();
         // An account that goes takes what was remembered for it along.
@@ -6504,6 +6515,10 @@ impl MailApp {
         if self.fonts_frames < 2 {
             self.fonts_frames += 1;
             ctx.request_repaint();
+            return;
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        if waraq::gate(self, ui) {
             return;
         }
         // Waiting for the mailbox: the opening screen and nothing else.

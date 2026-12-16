@@ -26608,3 +26608,9 @@ msgstr "−ثنائي"
 #: crates/ui-egui/src/credits.rs
 msgid "−Lines"
 msgstr "−أسطر"
+
+msgid "Licence"
+msgstr "الترخيص"
+
+msgid "The licence does not allow changes: MailWaraq is read-only."
+msgstr "الترخيص لا يسمح بالتغيير: بريد ورق للقراءة فقط."
