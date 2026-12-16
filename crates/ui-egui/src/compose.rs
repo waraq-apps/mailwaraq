@@ -289,6 +289,10 @@ pub(crate) fn show_in(app: &mut MailApp, ui: &mut Ui, window: Option<u64>, keybo
     if window.is_none() {
         action_bar(app, ui, &c, window);
     }
+    // With the licence ended the message can be read, saved once and closed, not changed.
+    if app.session.read_only() {
+        ui.disable();
+    }
     // A message that just opened has the keyboard: To for a new one, the body for a reply. Not
     // while a dialog is over it: what is typed would go under the dialog, and the keyboard goes
     // back to what had it when the dialog closes (#406).

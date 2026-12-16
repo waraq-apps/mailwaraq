@@ -29,6 +29,7 @@ pub mod arrivals;
 pub mod catalog;
 pub mod cmd;
 pub mod columns;
+pub mod licence;
 pub mod composing;
 mod conversations;
 pub mod counts;
@@ -42,6 +43,7 @@ mod digital_signature;
 mod digital_signature_tests;
 pub mod gmail;
 pub mod import_pst;
+pub mod licence;
 pub mod import_tree;
 pub mod io;
 #[cfg(test)]

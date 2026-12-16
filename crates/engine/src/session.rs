@@ -1360,6 +1360,9 @@ pub struct Session {
     pub signature_edit: Option<SignatureEdit>,
     pub prefs: Prefs,
     pub registry: Arc<Registry>,
+    /// The licence ended ([`Session::set_read_only`]).
+    pub(crate) read_only: bool,
+    pub(crate) save_passes: HashSet<u64>,
     /// The mailbox file, once opened from or saved to one.
     pub path: Option<PathBuf>,
     /// The mailbox changed since it was opened or saved.
@@ -1802,6 +1805,8 @@ impl Session {
             owner_changing: Vec::new(),
             only_shown: None,
             saving: Saving::Asked,
+            read_only: false,
+            save_passes: Default::default(),
             graph_switch_backup: None,
             zimbra: false,
             staged_tree: None,
@@ -5105,6 +5110,19 @@ impl Session {
         }
         let reg = self.registry.clone();
         let Some(spec) = reg.get(id) else { return Err(CmdError::Unknown(id.to_string())) };
+        // With the licence ended. (Only what is asked for from outside: a command an allowed one
+        // runs inside itself, as arriving mail runs its rules, is part of it.)
+        if !self.in_command() {
+            if !self.licence_allows(id, params) {
+                return Err(CmdError::Disabled(crate::licence::READ_ONLY.to_string()));
+            }
+            if self.read_only && id == "compose.saveDraft" {
+                let named = params.get("compose").and_then(Value::as_u64).or_else(|| self.compose_id());
+                if let Some(c) = named {
+                    self.save_passes.remove(&c);
+                }
+            }
+        }
         // Work Offline: nothing that would go to a server is asked for (a host, a script, an agent).
         if self.prefs.offline && crate::cmd::send_receive::ASKS_A_SERVER.contains(&id) {
             return Err(CmdError::Disabled(crate::cmd::send_receive::OFFLINE.to_string()));

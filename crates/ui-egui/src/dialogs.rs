@@ -3165,9 +3165,7 @@ pub fn show(app: &mut MailApp, ctx: &egui::Context) {
         // The shared About window draws itself ([`crate::waraq`]); nothing is left to show here.
         Dialog::Licence => {
             #[cfg(not(target_arch = "wasm32"))]
-            if let Some(gate) = app.licence.as_mut() {
-                gate.open_account();
-            }
+            crate::waraq::open_account(app);
             close = true;
         }
         Dialog::About => {

@@ -6,7 +6,7 @@ use std::sync::Arc;
 use egui_kittest::Harness;
 use mailwaraq_engine::Session;
 use mailwaraq_ui_egui::waraq_licence::{
-    Config, Licence,
+    Config, Licence, Mode, Reason, Status,
     net::NoNetwork,
     ui::{AppName, Gate},
 };
@@ -55,6 +55,18 @@ fn window() -> Harness<'static, MailApp> {
     run(&mut h, "view.mail", json!({}));
     run(&mut h, "mail.select", json!({"id": 13}));
     h
+}
+
+/// Steps until the licence's first full check has arrived (it is worked out on another thread).
+fn settle(h: &mut Harness<'static, MailApp>) {
+    for _ in 0..200 {
+        h.run_steps(2);
+        if h.state().licence.as_ref().is_some_and(Gate::settled) {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(25));
+    }
+    h.run_steps(4);
 }
 
 /// A command; one that isn't there or can't run now is said, and the pictures are still taken.
@@ -126,19 +138,49 @@ fn gate(signed: bool) -> Gate {
 
 #[test]
 fn the_account_page_and_the_lock() {
+    // Signed in, not the owner: what a customer sees, on a small laptop screen.
     let mut h = window();
+    h.set_size(egui::vec2(1366.0, 768.0));
     h.state_mut().licence = Some(gate(true));
+    h.run_steps(6);
+    h.state_mut().licence_account.shown_instead = Some(Status {
+        mode: Mode::Full,
+        reason: Reason::None,
+        plan: "1y".into(),
+        name: "سارة أحمد".into(),
+        email: "sara@example.com".into(),
+        end: Some("2027-03-01".into()),
+        days_left: Some(75),
+        in_grace: false,
+        grace: 3,
+        owner: false,
+        test: false,
+        message: None,
+        pending_email: None,
+    });
     run(&mut h, "ui.dialog", json!({"name": "licence"}));
     shot(&mut h, "15-account");
+    use egui_kittest::kittest::Queryable as _;
+    let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1366.0, 768.0));
+    for label in ["إدارة الحساب", "إغلاق", "تسجيل الخروج من كل البرامج"] {
+        let at = h.get_by_label(label).rect();
+        assert!(screen.contains_rect(at), "{label} is off the screen: {at:?}");
+        assert!(at.height() < 60.0, "{label} is stretched: {at:?}");
+    }
 
     let mut h = window();
     h.state_mut().licence = Some(gate(false));
-    h.run_steps(6);
+    settle(&mut h);
     assert!(h.state_mut().execute("mail.markRead", json!({"id": 13})).is_err(), "a change ran without a licence");
     let read = h.state_mut().execute("folder.select", json!({"kind": "sent"}));
     assert!(read.is_ok(), "reading is allowed: {read:?}");
     let read = h.state_mut().execute("view.calendar", json!({}));
     assert!(read.is_ok(), "looking is allowed: {read:?}");
     shot(&mut h, "16-sign-in");
+    let card = h.get_by_label("تابِع للقراءة فقط");
+    card.click();
+    shot(&mut h, "17-read-only");
+    run(&mut h, "view.mail", json!({}));
+    shot(&mut h, "18-read-only-mail");
 }
 

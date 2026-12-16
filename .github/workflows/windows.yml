@@ -45,10 +45,10 @@ jobs:
           CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: -C target-feature=+crt-static
           MAILWARAQ_REQUIRE_WINRES: '1'
           MAILWARAQ_BUILD_SHA: ${{ github.sha }}
-        run: cargo build --release --locked -p mailwaraq -p mailwaraq-cli --target x86_64-pc-windows-msvc
+        run: cargo build --release --locked -p mailwaraq --target x86_64-pc-windows-msvc
       - name: Gate on the programs
         shell: bash
-        run: bash tools/no-craft.sh --bin target/x86_64-pc-windows-msvc/release/mailwaraq.exe target/x86_64-pc-windows-msvc/release/mailwaraq-cli.exe
+        run: bash tools/no-craft.sh --bin target/x86_64-pc-windows-msvc/release/mailwaraq.exe
       - name: Package
         shell: pwsh
         run: |
@@ -56,7 +56,7 @@ jobs:
           $name = 'MailWaraq-windows-x64-portable'
           New-Item -ItemType Directory -Force -Path "dist/$name" | Out-Null
           $bin = 'target/x86_64-pc-windows-msvc/release'
-          Copy-Item "$bin/mailwaraq.exe", "$bin/mailwaraq-cli.exe" "dist/$name"
+          Copy-Item "$bin/mailwaraq.exe" "dist/$name"
           Copy-Item README.md, LICENSE-MIT, LICENSE-APACHE, NOTICE, NOTICE-ATTRIBUTION.md, NOTICE-WARAQ.md "dist/$name"
           Copy-Item assets/dictionaries/en_US/README_en_US.txt "dist/$name/LICENSE-en_US-dictionary.txt"
           Copy-Item assets/fonts/OFL-*.txt "dist/$name"
@@ -111,7 +111,10 @@ jobs:
         run: git config --global url."ssh://git@github.com/waraq-apps/waraq-licence".insteadOf "https://github.com/waraq-apps/waraq-licence"
       - name: Toolchain
         run: rustup toolchain install stable --profile minimal && rustup default stable
+      - name: Licence lock
+        run: cargo test -p mailwaraq-ui-egui --lib licence_tests -- --nocapture
       - name: Clicks and typing
+        if: ${{ !cancelled() }}
         run: cargo test -p mailwaraq-ui-egui --lib arabic_tests -- --nocapture
       - name: Render
         if: ${{ !cancelled() }}

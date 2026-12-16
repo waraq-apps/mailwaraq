@@ -26614,3 +26614,36 @@ msgstr "الترخيص"
 
 msgid "The licence does not allow changes: MailWaraq is read-only."
 msgstr "الترخيص لا يسمح بالتغيير: بريد ورق للقراءة فقط."
+
+msgid "Account and licence"
+msgstr "الحساب والترخيص"
+
+msgid "Trial"
+msgstr "تجربة"
+
+msgid "Gift"
+msgstr "هدية"
+
+msgid "1 year"
+msgstr "سنة واحدة"
+
+msgid "Owner"
+msgstr "المالك"
+
+msgid "Test"
+msgstr "اختبار"
+
+msgid "Plan"
+msgstr "الخطة"
+
+msgid "Days left"
+msgstr "الأيام المتبقية"
+
+msgid "Manage account"
+msgstr "إدارة الحساب"
+
+msgid "You will be signed out of every Waraq program on this computer. Press again to confirm."
+msgstr "سيُسجَّل خروجك من كل برامج ورق على هذا الحاسوب. اضغط مرة أخرى للتأكيد."
+
+msgid "Sign out of all programs"
+msgstr "تسجيل الخروج من كل البرامج"
