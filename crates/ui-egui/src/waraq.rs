@@ -24,6 +24,11 @@ pub(crate) fn lang() -> waraq_egui_kit::Lang {
 
 /// Draws the shared About window while it is open. `Lang` follows the window's language.
 pub(crate) fn show_about(about: &mut waraq_about::AboutDialog, ctx: &egui::Context) {
+    if !about.is_open() {
+        return;
+    }
+    let logo = crate::opening::logo(ctx);
+    let was = mirroring(ctx, false);
     about.show(
         ctx,
         &waraq_about::AboutInfo {
@@ -32,11 +37,22 @@ pub(crate) fn show_about(about: &mut waraq_about::AboutDialog, ctx: &egui::Conte
             version: env!("CARGO_PKG_VERSION"),
             line_ar: "البريد والتقويم وجهات الاتصال والمهام",
             line_en: "Mail, calendar, people and tasks",
-            mark: None,
+            mark: logo.as_ref().map(|texture| egui::load::SizedTexture::new(texture.id(), egui::vec2(96.0, 96.0))),
             licences: LICENCES,
         },
         lang(),
     );
+    mirroring(ctx, was);
+}
+
+/// The shared screens lay themselves out right to left on their own, so the window's mirroring is
+/// put aside while they are drawn (both at once would turn them back). Answers how it was.
+fn mirroring(ctx: &egui::Context, on: bool) -> bool {
+    let was = ctx.global_style().right_to_left;
+    if was != on {
+        ctx.all_styles_mut(|style| style.right_to_left = on);
+    }
+    was
 }
 
 /// Adds the families the kit's widgets name (`wq-regular` and the other weights), with their
@@ -63,7 +79,12 @@ pub(crate) fn gate(app: &mut crate::MailApp, ui: &mut egui::Ui) -> bool {
     use waraq_licence::ui::Access;
     let lang = lang();
     let Some(gate) = app.licence.as_mut() else { return false };
+    let was = mirroring(ui.ctx(), false);
+    let own = ui.style().right_to_left;
+    ui.style_mut().right_to_left = false;
     let access = gate.show(ui, lang);
+    ui.style_mut().right_to_left = own;
+    mirroring(ui.ctx(), was);
     if access == Access::ReadOnly {
         let title = if crate::i18n::current().code() == "ar" { "بريد ورق" } else { "MailWaraq" };
         gate.sync_title(ui.ctx(), title, lang);
