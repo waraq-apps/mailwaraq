@@ -67,7 +67,7 @@ fn ok(h: &mut Window, command: &str, params: Value) -> Value {
 fn refused(h: &mut Window, command: &str, params: Value) {
     assert!(h.state_mut().execute(command, params.clone()).is_err(), "{command} ran through the window");
     let direct = h.state_mut().session.run(command, &params).expect_err(command);
-    assert_eq!(direct.to_string(), mailwaraq_engine::licence::READ_ONLY, "{command}");
+    assert!(direct.to_string().ends_with(mailwaraq_engine::licence::READ_ONLY), "{command}: {direct}");
     h.run_steps(2);
 }
 

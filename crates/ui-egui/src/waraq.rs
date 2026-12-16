@@ -200,7 +200,7 @@ pub(crate) fn show_account(app: &mut crate::MailApp, ctx: &egui::Context) {
     };
     let confirm = app.licence_account.confirm_sign_out;
     let (mut close, mut sign_out) = (false, false);
-    let modal = egui::Modal::new(egui::Id::new("mailwaraq-account")).show(ctx, |ui| {
+    let modal = egui::Modal::new(egui::Id::unique("mailwaraq-account")).frame(egui::Frame::popup(&ctx.global_style()).inner_margin(20)).show(ctx, |ui| {
         ui.set_width(380.0);
         ui.spacing_mut().item_spacing.y = 8.0;
         ui.heading(tl!("Account and licence"));
