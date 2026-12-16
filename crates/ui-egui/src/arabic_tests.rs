@@ -119,7 +119,7 @@ fn from_and_bcc_answer_where_they_are_drawn() {
     // The From line is there when there is another address to choose.
     let mut two = app();
     let account = two.session.mailbox.accounts[0].id;
-    if let Some(account) = two.session.mailbox.account_mut(account) {
+    if let Ok(account) = two.session.mailbox.account_mut(account) {
         account.kind = mailwaraq_model::AccountKind::Imap;
         account.sender_addresses = vec![mailwaraq_model::SenderAddress { email: "support@lumen.example".into(), display_name: "Support".into(), signature: String::new() }];
     }
