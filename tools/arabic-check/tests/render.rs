@@ -22,9 +22,19 @@ const SAMPLES: &[(&str, &str)] = &[
 
 /// The characters of a row as seen from left to right.
 fn visual(row: &egui::epaint::text::Row) -> String {
-    let mut glyphs: Vec<_> = row.glyphs.iter().filter(|g| g.advance_width > 0.0).collect();
-    glyphs.sort_by(|a, b| a.pos.x.total_cmp(&b.pos.x));
-    glyphs.iter().map(|g| g.chr).collect()
+    // A ligature or an accented letter is one drawn glyph followed by zero-width ones.
+    let mut clusters: Vec<(f32, String)> = Vec::new();
+    for glyph in &row.glyphs {
+        match clusters.last_mut() {
+            Some((_, text)) if glyph.advance_width == 0.0 => text.push(glyph.chr),
+            _ => clusters.push((glyph.pos.x, glyph.chr.to_string())),
+        }
+    }
+    clusters.sort_by(|a, b| a.0.total_cmp(&b.0));
+    clusters
+        .into_iter()
+        .map(|(_, text)| if text.chars().count() > 1 { rev(&text) } else { text })
+        .collect()
 }
 
 fn rev(s: &str) -> String {
