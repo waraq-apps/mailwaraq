@@ -271,8 +271,8 @@ impl FolderProperties {
             for (label, value) in lines.into_iter().flatten() {
                 crate::rtl::line(ui, |ui| {
                     ui.spacing_mut().item_spacing.x = GAP;
-                    cell(ui, LABEL_W, true, |ui| ui.label(RichText::new(label).color(t.text_dim)));
-                    cell(ui, VALUE_W, true, |ui| ui.add(egui::Label::new(RichText::new(value).color(t.text)).truncate()));
+                    cell(ui, LABEL_W, false, |ui| ui.label(RichText::new(label).color(t.text_dim)));
+                    cell(ui, VALUE_W, false, |ui| ui.add(egui::Label::new(RichText::new(value).color(t.text)).truncate()));
                 });
                 ui.add_space(6.0);
             }

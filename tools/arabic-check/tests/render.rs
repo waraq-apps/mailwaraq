@@ -119,6 +119,29 @@ fn check_order(ctx: &egui::Context) {
     assert_eq!(visual(&elided.rows[0]).chars().next(), Some('…'), "the ellipsis ends a right-to-left row on the left");
 }
 
+/// A right-to-left paragraph starts at the right, and its caret moves leftwards.
+fn check_alignment_and_caret(ctx: &egui::Context) {
+    // Two paragraphs of different lengths: both end flush at the right edge of the wider one.
+    let galley = layout(ctx, "صندوق الوارد وكل الرسائل الجديدة اليوم\nمرحبا", 1000.0);
+    assert_eq!(galley.rows.len(), 2);
+    let right = |i: usize| galley.rows[i].pos.x + galley.rows[i].size.x;
+    assert!((right(0) - right(1)).abs() < 1.0, "right edges {} and {}", right(0), right(1));
+    assert!(galley.rows[1].pos.x > 1.0, "the short paragraph is not moved to the right");
+
+    // A left-to-right paragraph still starts at the left.
+    let galley = layout(ctx, "a much longer left-to-right line\nshort", 1000.0);
+    assert!(galley.rows[1].pos.x.abs() < 1.0);
+
+    let text = "مرحبا";
+    let galley = layout(ctx, text, f32::INFINITY);
+    let x: Vec<f32> = (0..=text.chars().count()).map(|i| galley.pos_from_cursor(CCursor::new(i)).min.x).collect();
+    println!("caret x: {x:?}");
+    let row = &galley.rows[0];
+    assert!((x[0] - (row.pos.x + row.size.x)).abs() < 1.5, "the caret before the first letter is on the right: {x:?}");
+    assert!((x[x.len() - 1] - row.pos.x).abs() < 1.5, "the caret after the last letter is on the left: {x:?}");
+    assert!(x.windows(2).all(|w| w[1] < w[0]), "the caret moves leftwards: {x:?}");
+}
+
 #[test]
 fn arabic() {
     let mut fonts = FontDefinitions::default();
@@ -162,4 +185,5 @@ fn arabic() {
     // The picture first, so that there is one to look at when an assertion fails.
     harness.render().expect("render").save("arabic.png").expect("save");
     check_order(&harness.ctx);
+    check_alignment_and_caret(&harness.ctx);
 }

@@ -28,6 +28,9 @@ pub enum Rule {
     /// Three forms (`plural=(n==1 ? 0 : (n>=2 && n<=4) ? 1 : 2)`): Czech (and Slovak).
     /// One for 1; another for 2, 3 and 4 alone (22 is "22 zpráv"); the third for the rest, 0 included.
     Czech,
+    /// Six forms: Arabic. Zero, one, two, a few (3 to 10 past the hundreds), many (11 to 99) and
+    /// the rest (100, 101, 102).
+    Arabic,
 }
 
 impl Rule {
@@ -53,6 +56,14 @@ impl Rule {
                 2..=4 => 1,
                 _ => 2,
             },
+            Rule::Arabic => match (n, n % 100) {
+                (0, _) => 0,
+                (1, _) => 1,
+                (2, _) => 2,
+                (_, 3..=10) => 3,
+                (_, 11..=99) => 4,
+                _ => 5,
+            },
             Rule::Romanian => match n {
                 1 => 0,
                 0 => 1,
@@ -69,6 +80,7 @@ impl Rule {
             Rule::NotOne | Rule::AboveOne => 2,
             Rule::Romanian | Rule::Polish | Rule::Czech => 3,
             Rule::Slovenian => 4,
+            Rule::Arabic => 6,
         }
     }
 
@@ -92,6 +104,7 @@ impl Rule {
             (Some(3), Some("n==1?0:n%10>=2&&n%10<=4&&(n%100<10||n%100>=20)?1:2")) => Rule::Polish,
             (Some(4), Some("n%100==1?0:n%100==2?1:n%100==3||n%100==4?2:3")) => Rule::Slovenian,
             (Some(3), Some("n==1?0:(n>=2&&n<=4)?1:2" | "(n==1)?0:(n>=2&&n<=4)?1:2" | "n==1?0:n>=2&&n<=4?1:2")) => Rule::Czech,
+            (Some(6), Some("n==0?0:n==1?1:n==2?2:n%100>=3&&n%100<=10?3:n%100>=11?4:5")) => Rule::Arabic,
             _ => Rule::NotOne,
         }
     }

@@ -1,0 +1,92 @@
+//! The window in Arabic, its default language: drawn on the sample mailbox (never a real
+//! account) and saved as pictures to look at. Set `MAILWARAQ_SHOTS_DIR` to keep them.
+
+use egui_kittest::Harness;
+use mailcraft_engine::Session;
+use mailcraft_ui_egui::{MailApp, Services};
+use serde_json::{Value, json};
+
+/// Wednesday 2026-10-14 16:00 UTC.
+const NOW: i64 = 1_791_993_600;
+
+const MAIL: [(u64, &str, &str); 3] = [
+    (
+        13,
+        "تقرير المشروع النهائي (نسخة Final v2)",
+        "السلام عليكم،\n\nأرسل فريق العمل التقرير النهائي إلى العميل بقيمة 1,457,600 ريال، ثم طلب مراجعة الملف project-plan.pdf قبل يوم 14/11.\nنرجو الرد خلال يومين؟\n\nمع التحية،\nورق للحلول الذكية",
+    ),
+    (12, "دعوة إلى اجتماع التنسيق الأسبوعي", "نلتقي يوم الأحد الساعة 10:00 لمراجعة الأعمال."),
+    (11, "Re: عرض الأسعار المحدّث", "مرفق العرض المحدّث بعد الملاحظات."),
+];
+
+fn window() -> Harness<'static, MailApp> {
+    let mut mailbox = mailcraft_engine::sample::mailbox(NOW, 0);
+    for (id, subject, text) in MAIL {
+        if let Ok(m) = mailbox.message_mut(id) {
+            m.subject = subject.into();
+            m.body.text = text.into();
+            m.body.html = None;
+        }
+    }
+    let mut app = MailApp::new(Session::at(mailbox, NOW, 0), Services::default());
+    app.autosave = false;
+    let mut h = Harness::builder()
+        .with_accessibility_check(false)
+        .with_size(egui::vec2(1440.0, 900.0))
+        .wgpu()
+        .build_ui_state(
+            |ui, app: &mut MailApp| {
+                let ctx = ui.ctx().clone();
+                app.logic(&ctx);
+                app.ui(ui);
+            },
+            app,
+        );
+    h.run_steps(4);
+    run(&mut h, "ui.theme", json!({"value": "light"}));
+    run(&mut h, "ui.dismissReminder", json!({"all": true}));
+    run(&mut h, "view.mail", json!({}));
+    run(&mut h, "mail.select", json!({"id": 13}));
+    h
+}
+
+/// A command; one that isn't there or can't run now is said, and the pictures are still taken.
+fn run(h: &mut Harness<'static, MailApp>, command: &str, params: Value) {
+    if let Err(e) = h.state_mut().execute(command, params) {
+        println!("{command}: {e}");
+    }
+    h.run_steps(6);
+}
+
+fn shot(h: &mut Harness<'static, MailApp>, name: &str) {
+    h.run_steps(6);
+    let picture = h.render().expect("render");
+    if let Ok(dir) = std::env::var("MAILWARAQ_SHOTS_DIR") {
+        picture.save(std::path::Path::new(&dir).join(format!("{name}.png"))).expect("save");
+    }
+}
+
+#[test]
+fn the_window_is_arabic_and_right_to_left_by_default() {
+    let mut h = window();
+    assert_eq!(h.state().language().code(), "ar");
+    assert!(h.ctx.global_style().right_to_left);
+    shot(&mut h, "01-main");
+
+    run(&mut h, "mail.new", json!({}));
+    shot(&mut h, "02-compose");
+
+    for (name, command, params) in [
+        ("03-dialog-folder-properties", "ui.dialog", json!({"name": "folderProperties"})),
+        ("04-dialog-go-to-date", "ui.dialog", json!({"name": "goToDate"})),
+        ("05-backstage-options", "ui.backstage", json!({"value": true, "page": "options"})),
+        ("06-backstage-info", "ui.backstage", json!({"value": true, "page": "info"})),
+        ("07-calendar", "view.calendar", json!({})),
+        ("08-people", "view.people", json!({})),
+        ("09-tasks", "view.tasks", json!({})),
+    ] {
+        let mut h = window();
+        run(&mut h, command, params);
+        shot(&mut h, name);
+    }
+}

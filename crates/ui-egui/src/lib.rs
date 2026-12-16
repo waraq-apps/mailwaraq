@@ -1264,7 +1264,9 @@ impl Default for UiState {
             interface_size: theme::InterfaceSize::default(),
             window: None,
             window_places: Default::default(),
-            language: i18n::AUTO.into(),
+            // Arabic on a first run; the owner may pick another, or follow the system.
+            // (This crate's own unit tests keep the system's language.)
+            language: if cfg!(test) { i18n::AUTO.into() } else { "ar".into() },
             options: fresh_options(),
             view: mailcraft_engine::ViewState::default(),
             task_account_address: String::new(),
@@ -5934,6 +5936,11 @@ impl MailApp {
         let plays = self.motion.plays(self.ui.animations, ctx.input(|i| i.time), self.services.animations_enabled.as_deref());
         let plays = software::animations_play(self.ui.animations, plays, software::is_software());
         self.motion.apply(ctx, plays);
+        // egui mirrors its layouts, panels and widgets for a right-to-left language.
+        let right_to_left = crate::rtl::is_rtl();
+        if ctx.global_style().right_to_left != right_to_left {
+            ctx.all_styles_mut(|s| s.right_to_left = right_to_left);
+        }
         let zoom = self.ui.interface_size.zoom_factor();
         if ctx.zoom_factor() != zoom {
             ctx.set_zoom_factor(zoom);

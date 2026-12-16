@@ -34,6 +34,18 @@ jobs:
           Copy-Item assets/fonts/OFL-*.txt "dist/$name"
           Compress-Archive -Path "dist/$name" -DestinationPath "dist/$name.zip"
           Get-FileHash "dist/$name.zip" -Algorithm SHA256 | Format-List
+      - name: Scan the programs for names that must not be there
+        shell: pwsh
+        run: |
+          foreach ($exe in 'mailwaraq.exe', 'mailwaraq-cli.exe') {
+            $path = "target/x86_64-pc-windows-msvc/release/$exe"
+            $text = [Text.Encoding]::GetEncoding(28591).GetString([IO.File]::ReadAllBytes($path))
+            foreach ($word in 'storytold', 'storytell', 'craft') {
+              $found = [regex]::Matches($text, "[ -~]{0,50}$word[ -~]{0,50}", 'IgnoreCase')
+              Write-Output "$exe '$word': $($found.Count)"
+              $found | ForEach-Object { $_.Value } | Sort-Object -Unique | Select-Object -First 40
+            }
+          }
       - uses: actions/upload-artifact@v4
         with:
           name: MailWaraq-windows-x64-portable
@@ -54,3 +66,29 @@ jobs:
           name: arabic-render
           path: tools/arabic-check/arabic.png
           if-no-files-found: error
+  window:
+    # The real window in Arabic, on the sample mailbox, saved as pictures.
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain
+        run: rustup toolchain install stable --profile minimal && rustup default stable
+      - name: Render
+        shell: pwsh
+        env:
+          MAILWARAQ_SHOTS_DIR: ${{ github.workspace }}/shots
+        run: |
+          New-Item -ItemType Directory -Force -Path shots | Out-Null
+          cargo test -p mailcraft-ui-egui --test arabic -- --nocapture
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: window-shots
+          path: shots/*.png
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: cargo-lock
+          path: Cargo.lock

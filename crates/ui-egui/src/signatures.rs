@@ -751,7 +751,7 @@ fn defaults(app: &mut MailApp, ui: &mut Ui, names: &[String]) {
 
 /// A caption in a cell of fixed width, at the right edge of it, so the fields after it line up (Hebrew).
 fn label_cell(ui: &mut Ui, text: &str) {
-    ui.allocate_ui_with_layout(vec2(150.0, 22.0), egui::Layout::top_down(egui::Align::Max), |ui| ui.label(text));
+    ui.allocate_ui_with_layout(vec2(150.0, 22.0), egui::Layout::top_down(egui::Align::Min), |ui| ui.label(text));
 }
 
 #[cfg(test)]

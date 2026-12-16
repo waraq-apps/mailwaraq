@@ -21,3 +21,7 @@ Changes:
 
 Internal crate names (`mailcraft-*`), `MAILCRAFT_*` build variables and the `.mailcraft` mailbox
 file extension keep their upstream names.
+
+Arabic: the interface's Arabic text is `crates/i18n/po/ar.po`; IBM Plex Sans Arabic is under the
+SIL Open Font License (`assets/fonts/OFL-IBMPlexSansArabic.txt`); egui is vendored in `vendor/egui`
+(MIT OR Apache-2.0).

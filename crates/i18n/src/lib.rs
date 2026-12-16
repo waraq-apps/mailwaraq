@@ -92,6 +92,7 @@ pub enum Lang {
     /// European Portuguese, as spoken in Portugal (`pt_PT`).
     PortuguesePortugal,
     Turkish,
+    Arabic,
     /// Accented look-alikes of the English text, for finding text that skips translation. Set by
     /// command only; never offered.
     Pseudo,
@@ -99,7 +100,7 @@ pub enum Lang {
 
 impl Lang {
     /// Every language there is a name for (whether or not it has a catalogue yet).
-    pub const ALL: [Lang; 19] = [
+    pub const ALL: [Lang; 20] = [
         Lang::English,
         Lang::French,
         Lang::German,
@@ -118,12 +119,13 @@ impl Lang {
         Lang::PortugueseBrazil,
         Lang::PortuguesePortugal,
         Lang::Turkish,
+        Lang::Arabic,
         Lang::Pseudo,
     ];
 
-    /// Whether it is written from right to left (Hebrew only for now). Every layout that mirrors asks this.
+    /// Whether it is written from right to left (Hebrew and Arabic). Every layout that mirrors asks this.
     pub fn is_rtl(self) -> bool {
-        matches!(self, Lang::Hebrew)
+        matches!(self, Lang::Hebrew | Lang::Arabic)
     }
 
     /// Its code: `en`, `fr`, `pseudo` (the settings' and the commands' value; the `.po` file's name).
@@ -147,6 +149,7 @@ impl Lang {
             Lang::PortugueseBrazil => "pt_BR",
             Lang::PortuguesePortugal => "pt_PT",
             Lang::Turkish => "tr",
+            Lang::Arabic => "ar",
             Lang::Pseudo => "pseudo",
         }
     }
@@ -199,6 +202,7 @@ impl Lang {
                 Lang::PortugueseBrazil
             }),
             "tr" => Some(Lang::Turkish),
+            "ar" => Some(Lang::Arabic),
             _ => None,
         }
     }
@@ -224,6 +228,7 @@ impl Lang {
             Lang::PortugueseBrazil => "Português do Brasil",
             Lang::PortuguesePortugal => "Português europeu",
             Lang::Turkish => "Türkçe",
+            Lang::Arabic => "العربية",
             Lang::Pseudo => "Pseudo",
         }
     }
@@ -558,6 +563,7 @@ mod tests {
         expected.push("Português do Brasil (pré-visualização)");
         expected.push("Português europeu (pré-visualização)");
         expected.push("Türkçe (önizleme)");
+        expected.push("العربية");
         assert_eq!(names, expected);
         assert_eq!(Lang::from_pref("auto", Some("de_AT.UTF-8")), Lang::German);
         assert_eq!(Lang::from_pref("auto", Some("es-MX")), Lang::Spanish);

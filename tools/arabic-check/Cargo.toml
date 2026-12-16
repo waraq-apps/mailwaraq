@@ -12,6 +12,16 @@ egui = "0.37"
 egui_kittest = { version = "0.37", features = ["wgpu"] }
 image = { version = "0.25", default-features = false, features = ["png"] }
 
-# The same patched painter as the program.
+# The same egui as the program.
 [patch.crates-io]
-epaint = { path = "../../vendor/epaint" }
+ecolor = { path = "../../vendor/egui/crates/ecolor" }
+egui = { path = "../../vendor/egui/crates/egui" }
+egui-wgpu = { path = "../../vendor/egui/crates/egui-wgpu" }
+egui-winit = { path = "../../vendor/egui/crates/egui-winit" }
+egui_kittest = { path = "../../vendor/egui/crates/egui_kittest" }
+emath = { path = "../../vendor/egui/crates/emath" }
+epaint = { path = "../../vendor/egui/crates/epaint" }
+epaint_default_fonts = { path = "../../vendor/egui/crates/epaint_default_fonts" }
+eframe = { path = "../../vendor/egui/crates/eframe" }
+egui_glow = { path = "../../vendor/egui/crates/egui_glow" }
+egui_extras = { path = "../../vendor/egui/crates/egui_extras" }

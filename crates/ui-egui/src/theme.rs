@@ -1126,6 +1126,10 @@ pub fn font_definitions_with(system: &SystemFont) -> FontDefinitions {
     add(&mut fonts, "InterSemiBold", mailcraft_print::INTER_SEMIBOLD);
     add(&mut fonts, "SourceSans", include_bytes!("../../../assets/fonts/SourceSans3-Regular.ttf"));
     add(&mut fonts, "Mono", mailcraft_print::JETBRAINS_MONO);
+    // Arabic is IBM Plex Sans Arabic (OFL, assets/fonts), behind Inter so that Latin stays Inter.
+    add(&mut fonts, "PlexArabic", include_bytes!("../../../assets/fonts/IBMPlexSansArabic-400.ttf"));
+    add(&mut fonts, "PlexArabicMedium", include_bytes!("../../../assets/fonts/IBMPlexSansArabic-500.ttf"));
+    add(&mut fonts, "PlexArabicBold", include_bytes!("../../../assets/fonts/IBMPlexSansArabic-700.ttf"));
     // The system's faces, each under its own name, when there is a regular one to go with them.
     let mut system_face = |name: &str, face: &Option<Arc<FontData>>| -> Option<String> {
         let face = face.as_ref().filter(|_| system.is_present())?;
@@ -1160,14 +1164,15 @@ pub fn font_definitions_with(system: &SystemFont) -> FontDefinitions {
         names
     };
     let (regular, semibold, bold) = (system_regular.as_deref(), system_semibold.as_deref(), system_bold.as_deref());
-    fonts.families.insert(FontFamily::Proportional, chain(&[regular, Some("Inter")]));
+    fonts.families.insert(FontFamily::Proportional, chain(&[Some("Inter"), Some("PlexArabic"), regular]));
     // Segoe UI has no medium: its semibold is the lighter of the two heavier weights it has.
-    fonts.families.insert(FontFamily::Name("medium".into()), chain(&[semibold, Some("InterMedium"), regular, Some("Inter")]));
-    fonts.families.insert(FontFamily::Name("semibold".into()), chain(&[semibold, Some("InterSemiBold"), regular, Some("Inter")]));
+    fonts.families.insert(FontFamily::Name("medium".into()), chain(&[Some("InterMedium"), Some("PlexArabicMedium"), semibold, regular, Some("Inter")]));
+    fonts.families.insert(FontFamily::Name("semibold".into()), chain(&[Some("InterSemiBold"), Some("PlexArabicBold"), semibold, regular, Some("Inter")]));
     // Inter comes in no bold here: its semibold stands in.
-    fonts.families.insert(FontFamily::Name("bold".into()), chain(&[bold, semibold, Some("InterSemiBold"), regular, Some("Inter")]));
+    fonts.families.insert(FontFamily::Name("bold".into()), chain(&[Some("InterSemiBold"), Some("PlexArabicBold"), bold, semibold, regular, Some("Inter")]));
     if let Some(m) = fonts.families.get_mut(&FontFamily::Monospace) {
         m.insert(0, "Mono".into());
+        m.insert(1, "PlexArabic".into());
         if system.emoji.is_some() {
             let at = m.iter().position(|name| name.contains("Emoji")).unwrap_or(m.len());
             m.insert(at, "SystemEmoji".into());
@@ -1189,9 +1194,9 @@ pub fn font_definitions_with(system: &SystemFont) -> FontDefinitions {
             // A fixed-width face has JetBrains Mono behind it, so a glyph it lacks keeps the columns (#969).
             let mono = font.is_fixed_width().then_some("Mono");
             let chain = if bold_face {
-                chain(&[Some(&name), mono, bold, semibold, Some("InterSemiBold"), regular, Some("Inter")])
+                chain(&[Some(&name), mono, Some("PlexArabicBold"), bold, semibold, Some("InterSemiBold"), regular, Some("Inter")])
             } else {
-                chain(&[Some(&name), mono, regular, Some("Inter")])
+                chain(&[Some(&name), mono, Some("PlexArabic"), regular, Some("Inter")])
             };
             fonts.families.insert(document_family(font, bold_face), chain);
         }
