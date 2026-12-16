@@ -40,7 +40,8 @@ jobs:
           foreach ($exe in 'mailwaraq.exe', 'mailwaraq-cli.exe') {
             $path = "target/x86_64-pc-windows-msvc/release/$exe"
             $text = [Text.Encoding]::GetEncoding(28591).GetString([IO.File]::ReadAllBytes($path))
-            foreach ($word in 'storytold', 'storytell', 'craft') {
+            # The last pattern is 'craft' outside this program's own internal crate names.
+            foreach ($word in 'storytold', 'storytell', 'craft', '(?<!mail)craft') {
               $found = [regex]::Matches($text, "[ -~]{0,50}$word[ -~]{0,50}", 'IgnoreCase')
               Write-Output "$exe '$word': $($found.Count)"
               $found | ForEach-Object { $_.Value } | Sort-Object -Unique | Select-Object -First 40

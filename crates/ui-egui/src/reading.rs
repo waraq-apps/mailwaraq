@@ -744,10 +744,12 @@ fn notes(app: &mut MailApp, ui: &mut Ui, m: &Arc<Message>, t: &Tokens, pictures:
     if !m.categories.is_empty() {
         let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 20.0), Sense::hover());
         let mut x = r.min.x;
+        let mark = crate::rtl::mark(ui.painter());
         for c in m.categories.iter().take(SHOWN_CATEGORIES) {
-            x += crate::widgets::category_chip(ui, pos2(x, r.center().y), c, crate::theme::c32(app.session.mailbox.category_color_of(m.account, c)))
-                + 6.0;
+            let color = crate::theme::c32(app.session.mailbox.category_color_of(m.account, c));
+            x += crate::widgets::category_chip(ui, pos2(x, r.center().y), &crate::i18n::category_label(c), color) + 6.0;
         }
+        crate::rtl::mirror_since(ui.painter(), mark, r);
     }
     gmail_labels(app, ui, m);
     // The rest of the conversation, to jump to.

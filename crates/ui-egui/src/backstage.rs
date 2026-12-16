@@ -112,6 +112,8 @@ pub(crate) fn detail_job(detail: &str, width: f32, t: &Tokens, rtl: bool) -> egu
     job.wrap = egui::text::TextWrapping { max_width: (width - 64.0).max(8.0), max_rows: 2, break_anywhere: true, overflow_character: Some('…') };
     if rtl {
         job.halign = egui::Align::RIGHT;
+        // Arabic letters are joined: a word isn't broken across lines.
+        job.wrap.break_anywhere = false;
     }
     job
 }
