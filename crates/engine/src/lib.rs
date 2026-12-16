@@ -29,7 +29,6 @@ pub mod arrivals;
 pub mod catalog;
 pub mod cmd;
 pub mod columns;
-pub mod licence;
 pub mod composing;
 mod conversations;
 pub mod counts;
