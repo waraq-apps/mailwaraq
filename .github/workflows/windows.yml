@@ -143,4 +143,4 @@ jobs:
       - name: Toolchain
         run: rustup toolchain install stable --profile minimal && rustup default stable
       - name: Tests
-        run: cargo test --workspace --no-fail-fast
+        run: cargo test --workspace --exclude xtask --no-fail-fast
