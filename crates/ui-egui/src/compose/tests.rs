@@ -955,9 +955,9 @@ fn typing_goes_on_after_the_window_was_left_and_came_back_to() {
     // Coming back re-arms the system's input method.
     h.event(Event::WindowFocused(true));
     h.step();
-    assert!(h.output().platform_output.ime.is_some_and(|ime| ime.should_interrupt_composition));
+    assert!(h.output().platform_output.ime.as_ref().is_some_and(|ime| ime.should_interrupt_composition));
     h.run_steps(1);
-    assert!(h.output().platform_output.ime.is_some_and(|ime| !ime.should_interrupt_composition));
+    assert!(h.output().platform_output.ime.as_ref().is_some_and(|ime| !ime.should_interrupt_composition));
     type_in(&mut h, " again");
     assert_eq!(plain(&h), "Hello again");
     // Left with the keyboard taken away, a click in the body gives it back.

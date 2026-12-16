@@ -18,7 +18,6 @@ fn every_helper(ui: &mut Ui) {
     rtl::line(ui, |ui| ui.label("a"));
     rtl::centered(ui, |ui| ui.label("a"));
     rtl::line_wrapped(ui, |ui| ui.label("a"));
-    ui.with_layout(rtl::column_layout(), |ui| ui.label("a"));
     ui.with_layout(Layout::top_down(egui::Align::Max), |ui| rtl::line(ui, |ui| ui.label("a")));
 }
 

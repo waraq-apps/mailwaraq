@@ -135,7 +135,10 @@ fn the_account_page_and_the_lock() {
     h.state_mut().licence = Some(gate(false));
     h.run_steps(6);
     assert!(h.state_mut().execute("mail.markRead", json!({"id": 13})).is_err(), "a change ran without a licence");
-    assert!(h.state_mut().execute("mail.select", json!({"id": 12})).is_ok(), "reading is allowed");
+    let read = h.state_mut().execute("folder.select", json!({"kind": "sent"}));
+    assert!(read.is_ok(), "reading is allowed: {read:?}");
+    let read = h.state_mut().execute("view.calendar", json!({}));
+    assert!(read.is_ok(), "looking is allowed: {read:?}");
     shot(&mut h, "16-sign-in");
 }
 

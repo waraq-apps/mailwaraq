@@ -153,7 +153,7 @@ fn arabic_typed_into_a_new_message_keeps_its_order_and_caret() {
     let mut h = window(app());
     run(&mut h, "mail.new", json!({}));
     let compose = h.state().session.compose_id().expect("a message is being written");
-    let body = |h: &Window| h.state().session.compose.as_ref().map(|c| c.body.to_plain()).unwrap_or_default();
+    let body = |h: &Window| h.state().session.compose.as_ref().map(|c| c.body.plain()).unwrap_or_default();
     h.ctx.memory_mut(|m| m.request_focus(crate::compose::editor::id_of(compose)));
     h.run_steps(3);
     let before = body(&h);
