@@ -1600,12 +1600,9 @@ pub(crate) fn show_doc(app: &mut MailApp, ui: &mut Ui, which: Which, min_height:
         }
         let to_global = ctx.layer_transform_to_global(ui.layer_id()).unwrap_or_default();
         ctx.output_mut(|o| {
-            o.ime = Some(egui::output::IMEOutput {
-                purpose: egui::IMEPurpose::Normal,
-                rect: to_global * rect,
-                cursor_rect: to_global * caret,
-                should_interrupt_composition: came_back,
-            });
+            let mut ime = egui::output::IMEOutput::new(id, 1, egui::IMEPurpose::Normal, to_global * rect, to_global * caret);
+            ime.should_interrupt_composition = came_back;
+            o.ime = Some(ime);
         });
     }
     if reveal {
