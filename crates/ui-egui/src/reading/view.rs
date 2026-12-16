@@ -998,7 +998,10 @@ pub(super) fn paint_link_underlines(painter: &egui::Painter, at: egui::Pos2, gal
                 && let (Some(first), Some(last)) = (glyphs.first(), glyphs.last())
             {
                 let y = glyphs.iter().map(|g| g.pos.y + (g.font_face_height * 0.10).max(1.0)).fold(0.0, f32::max);
-                painter.line_segment([origin + vec2(first.pos.x, y), origin + vec2(last.max_x(), y)], Stroke::new(1.0, link.ink));
+                // Right-to-left glyphs run leftwards, so take the outermost edges.
+                let left = glyphs.iter().map(|g| g.pos.x).fold(first.pos.x, f32::min);
+                let right = glyphs.iter().map(|g| g.max_x()).fold(last.max_x(), f32::max);
+                painter.line_segment([origin + vec2(left, y), origin + vec2(right, y)], Stroke::new(1.0, link.ink));
             }
             if link.range.end > row_end {
                 break;
