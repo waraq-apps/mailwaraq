@@ -7,6 +7,8 @@ use crate::i18n::Lang;
 
 /// The licence texts and notices the program ships, shown unchanged on About's own page.
 const LICENCES: &str = concat!(
+    // A line break first, so that in the program the notice does not run on from the string before it.
+    "\n",
     include_str!("../../../NOTICE"),
     "\n",
     include_str!("../../../NOTICE-WARAQ.md"),
