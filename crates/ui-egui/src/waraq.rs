@@ -169,7 +169,16 @@ pub(crate) fn footer(app: &crate::MailApp, ui: &mut egui::Ui) {
     let frame = egui::Frame::NONE.fill(ui.visuals().panel_fill).inner_margin(egui::Margin::symmetric(12, 0));
     egui::Panel::bottom("waraq-footer").frame(frame).show_separator_line(false).show(ui, |ui| {
         ui.style_mut().right_to_left = false;
-        waraq_licence::ui::footer(ui, lang, env!("CARGO_PKG_VERSION"));
+        // The library's own footer names the old company; this one says «ورق للبرمجيات» / "Waraq Software".
+        let mute = waraq_egui_kit::Tokens::of(ui).color.mute;
+        let rtl = lang.is_rtl();
+        ui.allocate_ui_with_layout(egui::vec2(ui.available_width(), 22.0), lang.row_layout(egui::Align::Center), |ui| {
+            ui.label(egui::RichText::new(pick("© 2026 ورق للبرمجيات", "© 2026 Waraq Software")).size(12.0).color(mute));
+            let side = if rtl { egui::Layout::left_to_right(egui::Align::Center) } else { egui::Layout::right_to_left(egui::Align::Center) };
+            ui.with_layout(side, |ui| {
+                ui.label(egui::RichText::new(format!("{} {}", pick("الإصدار", "Version"), env!("CARGO_PKG_VERSION"))).size(12.0).color(mute));
+            });
+        });
     });
     mirroring(ui.ctx(), was);
 }
