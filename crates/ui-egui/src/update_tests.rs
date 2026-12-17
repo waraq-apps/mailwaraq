@@ -29,6 +29,8 @@ fn window() -> Window {
         app,
     );
     h.run_steps(4);
+    h.state_mut().execute("ui.language", json!({"language": "ar"})).expect("Arabic");
+    h.run_steps(4);
     h
 }
 
@@ -68,6 +70,7 @@ fn the_bar_says_each_state_in_both_languages() {
 
 #[test]
 fn a_new_version_is_offered_with_update_now() {
+    let _language = crate::i18n::RestoreLanguage::hold();
     let mut h = window();
     assert_eq!(h.state().language().code(), "ar");
     assert!(h.query_by_label("حدّث الآن").is_none(), "a bar with nothing to say");
@@ -80,6 +83,7 @@ fn a_new_version_is_offered_with_update_now() {
 
 #[test]
 fn a_downloaded_version_offers_restart_now_and_restarts_when_all_is_saved() {
+    let _language = crate::i18n::RestoreLanguage::hold();
     let mut h = window();
     show(&mut h, ready());
     assert!(h.query_by_label("أعد التشغيل الآن").is_some(), "Restart now is not on the bar");
@@ -93,6 +97,7 @@ fn a_downloaded_version_offers_restart_now_and_restarts_when_all_is_saved() {
 
 #[test]
 fn restart_now_waits_while_a_message_being_written_is_not_saved() {
+    let _language = crate::i18n::RestoreLanguage::hold();
     let mut h = window();
     ok(&mut h, "mail.new", json!({}));
     ok(&mut h, "compose.set", json!({"subject": "لم تُحفظ بعد"}));
