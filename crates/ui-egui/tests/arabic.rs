@@ -69,6 +69,41 @@ fn settle(h: &mut Harness<'static, MailApp>) {
     h.run_steps(4);
 }
 
+fn signed_gate() -> Gate {
+    use base64::{Engine as _, engine::general_purpose::STANDARD};
+    use p256::ecdsa::{Signature, SigningKey, signature::Signer};
+    use mailwaraq_ui_egui::waraq_licence::token::{b64url, format_day};
+    let key = SigningKey::from_slice(&[7u8; 32]).expect("key");
+    let point = key.verifying_key().to_encoded_point(false);
+    let mut config = Config::new("mail", env!("CARGO_PKG_VERSION"));
+    config.data_dir = std::env::temp_dir().join(format!("mw-signed-{}", std::process::id()));
+    std::fs::create_dir_all(&config.data_dir).expect("folder");
+    config.bypass = false;
+    config.test_key = None;
+    config.public_key = STANDARD.encode(&point.as_bytes()[1..]);
+    let licence = Licence::with_transport(config, Arc::new(NoNetwork));
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).expect("clock").as_secs() as i64;
+    let today = now.div_euclid(86_400);
+    let payload = json!({"v": 1, "sub": "sara@example.com", "name": "سارة أحمد", "deviceId": licence.device_id(),
+        "products": {"mail": {"plan": "1y", "start": format_day(today - 200), "end": format_day(today + 75)}},
+        "iat": now - 60, "checkBy": null});
+    let body = b64url(payload.to_string().as_bytes());
+    let signature: Signature = key.sign(body.as_bytes());
+    assert!(licence.accept(&format!("{body}.{}", b64url(&signature.to_bytes()))));
+    Gate::with_licence(Arc::new(licence), AppName::new("MailWaraq", "بريد ورق"))
+}
+
+fn settle_licence(h: &mut Harness<'static, MailApp>) {
+    for _ in 0..200 {
+        h.run_steps(2);
+        if h.state().licence.as_ref().is_some_and(Gate::settled) {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(25));
+    }
+    h.run_steps(4);
+}
+
 /// A command; one that isn't there or can't run now is said, and the pictures are still taken.
 fn run(h: &mut Harness<'static, MailApp>, command: &str, params: Value) {
     if let Err(e) = h.state_mut().execute(command, params) {
@@ -138,7 +173,25 @@ fn gate(signed: bool) -> Gate {
 
 #[test]
 fn the_account_page_and_the_lock() {
-    // Signed in, not the owner: what a customer sees, on a small laptop screen.
+    // Signed in, not the owner: the library's own window, on a small laptop screen.
+    let mut h = window();
+    h.set_size(egui::vec2(1366.0, 768.0));
+    h.state_mut().licence = Some(signed_gate());
+    settle_licence(&mut h);
+    h.state_mut().licence.as_mut().expect("gate").open_account();
+    h.run_steps(6);
+    shot(&mut h, "15-account");
+    {
+        use egui_kittest::kittest::Queryable as _;
+        let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1366.0, 768.0));
+        for label in ["إدارة الحساب", "إغلاق", "الخروج من كل برامج ورق"] {
+            let at = h.get_by_label(label).rect();
+            assert!(screen.contains_rect(at), "{label} is off the screen: {at:?}");
+            assert!(at.height() < 60.0, "{label} is stretched: {at:?}");
+        }
+    }
+
+    // The program's own window, as before (kept until the library's is looked at).
     let mut h = window();
     h.set_size(egui::vec2(1366.0, 768.0));
     h.state_mut().licence = Some(gate(true));
@@ -159,7 +212,7 @@ fn the_account_page_and_the_lock() {
         pending_email: None,
     });
     run(&mut h, "ui.dialog", json!({"name": "licence"}));
-    shot(&mut h, "15-account");
+    shot(&mut h, "15b-account-own");
     use egui_kittest::kittest::Queryable as _;
     let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1366.0, 768.0));
     for label in ["إدارة الحساب", "إغلاق", "تسجيل الخروج من كل البرامج"] {

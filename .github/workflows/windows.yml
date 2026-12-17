@@ -45,7 +45,7 @@ jobs:
           CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: -C target-feature=+crt-static
           MAILWARAQ_REQUIRE_WINRES: '1'
           MAILWARAQ_BUILD_SHA: ${{ github.sha }}
-        run: cargo build --release --locked -p mailwaraq --target x86_64-pc-windows-msvc
+        run: cargo build --release -p mailwaraq --target x86_64-pc-windows-msvc
       - name: Gate on the programs
         shell: bash
         run: bash tools/no-craft.sh --bin target/x86_64-pc-windows-msvc/release/mailwaraq.exe
@@ -57,6 +57,8 @@ jobs:
           New-Item -ItemType Directory -Force -Path "dist/$name" | Out-Null
           $bin = 'target/x86_64-pc-windows-msvc/release'
           Copy-Item "$bin/mailwaraq.exe" "dist/$name"
+          '{"id":"mail","version":"' + (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"' | Select-Object -First 1).Matches[0].Groups[1].Value + '"}' | Set-Content -NoNewline -Encoding utf8NoBOM "dist/$name/waraq-package.json"
+          Get-Content "dist/$name/waraq-package.json"
           Copy-Item README.md, LICENSE-MIT, LICENSE-APACHE, NOTICE, NOTICE-ATTRIBUTION.md, NOTICE-WARAQ.md "dist/$name"
           Copy-Item assets/dictionaries/en_US/README_en_US.txt "dist/$name/LICENSE-en_US-dictionary.txt"
           Copy-Item assets/fonts/OFL-*.txt "dist/$name"

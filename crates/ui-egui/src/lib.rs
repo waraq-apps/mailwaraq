@@ -105,7 +105,7 @@ pub mod compose;
 mod confirm_ids_tests;
 pub mod control;
 mod waraq;
-pub use waraq::AccountWindow;
+pub use waraq::{AccountWindow, SiteUpdates};
 /// The licence library, for the program that sets [`MailApp::licence`].
 #[cfg(not(target_arch = "wasm32"))]
 pub use waraq_licence;
@@ -1927,6 +1927,7 @@ pub struct MailApp {
     /// The shared About window ([`waraq`]).
     pub about: waraq_about::AboutDialog,
     pub licence_account: AccountWindow,
+    pub site_update: SiteUpdates,
     /// The Waraq licence lock. The desktop program sets it; without it nothing is locked.
     #[cfg(not(target_arch = "wasm32"))]
     pub licence: Option<waraq_licence::ui::Gate>,
@@ -2417,6 +2418,7 @@ impl MailApp {
             compose_bcc: Default::default(),
             about: Default::default(),
             licence_account: Default::default(),
+            site_update: Default::default(),
             #[cfg(not(target_arch = "wasm32"))]
             licence: None,
             body_focus_wanted: None,
@@ -2973,7 +2975,11 @@ impl MailApp {
         // Check for Updates pressed by the owner checks whether the daily check is on or not.
         // So are Restart to update and Go back, which are the owner's clicks alone.
         let r = match id {
-            updates::CHECK => self.check_for_updates(true),
+            updates::CHECK => {
+                #[cfg(not(target_arch = "wasm32"))]
+                self.site_update.check_now();
+                self.check_for_updates(true)
+            }
             updates::RESTART => self.restart_to_update(),
             updates::GO_BACK => self.go_back_a_version(),
             // Marking a key Verified and removing the owner's own key: the owner's press alone.
@@ -6590,6 +6596,8 @@ impl MailApp {
             ribbon::show(self, ui);
             #[cfg(not(target_arch = "wasm32"))]
             waraq::notice_bar(self, ui);
+            #[cfg(not(target_arch = "wasm32"))]
+            waraq::update_bar(self, ui);
             egui::CentralPanel::default().frame(egui::Frame::NONE.fill(t.canvas)).show(ui, |ui| match self.session.view.module {
                 mailwaraq_engine::Module::Mail => mail_view::show(self, ui),
                 mailwaraq_engine::Module::Calendar => calendar_view::show(self, ui),

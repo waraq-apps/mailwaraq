@@ -275,6 +275,8 @@ impl eframe::App for App {
         open_pages(ui.ctx(), frame);
     }
     fn on_exit(&mut self) {
+        // A staged update is installed by the Hub once this window has closed.
+        self.0.site_update.closing();
         // A window closed while its mailbox was still opening has nothing to save (#519).
         if !self.0.is_opening() {
             save_prefs(&self.0);
@@ -1944,6 +1946,7 @@ fn main() -> eframe::Result {
                     }
                     app.licence = Some(Gate::start(Config::new("mail", env!("CARGO_PKG_VERSION")), name));
                 }
+                app.site_update.configure("mail", env!("CARGO_PKG_VERSION"));
                 app.trust_anchors_arriving = Some(anchors);
                 // Nowhere to keep the mailbox (the sample, a run without preferences): don't try.
                 app.autosave = kept;

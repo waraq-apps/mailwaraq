@@ -43,6 +43,7 @@ zeroize = "1"
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 waraq-licence = { workspace = true }
+waraq-site-update = { workspace = true }
 # Colour emoji from the system's emoji face, drawn in its own colours (#832).
 epaint = { workspace = true, features = ["color_fonts"] }
 
@@ -56,6 +57,8 @@ serde_json = { workspace = true }
 toml = "1"
 
 [dev-dependencies]
+p256 = { version = "0.13", default-features = false, features = ["ecdsa", "std"] }
+base64 = "0.22"
 tempfile = { workspace = true }
 toml = "1"
 egui_kittest = { workspace = true, features = ["wgpu", "snapshot"] }

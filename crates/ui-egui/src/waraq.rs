@@ -247,3 +247,63 @@ pub(crate) fn show_account(app: &mut crate::MailApp, ctx: &egui::Context) {
         app.licence_account.confirm_sign_out = false;
     }
 }
+
+/// Updates from waraqapps.com, or through the Waraq Hub (waraq-site-update).
+#[derive(Default)]
+pub struct SiteUpdates {
+    #[cfg(not(target_arch = "wasm32"))]
+    cfg: Option<waraq_site_update::Config>,
+    #[cfg(not(target_arch = "wasm32"))]
+    updater: Option<waraq_site_update::ui::Updater>,
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+impl SiteUpdates {
+    /// The site's product id and the program's own version; a `waraq-package.json` beside the exe wins.
+    pub fn configure(&mut self, product: &str, version: &str) {
+        self.cfg = Some(waraq_site_update::Config::new(product, version));
+    }
+
+    /// Help, Check for Updates: asks now and says the answer in the bar.
+    pub fn check_now(&mut self) {
+        if let Some(updater) = self.updater.as_mut() {
+            updater.check_now();
+        }
+    }
+
+    /// Call when the window closes: lets a staged update be installed.
+    pub fn closing(&self) -> bool {
+        self.updater.as_ref().is_some_and(|u| u.closing())
+    }
+}
+
+#[cfg(target_arch = "wasm32")]
+impl SiteUpdates {
+    pub fn closing(&self) -> bool {
+        false
+    }
+}
+
+/// The update bar, under the notice bar. «أعد التشغيل الآن» saves first, and is held back while a
+/// message being written has changes that are not saved.
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) fn update_bar(app: &mut crate::MailApp, ui: &mut egui::Ui) {
+    if app.site_update.updater.is_none() {
+        let Some(cfg) = app.site_update.cfg.clone() else { return };
+        app.site_update.updater = Some(waraq_site_update::ui::Updater::start(cfg, ui.ctx()));
+    }
+    let Some(mut updater) = app.site_update.updater.take() else { return };
+    let was = mirroring(ui.ctx(), false);
+    let own = ui.style().right_to_left;
+    ui.style_mut().right_to_left = false;
+    let action = updater.show(ui, lang());
+    ui.style_mut().right_to_left = own;
+    mirroring(ui.ctx(), was);
+    if action == waraq_site_update::ui::Action::Restart && !app.session.all_composing().any(|c| c.dirty) {
+        let _ = app.run("file.save", serde_json::json!({}));
+        if updater.restart() {
+            ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
+        }
+    }
+    app.site_update.updater = Some(updater);
+}
