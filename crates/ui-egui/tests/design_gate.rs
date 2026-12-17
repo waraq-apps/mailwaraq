@@ -191,9 +191,13 @@ fn the_design_gate_set() {
                 // The hand over a button (a picture has no pointer, so the cursor is written down
                 // beside it, and the hovered button is shot).
                 run(&mut h, "view.mail", json!({}));
-                for word in ["New Email", "بريد إلكتروني جديد"] {
-                    let found = h.query_all_by_label(word).next();
+                for word in ["New Email", "جديد"] {
+                    let found = h.query_all_by_label_contains(word).next();
                     if let Some(node) = found {
+                        h.input_mut().events.push(egui::Event::PointerGone);
+                        h.run_steps(6);
+                        let found = h.query_all_by_label_contains(word).next();
+                        let Some(node) = found else { continue };
                         node.hover();
                         h.run_steps(4);
                         let cursor = CURSOR.lock().unwrap().unwrap_or_default();
