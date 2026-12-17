@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! What the window says and logs about the owner's mail and choices (security batch 6).
 
-use egui_kittest::kittest::Queryable as _;
 use mailwaraq_engine::Session;
 
 use crate::{MailApp, Services};

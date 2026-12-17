@@ -59,7 +59,7 @@ fn hebrew_dialogs_and_pages_draw_inside_the_window() {
 }
 
 /// Every other screen the layout touches: how to bring it up on a window that has the sample mailbox in front.
-const MORE: [(&str, fn(&mut Window)); 16] = [
+const MORE: [(&str, fn(&mut Window)); 15] = [
     ("advanced-search", |h| drop(h.state_mut().execute("ui.advancedSearch", json!({})))),
     ("find", |h| compose_dialog(h, "find")),
     ("replace", |h| compose_dialog(h, "replace")),

@@ -284,12 +284,6 @@ pub(crate) fn open_with<'a>(
     Ok((stream, host))
 }
 
-/// [`open`] for a caller in more of a hurry: connecting may take `connect` at most, and one read
-/// or write `io`.
-pub(crate) fn open_within<'a>(server: &Server, service: Service, connect: Duration, io: Duration) -> Result<(Stream<'a>, String), NetError> {
-    open(server, service, &Patience { connect, io, ..Patience::default() })
-}
-
 /// Wrap a connection in TLS after the server agreed to STARTTLS. It goes on as it was set up.
 pub(crate) fn upgrade<'a>(stream: Stream<'a>, host: &str) -> Result<Stream<'a>, NetError> {
     let Stream { io, cancel, patience, .. } = stream;

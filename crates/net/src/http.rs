@@ -434,111 +434,6 @@ fn head_of(method: &str, url: &Url, headers: &[(&str, &str)], body: Option<usize
     head
 }
 
-/// How long a [`stream`] may take: `connect` to connect, `idle` for any one read, and `total`
-/// for all of it from the request on.
-#[derive(Clone, Copy, Debug)]
-pub(crate) struct StreamPatience {
-    pub(crate) connect: Duration,
-    pub(crate) idle: Duration,
-    pub(crate) total: Duration,
-}
-
-/// What a [`stream`]ed answer said of itself, and how much of its body was written.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub(crate) struct Streamed {
-    pub(crate) status: u16,
-    /// Its `Location` header (where a redirect leads), as the server wrote it.
-    pub(crate) location: Option<String>,
-    /// Its `Content-Range` header (`bytes 100-199/200`), as the server wrote it.
-    pub(crate) content_range: Option<String>,
-    /// Its `Content-Length`, when it gave one.
-    pub(crate) length: Option<u64>,
-    /// Bytes of the body written to the sink.
-    pub(crate) written: u64,
-}
-
-/// A GET of `url` whose body, when the status is 200 or 206 and `accept` takes what the head
-/// says, goes into `sink` as it comes, at most `max` bytes of it (an answer that says it has
-/// more is refused before a byte is written). Any other answer is given back with its head
-/// alone: its body is not read. An answer cut off halfway is an error, and what came of it
-/// before is in the sink.
-pub(crate) fn stream(
-    url: &Url,
-    headers: &[(&str, &str)],
-    patience: StreamPatience,
-    max: u64,
-    accept: &dyn Fn(&Streamed) -> bool,
-    sink: &mut dyn Write,
-) -> Result<Streamed, NetError> {
-    let server = Server { host: url.host.clone(), port: url.port, security: if url.secure { Security::Tls } else { Security::None } };
-    let (mut stream, _) = transport::open_within(&server, Service::Http, patience.connect, patience.idle)?;
-    let started = Instant::now();
-    write_all(&mut stream, head_of("GET", url, headers, None, false).as_bytes())?;
-    stream.flush().map_err(|e| io_problem(&e))?;
-    let mut reader = Reader { stream: &mut stream, buf: Vec::new(), start: 0, ended: false, started, patience: patience.total };
-    let mut head = read_head(&mut reader)?;
-    for _ in 0..4 {
-        if !(100..200).contains(&head.status) {
-            break;
-        }
-        head = read_head(&mut reader)?;
-    }
-    let mut said =
-        Streamed { status: head.status, location: head.location.clone(), content_range: head.content_range.clone(), length: head.length, written: 0 };
-    if !matches!(head.status, 200 | 206) || !accept(&said) {
-        return Ok(said);
-    }
-    let too_long = || nonsense(&format!("{TOO_LONG} {} KB", max / 1024));
-    if head.chunked {
-        // Every chunk but the last has at least one byte, so the limit also limits the rounds.
-        let mut ended = false;
-        for _ in 0..=max {
-            let line = reader.line(256)?.ok_or_else(closed)?;
-            let line = String::from_utf8_lossy(&line);
-            let digits = line.split(';').next().unwrap_or("").trim();
-            if digits.is_empty() || !digits.bytes().all(|b| b.is_ascii_hexdigit()) {
-                return Err(nonsense("the server's answer is garbled"));
-            }
-            let size = u64::from_str_radix(digits, 16).unwrap_or(u64::MAX);
-            if size == 0 {
-                ended = true;
-                break;
-            }
-            if size > max.saturating_sub(said.written) {
-                return Err(too_long());
-            }
-            let poured = reader.pour(size, sink)?;
-            said.written = said.written.saturating_add(poured);
-            if poured < size {
-                return Err(closed());
-            }
-            match reader.line(2)? {
-                Some(rest) if rest.is_empty() => {}
-                Some(_) => return Err(nonsense("the server's answer is garbled")),
-                None => return Err(closed()),
-            }
-        }
-        if !ended {
-            return Err(too_long());
-        }
-    } else if let Some(length) = head.length {
-        if length > max {
-            return Err(too_long());
-        }
-        said.written = reader.pour(length, sink)?;
-        if said.written < length {
-            return Err(closed());
-        }
-    } else {
-        said.written = reader.pour(max, sink)?;
-        if reader.fill()? {
-            return Err(too_long());
-        }
-    }
-    log::debug!("{} answered {} ({} bytes)", url.host, said.status, said.written);
-    Ok(said)
-}
-
 /// Not `write_all`: that retries an interrupted write for ever.
 fn write_all<W: Write>(stream: &mut W, mut bytes: &[u8]) -> Result<(), NetError> {
     let mut interrupts = 0;
@@ -632,25 +527,6 @@ impl<R: Read> Reader<'_, R> {
         let out = self.pending().get(..n).unwrap_or(&[]).to_vec();
         self.start = self.start.saturating_add(n);
         Ok(out)
-    }
-
-    /// Up to `n` bytes on into `sink`, as they come; how many were written (fewer only when the
-    /// stream ended first).
-    fn pour(&mut self, n: u64, sink: &mut dyn Write) -> Result<u64, NetError> {
-        let mut written = 0u64;
-        while written < n {
-            if self.pending().is_empty() && !self.fill()? {
-                break;
-            }
-            let left = usize::try_from(n.saturating_sub(written)).unwrap_or(usize::MAX);
-            let pending = self.pending();
-            let piece = pending.get(..left.min(pending.len())).unwrap_or(&[]);
-            let taken = piece.len();
-            sink.write_all(piece).map_err(|e| NetError::Config(format!("the download couldn't be written: {}", tidy(&e.to_string())).into()))?;
-            self.start = self.start.saturating_add(taken);
-            written = written.saturating_add(u64::try_from(taken).unwrap_or(u64::MAX));
-        }
-        Ok(written)
     }
 
     /// Everything up to the end of the stream, when that is no more than `max`.
