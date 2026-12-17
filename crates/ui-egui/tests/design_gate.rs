@@ -238,12 +238,13 @@ fn buttons_show_the_hand() {
             for name in names {
                 let found = h.query_all_by_label(name.as_str()).next();
                 let Some(node) = found else { continue };
+                let rect = node.rect();
                 node.hover();
                 h.run_steps(3);
                 checked += 1;
                 let cursor = CURSOR.lock().unwrap().unwrap_or_default();
                 if cursor != egui::CursorIcon::PointingHand {
-                    wrong.push(format!("{lang} {view}: {name:?} at {:?} shows {cursor:?}", node.rect()));
+                    wrong.push(format!("{lang} {view}: {name:?} at {:?} shows {cursor:?}", rect));
                 }
             }
         }
