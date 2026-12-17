@@ -157,80 +157,32 @@ interoperability limits remain in [gaps](gaps.md) and [Google acceptance scope](
 
 ## The release signature (`SHA256SUMS.txt.sig`)
 
-Besides the operating systems' signatures, every release is signed by MailWaraq itself: the job
-that makes the draft signs `SHA256SUMS.txt` with an ed25519 key and puts the signature beside it
-as `SHA256SUMS.txt.sig` (64 bytes in base64, one line). A copy of MailWaraq that updates itself
-takes a downloaded file only when that signature verifies by one of the two public keys it carries
-(`RELEASE_KEYS` in `crates/net/src/update.rs`: the key in use and a spare), the file's SHA-256 is
-the one the signed list gives for its name, and its version is newer than the running one. Until
-the program carries real keys, it downloads nothing.
+From 0.16.2 MailWaraq updates itself only through **waraq-site-update** (the shared Waraq
+update library, `waraq-libs` tag `site-update-v1.0.0`), with product id `mail`. The program's own
+earlier updater (a daily check against GitHub, its own download, signature keys, `Restart to
+update` and `Go back`) was removed; nothing in this repository signs or installs updates any more.
 
-Such a file is installed when the owner presses Restart to update or quits: on Windows by Windows
-Installer (`msiexec /i <file> /passive /norestart`, from a copy of the program in the data folder
-once MailWaraq has gone), on macOS by attaching the disk image read-only and swapping the app (it
-must pass `codesign --verify` when the running app is signed), and for an AppImage by renaming the
-new file over the old. Windows Installer and `hdiutil` are given a copy of the file in a folder
-made for it alone, checked against the signed list's SHA-256 as it is opened, never the download
-itself. So a release's packages must keep their names
-(`mailwaraq-<version>-<os>-<arch>.<ext>`), the `.dmg` must hold the app at its top, and the `.msi`
-must keep its `UpgradeCode` and `AllowDowngrades` (going back installs the older `.msi` over the
-newer). An organisation installs the `.msi` with `DISABLEAUTOMATICUPDATES=1` to turn updating by
-itself off for every user of the computer.
-
-**On macOS a copy doesn't install updates by itself for now** (#497): it says a new version is
-out, with a link to its page, as a copy installed by a package manager does. The builds are signed
-ad hoc and not notarized (the project has no Apple Team ID yet), and an app swapped in place by
-the program, in a folder it may not fully control, is what macOS's checks then judge; one update
-that went wrong (0.8.1) left an app that wouldn't start. The code that installs from the disk
-image is still built and tested, and comes back on with one switch, `MAC_SELF_INSTALL` in
-`apps/mailwaraq/src/install.rs`, once releases are signed with a Developer ID and notarized and
-`mac_swap` requires the project's Team ID of the new app. On every system, a copy whose folder
-(the one holding the app or the AppImage) it can't write to is told of new versions and installs
-nothing; the `.msi`, installed by Windows Installer, isn't affected.
-
-- **Making the keys (once):** `cargo xtask release-key new <folder>` writes two private keys,
-  `mailwaraq-release-key-in-use.pkcs8.b64` and `mailwaraq-release-key-spare.pkcs8.b64` (base64
-  PKCS#8, readable by their owner only), and prints the two public keys. It never writes over
-  keys that are there. Keep both private keys offline, in two places; the spare is never used
-  until the key in use is lost or stolen.
-- **The secret:** the key in use goes into the `release` environment as `MAILWARAQ_RELEASE_KEY`
-  (Settings › Environments › release › Environment secrets, or
-  `gh secret set MAILWARAQ_RELEASE_KEY --env release < mailwaraq-release-key-in-use.pkcs8.b64`),
-  and nowhere else. The public keys go into `RELEASE_KEYS`; they are not secret.
-- **Signing:** `packaging/sign-sums.sh <folder>` signs `<folder>/SHA256SUMS.txt` with the key
-  from the environment, using OpenSSL 3 (`openssl pkeyutl -sign -rawin`, the same signature
-  `cargo xtask release-key sign` makes). In the workflow it is the runner's OpenSSL, checked
-  against its package's file list (`dpkg --verify`) before the key is handed to it; nothing is
-  compiled or downloaded in that job, and no program built from this repository runs with the
-  key. Locally, without OpenSSL 3, the script falls back to `cargo xtask release-key sign`.
-  The dry run makes a throwaway key with `cargo xtask release-key new` and checks that the
-  script's signature is byte for byte the one `cargo xtask release-key sign` makes with it (that
-  job holds no secret, so it may build). The key is never printed or written to a file; the step names the public key
-  it signed with. Without the secret (a fork, a dry run) it says "unsigned" and the run goes on:
-  such a release has no `.sig`, and no copy of MailWaraq installs it by itself.
-- **Checking by hand:** the signature is a plain ed25519 signature over the bytes of
-  `SHA256SUMS.txt`; any ed25519 tool verifies it with the public key from `RELEASE_KEYS`.
-- **A lost or stolen key:** there is no way to take a key back from copies already out. Every
-  copy shipped trusts both keys in its `RELEASE_KEYS` for good, and asks nobody whether one of
-  them has been withdrawn, so whoever holds a leaked key can sign a release those copies will
-  install, for as long as they run. When the key in use leaks (or may have):
-  1. Take `MAILWARAQ_RELEASE_KEY` out of the `release` environment at once, and put the spare in
-     its place; the leaked key never signs again.
-  2. Make a new spare (`cargo xtask release-key new <another folder>`; keep its private half
-     offline as before), and set `RELEASE_KEYS` to the old spare and the new one, dropping the
-     leaked key.
-  3. Ship that as a release straight away, signed with the old spare, said loudly in its notes:
-     which key leaked (its public key) and from when.
-  4. Tell owners, on the release page, the website and wherever else they listen, to update by
-     hand from the release page rather than wait for the copy to do it, and to check what they
-     download: its SHA-256 against `SHA256SUMS.txt`, the signature against the new public keys,
-     and the build provenance (`gh attestation verify`, below). A copy that has installed this
-     release no longer trusts the leaked key.
-
-  Copies that never install that release, by hand or by themselves, go on trusting the leaked
-  key; nothing can be done about them from here. When the spare leaks, the same steps, keeping
-  the key in use and replacing the spare. When both leak, the release that drops them can't be
-  signed by a key the copies out there trust: owners can only be told to install it by hand.
+- **Where updates come from.** waraqapps.com publishes the newest build of each Waraq program.
+  The program asks the site once at start (Windows only, after a pause) and when the owner picks
+  Help, Check for Updates. With the Waraq Hub installed, the Hub does the asking and the download,
+  stages the package, and the program only sees what is staged.
+- **What the program checks.** The site answers with the version, the download address, the
+  file's SHA-256 and a signature. The library verifies the signature with the public key built
+  into it (`UPDATE_KEY`) and the SHA-256 of the file, and takes the file only if its version is
+  newer than the running one. No private key is in this repository or in its CI, and the program
+  never signs anything.
+- **What the owner sees.** The update bar above the status bar says that a new version is out
+  (Update now / Later), shows the download, and, once the file is checked, offers Restart now.
+  Restart saves first, and waits while a message being written has changes that are not saved.
+  Later puts the bar away for that version.
+- **Installing.** The library replaces the program with the checked file and starts the new
+  version; `waraq-package.json` beside the program (`{"id":"mail","version":"..."}`) tells it which
+  version is installed. The release zip must therefore carry `mailwaraq.exe` and
+  `waraq-package.json` together; CI writes the file from the version in `Cargo.toml`.
+- **Publishing a release.** The coordinator signs the portable package and uploads it to the
+  site; the build here only produces the zip, its SHA-256 and the pictures of the design gate.
+  Nothing is signed, tagged or published by this repository's workflow.
+- **Checking by hand.** Compare the zip's SHA-256 with the one the site lists for it.
 
 Every file of a release also gets a build provenance attestation (`actions/attest-build-provenance`):
 a signed statement, kept by GitHub outside the release, of the workflow run and commit that made

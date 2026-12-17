@@ -655,11 +655,6 @@ msgstr "تُرسل رسالة تطلب إلغاء الاشتراك من {from} �
 msgid "A message to somebody who has no Public key goes as it is, and the window says so before Send."
 msgstr "الرسالة الموجهة إلى شخص ليس له مفتاح عام تُرسل كما هي، وتنبّهك النافذة إلى ذلك قبل الإرسال."
 
-#. interface
-#: crates/ui-egui/src/updates.rs
-msgid "A new version is downloaded in the background, kept only when MailWaraq's own release signature says it is ours, and installed when you restart to update or quit."
-msgstr "يُنزَّل الإصدار الجديد في الخلفية، ولا يُحتفظ به إلا إذا أثبت توقيع إصدار بريد ورق نفسه أنه من عندنا، ويُثبَّت عند إعادة التشغيل للتحديث أو عند الخروج."
-
 #. android
 #: apps/mailwaraq-android/app/src/main/kotlin/work/mailwaraq/android/SettingsPages.kt
 msgid "A new-mail notification shows up to three buttons, in the order you tick them. Reply opens the reply; the others act on the message without opening the app."
@@ -3118,11 +3113,6 @@ msgstr "تدقيق إملائي…"
 msgid "Check both servers before you connect."
 msgstr "تحقق من الخادمين قبل الاتصال."
 
-#. interface
-#: crates/ui-egui/src/updates.rs
-msgid "Check daily for new versions of MailWaraq, and download and install them when you quit? Only GitHub is asked; nothing about you or your mail is sent."
-msgstr "هل تريد التحقق يوميًا من وجود إصدارات جديدة من بريد ورق، وتنزيلها وتثبيتها عند الخروج؟ لا يُسأل إلا GitHub؛ ولا يُرسل شيء عنك أو عن بريدك."
-
 #. command label
 #: crates/ui-egui/src/lib.rs
 msgid "Check for New Versions"
@@ -3137,11 +3127,6 @@ msgstr "التحقق من وجود تحديثات"
 #: crates/ui-egui/src/ribbon.rs
 msgid "Check for new fonts"
 msgstr "البحث عن خطوط جديدة"
-
-#. interface
-#: crates/ui-egui/src/updates.rs
-msgid "Check for new versions"
-msgstr "التحقق من وجود إصدارات جديدة"
 
 #. interface
 #: crates/ui-egui/src/backstage.rs
@@ -3167,11 +3152,6 @@ msgstr "تحقق من المستلمين قبل إرسال هذه الرسالة
 #: crates/ui-egui/src/security.rs
 msgid "Checked with its certification authority"
 msgstr "تم التحقق منها لدى جهة التصديق"
-
-#. interface
-#: crates/ui-egui/src/updates.rs
-msgid "Checking for a new version…"
-msgstr "جارٍ التحقق من وجود إصدار جديد…"
 
 #. interface
 #: crates/ui-egui/src/spelling_dialog.rs
@@ -3207,11 +3187,6 @@ msgstr "جارٍ التحقق من {folder} ({done} من {total})"
 #: crates/ui-egui/src/backstage.rs
 msgid "Checking: the report comes in a moment…"
 msgstr "جارٍ الفحص: سيظهر التقرير بعد لحظات…"
-
-#. android, interface
-#: apps/mailwaraq-android/app/src/main/kotlin/work/mailwaraq/android/Accounts.kt crates/ui-egui/src/updates.rs
-msgid "Checking…"
-msgstr "جارٍ التحقق…"
 
 #. command label
 #: crates/engine/src/cmd/signature.rs
@@ -3422,11 +3397,6 @@ msgstr "إغلاق"
 #: crates/ui-egui/src/lib.rs
 msgid "Close Dialog"
 msgstr "إغلاق مربع الحوار"
-
-#. interface
-#: crates/ui-egui/src/updates.rs
-msgid "Close MailWaraq, install the new version and start it again. Otherwise it is installed when you quit."
-msgstr "إغلاق بريد ورق وتثبيت الإصدار الجديد ثم تشغيله من جديد. وإلا ثُبّت عند الخروج."
 
 #. command label
 #: crates/engine/src/cmd/compose.rs
@@ -3876,11 +3846,6 @@ msgstr "تعذر تنزيل رسالة من \"{name}\""
 #: crates/net/src/sync.rs
 msgid "Couldn't download a message from \"{name}\" again"
 msgstr "تعذر تنزيل رسالة من \"{name}\" مرة أخرى"
-
-#. interface
-#: crates/ui-egui/src/updates.rs
-msgid "Couldn't find out whether a new version is out: {why}."
-msgstr "تعذرت معرفة ما إذا صدر إصدار جديد: {why}."
 
 #. why a mail server couldn't be used
 #: crates/net/src/sync.rs
@@ -6391,11 +6356,6 @@ msgstr "الرجوع إلى الإصدار السابق"
 msgid "Go To"
 msgstr "الانتقال إلى"
 
-#. interface
-#: crates/ui-egui/src/updates.rs
-msgid "Go back to version {version}"
-msgstr "العودة إلى الإصدار {version}"
-
 #. command label, interface, ribbon
 #: crates/engine/src/cmd/view.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/ribbon.rs
 msgid "Go to Date"
@@ -6420,11 +6380,6 @@ msgstr "ينتقل إلى {host}"
 #: crates/ui-egui/src/encryption.rs
 msgid "Goes unencrypted: no single Public key for {names}"
 msgstr "تُرسل دون تشفير: لا يوجد مفتاح عام واحد لـ {names}"
-
-#. interface
-#: crates/ui-egui/src/updates.rs
-msgid "Going back to MailWaraq {version} didn't happen: this version is still the one here."
-msgstr "لم تتم العودة إلى بريد ورق {version}: لا يزال هذا الإصدار هو الموجود هنا."
 
 #. interface
 #: crates/ui-egui/src/ribbon.rs
@@ -7290,11 +7245,6 @@ msgstr "فحص العرض"
 msgid "Install Updates Automatically"
 msgstr "تثبيت التحديثات تلقائياً"
 
-#. interface
-#: crates/ui-egui/src/updates.rs
-msgid "Install updates automatically"
-msgstr "تثبيت التحديثات تلقائيًا"
-
 #. command label
 #: crates/ui-egui/src/lib.rs
 msgid "Interface Language"
@@ -7775,11 +7725,6 @@ msgstr "احفظ هذه القاعدة على خادم حساب: اختر أيه
 #: crates/ui-egui/src/forms.rs
 msgid "Keep this rule on the server of {address}: it then runs there whether MailWaraq is open or not, for that account's mail"
 msgstr "احفظ هذه القاعدة على خادم {address}: عندها تعمل هناك سواء كان بريد ورق مفتوحًا أم لا، لبريد ذلك الحساب"
-
-#. interface
-#: crates/ui-egui/src/updates.rs
-msgid "Keep this version"
-msgstr "الإبقاء على هذا الإصدار"
 
 #. interface
 #: crates/ui-egui/src/backstage.rs
@@ -8512,11 +8457,6 @@ msgid "MailWaraq is tested on real mail, by people who use it every day and tell
 msgstr "يُختبر بريد ورق على بريد حقيقي، على يد أشخاص يستخدمونه يوميًا ويخبروننا بما يختل. شكرًا لكم."
 
 #. interface
-#: crates/ui-egui/src/updates.rs
-msgid "MailWaraq is up to date ({version})."
-msgstr "بريد ورق محدَّث ({version})."
-
-#. interface
 #: crates/ui-egui/src/open_shared.rs crates/ui-egui/src/shared_permission.rs
 msgid "MailWaraq isn't allowed to read other people's calendars yet."
 msgstr "لا يُسمح لبريد ورق بعد بقراءة تقويمات الآخرين."
@@ -8560,11 +8500,6 @@ msgstr "يحتاج بريد ورق أولًا إلى إذنك لتغيير رد�
 #: crates/ui-egui/src/account_setup/help.rs
 msgid "MailWaraq needs your system browser to sign in. You can also use a Google app password."
 msgstr "يحتاج بريد ورق إلى متصفح النظام لتسجيل الدخول. يمكنك أيضاً استخدام كلمة مرور تطبيق من Google."
-
-#. interface
-#: crates/ui-egui/src/updates.rs
-msgid "MailWaraq now installs its updates itself. Turn this off in File › About."
-msgstr "أصبح بريد ورق يثبّت تحديثاته بنفسه. أوقف ذلك من ملف › حول."
 
 #. name
 #: crates/engine/src/cmd/rules.rs
@@ -8646,26 +8581,6 @@ msgstr "سيقرأ بريد ورق قوائمك ومهامك في Microsoft To D
 #: apps/mailwaraq-android/app/src/main/kotlin/work/mailwaraq/android/Accounts.kt
 msgid "MailWaraq will send mail from a shared mailbox, as it or on its behalf. Microsoft's page opens in your browser to ask you."
 msgstr "سيرسل بريد ورق البريد من صندوق بريد مشترك، باسمه أو نيابةً عنه. تُفتح صفحة Microsoft في متصفحك لطلب موافقتك."
-
-#. interface
-#: crates/ui-egui/src/updates.rs
-msgid "MailWaraq {version} didn't start."
-msgstr "لم يبدأ تشغيل بريد ورق {version}."
-
-#. interface
-#: crates/ui-egui/src/updates.rs
-msgid "MailWaraq {version} is available"
-msgstr "يتوفر بريد ورق {version}"
-
-#. interface
-#: crates/ui-egui/src/updates.rs
-msgid "MailWaraq {version} is available and fixes a security problem"
-msgstr "يتوفر بريد ورق {version} وهو يعالج مشكلة أمنية"
-
-#. interface
-#: crates/ui-egui/src/updates.rs
-msgid "MailWaraq {version} wasn't installed: this version is still the one here."
-msgstr "لم يُثبَّت بريد ورق {version}: لا يزال هذا الإصدار هو الموجود هنا."
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
@@ -9637,11 +9552,6 @@ msgid "Needed for Outlook.com and Microsoft 365 accounts"
 msgstr "مطلوب لحسابات Outlook.com وMicrosoft 365"
 
 #. interface
-#: crates/ui-egui/src/updates.rs
-msgid "Needs Check for new versions."
-msgstr "يتطلب «التحقق من وجود إصدارات جديدة»."
-
-#. interface
 #: crates/ui-egui/src/gmail_move.rs
 msgid "Needs Google sign-in"
 msgstr "يتطلب تسجيل الدخول إلى Google"
@@ -10197,11 +10107,6 @@ msgstr "لا توجد رسائل مطابقة."
 msgid "No messages."
 msgstr "لا توجد رسائل."
 
-#. interface
-#: crates/ui-egui/src/updates.rs
-msgid "No new version is ready to install."
-msgstr "لا يوجد إصدار جديد جاهز للتثبيت."
-
 #. android
 #: apps/mailwaraq-android/app/src/main/kotlin/work/mailwaraq/android/PeopleScreen.kt
 msgid "No people found."
@@ -10581,11 +10486,6 @@ msgstr "المساحة المتاحة على هذا الهاتف قليلة"
 #: apps/mailwaraq-android/app/src/main/kotlin/work/mailwaraq/android/AboutPages.kt apps/mailwaraq-android/app/src/main/kotlin/work/mailwaraq/android/AccountDialogs.kt apps/mailwaraq-android/app/src/main/kotlin/work/mailwaraq/android/AccountScreens.kt apps/mailwaraq-android/app/src/main/kotlin/work/mailwaraq/android/TasksScreen.kt crates/ui-egui/src/account_setup/help.rs crates/ui-egui/src/task_sync.rs
 msgid "Not now"
 msgstr "ليس الآن"
-
-#. interface
-#: crates/ui-egui/src/updates.rs
-msgid "Not now: it is installed when you quit MailWaraq."
-msgstr "ليس الآن: سيُثبَّت عند خروجك من بريد ورق."
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -10976,16 +10876,6 @@ msgstr "على هذا الجهاز فقط: دون خادم بريد"
 #: apps/mailwaraq-android/app/src/main/kotlin/work/mailwaraq/android/PeopleScreen.kt
 msgid "On this phone only"
 msgstr "على هذا الهاتف فقط"
-
-#. interface
-#: crates/ui-egui/src/updates.rs
-msgid "Once a day. Only GitHub is asked; nothing about you or your mail is sent."
-msgstr "مرة في اليوم. لا يُسأل إلا GitHub؛ ولا يُرسل شيء عنك أو عن بريدك."
-
-#. interface
-#: crates/ui-egui/src/updates.rs
-msgid "Once a day. Only GitHub is asked; nothing about you or your mail is sent. Nothing is downloaded or installed."
-msgstr "مرة في اليوم. لا يُسأل إلا GitHub؛ ولا يُرسل شيء عنك أو عن بريدك. ولا يُنزَّل أو يُثبَّت شيء."
 
 #. interface
 #: crates/ui-egui/src/account_setup/help.rs
@@ -13110,16 +13000,6 @@ msgstr "خيارات الرد خاصة بالاجتماعات: ادعُ أحدا
 #: crates/ui-egui/src/lib.rs
 msgid "Restart to Update"
 msgstr "إعادة التشغيل للتحديث"
-
-#. interface
-#: crates/ui-egui/src/updates.rs
-msgid "Restart to update"
-msgstr "إعادة التشغيل للتحديث"
-
-#. interface
-#: crates/ui-egui/src/updates.rs
-msgid "Restart to update is the owner's click."
-msgstr "«إعادة التشغيل للتحديث» نقرة يقوم بها المالك."
 
 #. interface
 #: crates/ui-egui/src/attachment_preview.rs
@@ -17103,11 +16983,6 @@ msgid "The outgoing mail server isn't a host name (letters, digits, dots and das
 msgstr "خادم البريد الصادر ليس اسم مضيف (حروف وأرقام ونقاط وشرطات)"
 
 #. interface
-#: crates/ui-egui/src/updates.rs
-msgid "The owner hasn't allowed update checks."
-msgstr "لم يسمح المالك بالتحقق من التحديثات."
-
-#. interface
 #: crates/ui-egui/src/account_setup/help.rs
 msgid "The page was closed, or five minutes went by before the sign-in was finished."
 msgstr "أُغلقت الصفحة، أو مضت خمس دقائق قبل إتمام تسجيل الدخول."
@@ -17928,11 +17803,6 @@ msgstr "ثم شغّلها على البريد الموجود بالفعل في {
 msgid "There is no data folder to open here"
 msgstr "لا يوجد مجلد بيانات لفتحه هنا"
 
-#. interface
-#: crates/ui-egui/src/updates.rs
-msgid "There is no earlier version to go back to."
-msgstr "لا يوجد إصدار أقدم للعودة إليه."
-
 #. what a command says
 #: crates/mobile/src/fetch.rs
 msgid "There is no network connection."
@@ -18315,11 +18185,6 @@ msgid "This build can't unsubscribe in one click."
 msgstr "لا يستطيع هذا الإصدار إلغاء الاشتراك بنقرة واحدة."
 
 #. interface
-#: crates/ui-egui/src/updates.rs
-msgid "This build doesn't check for new versions."
-msgstr "لا يتحقق هذا الإصدار من وجود إصدارات جديدة."
-
-#. interface
 #: crates/ui-egui/src/calendar_view.rs
 msgid "This calendar can only be read: new items can't go to it"
 msgstr "هذا التقويم للقراءة فقط: لا يمكن إضافة عناصر جديدة إليه"
@@ -18378,11 +18243,6 @@ msgstr "سيتم حذف جهة الاتصال هذه نهائيًا."
 #: crates/ui-egui/src/people_view.rs
 msgid "This contacts folder can only be read, so this contact can't be edited or deleted here. Favorite is kept on this computer."
 msgstr "مجلد جهات الاتصال هذا للقراءة فقط، لذا لا يمكن تحرير جهة الاتصال هذه أو حذفها هنا. تُحفظ «المفضلة» على هذا الكمبيوتر."
-
-#. interface
-#: crates/ui-egui/src/updates.rs
-msgid "This copy of MailWaraq doesn't update itself."
-msgstr "نسخة بريد ورق هذه لا تحدّث نفسها."
 
 #. interface
 #: crates/ui-egui/src/attachment_open.rs
@@ -18540,11 +18400,6 @@ msgstr "هذا عنوان Google: لا تُقرأ تقاويم Google وجهات
 #: crates/ui-egui/src/dav_find.rs
 msgid "This is a Microsoft address: its calendars and contacts come with the Microsoft account. Nothing was sent."
 msgstr "هذا عنوان Microsoft: تأتي تقاويمه وجهات اتصاله مع حساب Microsoft. لم يُرسل شيء."
-
-#. interface
-#: crates/ui-egui/src/updates.rs
-msgid "This is a development build: it checks only when you press Check for Updates."
-msgstr "هذا إصدار تطويري: لا يتحقق إلا عند الضغط على «التحقق من وجود تحديثات»."
 
 #. interface
 #: crates/ui-egui/src/reading/invitation.rs
@@ -19347,11 +19202,6 @@ msgid "Turn on attachment previews in File › Options."
 msgstr "فعّل معاينة المرفقات من ملف › خيارات."
 
 #. interface
-#: crates/ui-egui/src/updates.rs
-msgid "Turned off by your organisation"
-msgstr "أوقفته مؤسستك"
-
-#. interface
 #: crates/ui-egui/src/people_view.rs
 msgid "Turns {age} on {date}"
 msgstr "يبلغ {age} في {date}"
@@ -19782,16 +19632,6 @@ msgstr "الإصدار"
 msgid "Version {version}"
 msgstr "الإصدار {version}"
 
-#. interface
-#: crates/ui-egui/src/updates.rs
-msgid "Version {version} fixes a security problem and is ready:"
-msgstr "الإصدار {version} يعالج مشكلة أمنية وهو جاهز:"
-
-#. interface
-#: crates/ui-egui/src/updates.rs
-msgid "Version {version} is ready:"
-msgstr "الإصدار {version} جاهز:"
-
 #. android, name, ribbon location
 #: apps/mailwaraq-android/app/src/main/kotlin/work/mailwaraq/android/ReadingToolbar.kt crates/engine/src/cmd/calendar_extra.rs crates/engine/src/cmd/calendar_settings.rs crates/engine/src/cmd/people.rs crates/engine/src/cmd/tasks.rs crates/engine/src/cmd/view.rs crates/engine/src/cmd/view/display.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/menubar.rs
 msgid "View"
@@ -20038,11 +19878,6 @@ msgstr "الجديد"
 #: crates/engine/src/cmd/help.rs
 msgid "What's New"
 msgstr "الجديد"
-
-#. interface
-#: crates/ui-egui/src/updates.rs
-msgid "What's new and how to get it:"
-msgstr "الجديد وكيفية الحصول عليه:"
 
 #. interface
 #: crates/ui-egui/src/forms.rs crates/ui-egui/src/reading/invitation.rs
@@ -20754,11 +20589,6 @@ msgstr "قيمة `minutes` من 1 إلى 10080"
 #: crates/ui-egui/src/lib.rs
 msgid "`newMail` and `reminders` are true or false"
 msgstr "قيمة `newMail` و`reminders` هي true أو false"
-
-#. interface
-#: crates/ui-egui/src/updates.rs
-msgid "`notice` is installsItself or didntStart"
-msgstr "قيمة `notice` هي installsItself أو didntStart"
 
 #. interface
 #: crates/ui-egui/src/updates.rs
@@ -26615,18 +26445,6 @@ msgstr "الترخيص"
 msgid "The licence does not allow changes: MailWaraq is read-only."
 msgstr "الترخيص لا يسمح بالتغيير: بريد ورق للقراءة فقط."
 
-msgid "Account and licence"
-msgstr "الحساب والترخيص"
-
-msgid "Trial"
-msgstr "تجربة"
-
-msgid "Gift"
-msgstr "هدية"
-
-msgid "1 year"
-msgstr "سنة واحدة"
-
 msgid "Owner"
 msgstr "المالك"
 
@@ -26636,14 +26454,5 @@ msgstr "اختبار"
 msgid "Plan"
 msgstr "الخطة"
 
-msgid "Days left"
-msgstr "الأيام المتبقية"
-
-msgid "Manage account"
-msgstr "إدارة الحساب"
-
 msgid "You will be signed out of every Waraq program on this computer. Press again to confirm."
 msgstr "سيُسجَّل خروجك من كل برامج ورق على هذا الحاسوب. اضغط مرة أخرى للتأكيد."
-
-msgid "Sign out of all programs"
-msgstr "تسجيل الخروج من كل البرامج"
