@@ -15,7 +15,7 @@ repository = "https://github.com/waraq-apps/mailwaraq"
 
 [workspace.dependencies]
 waraq-about = { git = "https://github.com/waraq-apps/waraq-libs", tag = "about-v1.0.2" }
-waraq-licence = { git = "https://github.com/waraq-apps/waraq-licence", tag = "v1.2.0", features = ["ui"] }
+waraq-licence = { git = "https://github.com/waraq-apps/waraq-licence", tag = "v1.2.1", features = ["ui"] }
 waraq-site-update = { git = "https://github.com/waraq-apps/waraq-libs", tag = "site-update-v1.0.0" }
 waraq-egui-kit = { git = "https://github.com/waraq-apps/waraq-egui-kit", rev = "fe1395d277924f547645a684bf6e339e0a69ff33" }
 # internal
