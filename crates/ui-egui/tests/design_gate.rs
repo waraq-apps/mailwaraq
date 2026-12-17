@@ -284,8 +284,8 @@ fn buttons_show_the_hand() {
                 let rect = node.rect();
                 // The pointer leaves first, so that the tip of the last button is gone and does
                 // not stand over this one.
-                h.input_mut().events.push(egui::Event::PointerGone);
-                h.run_steps(8);
+                h.input_mut().events.push(egui::Event::PointerMoved(egui::pos2(300.0, 420.0)));
+                h.run_steps(6);
                 let found = h.query_all_by_label(name.as_str()).next();
                 let Some(node) = found else { continue };
                 node.hover();
