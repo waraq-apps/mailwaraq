@@ -135,6 +135,20 @@ jobs:
           name: window-shots
           path: shots/*.png
           if-no-files-found: warn
+      - name: Design gate
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        env:
+          MAILWARAQ_GATE_DIR: ${{ github.workspace }}/design-gate
+        run: |
+          New-Item -ItemType Directory -Force -Path design-gate | Out-Null
+          cargo test -p mailwaraq-ui-egui --test design_gate -- --nocapture
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: design-gate
+          path: design-gate/*.png
+          if-no-files-found: error
   suite:
     # The whole workspace's tests, for information: it does not decide the run's colour.
     runs-on: windows-latest

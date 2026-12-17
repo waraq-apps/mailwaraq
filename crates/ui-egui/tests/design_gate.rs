@@ -1,0 +1,152 @@
+//! The design gate: the real window (real version number, the sample mailbox) drawn in Arabic and
+//! English, light and dark, at 100% and 150%: home, compose, settings, account, About, the save
+//! prompt, the update control, a confirm dialog, the calendar and People. Set `MAILWARAQ_GATE_DIR`
+//! to keep the pictures (`<lang>-<theme>-<scale>-<view>.png`).
+
+use std::sync::Arc;
+
+use egui_kittest::Harness;
+use mailwaraq_engine::Session;
+use mailwaraq_ui_egui::waraq_licence::{
+    Config, Licence,
+    net::NoNetwork,
+    ui::{AppName, Gate},
+};
+use mailwaraq_ui_egui::waraq_site_update::{SiteUpdate, ui::Status};
+use mailwaraq_ui_egui::{MailApp, Services};
+use serde_json::{Value, json};
+
+const NOW: i64 = 1_791_993_600;
+
+type Win = Harness<'static, MailApp>;
+
+fn signed_gate() -> Gate {
+    use base64::{Engine as _, engine::general_purpose::STANDARD};
+    use p256::ecdsa::{Signature, SigningKey, signature::Signer};
+    use mailwaraq_ui_egui::waraq_licence::token::{b64url, format_day};
+    let key = SigningKey::from_slice(&[7u8; 32]).expect("key");
+    let point = key.verifying_key().to_encoded_point(false);
+    let mut config = Config::new("mail", env!("CARGO_PKG_VERSION"));
+    config.data_dir = std::env::temp_dir().join(format!("mw-signed-{}", std::process::id()));
+    std::fs::create_dir_all(&config.data_dir).expect("folder");
+    config.bypass = false;
+    config.test_key = None;
+    config.public_key = STANDARD.encode(&point.as_bytes()[1..]);
+    let licence = Licence::with_transport(config, Arc::new(NoNetwork));
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).expect("clock").as_secs() as i64;
+    let today = now.div_euclid(86_400);
+    let payload = json!({"v": 1, "sub": "sara@example.com", "name": "سارة أحمد", "deviceId": licence.device_id(),
+        "products": {"mail": {"plan": "1y", "start": format_day(today - 200), "end": format_day(today + 75)}},
+        "iat": now - 60, "checkBy": null});
+    let body = b64url(payload.to_string().as_bytes());
+    let signature: Signature = key.sign(body.as_bytes());
+    assert!(licence.accept(&format!("{body}.{}", b64url(&signature.to_bytes()))));
+    Gate::with_licence(Arc::new(licence), AppName::new("MailWaraq", "بريد ورق"))
+}
+
+
+fn settle(h: &mut Win) {
+    for _ in 0..200 {
+        h.run_steps(2);
+        if h.state().licence.as_ref().is_some_and(Gate::settled) {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(25));
+    }
+    h.run_steps(4);
+}
+
+fn run(h: &mut Win, command: &str, params: Value) {
+    if let Err(e) = h.state_mut().execute(command, params) {
+        println!("{command}: {e}");
+    }
+    h.run_steps(6);
+}
+
+fn shot(h: &mut Win, tag: &str, view: &str) {
+    h.run_steps(6);
+    let picture = h.render().expect("render");
+    if let Ok(dir) = std::env::var("MAILWARAQ_GATE_DIR") {
+        picture.save(std::path::Path::new(&dir).join(format!("{tag}-{view}.png"))).expect("save");
+    }
+}
+
+fn window(lang: &str, theme: &str, scale: f32) -> Win {
+    let mut app = MailApp::new(Session::at(mailwaraq_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
+    app.autosave = false;
+    app.licence = Some(signed_gate());
+    app.site_update.configure("mail", env!("CARGO_PKG_VERSION"));
+    let mut h = Harness::builder()
+        .with_accessibility_check(false)
+        .with_pixels_per_point(scale)
+        .with_size(egui::vec2(1366.0, 768.0))
+        .wgpu()
+        .build_ui_state(
+            |ui, app: &mut MailApp| {
+                let ctx = ui.ctx().clone();
+                app.logic(&ctx);
+                app.ui(ui);
+            },
+            app,
+        );
+    settle(&mut h);
+    run(&mut h, "ui.language", json!({"language": lang}));
+    run(&mut h, "ui.theme", json!({"value": theme}));
+    run(&mut h, "ui.dismissReminder", json!({"all": true}));
+    h
+}
+
+fn esc(h: &mut Win) {
+    h.key_press(egui::Key::Escape);
+    h.run_steps(6);
+}
+
+fn update(h: &mut Win, status: Status) {
+    let ctx = h.ctx.clone();
+    h.state_mut().site_update.show_status(&ctx, status);
+    h.run_steps(6);
+}
+
+#[test]
+fn the_design_gate_set() {
+    let offered = SiteUpdate { version: "0.16.4".into(), url: "/download/53".into(), sha256: "0".repeat(64), sig: String::new(), notes: String::new() };
+    for lang in ["ar", "en"] {
+        for theme in ["light", "dark"] {
+            for (scale, pct) in [(1.0f32, "100"), (1.5, "150")] {
+                let tag = format!("{lang}-{theme}-{pct}");
+                let mut h = window(lang, theme, scale);
+                shot(&mut h, &tag, "01-main");
+                update(&mut h, Status::Available(offered.clone()));
+                shot(&mut h, &tag, "02-update-available");
+                update(&mut h, Status::Checking);
+                shot(&mut h, &tag, "03-update-checking");
+                update(&mut h, Status::Ready { version: "0.16.4".into(), package: None });
+                shot(&mut h, &tag, "04-update-ready");
+                update(&mut h, Status::Idle);
+                run(&mut h, "ui.backstage", json!({"value": true, "page": "options"}));
+                shot(&mut h, &tag, "05-settings");
+                run(&mut h, "ui.backstage", json!({"value": false}));
+                run(&mut h, "ui.dialog", json!({"name": "about"}));
+                shot(&mut h, &tag, "06-about");
+                esc(&mut h);
+                run(&mut h, "ui.dialog", json!({"name": "licence"}));
+                shot(&mut h, &tag, "07-account");
+                esc(&mut h);
+                run(&mut h, "mail.new", json!({}));
+                shot(&mut h, &tag, "08-compose");
+                run(&mut h, "compose.set", json!({"subject": "تقرير / Report"}));
+                run(&mut h, "ui.dialog", json!({"name": "discardDraft"}));
+                shot(&mut h, &tag, "09-save-prompt");
+                run(&mut h, "compose.discard", json!({}));
+                let account = h.state().session.mailbox.accounts[0].id;
+                run(&mut h, "account.remove", json!({"id": account}));
+                shot(&mut h, &tag, "10-confirm");
+                esc(&mut h);
+                run(&mut h, "view.calendar", json!({}));
+                shot(&mut h, &tag, "11-calendar");
+                run(&mut h, "view.people", json!({}));
+                shot(&mut h, &tag, "12-people");
+            }
+        }
+    }
+}
