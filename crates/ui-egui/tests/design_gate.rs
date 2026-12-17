@@ -20,7 +20,7 @@ const NOW: i64 = 1_791_993_600;
 
 type Win = Harness<'static, MailApp>;
 
-fn signed_gate() -> Gate {
+fn signed_gate(plan: &str) -> Option<Gate> {
     use base64::{Engine as _, engine::general_purpose::STANDARD};
     use p256::ecdsa::{Signature, SigningKey, signature::Signer};
     use mailwaraq_ui_egui::waraq_licence::token::{b64url, format_day};
@@ -36,12 +36,15 @@ fn signed_gate() -> Gate {
     let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).expect("clock").as_secs() as i64;
     let today = now.div_euclid(86_400);
     let payload = json!({"v": 1, "sub": "sara@example.com", "name": "سارة أحمد", "deviceId": licence.device_id(),
-        "products": {"mail": {"plan": "1y", "start": format_day(today - 200), "end": format_day(today + 75)}},
+        "products": {"mail": if plan == "owner" { json!({"plan": "owner", "start": format_day(today - 200), "end": null}) } else { json!({"plan": "1y", "start": format_day(today - 200), "end": format_day(today + 75)}) }},
         "iat": now - 60, "checkBy": null});
     let body = b64url(payload.to_string().as_bytes());
     let signature: Signature = key.sign(body.as_bytes());
-    assert!(licence.accept(&format!("{body}.{}", b64url(&signature.to_bytes()))));
-    Gate::with_licence(Arc::new(licence), AppName::new("MailWaraq", "بريد ورق"))
+    if !licence.accept(&format!("{body}.{}", b64url(&signature.to_bytes()))) {
+        println!("the {plan} licence was not accepted");
+        return None;
+    }
+    Some(Gate::with_licence(Arc::new(licence), AppName::new("MailWaraq", "بريد ورق")))
 }
 
 
@@ -74,9 +77,13 @@ fn shot(h: &mut Win, tag: &str, view: &str) {
 static CURSOR: std::sync::Mutex<Option<egui::CursorIcon>> = std::sync::Mutex::new(None);
 
 fn window(lang: &str, theme: &str, scale: f32) -> Win {
+    window_with(lang, theme, scale, "1y").expect("the licence is accepted")
+}
+
+fn window_with(lang: &str, theme: &str, scale: f32, plan: &str) -> Option<Win> {
     let mut app = MailApp::new(Session::at(mailwaraq_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
     app.autosave = false;
-    app.licence = Some(signed_gate());
+    app.licence = Some(signed_gate(plan)?);
     app.site_update.configure("mail", env!("CARGO_PKG_VERSION"));
     let mut h = Harness::builder()
         .with_accessibility_check(false)
@@ -96,7 +103,7 @@ fn window(lang: &str, theme: &str, scale: f32) -> Win {
     run(&mut h, "ui.language", json!({"language": lang}));
     run(&mut h, "ui.theme", json!({"value": theme}));
     run(&mut h, "ui.dismissReminder", json!({"all": true}));
-    h
+    Some(h)
 }
 
 /// Closes the account window with its own Close button (it is a modal that Escape does not close).
@@ -148,6 +155,11 @@ fn the_design_gate_set() {
                 run(&mut h, "ui.dialog", json!({"name": "licence"}));
                 shot(&mut h, &tag, "07-account");
                 close_account(&mut h);
+                // The owner's account card («غير محدود»), when the owner licence is accepted.
+                if let Some(mut o) = window_with(lang, theme, scale, "owner") {
+                    run(&mut o, "ui.dialog", json!({"name": "licence"}));
+                    shot(&mut o, &tag, "07b-account-owner");
+                }
                 run(&mut h, "mail.new", json!({}));
                 shot(&mut h, &tag, "08-compose");
                 run(&mut h, "compose.set", json!({"subject": "تقرير / Report"}));
