@@ -246,7 +246,7 @@ fn search_box(app: &mut MailApp, ui: &mut Ui, rect: Rect) {
         .frame(egui::Frame::NONE)
         .hint_text(hint)
         .font(font.clone())
-        .align(egui::Align2::LEFT_CENTER)
+        .align(if ui.ctx().global_style().right_to_left { egui::Align2::RIGHT_CENTER } else { egui::Align2::LEFT_CENTER })
         .desired_width(edit_rect.width())
         // Tab is for the list while it shows. Escape is always the box's.
         .event_filter(list_keys(open))

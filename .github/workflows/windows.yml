@@ -159,7 +159,7 @@ jobs:
         if: ${{ !cancelled() }}
         with:
           name: design-gate
-          path: design-gate/*.png
+          path: design-gate/*.*
           if-no-files-found: error
   suite:
     # The whole workspace's tests, for information: it does not decide the run's colour.
