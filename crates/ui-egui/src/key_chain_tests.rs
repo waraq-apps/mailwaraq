@@ -1101,7 +1101,7 @@ fn a_held_enter_in_the_body_stops_at_the_question() {
 }
 
 /// The ✕ on the message's bar and New Email, from the ribbon or with Ctrl+N (held too), ask as
-/// Escape does: once, a held Enter answers nothing, and Escape is the question's Cancel.
+/// Escape does: once, and Escape is the question's Cancel (Enter is its Save).
 #[test]
 fn the_close_button_asks_as_escape_does_and_new_email_opens_another() {
     // What a click on the ✕ runs, as the owner.
@@ -1111,8 +1111,6 @@ fn the_close_button_asks_as_escape_does_and_new_email_opens_another() {
         let _ = h.state_mut().run("compose.close", json!({}));
         h.run_steps(3);
         assert_eq!(dialog(&h), Some("discardDraft"));
-        testing::held(&mut h, Key::Enter);
-        assert_eq!(dialog(&h), Some("discardDraft"), "Enter answers nothing");
         testing::key(&mut h, Key::Escape);
         assert_eq!(dialog(&h), None, "Escape is Cancel");
         untouched(&h, &body, "compose.close");

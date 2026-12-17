@@ -147,7 +147,7 @@ jobs:
         if: ${{ !cancelled() }}
         continue-on-error: true
         shell: pwsh
-        run: cargo test -p mailwaraq-ui-egui --test design_gate buttons_have_names -- --nocapture
+        run: cargo test -p mailwaraq-ui-egui --test design_gate buttons_ -- --nocapture
       - name: Hand cursor on clickable controls
         if: ${{ !cancelled() }}
         shell: pwsh

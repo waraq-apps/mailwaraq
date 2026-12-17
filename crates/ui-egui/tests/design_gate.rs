@@ -71,6 +71,8 @@ fn shot(h: &mut Win, tag: &str, view: &str) {
     }
 }
 
+static CURSOR: std::sync::Mutex<Option<egui::CursorIcon>> = std::sync::Mutex::new(None);
+
 fn window(lang: &str, theme: &str, scale: f32) -> Win {
     let mut app = MailApp::new(Session::at(mailwaraq_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
     app.autosave = false;
@@ -86,6 +88,7 @@ fn window(lang: &str, theme: &str, scale: f32) -> Win {
                 let ctx = ui.ctx().clone();
                 app.logic(&ctx);
                 app.ui(ui);
+                *CURSOR.lock().unwrap() = Some(ctx.output(|o| o.cursor_icon));
             },
             app,
         );
@@ -201,4 +204,41 @@ fn buttons_have_names() {
         }
     }
     assert!(missing.is_empty(), "buttons without a name: {missing:?}");
+}
+
+/// The hand shows over every button of the real window (main and compose, Arabic and English).
+#[test]
+fn buttons_show_the_hand() {
+    use egui::accesskit::Role;
+    let mut wrong: Vec<String> = Vec::new();
+    let mut checked = 0;
+    for lang in ["ar", "en"] {
+        let mut h = window(lang, "light", 1.0);
+        for view in ["main", "compose"] {
+            if view == "compose" {
+                run(&mut h, "mail.new", json!({}));
+            }
+            let names: Vec<String> = h
+                .get_all_by_role(Role::Button)
+                .filter_map(|n| n.accesskit_node().label().map(|l| l.trim().to_string()))
+                .filter(|l| !l.is_empty())
+                .collect();
+            for name in names {
+                let found = h.query_all_by_label(name.as_str()).next();
+                let Some(node) = found else { continue };
+                node.hover();
+                h.run_steps(3);
+                checked += 1;
+                let cursor = CURSOR.lock().unwrap().unwrap_or_default();
+                if cursor != egui::CursorIcon::PointingHand {
+                    wrong.push(format!("{lang} {view}: {name:?} shows {cursor:?}"));
+                }
+            }
+        }
+    }
+    println!("{checked} buttons hovered, {} without the hand", wrong.len());
+    for w in &wrong {
+        println!("NO-HAND {w}");
+    }
+    assert!(wrong.is_empty(), "{} buttons without the hand", wrong.len());
 }

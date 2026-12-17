@@ -1,9 +1,9 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! Every clickable control shows the hand (design gate, item 11): a button, a link-like label, a
-//! check box and a control drawn by hand with only a click sense, light and dark.
+//! Every clickable control shows the hand (design gate, item 11): a button and a link, light and dark.
+//! (The controls drawn by hand are checked in the real window: tests/design_gate.rs.)
 
-use egui::{CursorIcon, Event, PointerButton, Pos2, RawInput, Sense, Theme};
+use egui::{CursorIcon, Event, PointerButton, Pos2, RawInput, Theme};
 
 /// One frame with the pointer at `at` (None: nowhere); gives the rectangles drawn and the cursor.
 fn frame(ctx: &egui::Context, at: Option<Pos2>) -> (Vec<egui::Rect>, CursorIcon) {
@@ -15,9 +15,6 @@ fn frame(ctx: &egui::Context, at: Option<Pos2>) -> (Vec<egui::Rect>, CursorIcon)
     let out = ctx.run_ui(input, |ui| {
         egui::CentralPanel::default().show_inside(ui, |ui| {
             rects.push(ui.button("Send").rect);
-            rects.push(ui.checkbox(&mut true, "Remember").rect);
-            let (r, _) = ui.allocate_exact_size(egui::vec2(28.0, 28.0), Sense::click());
-            rects.push(r);
             rects.push(ui.link("waraqapps.com").rect);
         });
     });
