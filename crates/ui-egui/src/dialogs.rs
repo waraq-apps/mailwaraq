@@ -2350,7 +2350,7 @@ pub(crate) fn window(ctx: &egui::Context, title: &str, width: f32, add: impl FnO
         .default_width(width)
         .min_width(width)
         .max_width(width)
-        .frame(egui::Frame::window(&ctx.style()).inner_margin(egui::Margin::same(16)))
+        .frame(egui::Frame::window(&ctx.global_style()).inner_margin(egui::Margin::same(16)))
         .show(ctx, |ui| {
             ui.spacing_mut().item_spacing = vec2(8.0, 8.0);
             add(ui);
