@@ -3352,7 +3352,7 @@ dependencies = [
 
 [[package]]
 name = "mailwaraq-i18n"
-version = "0.16.3"
+version = "0.16.4"
 dependencies = [
  "proptest",
 ]
@@ -3659,7 +3659,7 @@ dependencies = [
  "tempfile",
  "toml",
  "waraq-about",
- "waraq-egui-kit",
+ "waraq-egui-kit 0.1.0 (git+https://github.com/waraq-apps/waraq-egui-kit?rev=fe1395d277924f547645a684bf6e339e0a69ff33)",
  "waraq-licence",
  "waraq-site-update",
  "zeroize",
@@ -6980,10 +6980,10 @@ dependencies = [
 [[package]]
 name = "waraq-about"
 version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=about-v1.0.0#297be5de649f98a604f5cb305da0addf86a330ff"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=about-v1.0.2#452169c7de88dc74dea0a727dbde635adf24dbe7"
 dependencies = [
  "egui",
- "waraq-egui-kit",
+ "waraq-egui-kit 0.1.0 (git+https://github.com/waraq-apps/waraq-egui-kit?rev=fe1395d277924f547645a684bf6e339e0a69ff33)",
 ]
 
 [[package]]
@@ -6997,9 +6997,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "waraq-egui-kit"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-egui-kit?rev=fe1395d277924f547645a684bf6e339e0a69ff33#fe1395d277924f547645a684bf6e339e0a69ff33"
+dependencies = [
+ "egui",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "waraq-licence"
-version = "1.1.1"
-source = "git+https://github.com/waraq-apps/waraq-licence?tag=v1.1.1#b5f0be4b9ef1159c506c95bb023cb1cfeece2100"
+version = "1.2.0"
+source = "git+https://github.com/waraq-apps/waraq-licence?tag=v1.2.0#b5f794a6ba86625531c2d4fcb8fd941a0ac08693"
 dependencies = [
  "base64 0.22.1",
  "egui",
@@ -7010,7 +7020,7 @@ dependencies = [
  "serde_json",
  "sha2 0.10.9",
  "ureq",
- "waraq-egui-kit",
+ "waraq-egui-kit 0.1.0 (git+https://github.com/waraq-apps/waraq-egui-kit?rev=ee46aaace97a0520428c9b96bcc2a8e6d7c18556)",
  "windows-sys 0.61.2",
 ]
 
@@ -7026,7 +7036,7 @@ dependencies = [
  "serde_json",
  "sha2 0.10.9",
  "ureq",
- "waraq-egui-kit",
+ "waraq-egui-kit 0.1.0 (git+https://github.com/waraq-apps/waraq-egui-kit?rev=ee46aaace97a0520428c9b96bcc2a8e6d7c18556)",
  "waraq-update-notice",
  "zip",
 ]
