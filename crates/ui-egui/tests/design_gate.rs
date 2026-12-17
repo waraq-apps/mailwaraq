@@ -291,7 +291,15 @@ fn buttons_show_the_hand() {
                 node.hover();
                 h.run_steps(3);
                 checked += 1;
-                let cursor = CURSOR.lock().unwrap().unwrap_or_default();
+                let mut cursor = CURSOR.lock().unwrap().unwrap_or_default();
+                // A frame that was drawn before the pointer settled is asked again, twice.
+                for _ in 0..2 {
+                    if cursor == egui::CursorIcon::PointingHand {
+                        break;
+                    }
+                    h.run_steps(4);
+                    cursor = CURSOR.lock().unwrap().unwrap_or_default();
+                }
                 if cursor != egui::CursorIcon::PointingHand {
                     wrong.push(format!("{lang} {view}: {name:?} at {:?} shows {cursor:?}", rect));
                 }
