@@ -200,6 +200,7 @@ fn the_account_page_and_the_lock() {
     let read = h.state_mut().execute("view.calendar", json!({}));
     assert!(read.is_ok(), "looking is allowed: {read:?}");
     shot(&mut h, "16-sign-in");
+    use egui_kittest::kittest::Queryable as _;
     let card = h.get_by_label("تابِع للقراءة فقط");
     card.click();
     shot(&mut h, "17-read-only");
