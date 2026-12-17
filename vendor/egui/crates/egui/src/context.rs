@@ -1673,6 +1673,17 @@ impl Context {
         // TextEdit can preserve its selection for an action later in this pass (egui#8763).
         let res = self.get_response_with_focus_policy(w, true, options);
 
+        // MailWaraq: every enabled clickable control shows the hand when the theme asks for it
+        // (`Visuals::interact_cursor`); a widget that is dragged too (a text field, a drag area) keeps its own cursor.
+        if res.hovered()
+            && w.enabled
+            && w.sense.senses_click()
+            && !w.sense.senses_drag()
+            && let Some(cursor) = self.global_style().visuals.interact_cursor
+        {
+            self.set_cursor_icon(cursor);
+        }
+
         #[cfg(debug_assertions)]
         if res.contains_pointer() {
             let plugins = self.read(|ctx| ctx.plugins.ordered_plugins());
