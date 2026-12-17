@@ -150,9 +150,19 @@ fn the_design_gate_set() {
                 run(&mut h, "compose.set", json!({"subject": "تقرير / Report"}));
                 run(&mut h, "ui.dialog", json!({"name": "discardDraft"}));
                 shot(&mut h, &tag, "09-save-prompt");
-                run(&mut h, "compose.discard", json!({}));
+                // Answer the question with its own «Don't Save», then ask the confirm as the owner does.
+                for word in ["Don't Save", "عدم الحفظ"] {
+                    let found = h.query_all_by_label(word).next();
+                    if let Some(node) = found {
+                        node.click();
+                        h.run_steps(6);
+                        break;
+                    }
+                }
                 let account = h.state().session.mailbox.accounts[0].id;
-                run(&mut h, "account.remove", json!({"id": account}));
+                let asked = h.state_mut().run("account.remove", json!({"id": account}));
+                println!("account.remove: {:?}, a dialog is open: {}", asked.err(), h.state().dialog.is_some());
+                h.run_steps(6);
                 shot(&mut h, &tag, "10-confirm");
                 esc(&mut h);
                 run(&mut h, "view.calendar", json!({}));
