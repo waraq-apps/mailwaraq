@@ -22,6 +22,8 @@ fn frame(ctx: &egui::Context, at: Option<Pos2>) -> (Vec<egui::Rect>, CursorIcon)
         });
     });
     let _ = PointerButton::Primary;
+    let mut out = out;
+    out.textures_delta.clear();
     (rects, out.platform_output.cursor_icon)
 }
 

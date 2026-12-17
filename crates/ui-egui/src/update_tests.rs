@@ -77,7 +77,7 @@ fn a_new_version_is_offered_with_update_now() {
     show(&mut h, Status::Available(offered()));
     assert!(h.query_by_label("حدّث الآن").is_some(), "Update now is not on the bar");
     assert!(h.query_by_label("لاحقاً").is_some());
-    assert!(h.query_by_label_contains("0.16.3").is_some(), "the version is not said");
+    assert!(h.query_all_by_label_contains("0.16.3").next().is_some(), "the version is not said");
     assert!(h.query_by_label("أعد التشغيل الآن").is_none());
 }
 

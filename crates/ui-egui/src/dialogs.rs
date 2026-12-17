@@ -3155,7 +3155,7 @@ pub fn show(app: &mut MailApp, ctx: &egui::Context) {
                     }
                 });
                 // Enter is Save, as in Word: one press (a held key's repeats answer nothing).
-                let pressed = ui.input(|i| i.events.iter().any(|e| matches!(e, egui::Event::Key { key: egui::Key::Enter, pressed: true, repeat: false, .. })));
+                let pressed = crate::keys::take_enter_alone(ui.ctx(), ui.layer_id());
                 if pressed && answer.is_none() {
                     answer = Some("save");
                 }
