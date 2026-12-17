@@ -758,12 +758,6 @@ pub fn confirmation(app: &MailApp, id: &str, params: &Value) -> Option<Question>
                 );
                 format!("{text} {going}")
             };
-            // The only account leaves an empty mailbox, as at a first start (#313).
-            let text = if mb.accounts.iter().all(|x| x.id == a.id || x.shared_of == Some(a.id)) {
-                format!("{text} {}", tl!("MailWaraq will have no account afterwards: File › Add Account sets one up again."))
-            } else {
-                text
-            };
             question(tl!("Remove Account"), text, tl!("Remove"))
         }
         // A subscribed calendar and its events go from this computer; nothing is sent (#209).
