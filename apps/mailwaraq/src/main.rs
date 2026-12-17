@@ -88,7 +88,6 @@ mod graph_folders_flow;
 #[cfg(test)]
 mod graph_mail_flow;
 mod graphics;
-mod install;
 #[cfg(test)]
 mod jmap_mail_flow;
 mod jmap_runner;
@@ -111,7 +110,6 @@ mod quit_macos;
 #[cfg(test)]
 mod rules_job_tests;
 mod secrets;
-mod self_update;
 mod sender_images;
 #[cfg(test)]
 mod settings_unread_tests;
@@ -133,9 +131,6 @@ mod token_renew_flow;
 mod tray;
 #[cfg(test)]
 mod unconfirmed_flow;
-#[cfg(test)]
-mod update_flow;
-mod updater;
 mod wipe;
 
 use std::path::PathBuf;
@@ -154,44 +149,17 @@ use mailwaraq_ui_egui::{
 
 /// The app, the restored window geometry until the first frame has checked it, the control
 /// server's key file (removed on exit), the file dialogs the app asked for, the hold on the
-/// mailbox that later starts hand their files and links to, a copy that updates itself's part in
-/// that (installing at exit) and, on macOS, the files opened from Finder and the menu bar.
+/// mailbox that later starts hand their files and links to and, on macOS, the files opened from Finder and the menu bar.
 struct App(
     MailApp,
     Option<WindowGeometry>,
     Option<control_server::KeyFile>,
     file_dialogs::Launcher,
     Option<single_instance::Guard>,
-    Option<HostUpdates>,
     tray::Tray,
     #[cfg(target_os = "macos")] fmv_macos_events::Inbox,
     #[cfg(target_os = "macos")] Option<menubar::MenuBar>,
 );
-
-/// A copy that updates itself (`self_update`): where it keeps what it needs, what it is, and what
-/// the download checked in this run.
-#[derive(Clone)]
-struct HostUpdates {
-    folders: self_update::Folders,
-    install: install::Install,
-    verified: self_update::Shared,
-}
-
-impl HostUpdates {
-    /// For a copy that updates itself and is one of the project's packages, in a run that keeps
-    /// its settings.
-    fn of_this_copy() -> Option<HostUpdates> {
-        if build_sha() == "dev" || !prefs_enabled() {
-            return None;
-        }
-        let install = install::this_copy();
-        if install == install::Install::NoticeOnly {
-            return None;
-        }
-        let folders = self_update::Folders::new(mailwaraq_control_key::settings_dir()?);
-        Some(HostUpdates { folders, install, verified: Default::default() })
-    }
-}
 
 /// What a window's frame is cleared to before it is drawn: eframe's own dark grey, opaque. eframe's
 /// has some transparency, which an opaque window never showed; on Windows the frames go to the
@@ -205,7 +173,7 @@ impl eframe::App for App {
     }
     fn logic(&mut self, ctx: &egui::Context, frame: &mut eframe::Frame) {
         #[cfg(target_os = "macos")]
-        apple_events::poll(&self.7, &mut self.0, ctx);
+        apple_events::poll(&self.6, &mut self.0, ctx);
         // MailWaraq was started again (the shortcut, a `mailto:` link, a file opened from the
         // file manager): what it was started with opens here, and the window comes forward.
         if let Some(asked) = self.4.as_ref().and_then(single_instance::Guard::handed_over) {
@@ -220,7 +188,7 @@ impl eframe::App for App {
         }
         // The menu bar's choices run before the frame's own work (macOS).
         #[cfg(target_os = "macos")]
-        if let Some(bar) = &mut self.8 {
+        if let Some(bar) = &mut self.7 {
             bar.pump(&mut self.0, ctx);
         }
         self.0.logic(ctx);
@@ -250,9 +218,9 @@ impl eframe::App for App {
         open_pages(ctx, frame);
         // Leaving (the close button, Quit, the Dock): a message being written asks first, then
         // the platform's own way out (`quit`). Last in `logic`, which runs while minimized too.
-        self.6.pump(ctx, &mut self.0);
-        quit::on_frame(ctx, &mut self.0, self.6.available());
-        self.6.after_frame(ctx);
+        self.5.pump(ctx, &mut self.0);
+        quit::on_frame(ctx, &mut self.0, self.5.available());
+        self.5.after_frame(ctx);
     }
     fn raw_input_hook(&mut self, _ctx: &egui::Context, raw: &mut egui::RawInput) {
         // On Linux and the BSDs, the desktop's light or dark preference (`desktop_theme`), for
@@ -299,21 +267,6 @@ impl eframe::App for App {
         }
         if let Some(guard) = &self.4 {
             guard.close();
-        }
-        // A new version downloaded and checked is installed now (and started, when the owner
-        // pressed Restart to update), or the version before is put back (`self_update`).
-        // (Not once MailWaraq's data was removed: that would write into the folder again, and
-        // could install and start another version after the owner asked for everything to go.)
-        if let Some(updates) = self.5.as_ref().filter(|_| wipe::may_install_at_exit(self.0.data_removed)) {
-            let running = env!("CARGO_PKG_VERSION");
-            self_update::settle(&updates.folders, running);
-            if let Some(what) = self.0.update_on_exit() {
-                let verified = updates.verified.lock().map(|v| v.clone()).unwrap_or_else(|e| e.into_inner().clone());
-                match self_update::on_exit(&updates.folders, updates.install, what, verified, self.0.session.path.as_deref()) {
-                    Ok(()) => log::info!("the new version of MailWaraq is being installed"),
-                    Err(e) => log::error!("the new version of MailWaraq couldn't be installed: {e}"),
-                }
-            }
         }
         // Written and done with: the mailbox's memory goes with the process instead of being
         // handed back message by message with the window still showing (a fifth of a second for
@@ -1198,14 +1151,13 @@ fn auto_replies_job(job: mailwaraq_ui_egui::auto_replies::AutoRepliesJob) -> mai
 
 /// What the app needs from the system: native file dialogs, shown without blocking the window
 /// (`file_dialogs`); everything that opens a socket (Send/Receive, signing in, finding a domain's
-/// mail servers, checking an account, asking whether a new version is out), each on a background
+/// mail servers, checking an account), each on a background
 /// thread; and the credential store.
 /// `kept_pictures` is where downloaded pictures are kept between runs, when they are.
 fn services(
     file_dialog: file_dialogs::Hook,
     ctx: egui::Context,
     kept_pictures: Option<std::sync::Arc<picture_cache::Cache>>,
-    updates: Option<&HostUpdates>,
 ) -> Services {
     let pictures_ctx = ctx.clone();
     let unsubscribe_ctx = ctx.clone();
@@ -1230,8 +1182,6 @@ fn services(
     let categories_ctx = ctx.clone();
     let replies_ctx = ctx.clone();
     let ahead_ctx = ctx.clone();
-    let update_ctx = ctx.clone();
-    let download_ctx = ctx.clone();
     let report_ctx = ctx.clone();
     let copy_ctx = ctx.clone();
     let tree_ctx = ctx.clone();
@@ -1562,16 +1512,6 @@ fn services(
         google_client_secret: google_client_secret(),
         // ponytail: false once Google has verified the app (#232).
         google_testers_only: true,
-        // Whether a new version is out: GitHub is asked about this build's repository and told
-        // nothing else, once a day when the owner wants that, or when they press Check for Updates.
-        update_check: Some(Box::new(move |pre_releases| {
-            background(&update_ctx, "update check", move || mailwaraq_net::update::latest(pre_releases).map_err(|e| e.to_string()))
-        })),
-        // A build that isn't one of the project's packages (they name their commit) never asks.
-        development_build: build_sha() == "dev",
-        // A copy that updates itself downloads a newer release, checked by its signature.
-        update_download: updates.map(|updates| update_download(&download_ctx, updates.clone())),
-        updates_turned_off_by_organisation: updater::turned_off_by_organisation(),
         // The system's language, for an interface language left on Automatic.
         system_locale: system_locale::system_locale(),
         // And its regional format, whose region English dates are written for (#978).
@@ -1580,32 +1520,6 @@ fn services(
         animations_enabled: system_motion::reader(),
         ..Default::default()
     }
-}
-
-/// The download of a newer release, for a copy that updates itself (the `.msi`, the macOS app,
-/// an AppImage) and is one of the project's packages, into the data folder's `updates/`, on a
-/// background thread; checked by the release's own signature there (`mailwaraq_net`). What was
-/// checked, and the SHA-256 its signed list gives, is noted for installing it at exit.
-fn update_download(
-    ctx: &egui::Context,
-    updates: HostUpdates,
-) -> Box<dyn Fn(mailwaraq_model::update::Release) -> std::sync::mpsc::Receiver<Result<PathBuf, String>>> {
-    let ctx = ctx.clone();
-    Box::new(move |release: mailwaraq_model::update::Release| {
-        let updates = updates.clone();
-        background(&ctx, "update download", move || {
-            if wipe::begun() {
-                return Err("MailWaraq's data was removed from this computer".to_string());
-            }
-            let dir = updates.folders.updates();
-            // The SHA-256 noted is the signed list's, not the file's read back: what is
-            // installed is checked against what the release signed.
-            let verified = updater::download(&release, updates.install, &dir, mailwaraq_net::update_download::download)?;
-            let got = verified.path.clone();
-            *updates.verified.lock().unwrap_or_else(|e| e.into_inner()) = Some(verified);
-            Ok(got)
-        })
-    })
 }
 
 /// The application id of every window (by which Wayland desktops find the icon).
@@ -1703,24 +1617,11 @@ fn main() -> eframe::Result {
     // First, so the panic hook and every start-up warning are recorded (`logging`).
     let logger = logging::install();
     logging::install_panic_hook();
-    // A copy of the program in the data folder that installs an `.msi` once MailWaraq has gone
-    // (Windows), and does nothing else (`self_update`).
-    let all: Vec<std::ffi::OsString> = std::env::args_os().skip(1).collect();
-    if all.first().is_some_and(|a| a == self_update::FINISH_UPDATE) {
-        // (This copy runs from the data folder, not from where the installer put MailWaraq.)
-        let folders = mailwaraq_control_key::settings_dir().filter(|_| prefs_enabled()).map(self_update::Folders::new);
-        let code = match (self_update::Job::parse(&all), folders) {
-            (Some(job), Some(folders)) => self_update::finish(&job, &folders),
-            _ => 2,
-        };
-        std::process::exit(code);
-    }
     let mut control_port: Option<u16> = std::env::var("MAILWARAQ_CONTROL_PORT").ok().and_then(|p| p.parse().ok());
     let mut control_agents_only = std::env::var("MAILWARAQ_CONTROL_AGENTS_ONLY").is_ok_and(|v| v == "1");
     let mut files = Vec::new();
     let mut sample = false;
     let mut mailbox_path: Option<PathBuf> = None;
-    let mut after_update = false;
     let mut args = std::env::args().skip(1);
     while let Some(a) = args.next() {
         match a.as_str() {
@@ -1728,50 +1629,11 @@ fn main() -> eframe::Result {
             "--control-agents-only" => control_agents_only = true,
             "--sample" => sample = true,
             "--mailbox" => mailbox_path = args.next().map(PathBuf::from),
-            // Started by the version this one replaced: it is let go first.
-            self_update::AFTER_UPDATE => after_update = true,
             "--version" => {
                 println!("mailwaraq {} ({})", env!("CARGO_PKG_VERSION"), build_sha());
                 return Ok(());
             }
             _ => files.push(a),
-        }
-    }
-    // A copy that updates itself: a new version waits for the one it replaced to have gone, and
-    // finds out what came of the last update (`self_update`); a start that lasts a minute worked.
-    let updates = HostUpdates::of_this_copy();
-    let update_start = match &updates {
-        Some(updates) => {
-            if after_update {
-                self_update::wait_for_the_old_one(&updates.folders);
-            }
-            let start = self_update::at_start(&updates.folders, env!("CARGO_PKG_VERSION"));
-            let folders = updates.folders.clone();
-            let _ = std::thread::Builder::new().name("update settle".into()).spawn(move || {
-                std::thread::sleep(self_update::SETTLED_AFTER);
-                // Not into a folder MailWaraq's data was removed from (#177).
-                if !wipe::begun() {
-                    self_update::settle(&folders, env!("CARGO_PKG_VERSION"));
-                }
-            });
-            start
-        }
-        None => Default::default(),
-    };
-    // What an update that stopped partway left beside a copy this program replaces, also where it
-    // no longer updates itself (a Mac app, #497), and a Mac copy's leftovers in the data folder.
-    // Not while another start is installing (the update lock).
-    if build_sha() != "dev"
-        && prefs_enabled()
-        && let found @ (install::Install::MacApp | install::Install::AppImage) = install::found()
-        && let Some(dir) = mailwaraq_control_key::settings_dir()
-    {
-        let folders = self_update::Folders::new(dir);
-        if let Some(target) = self_update::target(found) {
-            self_update::clear_leftovers(&folders, &target);
-        }
-        if found == install::Install::MacApp && updates.is_none() {
-            self_update::clear_mac_data(&folders);
         }
     }
     // The icons of MailWaraq in the owner's own data folder, brought up to this version's: an
@@ -1905,7 +1767,7 @@ fn main() -> eframe::Result {
             let ctx = cc.egui_ctx.clone();
             #[cfg(any(target_os = "linux", target_os = "freebsd"))]
             let wayland_display = clipboard::wayland_display(cc);
-            let (first_prefs, host_updates) = (prefs.clone(), updates.clone());
+            let first_prefs = prefs.clone();
             let build: mailwaraq_ui_egui::opening::Build = Box::new(move |arrival| {
                 let (mailbox, path, unavailable, unchecked, damaged) =
                     (arrival.mailbox, arrival.path, arrival.unavailable, arrival.unchecked, arrival.damaged);
@@ -1923,7 +1785,7 @@ fn main() -> eframe::Result {
                 session.dav_enabled = std::env::var("MAILWARAQ_DAV").is_ok_and(|v| v == "1");
                 // A run that keeps its mailbox and its settings keeps downloaded pictures too.
                 let kept_pictures = if kept && !sample && prefs_enabled() { keep_pictures() } else { None };
-                let mut services = services(file_dialog, ctx.clone(), kept_pictures, host_updates.as_ref());
+                let mut services = services(file_dialog, ctx.clone(), kept_pictures);
                 services.window_identity =
                     Some(mailwaraq_ui_egui::windows::WindowIdentity { icon: app_icon().map(std::sync::Arc::new), app_id: Some(APP_ID.into()) });
                 // Under Wayland the clipboard goes through the window's own connection (#1217).
@@ -1932,7 +1794,6 @@ fn main() -> eframe::Result {
                     services.clipboard = clipboard::board(wayland_display);
                     services.clipboard_keys = clipboard_keys;
                 }
-                services.update_start = update_start;
                 services.claim_mailbox =
                     claimer.map(|c| Box::new(move |path: &std::path::Path| c.claim(path)) as Box<dyn Fn(&std::path::Path) -> bool>);
                 let mut app = MailApp::new(session, services);
@@ -2041,7 +1902,6 @@ fn main() -> eframe::Result {
                 key_file,
                 dialogs,
                 guard,
-                updates,
                 tray::Tray::new(&cc.egui_ctx, tray::can_hide(cc)),
                 #[cfg(target_os = "macos")]
                 apple_events.connect(&cc.egui_ctx),

@@ -89,7 +89,7 @@ pub(crate) fn bar(app: &mut MailApp, ui: &mut Ui) {
     let said = tl!(
         "MailWaraq is drawing without the graphics card, which uses a lot of processor time. Installing or updating the graphics driver usually fixes this."
     );
-    crate::updates::bar(app, ui, "software_drawing", said, &[("softwareNoticeOk", tl!("OK"), false)], |app, _| {
+    crate::notice_line::bar(app, ui, "software_drawing", said, &[("softwareNoticeOk", tl!("OK"), false)], |app, _| {
         let _ = app.run("ui.dismissSoftwareNotice", json!({}));
     });
 }

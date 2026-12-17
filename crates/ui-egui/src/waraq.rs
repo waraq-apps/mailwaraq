@@ -176,6 +176,9 @@ pub struct SiteUpdates {
     cfg: Option<waraq_site_update::Config>,
     #[cfg(not(target_arch = "wasm32"))]
     updater: Option<waraq_site_update::ui::Updater>,
+    /// «أعد التشغيل الآن» was pressed while a message being written has unsaved changes: the restart waits.
+    #[cfg(not(target_arch = "wasm32"))]
+    held: bool,
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -190,6 +193,25 @@ impl SiteUpdates {
         if let Some(updater) = self.updater.as_mut() {
             updater.check_now();
         }
+    }
+
+    /// Tests and pictures: the bar in a given state, with nothing asked of the network.
+    #[doc(hidden)]
+    pub fn show_status(&mut self, ctx: &egui::Context, status: waraq_site_update::ui::Status) {
+        let cfg = self.cfg.clone().unwrap_or_else(|| waraq_site_update::Config::new("mail", env!("CARGO_PKG_VERSION")));
+        self.updater = Some(waraq_site_update::ui::Updater::with_status(cfg.clone(), ctx, status));
+        self.cfg = Some(cfg);
+        self.held = false;
+    }
+
+    /// Where the update stands, once the bar has been made.
+    pub fn status(&self) -> Option<waraq_site_update::ui::Status> {
+        self.updater.as_ref().map(|u| u.status())
+    }
+
+    /// Whether the restart is waiting for a message being written to be saved.
+    pub fn held_back(&self) -> bool {
+        self.held
     }
 
     /// Call when the window closes: lets a staged update be installed.
@@ -220,11 +242,48 @@ pub(crate) fn update_bar(app: &mut crate::MailApp, ui: &mut egui::Ui) {
     let action = updater.show(ui, lang());
     ui.style_mut().right_to_left = own;
     mirroring(ui.ctx(), was);
-    if action == waraq_site_update::ui::Action::Restart && !app.session.all_composing().any(|c| c.dirty) {
-        let _ = app.run("file.save", serde_json::json!({}));
-        if updater.restart() {
-            ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
+    let unsaved = app.session.all_composing().any(|c| c.dirty);
+    if action == waraq_site_update::ui::Action::Restart {
+        if unsaved {
+            // Not while a message being written has changes that are not saved: the bar stays, and says why.
+            app.site_update.held = true;
+        } else {
+            app.site_update.held = false;
+            let _ = app.run("file.save", serde_json::json!({}));
+            if updater.restart() {
+                ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
+            }
         }
     }
+    if !unsaved {
+        app.site_update.held = false;
+    }
+    if app.site_update.held {
+        held_note(ui);
+    }
     app.site_update.updater = Some(updater);
+}
+
+/// The line under the update bar while the restart waits for a message to be saved.
+#[cfg(not(target_arch = "wasm32"))]
+fn held_note(ui: &mut egui::Ui) {
+    use waraq_egui_kit::Tokens;
+    let lang = lang();
+    let said = if matches!(lang, waraq_egui_kit::Lang::Ar) {
+        "احفظ رسالتك أولاً، ثم اضغط «أعد التشغيل الآن»"
+    } else {
+        "Save your message first, then press Restart now"
+    };
+    let was = mirroring(ui.ctx(), false);
+    let own = ui.style().right_to_left;
+    ui.style_mut().right_to_left = false;
+    let fill = Tokens::of(ui).color.info_bg;
+    egui::Panel::top("waraq-site-update-held").frame(egui::Frame::new().fill(fill).inner_margin(egui::Margin::symmetric(12, 4))).show(ui, |ui| {
+        let ink = Tokens::of(ui).color.ink;
+        ui.with_layout(lang.row_layout(egui::Align::Center), |ui| {
+            ui.label(egui::RichText::new(said).color(ink));
+        });
+    });
+    ui.style_mut().right_to_left = own;
+    mirroring(ui.ctx(), was);
 }

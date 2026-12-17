@@ -293,13 +293,11 @@ fn a_removal_stops_the_pictures_from_writing_and_marks_the_data_as_removed() {
     fill(&scratch);
     let pictures = crate::picture_cache::Cache::at(scratch.join("config/mailwaraq/pictures"));
     let wipe = Wipe { roots: roots(&scratch), pictures: Some(pictures.clone()) };
-    assert!(!begun() && may_install_at_exit(false));
+    assert!(!begun());
 
     wipe.erase(None);
 
     assert!(begun());
-    assert!(!may_install_at_exit(false), "a copy that updates itself would install after the wipe");
-    assert!(!may_install_at_exit(true));
     // A download still in flight is not kept, and nothing makes the folder again.
     let mut png = b"\x89PNG\r\n\x1a\n".to_vec();
     png.extend_from_slice(&[0u8; 64]);

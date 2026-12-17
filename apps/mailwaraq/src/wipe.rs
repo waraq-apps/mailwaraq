@@ -9,7 +9,6 @@
 //!                                ~/Library/Application Support/MailWaraq, ~/.config/mailwaraq)
 //!     mailbox.mailwaraq…        the mailbox, its content folder, its word index
 //!     ui.json, logs/, pictures/ the settings, the logs, the downloaded pictures
-//!     updates/ …                the update's downloads and the version kept to go back to
 //! <cache>/MailWaraq/Attachments/    the attachments opened (`opened_files::base`)
 //! ```
 //!
@@ -117,13 +116,6 @@ pub fn begun() -> bool {
     return BEGUN.load(std::sync::atomic::Ordering::SeqCst);
     #[cfg(test)]
     return BEGUN.with(|b| b.get());
-}
-
-/// Whether a copy that updates itself may install what it downloaded as it exits: not once its
-/// data was removed (that writes into the folder again, and could start another version after
-/// the owner asked for everything to go).
-pub fn may_install_at_exit(data_removed: bool) -> bool {
-    !data_removed && !begun()
 }
 
 /// What the window asks the host for.

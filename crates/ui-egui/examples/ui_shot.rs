@@ -35,14 +35,7 @@
 //! address at a company's own domain is one whose mail Microsoft 365 takes. Nobody is signed
 //! in, no browser is opened and nothing leaves this machine. (Except a domain under
 //! `hoster.example`: its mail exchangers are nobody's this program knows, and its DNS names an
-//! Exchange server's Autodiscover, so Add Account finds an Exchange server for it.) The same host answers a check for a
-//! new version (`{"host": {"update": …}}`): `"0.9.0"` (that is the newest release), `"0.9.0
-//! security"` (and it fixes a security problem), `"same"` (the running version), or `"fails"`.
-//! The stand-in host is a copy that updates itself, whose downloads are checked at once (nothing
-//! is downloaded); `{"host": {"updates": "organisation"}}` on any line has the organisation
-//! turn that off for the computer from the start, and `{"host": {"updates": "didntStart 0.4.2"}}`
-//! has the running version be one newly installed that didn't start twice running, with 0.4.2
-//! kept to go back to.
+//! Exchange server's Autodiscover, so Add Account finds an Exchange server for it.)
 //! `{"host": {"davFind": true}}` has Find in File › Info › Calendars and Contacts search a stand-in
 //! (#209): it asks once about `dav.example.net`, and on a yes finds two calendars and an address
 //! book there (nothing is sent). `{"click": "label"}` clicks the last thing with that label (the
@@ -144,8 +137,6 @@ struct Host {
     /// Who a sign-in signs in as; empty: the address it was asked for.
     signed_in_as: String,
     admin_consent: String,
-    /// What a check for a new version finds.
-    update: String,
     /// How a Graph job ends.
     graph: String,
     /// The sign-ins and approvals that wait for the script to say how they end, each with the
@@ -394,9 +385,6 @@ impl Host {
         if let Some(how) = said.get("adminConsent").and_then(|v| v.as_str()) {
             self.admin_consent = how.to_string();
         }
-        if let Some(found) = said.get("update").and_then(|v| v.as_str()) {
-            self.update = found.to_string();
-        }
         if let Some(how) = said.get("graph").and_then(|v| v.as_str()) {
             self.graph = how.to_string();
         }
@@ -483,7 +471,7 @@ fn stand_in(host: &Arc<Mutex<Host>>) -> Services {
         let _ = tx.send(answer);
         rx
     }
-    let (signing, approving, updating, graphing, copying) = (host.clone(), host.clone(), host.clone(), host.clone(), host.clone());
+    let (signing, approving, graphing, copying) = (host.clone(), host.clone(), host.clone(), host.clone());
     let syncing = host.clone();
     let setting_up = host.clone();
     let searching = host.clone();
@@ -670,26 +658,6 @@ fn stand_in(host: &Arc<Mutex<Host>>) -> Services {
             }
             rx
         })),
-        update_check: Some(Box::new(move |_| {
-            let found = updating.lock().map(|host| host.update.clone()).unwrap_or_default();
-            let (version, security) = match found.split_once(' ') {
-                Some((version, marked)) => (version.to_string(), marked == "security"),
-                None if found == "same" => (env!("CARGO_PKG_VERSION").to_string(), false),
-                None => (found, false),
-            };
-            answered(match mailwaraq_model::update::Version::parse(&version) {
-                Some(version) => Ok(mailwaraq_model::update::Release {
-                    page: format!("https://github.com/waraq-apps/mailwaraq/releases/tag/v{version}"),
-                    version,
-                    security,
-                    assets: Vec::new(),
-                }),
-                None => Err("GitHub couldn't be reached".to_string()),
-            })
-        })),
-        // A copy that updates itself: what it finds is downloaded and checked at once (nothing
-        // is downloaded and nothing is kept).
-        update_download: Some(Box::new(|_| answered(Ok(std::path::PathBuf::from("updates"))))),
         saver: Some(Box::new(StandInSaver(host.clone()))),
         // Every sender has a picture: a disc on a ground of two colours from their address,
         // drawn here (nothing is downloaded).
@@ -758,14 +726,6 @@ fn main() {
         path: std::path::PathBuf::from("/home/you/.config/mailwaraq"),
         open: Box::new(|_| Ok(())),
     });
-    // The organisation has turned updating by itself off for the computer.
-    services.updates_turned_off_by_organisation = lines.iter().any(|l| l.pointer("/host/updates").and_then(|v| v.as_str()) == Some("organisation"));
-    // A newly installed version that didn't start twice running, with the one before it kept.
-    if let Some(kept) =
-        lines.iter().find_map(|l| l.pointer("/host/updates").and_then(|v| v.as_str())?.strip_prefix("didntStart ").map(str::to_string))
-    {
-        services.update_start.didnt_start = Some((env!("CARGO_PKG_VERSION").to_string(), kept));
-    }
     // Printers (#32), when a line says (`{"host": {"printers": true}}`): made up, and what is
     // printed on them goes nowhere.
     if lines.iter().any(|l| l.pointer("/host/printers").is_some()) {

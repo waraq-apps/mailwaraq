@@ -115,6 +115,9 @@ jobs:
         run: rustup toolchain install stable --profile minimal && rustup default stable
       - name: Licence lock
         run: cargo test -p mailwaraq-ui-egui --lib licence_tests -- --nocapture
+      - name: Update bar
+        if: ${{ !cancelled() }}
+        run: cargo test -p mailwaraq-ui-egui --lib update_tests -- --nocapture
       - name: Clicks and typing
         if: ${{ !cancelled() }}
         run: cargo test -p mailwaraq-ui-egui --lib arabic_tests -- --nocapture

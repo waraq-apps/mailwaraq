@@ -208,3 +208,39 @@ fn the_account_page_and_the_lock() {
     shot(&mut h, "18-read-only-mail");
 }
 
+
+/// The update bar in its three states: a version offered, a version downloaded (restart now), and
+/// the restart waiting while a message being written has changes that are not saved. Nothing is
+/// asked of the network and nothing is installed.
+#[test]
+fn the_update_bar_in_arabic() {
+    use egui_kittest::kittest::Queryable as _;
+    use mailwaraq_ui_egui::waraq_site_update::{SiteUpdate, ui::Status};
+    let offered = SiteUpdate { version: "0.16.3".into(), url: "/download/53".into(), sha256: "0".repeat(64), sig: String::new(), notes: String::new() };
+    let ready = || Status::Ready { version: "0.16.3".into(), package: None };
+
+    let mut h = window();
+    let ctx = h.ctx.clone();
+    h.state_mut().site_update.show_status(&ctx, Status::Available(offered));
+    h.run_steps(6);
+    h.get_by_label("حدّث الآن");
+    h.get_by_label("لاحقاً");
+    shot(&mut h, "19-update-available");
+
+    let ctx = h.ctx.clone();
+    h.state_mut().site_update.show_status(&ctx, ready());
+    h.run_steps(6);
+    h.get_by_label("أعد التشغيل الآن");
+    shot(&mut h, "20-update-ready");
+
+    run(&mut h, "mail.new", json!({}));
+    run(&mut h, "compose.set", json!({"subject": "رسالة لم تُحفظ بعد"}));
+    let ctx = h.ctx.clone();
+    h.state_mut().site_update.show_status(&ctx, ready());
+    h.run_steps(6);
+    h.get_by_label("أعد التشغيل الآن").click();
+    h.run_steps(6);
+    assert!(h.state().site_update.held_back(), "the restart did not wait for the unsaved message");
+    h.get_by_label_contains("احفظ رسالتك أولاً");
+    shot(&mut h, "21-update-held-unsaved-draft");
+}

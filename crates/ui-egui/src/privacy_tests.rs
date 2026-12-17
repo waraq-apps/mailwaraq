@@ -86,24 +86,6 @@ fn a_job_with_no_problems_makes_a_returning_one_new() {
     assert_eq!(count(), 2);
 }
 
-/// (A3-5) The question says what a Yes does: check, download and install.
-#[test]
-fn the_update_question_names_installing() {
-    let mut app = app();
-    app.updates.asking = true;
-    let mut harness =
-        egui_kittest::Harness::builder().with_accessibility_check(false).allow_missing_glyphs().with_size(egui::vec2(1400.0, 800.0)).build_ui_state(
-            |ui, app: &mut MailApp| {
-                let ctx = ui.ctx().clone();
-                app.logic(&ctx);
-                app.ui(ui);
-            },
-            app,
-        );
-    harness.run_steps(4);
-    assert!(harness.query_all_by_label_contains("download and install them when you quit").next().is_some());
-}
-
 /// Uses up the allowance of `account`'s mail, as a run of many problems does.
 fn use_up_allowance(app: &mut MailApp, account: mailwaraq_model::Id) {
     let lines: Vec<String> = (0..crate::problem_log::MAX_LOGGED).map(|i| format!("problem {}", "x".repeat(i + 1))).collect();

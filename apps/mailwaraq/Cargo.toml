@@ -148,9 +148,7 @@ encoding_rs = { workspace = true }
 sysinfo = { version = "0.40.1", default-features = false, features = ["disk"] }
 # Windows Credential Manager, for the credential store above.
 windows-native-keyring-store = "1.1"
-# Three registry values read, never written: where the `.msi` put the program (whether this copy
-# updates itself), an organisation's policy that turns updating off (`install.rs`, `updater.rs`), and
-# the system's ANSI code page, for the names in recent-file shortcuts (`recent_attachments.rs`).
+# A registry value read, never written: the system's ANSI code page, for the names in recent-file shortcuts (`recent_attachments.rs`).
 winreg = "0.56"
 # Desktop alerts as toasts (`alerts.rs`): Windows.UI.Notifications and the XML they are made of.
 # Already in the tree (the GUI stack's), the same version; only these features are added.
@@ -225,8 +223,7 @@ zbus = { version = "5", default-features = false, features = ["async-io", "block
 # types for a token, overwritten when it is let go of (`zeroize`, already in the tree).
 x509-cert = { version = "0.3", default-features = false, features = ["std"] }
 zeroize = "1"
-# The control server's random key (the operating system's source, as the sign-in's); also signs a
-# release in the update test (`update_flow`).
+# The control server's random key (the operating system's source, as the sign-in's).
 ring = { workspace = true }
 rfd = { workspace = true }
 # The system's clipboard with HTML on it, for copying and pasting formatted text in a message

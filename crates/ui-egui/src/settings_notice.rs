@@ -40,7 +40,7 @@ pub(crate) fn bar(app: &mut MailApp, ui: &mut Ui) {
         )
         .to_string(),
     };
-    crate::updates::bar(app, ui, "settings_unread", &said, &[("settingsNoticeOk", tl!("OK"), false)], |app, _| {
+    crate::notice_line::bar(app, ui, "settings_unread", &said, &[("settingsNoticeOk", tl!("OK"), false)], |app, _| {
         let _ = app.run("ui.dismissSettingsNotice", json!({}));
     });
 }

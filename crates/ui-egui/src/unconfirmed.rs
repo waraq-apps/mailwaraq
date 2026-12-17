@@ -302,7 +302,7 @@ pub(crate) fn bar(app: &mut MailApp, ui: &mut Ui) {
     let servers: String = app.account_servers().join("; ");
     let servers = if servers.chars().count() > 110 { format!("{}…", servers.chars().take(110).collect::<String>()) } else { servers };
     let said = format!("{} {servers}", app.held_back_because());
-    crate::updates::bar(app, ui, "unconfirmed_servers", &said, &[("confirmServers", tl!("Confirm servers"), true)], |app, _| {
+    crate::notice_line::bar(app, ui, "unconfirmed_servers", &said, &[("confirmServers", tl!("Confirm servers"), true)], |app, _| {
         let _ = app.run("ui.confirmServers", json!({}));
     });
 }

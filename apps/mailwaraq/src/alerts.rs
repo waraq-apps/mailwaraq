@@ -329,7 +329,7 @@ mod toasts {
     impl Toasts {
         pub fn new(ctx: egui::Context) -> Toasts {
             let (clicks, rx) = Clicks::new(ctx);
-            let installed = crate::install::this_copy() == crate::install::Install::Msi;
+            let installed = false;
             Toasts { clicks, rx, installed, turned_off: Mutex::new(false), kept: Mutex::new(VecDeque::new()) }
         }
 

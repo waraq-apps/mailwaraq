@@ -238,7 +238,7 @@ fn a_driven_removal_of_an_imported_key_is_refused() {
 
 /// The control channel is a script, never the owner (Martin, 2026-11-11): with the very key's
 /// dialog open and no input driven, its `engine.execute` of `ui.markKeyVerified` is refused, as
-/// for `ui.restartToUpdate`; only the dialog's button, the owner's press, marks it.
+/// for the other presses that are the owner's alone; only the dialog's button, the owner's press, marks it.
 #[test]
 fn the_control_channel_never_marks_a_key_verified() {
     let mut w = window();

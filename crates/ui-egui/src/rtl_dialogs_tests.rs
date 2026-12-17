@@ -83,7 +83,6 @@ const MORE: [(&str, fn(&mut Window)); 16] = [
     }),
     ("contributors", |h| drop(h.state_mut().run("ui.dialog", json!({"name": "contributors"})))),
     ("testers", |h| drop(h.state_mut().run("ui.dialog", json!({"name": "testers"})))),
-    ("update-question", |h| h.state_mut().updates.asking = true),
     ("settings-notice", |h| h.state_mut().settings_unread = Some(crate::SettingsUnread::SetAside("ui.json.old".into()))),
     ("settings-notice-left", |h| h.state_mut().settings_unread = Some(crate::SettingsUnread::LeftInPlace)),
     ("page-open", |h| page(h, "open")),
@@ -156,7 +155,6 @@ fn shown_up(h: &Window, name: &str) -> bool {
     match name {
         "attachment-prompt" => h.state().hit.rect("attachmentPreviewWarning", 13).is_some(),
         "date-picker" => egui::Popup::is_any_open(&h.ctx),
-        "update-question" => h.state().hit.rect("updateYes", 0).is_some(),
         "settings-notice" | "settings-notice-left" => h.state().hit.rect("settingsNoticeOk", 0).is_some(),
         "advanced-search" => h.state().hit.rect("advancedSearch", 0).is_some(),
         n if n.starts_with("page-") || n == "options-scrolled" => h.state().ui.backstage,

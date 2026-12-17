@@ -185,7 +185,7 @@ pub(crate) fn undo_bar(app: &mut MailApp, ui: &mut Ui) {
     // (The count goes down a second at a time.)
     ui.ctx().request_repaint_after(std::time::Duration::from_millis(250));
     let said = crate::i18n::fmt(tl!("Sending in {n} s"), &[("n", &left.to_string())]);
-    crate::updates::bar(app, ui, "undo_send", &said, &[("undoSend", tl!("Undo"), true)], |app, _| {
+    crate::notice_line::bar(app, ui, "undo_send", &said, &[("undoSend", tl!("Undo"), true)], |app, _| {
         let _ = app.run("compose.undoSend", json!({}));
     });
 }

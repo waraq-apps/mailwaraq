@@ -840,7 +840,7 @@ pub(crate) fn stored_bar(app: &mut MailApp, ui: &mut Ui) {
     if app.enabled("ui.replaceStoredMailbox") {
         buttons.push(("storedReplace", tl!("Replace the Stored Mailbox"), false));
     }
-    crate::updates::bar(app, ui, "stored_unkept", &said, &buttons, |app, key| {
+    crate::notice_line::bar(app, ui, "stored_unkept", &said, &buttons, |app, key| {
         let id = if key == "storedDownload" { "ui.downloadStoredMailbox" } else { "ui.replaceStoredMailbox" };
         if let Err(e) = app.run(id, json!({})) {
             app.status(e);

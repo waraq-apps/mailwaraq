@@ -9,7 +9,6 @@ apps/mailwaraq/src/logging.rs
 apps/mailwaraq/src/opened_files.rs
 apps/mailwaraq/src/picture_cache.rs
 apps/mailwaraq/src/secrets.rs
-apps/mailwaraq/src/updater.rs
 crates/charset/src/lib.rs
 crates/engine/src/agent.rs
 crates/engine/src/cmd/calendar_extra.rs
@@ -64,7 +63,6 @@ crates/model/src/sync/progress.rs
 crates/model/src/sync.rs
 crates/model/src/sync/search.rs
 crates/model/src/task.rs
-crates/model/src/update.rs
 crates/model/src/words.rs
 crates/model/src/zoned.rs
 crates/net/src/dns.rs
@@ -79,8 +77,6 @@ crates/net/src/pictures.rs
 crates/net/src/send.rs
 crates/net/src/sync.rs
 crates/net/src/transport.rs
-crates/net/src/update_download.rs
-crates/net/src/update.rs
 crates/proto/src/imap/parse.rs
 crates/proto/src/imap/utf7.rs
 crates/proto/src/lib.rs
@@ -112,7 +108,6 @@ crates/ui-egui/src/search_pills.rs
 crates/ui-egui/src/server_search.rs
 crates/ui-egui/src/tasks_view.rs
 crates/ui-egui/src/theme.rs
-crates/ui-egui/src/updates.rs
 crates/ui-egui/src/widgets.rs
 crates/ui-egui/src/windows.rs
 crates/ui-egui/src/zones.rs

@@ -494,7 +494,6 @@ const SAFE: &[&str] = &[
     "ui.eventWindow",
     "ui.clearPictureCache",
     "ui.selectAllInMessage",
-    // (Refused by the window itself unless the owner has the daily check on.)
     "ui.checkForUpdates",
     "ui.toggleCalendarGroup",
     "ui.findInvitation",
@@ -668,9 +667,6 @@ const SETTINGS: &[&str] = &[
     "ui.repliesInWindow",
     "ui.attachmentPictures",
     "ui.swipeAction",
-    "ui.updateCheck",
-    "ui.updateInstall",
-    "ui.dismissUpdateNotice",
     "ui.dismissSettingsNotice",
     "ui.dismissSoftwareNotice",
 ];
@@ -767,9 +763,6 @@ const NEVER: &[&str] = &[
     "mail.openAttachment",
     "ui.openDraftAttachment",
     "ui.previewAttachment",
-    // Installing a new version, or going back to the one before: only the owner's click.
-    "ui.restartToUpdate",
-    "ui.goBackVersion",
     // The owner's own answer to sending the tasks that exist only here to an account's To Do
     // (#632): an agent never gives it, asked or not.
     "tasks.sendLocal",

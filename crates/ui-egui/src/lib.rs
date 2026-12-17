@@ -109,10 +109,15 @@ pub use waraq::SiteUpdates;
 /// The licence library, for the program that sets [`MailApp::licence`].
 #[cfg(not(target_arch = "wasm32"))]
 pub use waraq_licence;
+/// The update library, for the tests and pictures of the update bar.
+#[cfg(not(target_arch = "wasm32"))]
+pub use waraq_site_update;
 #[cfg(test)]
 mod arabic_tests;
 #[cfg(test)]
 mod licence_tests;
+#[cfg(all(test, not(target_arch = "wasm32")))]
+mod update_tests;
 pub mod data_removal;
 pub mod date_picker;
 pub mod dates;
@@ -386,9 +391,7 @@ mod theme_dark_style_tests;
 pub mod unconfirmed;
 #[cfg(test)]
 mod unified_restore_tests;
-#[cfg(test)]
-mod update_switches_tests;
-pub mod updates;
+mod notice_line;
 mod view_source;
 #[cfg(test)]
 mod view_source_tests;
@@ -770,32 +773,6 @@ pub struct Services {
     /// and the host wakes the UI. Absent in the browser, the tests and a fork's build: the window
     /// then offers Open on GitHub alone.
     pub report_send: Option<Box<dyn Fn(mailwaraq_model::report::ProblemReport) -> Receiver<Result<u64, mailwaraq_model::report::NotSent>>>>,
-    /// Desktop: ask, on a background thread, which is the newest release of MailWaraq
-    /// ([`updates`]): GitHub alone is asked, about this build's repository, and is told nothing of
-    /// the owner (`mailwaraq_net::update::latest`). The argument says whether a pre-release will
-    /// do (the running build is one). The release, or why there is none in words that name no
-    /// address, arrives through the channel and the host wakes the UI. Nothing is downloaded or
-    /// installed. Absent in the browser and the tests: nothing is asked and nothing is offered.
-    pub update_check: Option<Box<dyn Fn(bool) -> Receiver<Result<mailwaraq_model::update::Release, String>>>>,
-    /// A development build (not one of the project's packages): it never asks about the daily
-    /// check for new versions and never checks by itself; Check for Updates still works.
-    pub development_build: bool,
-    /// Desktop, for a copy that updates itself (the Windows `.msi`, the macOS app, a Linux
-    /// AppImage): download, on a background thread, this copy's file of a newer release into
-    /// the data folder, and check it by the release's own signature ([`updates`];
-    /// `mailwaraq_net::update_download`). Where the file is, or why there is none in words that
-    /// name no address, arrives through the channel. Nothing is installed. Absent for every
-    /// other copy, in the browser and in the tests: the owner is told of new versions, and that
-    /// is all.
-    pub update_download: Option<Box<dyn Fn(mailwaraq_model::update::Release) -> Receiver<Result<std::path::PathBuf, String>>>>,
-    /// The organisation has turned updating MailWaraq by itself off for every user of the
-    /// computer (a policy in the registry on Windows, a file on macOS and Linux): Install
-    /// updates automatically is off and can't be turned on, and only the notice remains.
-    pub updates_turned_off_by_organisation: bool,
-    /// Desktop, for a copy that updates itself: what the host found at this start about the last
-    /// update it installed ([`updates::UpdateStart`]): one that wasn't installed after all, or a
-    /// newly installed version that didn't start twice running, with the one it replaced kept.
-    pub update_start: updates::UpdateStart,
     /// Desktop: the system's notifications, for a reminder falling due and for new mail while the
     /// window isn't in front ([`alerts`]): the host shows what it is handed, says why it can't
     /// when it can't, and hands back which were clicked. Only the window asks for one, never a
@@ -1202,22 +1179,6 @@ pub struct UiState {
     pub attachment_preview_without_warning: std::collections::BTreeSet<attachment_preview::Format>,
     /// The groups of the calendar list that are folded away under their headings.
     pub collapsed_calendar_groups: Vec<String>,
-    /// Whether MailWaraq looks for new versions once a day ([`updates`]): off until the owner says.
-    pub update_check: updates::UpdateCheck,
-    /// How many starts the owner was asked about it at, without an answer.
-    pub update_asked: u8,
-    /// When a check for a new version last got an answer (seconds since 1970; 0: never).
-    pub update_checked: i64,
-    /// The last newer version the owner was told of (`0.4.3`), so it is said once.
-    pub update_told: String,
-    /// Whether a copy that updates itself downloads a new version by itself, while the daily
-    /// check is on ([`updates`]): on unless the owner turns it off.
-    pub update_install: bool,
-    /// A version that isn't installed by itself: the one the owner went back from because it
-    /// didn't start ([`updates`]). Newer ones are.
-    pub update_skip: String,
-    /// The owner has been told, once, that MailWaraq now installs its updates itself.
-    pub update_install_told: bool,
     /// The owner has been told, once, that the window is drawn without the graphics card
     /// ([`software`]).
     pub software_told: bool,
@@ -1304,13 +1265,6 @@ impl Default for UiState {
             attachment_previews: false,
             attachment_preview_without_warning: Default::default(),
             collapsed_calendar_groups: Vec::new(),
-            update_check: updates::UpdateCheck::default(),
-            update_asked: 0,
-            update_checked: 0,
-            update_told: String::new(),
-            update_install: true,
-            update_skip: String::new(),
-            update_install_told: false,
             software_told: false,
             alert_new_mail: true,
             alert_reminders: true,
@@ -1810,31 +1764,7 @@ pub const UI_COMMANDS: &[(&str, &str, &str, &str)] = &[
         "ui.checkForUpdates",
         "Check for Updates",
         "File › About",
-        r#"{} — asks GitHub once which is the newest release of MailWaraq (nothing about the owner or their mail is sent; nothing is downloaded or installed). A script or an agent may ask only while the owner has the daily check on (`ui.updateCheck`); otherwise refused: "The owner hasn't allowed update checks." Answers {"pending": "updateCheck", "version"}; a newer version is then said in the status bar and in File › About"#,
-    ),
-    (
-        "ui.updateCheck",
-        "Check for New Versions",
-        "File › About",
-        r#"{"value"?: bool (default: toggle)} — whether MailWaraq asks GitHub once a day which is the newest release (off until the owner turns it on). Answers {"value", "setting": "notAsked"|"on"|"off", "asked": number, "version", "newer": {"version", "security", "page"}|null, "checking": bool, "install": {"value": bool, "setting": "on"|"off"|"needsCheck"|"organisation"|"notThisCopy", "downloading": bool, "downloaded": version|null}}"#,
-    ),
-    (
-        "ui.updateInstall",
-        "Install Updates Automatically",
-        "File › About",
-        r#"{"value"?: bool (default: toggle)} — whether a copy that updates itself (the Windows .msi, the macOS app, a Linux AppImage) downloads a newer release by itself while the daily check is on, and checks it by the release's own signature (on unless the owner turns it off). Refused when the organisation has turned it off ("Turned off by your organisation") and for a copy that doesn't update itself. Agents and scripts can't start a download. Answers what `ui.updateCheck` answers"#,
-    ),
-    (
-        "ui.restartToUpdate",
-        "Restart to Update",
-        "Status bar · File › About",
-        r#"{} — once a newer version has been downloaded and checked by its release signature: closes the window as quitting does (what is being written is asked about, Send/Receive stops, the mailbox is saved), installs the new version and starts it. The owner's click only: refused for agents and the control channel ("Restart to update is the owner's click."). Not pressed, the new version is installed when MailWaraq is quit. MailWaraq never restarts by itself"#,
-    ),
-    (
-        "ui.goBackVersion",
-        "Go Back to the Previous Version",
-        "Above the status bar",
-        r#"{} — offered when a newly installed version didn't start twice running and the one it replaced is kept: closes the window as quitting does, puts the kept version back (and the mailbox file as it was before the new version changed its format, when it did) and starts it; the version gone back from is never installed by itself again. The owner's click only: refused for agents and the control channel"#,
+        r#"{} — asks the Waraq update site once whether a newer MailWaraq is out; the bar above the status bar then says so, and offers Restart once it has been downloaded and checked. Answers {"checking": true}"#,
     ),
     (
         "ui.dismissSettingsNotice",
@@ -1847,12 +1777,6 @@ pub const UI_COMMANDS: &[(&str, &str, &str, &str)] = &[
         "Dismiss Software Drawing Notice",
         "Above the status bar",
         r#"{} — puts away the line that says the window is drawn by the processor, not the graphics card, which uses a lot of processor time; said once, kept in the settings. Answers {"dismissed": bool}"#,
-    ),
-    (
-        "ui.dismissUpdateNotice",
-        "Dismiss Update Notice",
-        "Above the status bar",
-        r#"{"notice": "installsItself" | "didntStart"} — puts away the line that says MailWaraq now installs its updates itself (said once), or the offer to go back to the previous version (kept for this run)"#,
     ),
     (
         "ui.dropOnModule",
@@ -2358,8 +2282,6 @@ pub struct MailApp {
     /// The whole address lists of Exchange server accounts, downloaded from their Offline Address
     /// Books for People's Address Book: in memory while the program runs, never written (#1393).
     pub(crate) address_lists: Vec<address_book::HeldList>,
-    /// What this run knows of new versions ([`updates`]).
-    pub(crate) updates: updates::Updates,
     /// The desktop alerts shown, and the mailbox as the last Send/Receive found it ([`alerts`]).
     pub(crate) alerts: alerts::State,
     /// The mailbox the window starts with is still being read ([`opening`]).
@@ -2585,7 +2507,6 @@ impl MailApp {
             resolving: None,
             address_book: None,
             address_lists: Vec::new(),
-            updates: Default::default(),
             alerts: Default::default(),
             opening: None,
             later: Default::default(),
@@ -2676,7 +2597,6 @@ impl MailApp {
         self.ui.collapsed_calendar_groups.truncate(200);
         // What a settings file holds of collapsed groups is cut to what this MailWaraq keeps (#929).
         self.ui.options.cap_collapsed();
-        updates::sanitize(&mut self.ui);
         self.ui.options.columns.sanitize();
         self.session.prefs = self.ui.options.clone();
         // Layout choices carry over; the folder, the day and the search start fresh.
@@ -2970,16 +2890,13 @@ impl MailApp {
         // Where a message it opens goes (#286): the reading pane, or a window of its own when File ›
         // Options says so or the caller asked for one.
         let place = self.windows.place.take().or_else(|| windows::compose_window::hint(self, id));
-        // Check for Updates pressed by the owner checks whether the daily check is on or not.
-        // So are Restart to update and Go back, which are the owner's clicks alone.
         let r = match id {
-            updates::CHECK => {
+            // Check for Updates: the Waraq update site is asked once (`waraq::update_bar` says what came of it).
+            "ui.checkForUpdates" => {
                 #[cfg(not(target_arch = "wasm32"))]
                 self.site_update.check_now();
-                self.check_for_updates(true)
+                Ok(json!({"checking": true}))
             }
-            updates::RESTART => self.restart_to_update(),
-            updates::GO_BACK => self.go_back_a_version(),
             // Marking a key Verified and removing the owner's own key: the owner's press alone.
             "ui.markKeyVerified" | "ui.removePrivateKey" => match security::owners_press(self, id, &params) {
                 Some(r) => r,
@@ -3811,7 +3728,6 @@ impl MailApp {
                     .or_else(|| favorites_sync::ui_command(self, id, p))
                     .or_else(|| approval::ui_command(self, id, p))
                     .or_else(|| graph_switch::ui_command(self, id, p))
-                    .or_else(|| updates::ui_command(self, id, p))
                     .or_else(|| attachment_open::ui_command(self, id, p))
                     .or_else(|| nav::ui_command(self, id, p))
                     .or_else(|| report_problem::ui_command(self, id, p))
@@ -6050,8 +5966,6 @@ impl MailApp {
         security::tick(self, ctx.input(|i| i.viewport().focused.unwrap_or(true)));
         self.data_removal_tick();
         if !self.data_removed {
-            // Whether a new version is out, when the owner wants that known ([`updates`]).
-            self.updates_tick(ctx);
             self.auto_sync();
             // The online archive whose folder is on screen, however it got there (#1818).
             self.archive_tick();
@@ -6582,8 +6496,6 @@ impl MailApp {
             #[cfg(not(target_arch = "wasm32"))]
             waraq::footer(self, ui);
             chrome::status_bar(self, ui);
-            // The question about checking for new versions, at the first starts: above the status bar.
-            updates::question(self, ui);
             settings_notice::bar(self, ui);
             opening::stored_bar(self, ui);
             software::bar(self, ui);

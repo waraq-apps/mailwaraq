@@ -1349,8 +1349,13 @@ fn about(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
     if ui.button(tl!("About MailWaraq")).clicked() {
         app.about.open();
     }
-    if app.services.update_check.is_some() {
+    #[cfg(not(target_arch = "wasm32"))]
+    {
         section(ui, tl!("Updates"), t);
-        crate::updates::about(app, ui, t);
+        let check = ui.button(tl!("Check for Updates"));
+        app.hit.add("checkForUpdates", 0, check.rect);
+        if check.clicked() {
+            let _ = app.run("ui.checkForUpdates", json!({}));
+        }
     }
 }
