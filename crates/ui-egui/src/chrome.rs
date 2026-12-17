@@ -426,8 +426,10 @@ pub fn title_bar(app: &mut MailApp, ui: &mut Ui) {
                 let max = ui.ctx().input(|i| i.viewport().maximized.unwrap_or(false));
                 ui.ctx().send_viewport_cmd(egui::ViewportCommand::Maximized(!max));
             }
-            let mut qat_end = full.min.x;
-            let mut right_start = full.max.x;
+            // The two groups of the bar (the quick buttons, the account and tools), whichever
+            // side each stands on: the box goes in the gap between them.
+            let mut qat_rect = Rect::from_min_max(full.min, full.min);
+            let mut tools_rect = Rect::from_min_max(full.max, full.max);
             ui.horizontal_centered(|ui| {
                 ui.spacing_mut().item_spacing = vec2(2.0, 0.0);
                 // MailWaraq's mark, then the Quick Access Toolbar: Send/Receive, Undo, Redo.
@@ -442,7 +444,7 @@ pub fn title_bar(app: &mut MailApp, ui: &mut Ui) {
                 qat_button(ui, app, "undo", undo.trim(), "edit.undo");
                 let redo = crate::i18n::fmt(tl!("Redo {what}"), &[("what", tl!(app.session.redo_label().unwrap_or("")))]);
                 qat_button(ui, app, "redo", redo.trim(), "edit.redo");
-                qat_end = ui.min_rect().max.x;
+                qat_rect = ui.min_rect();
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     // The account in use.
                     let me = app
@@ -465,10 +467,16 @@ pub fn title_bar(app: &mut MailApp, ui: &mut Ui) {
                     report_pill(ui, app, avatar_h.min(PILL));
                     ui.add_space(4.0);
                     tool_icons(ui, app);
-                    right_start = ui.min_rect().min.x;
+                    tools_rect = ui.min_rect();
                 });
             });
             // The search box, centred, as wide as the space allows.
+            let (gap_lo, gap_hi) = if qat_rect.center().x <= tools_rect.center().x {
+                (qat_rect.max.x, tools_rect.min.x)
+            } else {
+                (tools_rect.max.x, qat_rect.min.x)
+            };
+            let (qat_end, right_start) = (gap_lo, gap_hi);
             let room = (right_start - qat_end - 40.0).max(0.0);
             let w = room.min(520.0);
             app.search_box_shown = w >= 220.0;

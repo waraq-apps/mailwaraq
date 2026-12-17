@@ -1238,6 +1238,24 @@ fn paint_week_number(p: &egui::Painter, number: u8, right: f32, y: f32, place: f
 /// bold; the days the calendar shows have a band behind them. A click on a day goes there, a
 /// click left of a week shows that week. Dragging along that margin selects whole weeks,
 /// and a drag starting on a day selects individual days.
+/// The letter over a weekday's column in the date navigator. Arabic day names mostly begin with
+/// the same letters (الأحد, الاثنين, الثلاثاء), so each day has its own: ح ن ث ر خ ج س.
+fn weekday_initial(weekday: Weekday) -> String {
+    if crate::i18n::current().code().starts_with("ar") {
+        let letter = match weekday {
+            Weekday::Sun => "ح",
+            Weekday::Mon => "ن",
+            Weekday::Tue => "ث",
+            Weekday::Wed => "ر",
+            Weekday::Thu => "خ",
+            Weekday::Fri => "ج",
+            Weekday::Sat => "س",
+        };
+        return letter.to_string();
+    }
+    tl!(weekday.short()).chars().take(1).collect()
+}
+
 fn date_navigator(app: &mut MailApp, ui: &mut Ui, months: usize) {
     let t = Tokens::get(ui.ctx());
     let months = months.clamp(1, MAX_MINI_MONTHS);
@@ -1315,7 +1333,7 @@ fn date_navigator(app: &mut MailApp, ui: &mut Ui, months: usize) {
         let mark = crate::rtl::mark(ui.painter());
         for i in 0..7u8 {
             let weekday = Weekday::from_index(i64::from(week_start.index()) + i64::from(i));
-            let initial: String = tl!(weekday.short()).chars().take(1).collect();
+            let initial = weekday_initial(weekday);
             ui.painter().text(pos2(x0 + (f32::from(i) + 0.5) * cell_w, r.center().y), Align2::CENTER_CENTER, initial, regular(10.5), t.text_dim);
         }
 

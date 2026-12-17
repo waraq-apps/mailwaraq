@@ -2350,6 +2350,7 @@ pub(crate) fn window(ctx: &egui::Context, title: &str, width: f32, add: impl FnO
         .default_width(width)
         .min_width(width)
         .max_width(width)
+        .frame(egui::Frame::window(&ctx.style()).inner_margin(egui::Margin::same(16)))
         .show(ctx, |ui| {
             ui.spacing_mut().item_spacing = vec2(8.0, 8.0);
             add(ui);
@@ -3059,7 +3060,11 @@ pub fn show(app: &mut MailApp, ctx: &egui::Context) {
                                 picked = Some(with.clone());
                             }
                         }
-                        let action = ui.add(egui::Button::new(ask.action.as_str()).min_size(vec2(72.0, 26.0)));
+                        let action = if crate::widgets::is_destructive(ask.action.as_str()) {
+                            crate::widgets::destructive_button(ui, ask.action.as_str())
+                        } else {
+                            ui.add(egui::Button::new(ask.action.as_str()).min_size(vec2(72.0, 26.0)))
+                        };
                         app.hit.add("questionAction", 0, action.rect);
                         if std::mem::take(&mut ask.focus_action) {
                             action.request_focus();

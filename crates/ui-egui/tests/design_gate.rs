@@ -132,7 +132,11 @@ fn update(h: &mut Win, status: Status) {
 
 #[test]
 fn the_design_gate_set() {
-    let offered = SiteUpdate { version: "0.16.4".into(), url: "/download/53".into(), sha256: "0".repeat(64), sig: String::new(), notes: String::new() };
+    // The offered version is always one above the build's own, as a real offer is.
+    let mut parts: Vec<u32> = env!("CARGO_PKG_VERSION").split('.').map(|p| p.parse().unwrap_or(0)).collect();
+    parts[2] += 1;
+    let higher = parts.iter().map(u32::to_string).collect::<Vec<_>>().join(".");
+    let offered = SiteUpdate { version: higher.clone(), url: "/download/53".into(), sha256: "0".repeat(64), sig: String::new(), notes: String::new() };
     for lang in ["ar", "en"] {
         for theme in ["light", "dark"] {
             for (scale, pct) in [(1.0f32, "100"), (1.5, "150")] {
@@ -143,7 +147,7 @@ fn the_design_gate_set() {
                 shot(&mut h, &tag, "02-update-available");
                 update(&mut h, Status::Checking);
                 shot(&mut h, &tag, "03-update-checking");
-                update(&mut h, Status::Ready { version: "0.16.4".into(), package: None });
+                update(&mut h, Status::Ready { version: higher.clone(), package: None });
                 shot(&mut h, &tag, "04-update-ready");
                 update(&mut h, Status::Idle);
                 run(&mut h, "ui.backstage", json!({"value": true, "page": "options"}));
@@ -184,6 +188,41 @@ fn the_design_gate_set() {
                 shot(&mut h, &tag, "11-calendar");
                 run(&mut h, "view.people", json!({}));
                 shot(&mut h, &tag, "12-people");
+                // The hand over a button (a picture has no pointer, so the cursor is written down
+                // beside it, and the hovered button is shot).
+                run(&mut h, "view.mail", json!({}));
+                for word in ["New Email", "بريد إلكتروني جديد"] {
+                    let found = h.query_all_by_label(word).next();
+                    if let Some(node) = found {
+                        node.hover();
+                        h.run_steps(4);
+                        let cursor = CURSOR.lock().unwrap().unwrap_or_default();
+                        println!("HAND {tag} {word}: {cursor:?}");
+                        if let Ok(dir) = std::env::var("MAILWARAQ_GATE_DIR") {
+                            use std::io::Write;
+                            let mut file = std::fs::OpenOptions::new().create(true).append(true).open(std::path::Path::new(&dir).join("hand-cursor.txt")).expect("open");
+                            writeln!(file, "{tag} {word}: {cursor:?}").expect("write");
+                        }
+                        shot(&mut h, &tag, "13-hover-hand");
+                        break;
+                    }
+                }
+                // Attachments named in Arabic, in English and in both.
+                run(&mut h, "mail.new", json!({}));
+                for name in ["تقرير الربع الأول.pdf", "Budget 2026.xlsx", "عرض Afniah النهائي v2.pptx"] {
+                    run(&mut h, "compose.attach", json!({"name": name, "data": "aGVsbG8="}));
+                }
+                shot(&mut h, &tag, "14-attachments");
+                run(&mut h, "compose.discard", json!({}));
+                // The page that offers to switch a Microsoft account to Graph.
+                let added = h.state_mut().execute(
+                    "account.add",
+                    json!({"email": "owner@contoso.example", "auth": "oauth2", "provider": "microsoft", "incoming": {"host": "outlook.office365.com"}, "outgoing": {"host": "smtp.office365.com", "port": 587, "security": "starttls"}}),
+                );
+                println!("account.add for the switch page: {:?}", added.err());
+                run(&mut h, "ui.graphSwitch", json!({}));
+                shot(&mut h, &tag, "15-graph-switch");
+                esc(&mut h);
             }
         }
     }

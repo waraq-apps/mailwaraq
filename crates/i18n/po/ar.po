@@ -543,7 +543,7 @@ msgstr "تاريخ"
 #. interface
 #: crates/ui-egui/src/forms.rs
 msgid "A desktop alert for the mail this rule acts on as it arrives, while MailWaraq isn't the window in front, even when the one for new mail is off in File › Options"
-msgstr "تنبيه سطح المكتب للبريد الذي تعمل عليه هذه القاعدة عند وصوله، عندما لا يكون بريد ورق هو النافذة الأمامية، حتى لو كان تنبيه البريد الجديد متوقفًا في ملف › خيارات"
+msgstr "تنبيه سطح المكتب للبريد الذي تعمل عليه هذه القاعدة عند وصوله، عندما لا يكون بريد ورق هو النافذة الأمامية، حتى لو كان تنبيه البريد الجديد متوقفًا في ملف ‹ خيارات"
 
 #. interface
 #: crates/ui-egui/src/spelling.rs
@@ -1009,7 +1009,7 @@ msgstr "أضف حساب Microsoft لقراءة بريدك هنا."
 #. interface
 #: crates/ui-egui/src/chrome.rs
 msgid "Add a mail server account in File › Add Account to send and receive."
-msgstr "أضف حساب خادم بريد من ملف › إضافة حساب للإرسال والاستلام."
+msgstr "أضف حساب خادم بريد من ملف ‹ إضافة حساب للإرسال والاستلام."
 
 #. interface
 #: crates/ui-egui/src/tasks_view.rs
@@ -1458,7 +1458,7 @@ msgstr "إضافة توقيع رقمي دائمًا إلى رسائل هذا ا�
 #. interface
 #: crates/ui-egui/src/reading/remote.rs
 msgid "Always download pictures from everybody whose address ends this way. Remembered in the settings; File › Options lists the domains and takes them off again."
-msgstr "تنزيل الصور دائمًا من كل من ينتهي عنوانه بهذه الصيغة. يُحفظ ذلك في الإعدادات؛ ويعرض ملف › خيارات النطاقات ويتيح إزالتها."
+msgstr "تنزيل الصور دائمًا من كل من ينتهي عنوانه بهذه الصيغة. يُحفظ ذلك في الإعدادات؛ ويعرض ملف ‹ خيارات النطاقات ويتيح إزالتها."
 
 #. android, interface
 #: apps/mailwaraq-android/app/src/main/kotlin/work/mailwaraq/android/PicturesBanner.kt crates/ui-egui/src/reading/remote.rs
@@ -1578,7 +1578,7 @@ msgstr "إحدى الجهات في المسار إلى جهة موثوقة لا 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
 msgid "An https:// or webcal:// address. Nothing is read until you press Subscribe. The calendar is listed under Other Calendars, read-only, and brought up to date from the web every hour and when you press Send/Receive; you can choose another time in File › Info. Its address is asked for over an encrypted connection, with nothing that says who you are. A private address holds a secret: it is kept like a password, in your system's credential store when you let MailWaraq remember sign-ins, and otherwise until you quit."
-msgstr "عنوان https:// أو webcal://. لا يُقرأ شيء حتى تضغط «اشتراك». يُدرج التقويم ضمن «تقاويم أخرى» للقراءة فقط، ويُحدَّث من الويب كل ساعة وعند الضغط على «إرسال/استلام»؛ ويمكنك اختيار مدة أخرى من ملف › معلومات. يُطلب عنوانه عبر اتصال مشفّر دون أي شيء يعرّف بك. العنوان الخاص يحتوي على سر: يُحفظ مثل كلمة المرور في مخزن بيانات الاعتماد بنظامك إذا سمحت لبريد ورق بتذكّر تسجيلات الدخول، وإلا فحتى تخرج من البرنامج."
+msgstr "عنوان https:// أو webcal://. لا يُقرأ شيء حتى تضغط «اشتراك». يُدرج التقويم ضمن «تقاويم أخرى» للقراءة فقط، ويُحدَّث من الويب كل ساعة وعند الضغط على «إرسال/استلام»؛ ويمكنك اختيار مدة أخرى من ملف ‹ معلومات. يُطلب عنوانه عبر اتصال مشفّر دون أي شيء يعرّف بك. العنوان الخاص يحتوي على سر: يُحفظ مثل كلمة المرور في مخزن بيانات الاعتماد بنظامك إذا سمحت لبريد ورق بتذكّر تسجيلات الدخول، وإلا فحتى تخرج من البرنامج."
 
 #. interface
 #: crates/ui-egui/src/security.rs
@@ -2615,7 +2615,7 @@ msgstr "التقويم وجهات الاتصال"
 #. interface
 #: crates/ui-egui/src/calendar_sync.rs crates/ui-egui/src/lib.rs
 msgid "Calendar and contacts need your permission: File › Info › Connect calendar and contacts"
-msgstr "يحتاج التقويم وجهات الاتصال إلى إذنك: ملف › معلومات › ربط التقويم وجهات الاتصال"
+msgstr "يحتاج التقويم وجهات الاتصال إلى إذنك: ملف ‹ معلومات ‹ ربط التقويم وجهات الاتصال"
 
 #. interface
 #: crates/ui-egui/src/dav_settings.rs
@@ -2640,7 +2640,7 @@ msgstr "التقاويم وجهات الاتصال: {server}"
 #. interface
 #: crates/ui-egui/src/backstage.rs
 msgid "Calendars on the web (an .ics address) kept up to date here, read-only. Calendar › Open Calendar › From Internet… subscribes to one."
-msgstr "تقاويم على الويب (بعنوان ‎.ics) تُحدَّث هنا وتكون للقراءة فقط. للاشتراك في أحدها: التقويم › فتح تقويم › من الإنترنت…."
+msgstr "تقاويم على الويب (بعنوان ‎.ics) تُحدَّث هنا وتكون للقراءة فقط. للاشتراك في أحدها: التقويم ‹ فتح تقويم ‹ من الإنترنت…."
 
 #. interface
 #: crates/ui-egui/src/open_shared.rs
@@ -3029,7 +3029,7 @@ msgstr "تغيير…"
 #. what a command says
 #: crates/engine/src/sync_driver/calendar_plan.rs
 msgid "Changing the calendar needs your permission: File › Info › Connect calendar and contacts"
-msgstr "يتطلب تغيير التقويم إذنك: ملف › معلومات › ربط التقويم وجهات الاتصال"
+msgstr "يتطلب تغيير التقويم إذنك: ملف ‹ معلومات ‹ ربط التقويم وجهات الاتصال"
 
 #. interface
 #: crates/ui-egui/src/auto_replies.rs
@@ -4750,7 +4750,7 @@ msgstr "تنزيل الصور في كل البريد"
 #. interface
 #: crates/ui-egui/src/reading/remote.rs
 msgid "Download pictures in every message without asking, except in Junk E-mail. It asks first; File › Options turns it off again."
-msgstr "تنزيل الصور في كل رسالة دون سؤال، باستثناء البريد غير الهام. يُطلب تأكيدك أولاً؛ ويمكن إيقاف ذلك من ملف › خيارات."
+msgstr "تنزيل الصور في كل رسالة دون سؤال، باستثناء البريد غير الهام. يُطلب تأكيدك أولاً؛ ويمكن إيقاف ذلك من ملف ‹ خيارات."
 
 #. android, interface
 #: apps/mailwaraq-android/app/src/main/kotlin/work/mailwaraq/android/PicturesSettings.kt crates/ui-egui/src/reading/remote.rs
@@ -4785,7 +4785,7 @@ msgstr "تُنزَّل تلقائيًا"
 #. interface
 #: crates/ui-egui/src/dialogs.rs
 msgid "Downloaded pictures and opened attachments can't be told apart by account: File › Info › Remove MailWaraq's data from this computer clears them."
-msgstr "لا يمكن التمييز بين الصور المنزّلة والمرفقات المفتوحة حسب الحساب: يمسحها ملف › معلومات › إزالة بيانات بريد ورق من هذا الكمبيوتر."
+msgstr "لا يمكن التمييز بين الصور المنزّلة والمرفقات المفتوحة حسب الحساب: يمسحها ملف ‹ معلومات ‹ إزالة بيانات بريد ورق من هذا الكمبيوتر."
 
 #. interface
 #: crates/ui-egui/src/attachment_open.rs crates/ui-egui/src/files.rs
@@ -5643,7 +5643,7 @@ msgstr "البحث عن الخطأ الإملائي التالي"
 #. interface
 #: crates/ui-egui/src/dav_settings.rs
 msgid "Find signs in to one server at a time: leave one of the two addresses empty, or save and give each server its password in File › Info."
-msgstr "يسجّل «بحث» الدخول إلى خادم واحد في كل مرة: اترك أحد العنوانين فارغًا، أو احفظ ثم أدخل كلمة مرور كل خادم من ملف › معلومات."
+msgstr "يسجّل «بحث» الدخول إلى خادم واحد في كل مرة: اترك أحد العنوانين فارغًا، أو احفظ ثم أدخل كلمة مرور كل خادم من ملف ‹ معلومات."
 
 #. interface
 #: crates/ui-egui/src/find_replace.rs
@@ -5864,7 +5864,7 @@ msgstr "حجم الخط"
 #. interface
 #: crates/ui-egui/src/backstage.rs
 msgid "For IMAP accounts. Microsoft and Exchange server accounts keep mail by Mail to keep offline, in File › Info."
-msgstr "لحسابات IMAP. أما حسابات Microsoft وخادم Exchange فتحتفظ بالبريد وفق خيار «البريد المحفوظ دون اتصال» في ملف › معلومات."
+msgstr "لحسابات IMAP. أما حسابات Microsoft وخادم Exchange فتحتفظ بالبريد وفق خيار «البريد المحفوظ دون اتصال» في ملف ‹ معلومات."
 
 #. interface
 #: crates/ui-egui/src/account_setup/exchange.rs
@@ -7353,7 +7353,7 @@ msgstr "يُرسل كبريد من صندوق الصادر عند عملية إ�
 #. interface
 #: crates/ui-egui/src/forms.rs
 msgid "It goes to the server once MailWaraq may change the server's rules (File › Info › Ask again); until then it runs on this computer, while MailWaraq is open."
-msgstr "تنتقل إلى الخادم بمجرد السماح لبريد ورق بتغيير قواعد الخادم (ملف › معلومات › السؤال مجددًا)؛ وحتى ذلك الحين تعمل على هذا الكمبيوتر ما دام بريد ورق مفتوحًا."
+msgstr "تنتقل إلى الخادم بمجرد السماح لبريد ورق بتغيير قواعد الخادم (ملف ‹ معلومات ‹ السؤال مجددًا)؛ وحتى ذلك الحين تعمل على هذا الكمبيوتر ما دام بريد ورق مفتوحًا."
 
 #. interface
 #: crates/ui-egui/src/reading/unsubscribe.rs
@@ -7363,7 +7363,7 @@ msgstr "يُرسل مع «إرسال/استلام» التالي؛ ثم تزيل
 #. interface
 #: crates/ui-egui/src/account_setup.rs
 msgid "It is an identifier, not a secret. MailWaraq keeps it in its settings (File › Options)."
-msgstr "هو معرّف وليس سرًّا. يحتفظ به بريد ورق في إعداداته (ملف › خيارات)."
+msgstr "هو معرّف وليس سرًّا. يحتفظ به بريد ورق في إعداداته (ملف ‹ خيارات)."
 
 #. interface
 #: crates/ui-egui/src/reading/encrypted.rs
@@ -8254,7 +8254,7 @@ msgstr "لا يدخل البريد إلى أرشيف عبر الإنترنت إ�
 #. interface
 #: crates/ui-egui/src/dialogs.rs
 msgid "Mail in Junk E-mail still asks first. File › Options turns this off again."
-msgstr "لا يزال البريد الموجود في البريد غير الهام يطلب التأكيد أولًا. يمكن إيقاف ذلك مرة أخرى من ملف › خيارات."
+msgstr "لا يزال البريد الموجود في البريد غير الهام يطلب التأكيد أولًا. يمكن إيقاف ذلك مرة أخرى من ملف ‹ خيارات."
 
 #. what a command says
 #: crates/model/src/mailbox.rs
@@ -8494,7 +8494,7 @@ msgstr "يحتاج بريد ورق إلى تسجيل دخولك مجددًا ل�
 #. interface
 #: crates/ui-egui/src/auto_replies.rs
 msgid "MailWaraq needs your permission to change your automatic replies first: File › Info › Ask again."
-msgstr "يحتاج بريد ورق أولًا إلى إذنك لتغيير ردودك التلقائية: ملف › معلومات › الطلب مجددًا."
+msgstr "يحتاج بريد ورق أولًا إلى إذنك لتغيير ردودك التلقائية: ملف ‹ معلومات ‹ الطلب مجددًا."
 
 #. interface
 #: crates/ui-egui/src/account_setup/help.rs
@@ -8555,7 +8555,7 @@ msgstr "لم يُسمح لبريد ورق بإبقاء صندوق البريد �
 #. interface
 #: crates/ui-egui/src/dialogs.rs
 msgid "MailWaraq will have no account afterwards: File › Add Account sets one up again."
-msgstr "لن يكون في بريد ورق أي حساب بعد ذلك: يمكنك إعداد حساب مجددًا من ملف › إضافة حساب."
+msgstr "لن يكون في بريد ورق أي حساب بعد ذلك: يمكنك إعداد حساب مجددًا من ملف ‹ إضافة حساب."
 
 #. interface
 #: crates/ui-egui/src/close_to_tray.rs
@@ -9780,7 +9780,7 @@ msgstr "التالي"
 msgid ""
 "Next 7\n"
 "Days"
-msgstr "الأيام الـ7\nالقادمة"
+msgstr "الأيام ⁧الـ7⁩\nالقادمة"
 
 #. command label
 #: crates/engine/src/cmd/calendar_extra.rs
@@ -9880,7 +9880,7 @@ msgstr "لا يوجد هنا حساب له خادم بريد لإرسال هذا
 #. interface
 #: crates/ui-egui/src/lib.rs crates/ui-egui/src/sync_panel.rs
 msgid "No account is connected to a mail server (File › Add Account)"
-msgstr "لا يوجد حساب متصل بخادم بريد (ملف › إضافة حساب)"
+msgstr "لا يوجد حساب متصل بخادم بريد (ملف ‹ إضافة حساب)"
 
 #. interface
 #: crates/ui-egui/src/ribbon.rs
@@ -9900,7 +9900,7 @@ msgstr "لا يوجد حساب بعد"
 #. interface
 #: crates/ui-egui/src/chrome.rs
 msgid "No account yet: File › Add Account"
-msgstr "لا يوجد حساب بعد: ملف › إضافة حساب"
+msgstr "لا يوجد حساب بعد: ملف ‹ إضافة حساب"
 
 #. what a command says
 #: crates/engine/src/cmd/calendar.rs
@@ -10445,7 +10445,7 @@ msgstr "ليست في القاموس"
 #. interface
 #: crates/ui-egui/src/backstage.rs
 msgid "Not kept anywhere yet: use Open & Export › Save Mailbox As."
-msgstr "لم تُحفظ في أي مكان بعد: استخدم فتح وتصدير › حفظ علبة البريد باسم."
+msgstr "لم تُحفظ في أي مكان بعد: استخدم فتح وتصدير ‹ حفظ علبة البريد باسم."
 
 #. interface
 #: crates/ui-egui/src/opening.rs
@@ -10460,12 +10460,12 @@ msgstr "غير محفوظ في هذا المتصفح: يحتفظ تبويب آخ
 #. interface
 #: crates/ui-egui/src/opening.rs
 msgid "Not kept in this browser: the mailbox stored here couldn't be read, and is left as it is until you choose Replace the Stored Mailbox (File › Info). Keep your work as a file with Open & Export."
-msgstr "غير محفوظ في هذا المتصفح: تعذرت قراءة صندوق البريد المخزَّن هنا، ويبقى كما هو إلى أن تختار «استبدال صندوق البريد المخزَّن» (ملف › معلومات). احفظ عملك في ملف عبر «فتح وتصدير»."
+msgstr "غير محفوظ في هذا المتصفح: تعذرت قراءة صندوق البريد المخزَّن هنا، ويبقى كما هو إلى أن تختار «استبدال صندوق البريد المخزَّن» (ملف ‹ معلومات). احفظ عملك في ملف عبر «فتح وتصدير»."
 
 #. interface
 #: crates/ui-egui/src/opening.rs
 msgid "Not kept in this browser: the mailbox stored here isn't the one in this window (another MailWaraq tab saved it, or another mailbox was opened here). Reload this page to see the stored one, keep this one as a file with Open & Export, or choose Replace the Stored Mailbox (File › Info)."
-msgstr "غير محفوظ في هذا المتصفح: صندوق البريد المخزَّن هنا ليس الموجود في هذه النافذة (حفظه تبويب آخر لبريد ورق، أو فُتح هنا صندوق بريد آخر). أعد تحميل هذه الصفحة لرؤية المخزَّن، أو احفظ هذا في ملف عبر «فتح وتصدير»، أو اختر «استبدال صندوق البريد المخزَّن» (ملف › معلومات)."
+msgstr "غير محفوظ في هذا المتصفح: صندوق البريد المخزَّن هنا ليس الموجود في هذه النافذة (حفظه تبويب آخر لبريد ورق، أو فُتح هنا صندوق بريد آخر). أعد تحميل هذه الصفحة لرؤية المخزَّن، أو احفظ هذا في ملف عبر «فتح وتصدير»، أو اختر «استبدال صندوق البريد المخزَّن» (ملف ‹ معلومات)."
 
 #. interface
 #: crates/ui-egui/src/opening.rs
@@ -10825,7 +10825,7 @@ msgstr "على الخادم · جارٍ البحث…"
 #. interface
 #: crates/ui-egui/src/forms.rs
 msgid "On the server, still as it was: your change waits for permission (File › Info)"
-msgstr "على الخادم، ولا يزال كما كان: تغييرك ينتظر الإذن (ملف › معلومات)"
+msgstr "على الخادم، ولا يزال كما كان: تغييرك ينتظر الإذن (ملف ‹ معلومات)"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -10890,7 +10890,7 @@ msgstr "بعد نجاحها، يحتفظ بها مخزن بيانات الاعت
 #. interface
 #: crates/ui-egui/src/dav_password_ask.rs crates/ui-egui/src/dav_settings.rs
 msgid "Once the server has taken it, MailWaraq keeps it in your system's credential store, as File › Options lets it."
-msgstr "بعد أن يقبلها الخادم، يحتفظ بها بريد ورق في مخزن بيانات الاعتماد في النظام، حسبما يسمح ملف › خيارات."
+msgstr "بعد أن يقبلها الخادم، يحتفظ بها بريد ورق في مخزن بيانات الاعتماد في النظام، حسبما يسمح ملف ‹ خيارات."
 
 #. what a command says
 #: crates/engine/src/cmd/calendar/meeting.rs
@@ -11513,17 +11513,17 @@ msgstr "مفضلة Outlook"
 #. interface
 #: crates/ui-egui/src
 msgid "Outlook's Favorites are now read through Microsoft Graph. To show MailWaraq's own instead, turn them off in File › Options."
-msgstr "تُقرأ مفضلة Outlook الآن عبر Microsoft Graph. لإظهار مفضلة بريد ورق بدلًا منها، أوقفها في ملف › خيارات."
+msgstr "تُقرأ مفضلة Outlook الآن عبر Microsoft Graph. لإظهار مفضلة بريد ورق بدلًا منها، أوقفها في ملف ‹ خيارات."
 
 #. interface
 #: crates/ui-egui/src/favorites_sync.rs
 msgid "Outlook's Favorites are switched off in File › Options"
-msgstr "مفضلة Outlook متوقفة في ملف › خيارات"
+msgstr "مفضلة Outlook متوقفة في ملف ‹ خيارات"
 
 #. interface
 #: crates/ui-egui/src/nav.rs
 msgid "Outlook's Favorites can't be shown for this account, so the ones kept in MailWaraq are. File › Options can ask again."
-msgstr "يتعذر عرض مفضلة Outlook لهذا الحساب، لذا تُعرض المفضلة المحفوظة في بريد ورق. يمكن لـ ملف › خيارات أن يسأل مرة أخرى."
+msgstr "يتعذر عرض مفضلة Outlook لهذا الحساب، لذا تُعرض المفضلة المحفوظة في بريد ورق. يمكن لـ ملف ‹ خيارات أن يسأل مرة أخرى."
 
 #. name
 #: crates/ui-egui/src/account_setup.rs
@@ -12483,7 +12483,7 @@ msgstr "تذكّر كلمات المرور وعمليات تسجيل الدخو�
 #. interface
 #: crates/ui-egui/src/reading/remote.rs
 msgid "Remembered in the settings; File › Options lists the senders and takes them off again."
-msgstr "يُحفظ ذلك في الإعدادات؛ ويعرض ملف › خيارات المرسلين ويتيح إزالتهم."
+msgstr "يُحفظ ذلك في الإعدادات؛ ويعرض ملف ‹ خيارات المرسلين ويتيح إزالتهم."
 
 #. interface
 #: crates/ui-egui/src/reminders.rs
@@ -13698,7 +13698,7 @@ msgstr "الأمان"
 #. what a command says
 #: crates/engine/src/sync_driver/free_busy.rs
 msgid "Seeing when other people are busy needs your permission: File › Info › Connect calendar and contacts"
-msgstr "تتطلب رؤية أوقات انشغال الآخرين إذنك: ملف › معلومات › توصيل التقويم وجهات الاتصال"
+msgstr "تتطلب رؤية أوقات انشغال الآخرين إذنك: ملف ‹ معلومات ‹ توصيل التقويم وجهات الاتصال"
 
 #. command label, name
 #: crates/engine/src/cmd/calendar/selection.rs crates/engine/src/cmd/mail.rs crates/ui-egui/src/menubar.rs
@@ -14916,7 +14916,7 @@ msgstr "التوقيعات"
 #. interface
 #: crates/ui-egui/src/signatures.rs
 msgid "Signatures are kept on this computer. They can't be kept in step with Outlook: on another device set them up there, or paste one from Outlook on the web (Settings › Signatures). An Exchange server account takes in the one saved there, under a name for the account, and only reads it."
-msgstr "تُحفظ التواقيع على هذا الكمبيوتر. لا يمكن مزامنتها مع Outlook: أعدّها على الجهاز الآخر هناك، أو الصق توقيعًا من Outlook على الويب (الإعدادات › التواقيع). ويأخذ حساب خادم Exchange التوقيع المحفوظ هناك، باسم خاص بالحساب، ويقرؤه فقط."
+msgstr "تُحفظ التواقيع على هذا الكمبيوتر. لا يمكن مزامنتها مع Outlook: أعدّها على الجهاز الآخر هناك، أو الصق توقيعًا من Outlook على الويب (الإعدادات ‹ التواقيع). ويأخذ حساب خادم Exchange التوقيع المحفوظ هناك، باسم خاص بالحساب، ويقرؤه فقط."
 
 #. interface
 #: crates/ui-egui/src/ribbon.rs
@@ -16231,7 +16231,7 @@ msgstr "تتعذّر قراءة عناصر التقويم التي يتعلق ب
 #. interface
 #: crates/ui-egui/src/open_shared.rs
 msgid "The calendar needs your permission first: File › Info › Connect calendar and contacts"
-msgstr "يحتاج التقويم إلى إذنك أولاً: ملف › معلومات › توصيل التقويم وجهات الاتصال"
+msgstr "يحتاج التقويم إلى إذنك أولاً: ملف ‹ معلومات ‹ توصيل التقويم وجهات الاتصال"
 
 #. interface
 #: crates/ui-egui/src/open_shared.rs
@@ -16424,7 +16424,7 @@ msgstr "أُغلق نموذج جهة الاتصال: افتحه مرة أخرى 
 #. interface
 #: crates/ui-egui/src/dav_settings.rs
 msgid "The contacts are on another server: File › Info asks for its password."
-msgstr "جهات الاتصال على خادم آخر: سيُطلب كلمة مروره من ملف › معلومات."
+msgstr "جهات الاتصال على خادم آخر: سيُطلب كلمة مروره من ملف ‹ معلومات."
 
 #. interface, what a command says
 #: crates/engine/src/sync_driver/calendar_plan.rs crates/ui-egui/src/lib.rs
@@ -16705,12 +16705,12 @@ msgstr "تعذر استيعاب قائمة التقاويم: {error}"
 #. interface
 #: crates/ui-egui/src/reading/remote.rs
 msgid "The list of domains is full: remove some in File › Options"
-msgstr "قائمة النطاقات ممتلئة: أزل بعضها من ملف › خيارات"
+msgstr "قائمة النطاقات ممتلئة: أزل بعضها من ملف ‹ خيارات"
 
 #. interface
 #: crates/ui-egui/src/reading/remote.rs
 msgid "The list of senders is full: remove some in File › Options"
-msgstr "قائمة المرسلين ممتلئة: أزل بعضهم من ملف › خيارات"
+msgstr "قائمة المرسلين ممتلئة: أزل بعضهم من ملف ‹ خيارات"
 
 #. what a command says
 #: crates/mobile/src/core.rs
@@ -16940,7 +16940,7 @@ msgstr "الملاحظات أطول من أن تُحرَّر هنا."
 #. interface
 #: crates/ui-egui/src/account_setup.rs
 msgid "The one in File › Options"
-msgstr "المعرّف الموجود في ملف › خيارات"
+msgstr "المعرّف الموجود في ملف ‹ خيارات"
 
 #. interface
 #: crates/ui-egui/src/backstage.rs
@@ -17927,7 +17927,7 @@ msgstr "هذه المهام موجودة على هذا الكمبيوتر فقط
 #. interface
 #: crates/ui-egui/src/task_sync.rs
 msgid "These tasks exist only on this computer. If you send them, they are kept in step with Microsoft To Do. Until you do, they stay here and nothing of them is sent. File › Info offers this again."
-msgstr "هذه المهام موجودة على هذا الكمبيوتر فقط. إن أرسلتها، ظلت متزامنة مع Microsoft To Do. وإلى أن تفعل، تبقى هنا ولا يُرسل منها شيء. يعرض ملف › معلومات هذا الخيار مرة أخرى."
+msgstr "هذه المهام موجودة على هذا الكمبيوتر فقط. إن أرسلتها، ظلت متزامنة مع Microsoft To Do. وإلى أن تفعل، تبقى هنا ولا يُرسل منها شيء. يعرض ملف ‹ معلومات هذا الخيار مرة أخرى."
 
 #. interface
 #: crates/ui-egui/src/data_removal.rs
@@ -18067,7 +18067,7 @@ msgstr "أُزيل هذا الحساب بينما كان تسجيل الدخول
 #. what a command says
 #: crates/engine/src/cmd/folder.rs
 msgid "This account's Favorites come from Outlook and are changed there (File › Options can show the ones kept in MailWaraq instead)"
-msgstr "مفضلة هذا الحساب تأتي من Outlook وتُغيَّر هناك (يمكن من ملف › خيارات عرض المفضلة المحفوظة في بريد ورق بدلًا منها)"
+msgstr "مفضلة هذا الحساب تأتي من Outlook وتُغيَّر هناك (يمكن من ملف ‹ خيارات عرض المفضلة المحفوظة في بريد ورق بدلًا منها)"
 
 #. interface
 #: crates/ui-egui/src/calendar_sync.rs
@@ -18112,12 +18112,12 @@ msgstr "لا يستطيع هذا الإصدار الاتصال بخوادم ال
 #. interface
 #: crates/ui-egui/src/lib.rs
 msgid "This build can't connect to mail servers (a browser can't open mail connections). Use the desktop app, or bring mail in with File › Import."
-msgstr "لا يستطيع هذا الإصدار الاتصال بخوادم البريد (لا يمكن للمتصفح فتح اتصالات البريد). استخدم تطبيق سطح المكتب، أو أحضر البريد عبر ملف › استيراد."
+msgstr "لا يستطيع هذا الإصدار الاتصال بخوادم البريد (لا يمكن للمتصفح فتح اتصالات البريد). استخدم تطبيق سطح المكتب، أو أحضر البريد عبر ملف ‹ استيراد."
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
 msgid "This build can't connect to mail servers, so the settings were kept without being tried. Bring mail in with File › Import, or use the desktop app."
-msgstr "لا يمكن لهذه النسخة الاتصال بخوادم البريد، لذا حُفظت الإعدادات دون تجربتها. أحضر البريد عبر ملف › استيراد، أو استخدم تطبيق سطح المكتب."
+msgstr "لا يمكن لهذه النسخة الاتصال بخوادم البريد، لذا حُفظت الإعدادات دون تجربتها. أحضر البريد عبر ملف ‹ استيراد، أو استخدم تطبيق سطح المكتب."
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
@@ -18132,7 +18132,7 @@ msgstr "لا يستطيع هذا الإصدار الاتصال بخوادم ال
 #. interface
 #: crates/ui-egui/src/ribbon.rs
 msgid "This build can't connect to mail servers. Use the desktop app, or bring mail in with File › Import."
-msgstr "لا يستطيع هذا الإصدار الاتصال بخوادم البريد. استخدم تطبيق سطح المكتب، أو أدخل البريد عبر ملف › استيراد."
+msgstr "لا يستطيع هذا الإصدار الاتصال بخوادم البريد. استخدم تطبيق سطح المكتب، أو أدخل البريد عبر ملف ‹ استيراد."
 
 #. interface
 #: crates/ui-egui/src/reading/remote.rs
@@ -19199,7 +19199,7 @@ msgstr "الثلاثاء"
 #. interface
 #: crates/ui-egui/src/attachment_preview.rs
 msgid "Turn on attachment previews in File › Options."
-msgstr "فعّل معاينة المرفقات من ملف › خيارات."
+msgstr "فعّل معاينة المرفقات من ملف ‹ خيارات."
 
 #. interface
 #: crates/ui-egui/src/people_view.rs
@@ -19695,7 +19695,7 @@ msgstr "توقف انتظار الموافقة على نحو غير متوقع"
 #. what a command says
 #: crates/engine/src/cmd/contacts_remote.rs
 msgid "Waiting for your permission to change this account's contacts on its server: File › Info › Ask again"
-msgstr "في انتظار إذنك لتغيير جهات اتصال هذا الحساب على خادمه: ملف › معلومات › الطلب مجددًا"
+msgstr "في انتظار إذنك لتغيير جهات اتصال هذا الحساب على خادمه: ملف ‹ معلومات ‹ الطلب مجددًا"
 
 #. interface
 #: crates/ui-egui/src/credits.rs
@@ -20453,12 +20453,12 @@ msgstr "لا تسمح مؤسستك عندئذ إلا للمسؤول بالموا
 #. interface
 #: crates/ui-egui/src/server_sync.rs
 msgid "Your organisation's administrator has to approve MailWaraq keeping this mailbox in step with Outlook once: File › Info"
-msgstr "يجب أن يوافق مسؤول مؤسستك مرة واحدة على إبقاء بريد ورق صندوق البريد هذا متزامنًا مع Outlook: ملف › معلومات"
+msgstr "يجب أن يوافق مسؤول مؤسستك مرة واحدة على إبقاء بريد ورق صندوق البريد هذا متزامنًا مع Outlook: ملف ‹ معلومات"
 
 #. interface
 #: crates/ui-egui/src/server_sync.rs
 msgid "Your organisation's administrator has to approve MailWaraq reading shared mailboxes and calendars once: File › Info"
-msgstr "يجب أن يوافق مسؤول مؤسستك مرة واحدة على قراءة بريد ورق صناديق البريد والتقويمات المشتركة: ملف › معلومات"
+msgstr "يجب أن يوافق مسؤول مؤسستك مرة واحدة على قراءة بريد ورق صناديق البريد والتقويمات المشتركة: ملف ‹ معلومات"
 
 #. interface
 #: crates/ui-egui/src
@@ -20898,7 +20898,7 @@ msgstr "أضف حسابًا أولًا"
 #. what a command says
 #: crates/engine/src/cmd/compose.rs crates/engine/src/cmd/ews_mail.rs
 msgid "add an account first (File › Add Account)"
-msgstr "أضف حسابًا أولًا (ملف › إضافة حساب)"
+msgstr "أضف حسابًا أولًا (ملف ‹ إضافة حساب)"
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs
@@ -21067,7 +21067,7 @@ msgstr "اختر الشهادة أو المفتاح الذي ستوقّع به �
 #. what a command says
 #: crates/engine/src/cmd/signing.rs
 msgid "choose the certificate or key to sign with first (File › Info › Settings › Digital Signatures), or turn Sign off"
-msgstr "اختر أولًا الشهادة أو المفتاح الذي ستوقّع به (ملف › معلومات › الإعدادات › التوقيعات الرقمية)، أو أوقف «توقيع»"
+msgstr "اختر أولًا الشهادة أو المفتاح الذي ستوقّع به (ملف ‹ معلومات ‹ الإعدادات ‹ التوقيعات الرقمية)، أو أوقف «توقيع»"
 
 #. interface
 #: crates/ui-egui/src/security.rs
@@ -21545,7 +21545,7 @@ msgstr "وصلت مفاتيح {names} مع بريدهم ولم تتحقق منه
 #. interface
 #: crates/ui-egui/src/opened_message.rs
 msgid "larger than {mb} MB: bring it in with File › Import"
-msgstr "أكبر من {mb} ميغابايت: أدخلها عبر ملف › استيراد"
+msgstr "أكبر من {mb} ميغابايت: أدخلها عبر ملف ‹ استيراد"
 
 #. what a command says
 #: crates/engine/src/cmd/account.rs
@@ -21705,7 +21705,7 @@ msgstr "لا يوجد حساب متصل بخادم بريد"
 #. why a command can't run
 #: crates/engine/src/cmd/account.rs
 msgid "no account is connected to a mail server (File › Add Account)"
-msgstr "لا يوجد حساب متصل بخادم بريد (ملف › إضافة حساب)"
+msgstr "لا يوجد حساب متصل بخادم بريد (ملف ‹ إضافة حساب)"
 
 #. what a command says, why a command can't run
 #: crates/engine/src/cmd/jmap_mail.rs
@@ -21935,7 +21935,7 @@ msgstr "ليست مجموعة رسائل"
 #. interface
 #: crates/ui-egui/src/rule_sync.rs
 msgid "not allowed on the server yet: File › Info › Ask again"
-msgstr "غير مسموح على الخادم بعد: ملف › معلومات › السؤال مجددًا"
+msgstr "غير مسموح على الخادم بعد: ملف ‹ معلومات ‹ السؤال مجددًا"
 
 #. android
 #: apps/mailwaraq-android/app/src/main/kotlin/work/mailwaraq/android/ComposerScreen.kt
@@ -23594,7 +23594,7 @@ msgstr "ليس لهذا الحساب خادم تقويم"
 #. what a command says
 #: crates/engine/src/cmd/compose.rs
 msgid "this account has no signature; add one in File › Options"
-msgstr "ليس لهذا الحساب توقيع؛ أضف توقيعًا من ملف › خيارات"
+msgstr "ليس لهذا الحساب توقيع؛ أضف توقيعًا من ملف ‹ خيارات"
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs crates/engine/src/cmd/mail.rs crates/engine/src/cmd/react.rs
@@ -23684,7 +23684,7 @@ msgstr "لم تُنزَّل هذه المسودة بعد: افتحها عند ا
 #. what a command says
 #: crates/engine/src/cmd/keys.rs
 msgid "this file holds a private key, which isn't imported as a Public key: import your own keys in File › Options › Security"
-msgstr "يحتوي هذا الملف على مفتاح خاص، ولا يُستورد كمفتاح عام: استورد مفاتيحك من ملف › خيارات › الأمان"
+msgstr "يحتوي هذا الملف على مفتاح خاص، ولا يُستورد كمفتاح عام: استورد مفاتيحك من ملف ‹ خيارات ‹ الأمان"
 
 #. what a command says
 #: crates/engine/src/import_pst.rs
@@ -23908,7 +23908,7 @@ msgstr "أثناء البحث عن شيء، تظهر كل مجموعة كامل�
 #: crates/ui-egui/src/auto_replies.rs
 msgctxt "why automatic replies weren't changed"
 msgid "MailWaraq needs your permission first (File › Info › Ask again)."
-msgstr "يحتاج بريد ورق إلى إذنك أولًا (ملف › معلومات › الطلب مجددًا)."
+msgstr "يحتاج بريد ورق إلى إذنك أولًا (ملف ‹ معلومات ‹ الطلب مجددًا)."
 
 #. interface
 #: crates/ui-egui/src/auto_replies.rs
@@ -23926,7 +23926,7 @@ msgstr "لم تعد Microsoft تقبل تسجيل دخولك."
 #: crates/ui-egui/src/auto_replies.rs
 msgctxt "why automatic replies weren't changed"
 msgid "sign in again to let MailWaraq read them (File › Info)."
-msgstr "سجّل الدخول مجددًا ليتمكن بريد ورق من قراءتها (ملف › معلومات)."
+msgstr "سجّل الدخول مجددًا ليتمكن بريد ورق من قراءتها (ملف ‹ معلومات)."
 
 #. interface
 #: crates/ui-egui/src/auto_replies.rs
@@ -24107,7 +24107,7 @@ msgstr "{address}: {error}. ستُعاد المحاولة عند «إرسال/ا
 #. interface
 #: crates/ui-egui/src/shared_mailboxes.rs
 msgid "{address}: {error}. See File › Info."
-msgstr "{address}: {error}. راجع ملف › معلومات."
+msgstr "{address}: {error}. راجع ملف ‹ معلومات."
 
 #. interface
 #: crates/ui-egui/src/reading/invitation.rs
@@ -24493,7 +24493,7 @@ msgstr "{name} ليس حساب Zimbra"
 #. what a command says
 #: crates/engine/src/cmd/file.rs
 msgid "{name} isn't a mailbox; bring it in with File › Import"
-msgstr "{name} ليس صندوق بريد؛ أدخله من ملف › استيراد"
+msgstr "{name} ليس صندوق بريد؛ أدخله من ملف ‹ استيراد"
 
 #. what a command says
 #: crates/engine/src/cmd/graph_send.rs
@@ -25931,11 +25931,11 @@ msgstr[5] "{n} نتيجة في {scope}"
 msgid "{n} rule deleted here is still on the server until MailWaraq may change the server's rules (File › Info › Ask again)."
 msgid_plural "{n} rules deleted here are still on the server until MailWaraq may change the server's rules (File › Info › Ask again)."
 msgstr[0] "لا توجد قواعد محذوفة هنا باقية على الخادم ({n})."
-msgstr[1] "قاعدة واحدة محذوفة هنا لا تزال على الخادم إلى أن يُسمح لبريد ورق بتغيير قواعد الخادم (ملف › معلومات › السؤال مجدداً)."
-msgstr[2] "قاعدتان محذوفتان هنا لا تزالان على الخادم إلى أن يُسمح لبريد ورق بتغيير قواعد الخادم (ملف › معلومات › السؤال مجدداً)."
-msgstr[3] "{n} قواعد محذوفة هنا لا تزال على الخادم إلى أن يُسمح لبريد ورق بتغيير قواعد الخادم (ملف › معلومات › السؤال مجدداً)."
-msgstr[4] "{n} قاعدة محذوفة هنا لا تزال على الخادم إلى أن يُسمح لبريد ورق بتغيير قواعد الخادم (ملف › معلومات › السؤال مجدداً)."
-msgstr[5] "{n} قاعدة محذوفة هنا لا تزال على الخادم إلى أن يُسمح لبريد ورق بتغيير قواعد الخادم (ملف › معلومات › السؤال مجدداً)."
+msgstr[1] "قاعدة واحدة محذوفة هنا لا تزال على الخادم إلى أن يُسمح لبريد ورق بتغيير قواعد الخادم (ملف ‹ معلومات ‹ السؤال مجدداً)."
+msgstr[2] "قاعدتان محذوفتان هنا لا تزالان على الخادم إلى أن يُسمح لبريد ورق بتغيير قواعد الخادم (ملف ‹ معلومات ‹ السؤال مجدداً)."
+msgstr[3] "{n} قواعد محذوفة هنا لا تزال على الخادم إلى أن يُسمح لبريد ورق بتغيير قواعد الخادم (ملف ‹ معلومات ‹ السؤال مجدداً)."
+msgstr[4] "{n} قاعدة محذوفة هنا لا تزال على الخادم إلى أن يُسمح لبريد ورق بتغيير قواعد الخادم (ملف ‹ معلومات ‹ السؤال مجدداً)."
+msgstr[5] "{n} قاعدة محذوفة هنا لا تزال على الخادم إلى أن يُسمح لبريد ورق بتغيير قواعد الخادم (ملف ‹ معلومات ‹ السؤال مجدداً)."
 
 #. interface
 #: crates/ui-egui/src/sync_panel.rs
@@ -26168,7 +26168,7 @@ msgstr "حجم {path} أكبر من {mb} ميغابايت"
 #. what a command says
 #: crates/engine/src/cmd/file.rs
 msgid "{path} isn't a mailbox; bring it in with File › Import"
-msgstr "{path} ليس صندوق بريد؛ أدخله من ملف › استيراد"
+msgstr "{path} ليس صندوق بريد؛ أدخله من ملف ‹ استيراد"
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs

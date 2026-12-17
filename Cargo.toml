@@ -7,7 +7,7 @@ exclude = ["apps/mailwaraq-android", "vendor/egui"]
 default-members = ["crates/*", "apps/mailwaraq", "apps/mailwaraq-cli", "xtask"]
 
 [workspace.package]
-version = "0.16.4"
+version = "0.16.5"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 rust-version = "1.95"

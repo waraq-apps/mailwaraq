@@ -334,6 +334,22 @@ pub fn primary_button(ui: &mut Ui, label: &str, enabled: bool) -> Response {
     resp
 }
 
+/// A filled red button, for the answer that removes or deletes something for good.
+pub fn destructive_button(ui: &mut Ui, label: &str) -> Response {
+    let t = Tokens::get(ui.ctx());
+    let (r, resp) = ui.allocate_exact_size(vec2(primary_button_width(ui, label).max(72.0), 26.0), Sense::click());
+    let fill = if resp.is_pointer_button_down_on() || resp.hovered() { t.red.gamma_multiply(0.85) } else { t.red };
+    ui.painter().rect_filled(r, 6.0, fill);
+    ui.painter().text(r.center(), Align2::CENTER_CENTER, label, crate::theme::medium(12.5), egui::Color32::WHITE);
+    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label));
+    resp
+}
+
+/// Whether an answer's caption is one that removes or deletes.
+pub(crate) fn is_destructive(label: &str) -> bool {
+    [tl!("Remove"), tl!("Delete"), tl!("Delete Permanently"), tl!("Remove Account")].iter().any(|s| *s == label)
+}
+
 /// How wide a filled button is with this label.
 pub(crate) fn primary_button_width(ui: &Ui, label: &str) -> f32 {
     text_w(ui, label, 12.5).max(44.0) + 26.0

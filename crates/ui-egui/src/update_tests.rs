@@ -40,7 +40,7 @@ fn ok(h: &mut Window, command: &str, params: Value) {
 }
 
 fn offered() -> SiteUpdate {
-    SiteUpdate { version: "0.16.3".into(), url: "/download/53".into(), sha256: "0".repeat(64), sig: String::new(), notes: String::new() }
+    SiteUpdate { version: "0.99.0".into(), url: "/download/53".into(), sha256: "0".repeat(64), sig: String::new(), notes: String::new() }
 }
 
 fn show(h: &mut Window, status: Status) {
@@ -50,15 +50,15 @@ fn show(h: &mut Window, status: Status) {
 }
 
 fn ready() -> Status {
-    Status::Ready { version: "0.16.3".into(), package: None }
+    Status::Ready { version: "0.99.0".into(), package: None }
 }
 
 #[test]
 fn the_bar_says_each_state_in_both_languages() {
     let (text, first, second) = words(Lang::Ar, &Status::Available(offered())).expect("a bar");
-    assert!(text.contains("0.16.3") && first == Some("حدّث الآن") && second == "لاحقاً", "{text}");
+    assert!(text.contains("0.99.0") && first == Some("حدّث الآن") && second == "لاحقاً", "{text}");
     let (text, first, second) = words(Lang::En, &Status::Available(offered())).expect("a bar");
-    assert!(text.contains("0.16.3") && first == Some("Update now") && second == "Later", "{text}");
+    assert!(text.contains("0.99.0") && first == Some("Update now") && second == "Later", "{text}");
     let (_, first, second) = words(Lang::Ar, &ready()).expect("a bar");
     assert!(first == Some("أعد التشغيل الآن") && second == "لاحقاً");
     let (_, first, _) = words(Lang::En, &ready()).expect("a bar");
@@ -77,7 +77,7 @@ fn a_new_version_is_offered_with_update_now() {
     show(&mut h, Status::Available(offered()));
     assert!(h.query_by_label("حدّث الآن").is_some(), "Update now is not on the bar");
     assert!(h.query_by_label("لاحقاً").is_some());
-    assert!(h.query_all_by_label_contains("0.16.3").next().is_some(), "the version is not said");
+    assert!(h.query_all_by_label_contains("0.99.0").next().is_some(), "the version is not said");
     assert!(h.query_by_label("أعد التشغيل الآن").is_none());
 }
 

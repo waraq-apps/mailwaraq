@@ -216,8 +216,8 @@ fn the_account_page_and_the_lock() {
 fn the_update_bar_in_arabic() {
     use egui_kittest::kittest::Queryable as _;
     use mailwaraq_ui_egui::waraq_site_update::{SiteUpdate, ui::Status};
-    let offered = SiteUpdate { version: "0.16.3".into(), url: "/download/53".into(), sha256: "0".repeat(64), sig: String::new(), notes: String::new() };
-    let ready = || Status::Ready { version: "0.16.3".into(), package: None };
+    let offered = SiteUpdate { version: "0.99.0".into(), url: "/download/53".into(), sha256: "0".repeat(64), sig: String::new(), notes: String::new() };
+    let ready = || Status::Ready { version: "0.99.0".into(), package: None };
 
     let mut h = window();
     let ctx = h.ctx.clone();
