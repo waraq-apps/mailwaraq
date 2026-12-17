@@ -105,7 +105,7 @@ pub mod compose;
 mod confirm_ids_tests;
 pub mod control;
 mod waraq;
-pub use waraq::{AccountWindow, SiteUpdates};
+pub use waraq::SiteUpdates;
 /// The licence library, for the program that sets [`MailApp::licence`].
 #[cfg(not(target_arch = "wasm32"))]
 pub use waraq_licence;
@@ -1926,7 +1926,6 @@ pub struct MailApp {
     pub dialog: Option<dialogs::Dialog>,
     /// The shared About window ([`waraq`]).
     pub about: waraq_about::AboutDialog,
-    pub licence_account: AccountWindow,
     pub site_update: SiteUpdates,
     /// The Waraq licence lock. The desktop program sets it; without it nothing is locked.
     #[cfg(not(target_arch = "wasm32"))]
@@ -2417,7 +2416,6 @@ impl MailApp {
             search_box_shown: false,
             compose_bcc: Default::default(),
             about: Default::default(),
-            licence_account: Default::default(),
             site_update: Default::default(),
             #[cfg(not(target_arch = "wasm32"))]
             licence: None,
@@ -6611,8 +6609,6 @@ impl MailApp {
         if !std::mem::take(&mut self.windows.dialog_shown) {
             dialogs::show(self, &ctx);
         waraq::show_about(&mut self.about, &ctx);
-        #[cfg(not(target_arch = "wasm32"))]
-        waraq::show_account(self, &ctx);
         }
         close_to_tray::show(&ctx, self);
         reminders::show(self, &ctx);

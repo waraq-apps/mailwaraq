@@ -1115,6 +1115,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "be95d4a884358a21a199689323c29e9256b4a1b315e22f183d155422041d3a9a"
 
 [[package]]
+name = "constant_time_eq"
+version = "0.6.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "144e7f1de087984240b7816d47f698b414979faa6f40839c5b86d6bd47db57b7"
+dependencies = [
+ "rustversion",
+]
+
+[[package]]
 name = "convert_case"
 version = "0.10.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2402,9 +2411,11 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "300e883d756b2e4ec94e02791f39b04b522276138852cfc41d9fb7e904106099"
 dependencies = [
  "cfg-if",
+ "js-sys",
  "libc",
  "r-efi 6.0.0",
  "rand_core 0.10.1",
+ "wasm-bindgen",
 ]
 
 [[package]]
@@ -3620,6 +3631,7 @@ dependencies = [
 name = "mailwaraq-ui-egui"
 version = "0.16.1"
 dependencies = [
+ "base64 0.22.1",
  "egui",
  "egui_kittest",
  "epaint",
@@ -3639,6 +3651,7 @@ dependencies = [
  "mailwaraq-pst",
  "mailwaraq-spell",
  "mailwaraq-time",
+ "p256 0.13.2",
  "serde",
  "serde_json",
  "sha2 0.11.1",
@@ -3648,6 +3661,7 @@ dependencies = [
  "waraq-about",
  "waraq-egui-kit",
  "waraq-licence",
+ "waraq-site-update",
  "zeroize",
 ]
 
@@ -3874,6 +3888,18 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ee6cda3051665f1fb8d9e08fc35c96d5a244fb1be711a03b71118828afc9a873"
 dependencies = [
  "jni-sys 0.3.1",
+]
+
+[[package]]
+name = "nix"
+version = "0.32.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "77730ed34f01f4990cb2ea67fec715ecebc6fab9a6396cf83c5529b13f581bdc"
+dependencies = [
+ "bitflags 2.13.2",
+ "cfg-if",
+ "cfg_aliases",
+ "libc",
 ]
 
 [[package]]
@@ -6667,6 +6693,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "typed-path"
+version = "0.13.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9ce898823d8cd0f028662d2f349694b1af0a5cc9be83f1d213a00d3147445e1e"
+
+[[package]]
 name = "typenum"
 version = "1.20.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6966,8 +6998,8 @@ dependencies = [
 
 [[package]]
 name = "waraq-licence"
-version = "1.1.0"
-source = "git+https://github.com/waraq-apps/waraq-licence?tag=v1.1.0#dc3e78eba51dc0097ac3a8ad55a1885c2af6aecc"
+version = "1.1.1"
+source = "git+https://github.com/waraq-apps/waraq-licence?tag=v1.1.1#b5f0be4b9ef1159c506c95bb023cb1cfeece2100"
 dependencies = [
  "base64 0.22.1",
  "egui",
@@ -6980,6 +7012,32 @@ dependencies = [
  "ureq",
  "waraq-egui-kit",
  "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "waraq-site-update"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=site-update-v1.0.0#a6912d975e869612c50b61a22c3fbab65c570462"
+dependencies = [
+ "base64 0.22.1",
+ "egui",
+ "flate2",
+ "p256 0.13.2",
+ "serde_json",
+ "sha2 0.10.9",
+ "ureq",
+ "waraq-egui-kit",
+ "waraq-update-notice",
+ "zip",
+]
+
+[[package]]
+name = "waraq-update-notice"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.6-update-notice#39dfbb75899469185778a8dfc9a93a44913f6694"
+dependencies = [
+ "serde_json",
+ "ureq",
 ]
 
 [[package]]
@@ -7909,7 +7967,7 @@ checksum = "e450f9b2ed1dff33c94c12589a87338689467b9c4f5d8a5710bd09a847d2c8a7"
 
 [[package]]
 name = "xtask"
-version = "0.16.0"
+version = "0.16.1"
 dependencies = [
  "image",
  "mailwaraq-charset",
@@ -8128,6 +8186,25 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 2.0.119",
+]
+
+[[package]]
+name = "zip"
+version = "9.9.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "07db37dec4a7c468df4723fba4cadb4822d1d0f10dbea367100b6a6881b2a9c9"
+dependencies = [
+ "constant_time_eq",
+ "crc32fast",
+ "flate2",
+ "getrandom 0.4.3",
+ "indexmap",
+ "libc",
+ "memchr",
+ "nix",
+ "typed-path",
+ "windows-sys 0.61.2",
+ "zeroize",
 ]
 
 [[package]]

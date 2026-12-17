@@ -158,93 +158,14 @@ pub(crate) fn footer(app: &crate::MailApp, ui: &mut egui::Ui) {
     mirroring(ui.ctx(), was);
 }
 
-/// Help, Licence. Licensed: the account window below. Otherwise: the licence card.
+/// Help, Licence: the library's own account window, or the licence card when the licence ended.
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) fn open_account(app: &mut crate::MailApp) {
     let Some(gate) = app.licence.as_mut() else { return };
     if gate.is_read_only() {
         gate.show_expired_card();
     } else {
-        app.licence_account.open = true;
-    }
-}
-
-/// The account window's state.
-#[derive(Default)]
-pub struct AccountWindow {
-    pub open: bool,
-    confirm_sign_out: bool,
-    /// Stands in for the gate's own verdict, for tests and their pictures.
-    #[cfg(not(target_arch = "wasm32"))]
-    pub shown_instead: Option<waraq_licence::Status>,
-}
-
-/// The account window, of the program's own: the library's one stretches its lines over the whole
-/// height of the screen and pushes its buttons off it.
-#[cfg(not(target_arch = "wasm32"))]
-pub(crate) fn show_account(app: &mut crate::MailApp, ctx: &egui::Context) {
-    if !app.licence_account.open {
-        return;
-    }
-    let Some(gate) = app.licence.as_ref() else { return };
-    let st = app.licence_account.shown_instead.clone().unwrap_or_else(|| gate.status().clone());
-    let licence = gate.licence().clone();
-    let plan = match st.plan.as_str() {
-        "trial" => tl!("Trial").to_string(),
-        "gift" => tl!("Gift").to_string(),
-        "6m" => tl!("6 months").to_string(),
-        "1y" => tl!("1 year").to_string(),
-        "owner" => tl!("Owner").to_string(),
-        "test" => tl!("Test").to_string(),
-        other => other.to_string(),
-    };
-    let confirm = app.licence_account.confirm_sign_out;
-    let (mut close, mut sign_out) = (false, false);
-    let modal = egui::Modal::new(egui::Id::unique("mailwaraq-account")).frame(egui::Frame::popup(&ctx.global_style()).inner_margin(20)).show(ctx, |ui| {
-        ui.set_width(380.0);
-        ui.spacing_mut().item_spacing.y = 8.0;
-        ui.heading(tl!("Account and licence"));
-        if !st.name.is_empty() {
-            ui.strong(&st.name);
-        }
-        if !st.email.is_empty() {
-            ui.label(&st.email);
-        }
-        ui.label(format!("{}: {plan}", tl!("Plan")));
-        if !st.owner {
-            ui.label(format!("{}: {}", tl!("Ends"), st.end.clone().unwrap_or_else(|| tl!("No end date").to_string())));
-            if let Some(days) = st.days_left {
-                ui.label(format!("{}: {}", tl!("Days left"), days.max(0)));
-            }
-        }
-        ui.add_space(6.0);
-        let signed_in = !st.owner && !st.test;
-        ui.horizontal(|ui| {
-            if signed_in && ui.button(tl!("Manage account")).clicked() {
-                let licence = licence.clone();
-                std::thread::spawn(move || waraq_licence::ui::open_url(&licence.web_link("/account")));
-            }
-            if ui.button(tl!("Close")).clicked() {
-                close = true;
-            }
-        });
-        if signed_in {
-            if confirm {
-                ui.colored_label(ui.visuals().error_fg_color, tl!("You will be signed out of every Waraq program on this computer. Press again to confirm."));
-            }
-            sign_out = ui.button(tl!("Sign out of all programs")).clicked();
-        }
-    });
-    if sign_out && confirm {
-        let licence = licence.clone();
-        std::thread::spawn(move || licence.sign_out_all());
-        close = true;
-    } else if sign_out {
-        app.licence_account.confirm_sign_out = true;
-    }
-    if close || modal.should_close() {
-        app.licence_account.open = false;
-        app.licence_account.confirm_sign_out = false;
+        gate.open_account();
     }
 }
 

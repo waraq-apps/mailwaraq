@@ -6,7 +6,7 @@ use std::sync::Arc;
 use egui_kittest::Harness;
 use mailwaraq_engine::Session;
 use mailwaraq_ui_egui::waraq_licence::{
-    Config, Licence, Mode, Reason, Status,
+    Config, Licence,
     net::NoNetwork,
     ui::{AppName, Gate},
 };
@@ -189,36 +189,6 @@ fn the_account_page_and_the_lock() {
             assert!(screen.contains_rect(at), "{label} is off the screen: {at:?}");
             assert!(at.height() < 60.0, "{label} is stretched: {at:?}");
         }
-    }
-
-    // The program's own window, as before (kept until the library's is looked at).
-    let mut h = window();
-    h.set_size(egui::vec2(1366.0, 768.0));
-    h.state_mut().licence = Some(gate(true));
-    h.run_steps(6);
-    h.state_mut().licence_account.shown_instead = Some(Status {
-        mode: Mode::Full,
-        reason: Reason::None,
-        plan: "1y".into(),
-        name: "سارة أحمد".into(),
-        email: "sara@example.com".into(),
-        end: Some("2027-03-01".into()),
-        days_left: Some(75),
-        in_grace: false,
-        grace: 3,
-        owner: false,
-        test: false,
-        message: None,
-        pending_email: None,
-    });
-    run(&mut h, "ui.dialog", json!({"name": "licence"}));
-    shot(&mut h, "15b-account-own");
-    use egui_kittest::kittest::Queryable as _;
-    let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1366.0, 768.0));
-    for label in ["إدارة الحساب", "إغلاق", "تسجيل الخروج من كل البرامج"] {
-        let at = h.get_by_label(label).rect();
-        assert!(screen.contains_rect(at), "{label} is off the screen: {at:?}");
-        assert!(at.height() < 60.0, "{label} is stretched: {at:?}");
     }
 
     let mut h = window();
