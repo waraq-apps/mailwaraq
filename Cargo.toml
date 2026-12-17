@@ -7,17 +7,17 @@ exclude = ["apps/mailwaraq-android", "vendor/egui"]
 default-members = ["crates/*", "apps/mailwaraq", "apps/mailwaraq-cli", "xtask"]
 
 [workspace.package]
-version = "0.16.3"
+version = "0.16.4"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 rust-version = "1.95"
 repository = "https://github.com/waraq-apps/mailwaraq"
 
 [workspace.dependencies]
-waraq-about = { git = "https://github.com/waraq-apps/waraq-libs", tag = "about-v1.0.0" }
+waraq-about = { git = "https://github.com/waraq-apps/waraq-libs", tag = "about-v1.0.2" }
 waraq-licence = { git = "https://github.com/waraq-apps/waraq-licence", tag = "v1.1.1" }
 waraq-site-update = { git = "https://github.com/waraq-apps/waraq-libs", tag = "site-update-v1.0.0" }
-waraq-egui-kit = { git = "https://github.com/waraq-apps/waraq-egui-kit", rev = "ee46aaace97a0520428c9b96bcc2a8e6d7c18556" }
+waraq-egui-kit = { git = "https://github.com/waraq-apps/waraq-egui-kit", rev = "fe1395d277924f547645a684bf6e339e0a69ff33" }
 # internal
 mailwaraq-time = { path = "crates/time" }
 mailwaraq-charset = { path = "crates/charset" }

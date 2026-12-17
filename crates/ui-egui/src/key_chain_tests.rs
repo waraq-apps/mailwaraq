@@ -1061,6 +1061,20 @@ fn escape_on_the_question_is_its_cancel() {
     untouched(&h, &body, "a frame apart");
 }
 
+/// Ctrl+1, Ctrl+2 and Ctrl+3 go to Mail, Calendar and People, and Ctrl+N opens a new message: the
+/// keys of Outlook, through the window's own key handling.
+#[test]
+fn ctrl_1_2_3_and_n_are_outlook_s() {
+    use mailwaraq_engine::Module;
+    let mut h = window("view.mail");
+    for (key, module) in [(Key::Num2, Module::Calendar), (Key::Num3, Module::People), (Key::Num1, Module::Mail)] {
+        held_with(&mut h, key, egui::Modifiers::COMMAND);
+        assert_eq!(h.state().session.view.module, module, "Ctrl+{key:?}");
+    }
+    held_with(&mut h, Key::N, egui::Modifiers::COMMAND);
+    assert!(h.state().session.compose.is_some(), "Ctrl+N opens a new message");
+}
+
 /// Enter on the question is its Save, as in Word: the press saves once, and the repeats of a held
 /// Enter answer nothing more (one draft, not four).
 #[test]

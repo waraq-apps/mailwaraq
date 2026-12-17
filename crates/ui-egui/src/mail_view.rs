@@ -287,7 +287,7 @@ fn group_heading(app: &mut MailApp, ui: &mut Ui, row: &Row, group: &str, gr: Rec
         Some(n) => crate::i18n::fmt(&tln!(n, "{name} ({n} message)", "{name} ({n} messages)"), &[("name", name), ("n", &n.to_string())]),
         None => name.to_string(),
     };
-    let resp = ui.interact(gr, ui.scope_id().with(("group_heading", row.id, row.copy)), Sense::click());
+    let resp = ui.interact(gr, ui.scope_id().with(("group_heading", row.id, row.copy)), Sense::click()).on_hover_cursor(egui::CursorIcon::PointingHand);
     let folded = row.folded.is_some();
     if folded && drawn.shows(row) {
         ui.painter().rect_filled(gr, 4.0, if focus == Some((row.id, row.copy)) { t.selection } else { t.selection_unfocused });

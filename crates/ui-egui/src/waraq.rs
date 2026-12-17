@@ -34,6 +34,11 @@ pub(crate) enum UpdateMark {
     Blue(u32),
 }
 
+/// Each shared crate names the kit's `Lang` through its own pinned copy: the same tag, made here.
+fn tag() -> &'static str {
+    crate::i18n::current().code()
+}
+
 pub(crate) fn lang() -> waraq_egui_kit::Lang {
     waraq_egui_kit::Lang::from_tag(crate::i18n::current().code())
 }
@@ -56,7 +61,7 @@ pub(crate) fn show_about(about: &mut waraq_about::AboutDialog, ctx: &egui::Conte
             mark: logo.as_ref().map(|texture| egui::load::SizedTexture::new(texture.id(), egui::vec2(96.0, 96.0))),
             licences: LICENCES,
         },
-        lang(),
+        waraq_about::Lang::from_tag(tag()),
     );
     mirroring(ctx, was);
 }
@@ -93,7 +98,7 @@ pub(crate) fn add_fonts(defs: &mut FontDefinitions) {
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) fn gate(app: &mut crate::MailApp, ui: &mut egui::Ui) -> bool {
     use waraq_licence::ui::Access;
-    let lang = lang();
+    let lang = waraq_licence::ui::Lang::from_tag(tag());
     let Some(gate) = app.licence.as_mut() else { return false };
     let was = mirroring(ui.ctx(), false);
     let own = ui.style().right_to_left;
@@ -145,7 +150,7 @@ pub(crate) fn refuse_when_read_only(app: &mut crate::MailApp, id: &str, params: 
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) fn notice_bar(app: &mut crate::MailApp, ui: &mut egui::Ui) {
     let Some(gate) = app.licence.as_mut() else { return };
-    let lang = lang();
+    let lang = waraq_licence::ui::Lang::from_tag(tag());
     let grace = gate.state() == waraq_licence::ui::LicenceState::Grace;
     if !grace && !gate.is_read_only() {
         return;
@@ -289,7 +294,7 @@ pub(crate) fn update_bar(app: &mut crate::MailApp, ui: &mut egui::Ui) {
     let was = mirroring(ui.ctx(), false);
     let own = ui.style().right_to_left;
     ui.style_mut().right_to_left = false;
-    let action = updater.show(ui, lang());
+    let action = updater.show(ui, waraq_site_update::ui::Lang::from_tag(tag()));
     ui.style_mut().right_to_left = own;
     mirroring(ui.ctx(), was);
     let unsaved = app.session.all_composing().any(|c| c.dirty);

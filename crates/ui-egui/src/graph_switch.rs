@@ -131,15 +131,16 @@ pub(crate) fn show(app: &mut MailApp, ctx: &egui::Context, account: Id) -> bool 
         }
         ui.add_space(6.0);
         button_row(ui, |ui| {
+            // The first added stands nearest the trailing edge: Later last, Switch first at the start edge.
+            if ui.add(egui::Button::new(tl!("Later")).min_size(vec2(72.0, 26.0))).clicked() {
+                answer = Some("later");
+            }
             // Neither Enter nor Escape answers it: each answer takes a deliberate click.
             let switch = primary_button(ui, tl!("Switch"), true);
             // (Named for screen readers: the button paints its own words.)
             switch.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, tl!("Switch")));
             if switch.clicked() {
                 answer = Some("switch");
-            }
-            if ui.add(egui::Button::new(tl!("Later")).min_size(vec2(72.0, 26.0))).clicked() {
-                answer = Some("later");
             }
         });
     });

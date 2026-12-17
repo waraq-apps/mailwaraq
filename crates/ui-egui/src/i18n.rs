@@ -7,7 +7,7 @@
 
 use std::sync::atomic::{AtomicU8, Ordering};
 
-pub use mailwaraq_i18n::{AUTO, Lang, fmt};
+pub use mailwaraq_i18n::{AUTO, Lang};
 
 static CURRENT: AtomicU8 = AtomicU8::new(0);
 
@@ -203,4 +203,28 @@ mod tests {
         assert_eq!(tn(3, "{n} message", "{n} messages"), "3 messages");
         assert_eq!(location("Home › Respond"), "Home › Respond");
     }
+}
+
+/// `s` in a first-strong isolate when the interface reads right to left and `s` has Latin letters,
+/// digits or dots in it (a file name, an address): its own punctuation and extension stay on their own
+/// side and it cannot reorder the Arabic around it.
+pub fn isolate(s: &str) -> String {
+    if current().is_rtl() && s.chars().any(|c| c.is_ascii_alphanumeric()) && !s.starts_with('\u{2068}') {
+        format!("\u{2068}{s}\u{2069}")
+    } else {
+        s.to_string()
+    }
+}
+
+/// The names that stand for a file, a path or an attachment in a sentence.
+const FILE_KEYS: [&str; 5] = ["name", "file", "filename", "attachment", "path"];
+
+/// [`mailwaraq_i18n::fmt`], with the file names isolated in right-to-left text.
+pub fn fmt(template: &str, args: &[(&str, &str)]) -> String {
+    if !current().is_rtl() {
+        return mailwaraq_i18n::fmt(template, args);
+    }
+    let isolated: Vec<(&str, String)> = args.iter().map(|(k, v)| (*k, if FILE_KEYS.contains(k) { isolate(v) } else { (*v).to_string() })).collect();
+    let refs: Vec<(&str, &str)> = isolated.iter().map(|(k, v)| (*k, v.as_str())).collect();
+    mailwaraq_i18n::fmt(template, &refs)
 }

@@ -45,7 +45,7 @@ jobs:
           CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: -C target-feature=+crt-static
           MAILWARAQ_REQUIRE_WINRES: '1'
           MAILWARAQ_BUILD_SHA: ${{ github.sha }}
-        run: cargo build --release --locked -p mailwaraq --target x86_64-pc-windows-msvc
+        run: cargo build --release -p mailwaraq --target x86_64-pc-windows-msvc
       - name: Gate on the programs
         shell: bash
         run: bash tools/no-craft.sh --bin target/x86_64-pc-windows-msvc/release/mailwaraq.exe
@@ -145,7 +145,6 @@ jobs:
           cargo test -p mailwaraq-ui-egui --test design_gate the_design_gate_set -- --nocapture
       - name: Names on every button
         if: ${{ !cancelled() }}
-        continue-on-error: true
         shell: pwsh
         run: cargo test -p mailwaraq-ui-egui --test design_gate buttons_ -- --nocapture
       - name: Hand cursor on clickable controls

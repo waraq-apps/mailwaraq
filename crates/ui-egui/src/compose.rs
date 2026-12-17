@@ -431,7 +431,7 @@ fn attachment_chip(app: &mut MailApp, ui: &mut Ui, t: &Tokens, compose: u64, ind
     let command = crate::attachment_open::OPEN_DRAFT;
     let can_open = app.enabled(command);
     let download = app.services.open_file.is_none();
-    let label = format!("{name}  ({size})");
+    let label = format!("{}  ({size})", crate::i18n::isolate(name));
     let w = ui.ctx().fonts_mut(|f| f.layout_no_wrap(label.clone(), regular(12.0), t.text).size().x).min(260.0);
     let (rect, _) = ui.allocate_exact_size(vec2(w + 52.0, 26.0), Sense::hover());
     let x = Rect::from_center_size(pos2(rect.max.x - 12.0, rect.center().y), vec2(18.0, 18.0));

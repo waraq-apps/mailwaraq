@@ -845,11 +845,12 @@ fn chip(app: &mut MailApp, ui: &mut Ui, m: &Message, index: usize, a: &mailwaraq
     // The name it is opened and saved under, not the one the sender wrote: a right-to-left
     // override can make `fdp.exe` read as `exe.pdf`.
     let shown = mailwaraq_engine::opening::file_name(&a.name);
-    let name_w = ui.ctx().fonts_mut(|f| f.layout_no_wrap(shown.clone(), regular(12.0), t.text).size().x).min(220.0);
+    let isolated = crate::i18n::isolate(&shown);
+    let name_w = ui.ctx().fonts_mut(|f| f.layout_no_wrap(isolated.clone(), regular(12.0), t.text).size().x).min(220.0);
     let size = vec2(name_w + 44.0 + crate::ribbon::DROP_W, 38.0);
     file_item(app, ui, m, index, &shown, size, t, |painter, main| {
         icons::paint(painter, Rect::from_center_size(pos2(main.min.x + 17.0, main.center().y), vec2(20.0, 20.0)), "attach", t.icon, t.accent);
-        paint_clipped(painter, pos2(main.min.x + 34.0, main.min.y + 13.0), name_w + 4.0, &shown, regular(12.0), t.text);
+        paint_clipped(painter, pos2(main.min.x + 34.0, main.min.y + 13.0), name_w + 4.0, &isolated, regular(12.0), t.text);
         painter.text(
             pos2(main.min.x + 34.0, main.min.y + 27.0),
             Align2::LEFT_CENTER,

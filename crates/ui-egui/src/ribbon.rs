@@ -2994,6 +2994,7 @@ fn strip(app: &mut MailApp, ui: &mut Ui, tabs: &[&'static str], current: &str, i
                             fit::Search::Named => widgets::icon_text_button(ui, "search", label, true),
                             _ => widgets::icon_button(ui, "search", label, 16.0, true),
                         };
+                        let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
                         app.hit.add("ribbonSearch", 0, resp.rect);
                         if resp.clicked() {
                             let _ = app.run("ui.dialog", json!({"name": "commands"}));

@@ -736,16 +736,6 @@ pub fn confirmation(app: &MailApp, id: &str, params: &Value) -> Option<Question>
                 tl!("{address} and the mail kept for it on this device will be removed. Mail on the server is not touched."),
                 &[("address", &who)],
             );
-            // Pictures and opened attachments are kept by their address and by file, not by account.
-            let text = format!(
-                "{text} {} {}",
-                tl!(
-                    "Its messages, attachments, settings and remembered sign-in go with it, and so do the calendar, contacts, tasks and working hours that came from its server."
-                ),
-                tl!(
-                    "Downloaded pictures and opened attachments can't be told apart by account: File › Info › Remove MailWaraq's data from this computer clears them."
-                )
-            );
             // (The shared mailboxes opened through it go with it, #70.)
             let shared = mb.shared_mailboxes(a.id).len();
             let text = match shared {

@@ -47,6 +47,25 @@ fn command_ids_are_unique_and_well_formed() {
     assert_eq!(s.registry.by_shortcut("Mod+D").map(|c| c.id), Some("mail.delete"));
 }
 
+/// The keys of Outlook, on the commands that do what they do there.
+#[test]
+fn the_outlook_shortcuts_are_the_commands_that_do_the_same() {
+    let s = session();
+    for (key, id) in [
+        ("Mod+N", "mail.new"),
+        ("Mod+R", "mail.reply"),
+        ("Mod+Shift+R", "mail.replyAll"),
+        ("Mod+F", "mail.forward"),
+        ("Mod+Enter", "compose.send"),
+        ("F9", "sync.request"),
+        ("Mod+1", "view.mail"),
+        ("Mod+2", "view.calendar"),
+        ("Mod+3", "view.people"),
+    ] {
+        assert_eq!(s.registry.by_shortcut(key).map(|c| c.id), Some(id), "{key}");
+    }
+}
+
 #[test]
 fn shortcuts_are_not_bound_twice() {
     let s = session();

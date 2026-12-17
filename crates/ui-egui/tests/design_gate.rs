@@ -231,7 +231,7 @@ fn buttons_show_the_hand() {
                 checked += 1;
                 let cursor = CURSOR.lock().unwrap().unwrap_or_default();
                 if cursor != egui::CursorIcon::PointingHand {
-                    wrong.push(format!("{lang} {view}: {name:?} shows {cursor:?}"));
+                    wrong.push(format!("{lang} {view}: {name:?} at {:?} shows {cursor:?}", node.rect()));
                 }
             }
         }
