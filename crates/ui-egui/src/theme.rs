@@ -1457,6 +1457,8 @@ fn visuals(t: &Tokens) -> Visuals {
     v.extreme_bg_color = t.input;
     v.faint_bg_color = t.panel;
     v.window_stroke = Stroke::new(1.0, t.border_strong);
+    // Every clickable control shows the hand (checked by hand_tests).
+    v.interact_cursor = Some(egui::CursorIcon::PointingHand);
     let control = CornerRadius::same(t.control_radius);
     v.window_corner_radius = CornerRadius::same(8);
     v.menu_corner_radius = control;

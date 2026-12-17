@@ -3147,13 +3147,18 @@ pub fn show(app: &mut MailApp, ctx: &egui::Context) {
                     if ui.add(egui::Button::new(tl!("Cancel")).min_size(vec2(72.0, 26.0))).clicked() {
                         answer = Some("cancel");
                     }
-                    if ui.add(egui::Button::new(tl!("Discard")).min_size(vec2(72.0, 26.0))).clicked() {
+                    if ui.add(egui::Button::new(tl!("Don't Save")).min_size(vec2(72.0, 26.0))).clicked() {
                         answer = Some("discard");
                     }
-                    if primary_button(ui, tl!("Save Draft"), true).clicked() {
+                    if primary_button(ui, tl!("Save"), true).clicked() {
                         answer = Some("save");
                     }
                 });
+                // Enter is Save, as in Word: one press (a held key's repeats answer nothing).
+                let pressed = ui.input(|i| i.events.iter().any(|e| matches!(e, egui::Event::Key { key: egui::Key::Enter, pressed: true, repeat: false, .. })));
+                if pressed && answer.is_none() {
+                    answer = Some("save");
+                }
             });
             close |= !open;
             if let Some(a) = answer {

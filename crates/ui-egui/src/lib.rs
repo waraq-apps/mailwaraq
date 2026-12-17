@@ -118,6 +118,8 @@ mod arabic_tests;
 mod licence_tests;
 #[cfg(all(test, not(target_arch = "wasm32")))]
 mod update_tests;
+#[cfg(test)]
+mod hand_tests;
 pub mod data_removal;
 pub mod date_picker;
 pub mod dates;

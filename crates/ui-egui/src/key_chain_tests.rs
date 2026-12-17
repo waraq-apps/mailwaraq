@@ -1061,17 +1061,19 @@ fn escape_on_the_question_is_its_cancel() {
     untouched(&h, &body, "a frame apart");
 }
 
-/// A held Enter on the question presses none of its buttons (Save Draft is the one in colour).
-/// The question reads no Enter, and none of its buttons has the keyboard: this holds by how it is
-/// made, and keeps it so.
+/// Enter on the question is its Save, as in Word: the press saves once, and the repeats of a held
+/// Enter answer nothing more (one draft, not four).
 #[test]
-fn a_held_enter_leaves_the_question() {
+fn enter_on_the_question_saves_once() {
     let mut h = window("view.mail");
-    let body = writing(&mut h);
+    let _body = writing(&mut h);
     testing::key(&mut h, Key::Escape);
-    testing::held(&mut h, Key::Enter);
     assert_eq!(dialog(&h), Some("discardDraft"));
-    untouched(&h, &body, "held Enter");
+    testing::held(&mut h, Key::Enter);
+    assert_eq!(dialog(&h), None, "Enter answered it");
+    let mb = &h.state().session.mailbox;
+    let drafts = mb.folder_of_kind(mb.default_account().unwrap().id, mailwaraq_model::FolderKind::Drafts).unwrap();
+    assert_eq!(mb.messages.values().filter(|m| m.folder == drafts && m.subject == "Mine").count(), 1, "one draft was saved");
 }
 
 /// Enter is held in the body when the question comes up (the ✕ clicked meanwhile): once the

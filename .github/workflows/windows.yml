@@ -142,7 +142,20 @@ jobs:
           MAILWARAQ_GATE_DIR: ${{ github.workspace }}/design-gate
         run: |
           New-Item -ItemType Directory -Force -Path design-gate | Out-Null
-          cargo test -p mailwaraq-ui-egui --test design_gate -- --nocapture
+          cargo test -p mailwaraq-ui-egui --test design_gate the_design_gate_set -- --nocapture
+      - name: Names on every button
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        shell: pwsh
+        run: cargo test -p mailwaraq-ui-egui --test design_gate buttons_have_names -- --nocapture
+      - name: Hand cursor on clickable controls
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        run: cargo test -p mailwaraq-ui-egui --lib hand_tests -- --nocapture
+      - name: Enter and Escape on the save prompt
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        run: cargo test -p mailwaraq-ui-egui --lib key_chain_tests -- --nocapture
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:

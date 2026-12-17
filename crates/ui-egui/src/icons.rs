@@ -1056,7 +1056,7 @@ fn paint_unturned(p: &Painter, r: Rect, name: &str, c: Color32, accent: Color32)
         "plus" | "add" => pen.plus(10.0, 10.0, 6.0, c),
         "minus" => pen.line(&[(4.0, 10.0), (16.0, 10.0)]),
         // Settings: three sliders, each set somewhere else.
-        "options" | "settings" => {
+        "options" => {
             for (y, x) in [(4.5, 12.5), (10.0, 6.5), (15.5, 10.5)] {
                 if small {
                     pen.line(&[(2.5, y), (17.5, y)]);
@@ -1067,6 +1067,44 @@ fn paint_unturned(p: &Painter, r: Rect, name: &str, c: Color32, accent: Color32)
                     pen.circle(x, y, 2.0, c);
                 }
             }
+        }
+        // Settings: a gear, a ring of eight teeth round a hub.
+        "settings" | "gear" => {
+            pen.circle(10.0, 10.0, 6.0, c);
+            pen.circle(10.0, 10.0, 2.25, c);
+            for k in 0..8 {
+                let t = (k as f32 * 45.0).to_radians();
+                let (s, co) = (t.sin(), t.cos());
+                pen.line(&[(10.0 + 6.0 * co, 10.0 + 6.0 * s), (10.0 + 8.5 * co, 10.0 + 8.5 * s)]);
+            }
+        }
+        // Theme, the light one: a sun, a disc with its rays.
+        "sun" => {
+            pen.circle(10.0, 10.0, 3.5, c);
+            for k in 0..8 {
+                let t = (k as f32 * 45.0).to_radians();
+                let (s, co) = (t.sin(), t.cos());
+                pen.line(&[(10.0 + 5.75 * co, 10.0 + 5.75 * s), (10.0 + 8.0 * co, 10.0 + 8.0 * s)]);
+            }
+        }
+        // Theme, the dark one: a crescent moon (the outer circle's long arc, back along an inner one).
+        "moon" => {
+            let mut pts: Vec<(f32, f32)> = Vec::new();
+            for i in 0..=24 {
+                let t = (20.2_f32 + (266.0 - 20.2) * i as f32 / 24.0).to_radians();
+                pts.push((10.0 + 7.0 * t.cos(), 10.0 + 7.0 * t.sin()));
+            }
+            for i in 0..=16 {
+                let t = (221.6_f32 - (221.6 - 64.6) * i as f32 / 16.0).to_radians();
+                pts.push((14.0 + 6.0 * t.cos(), 7.0 + 6.0 * t.sin()));
+            }
+            pen.line(&pts);
+        }
+        // Update: an arrow down onto a tray.
+        "update" => {
+            pen.line(&[(10.0, 2.5), (10.0, 12.0)]);
+            pen.line(&[(6.0, 8.5), (10.0, 12.5), (14.0, 8.5)]);
+            pen.line(&[(3.5, 16.5), (16.5, 16.5)]);
         }
         "info" | "about" => {
             pen.circle(10.0, 10.0, 7.5, c);
@@ -1505,6 +1543,10 @@ pub const NAMES: &[&str] = &[
     "minus",
     "options",
     "settings",
+    "gear",
+    "sun",
+    "moon",
+    "update",
     "info",
     "about",
     "help",

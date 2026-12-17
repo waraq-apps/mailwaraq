@@ -18,12 +18,67 @@ fn qat_button(ui: &mut Ui, app: &mut MailApp, icon: &str, tip: &str, id: &str) -
     }
     let c = if enabled { t.icon } else { t.text_disabled };
     icons::paint(ui.painter(), Rect::from_center_size(r.center(), vec2(16.0, 16.0)), icon, c, if enabled { t.accent } else { c });
+    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, tip));
     let sc = crate::widgets::shortcut_text(app, if id == "ui.sync" { "sync.request" } else { id });
     let resp = resp.on_hover_text(if sc.is_empty() { tip.to_string() } else { format!("{tip} ({sc})") });
     if resp.clicked() && enabled {
         let _ = app.run(id, json!({}));
     }
     resp
+}
+
+/// A round-cornered icon button of the title bar (no label on it, a name for the screen reader and
+/// a tip for the mouse): the hand shows over it. `ink` None is the usual icon colour.
+fn tool_icon(ui: &mut Ui, icon: &str, tip: &str, ink: Option<egui::Color32>) -> (Rect, egui::Response) {
+    let t = Tokens::get(ui.ctx());
+    let (r, resp) = ui.allocate_exact_size(vec2(QAT_BUTTON, QAT_BUTTON.min(ui.available_height())), Sense::click());
+    if resp.hovered() {
+        ui.painter().rect_filled(r, 4.0, if resp.is_pointer_button_down_on() { t.pressed } else { t.hover });
+    }
+    let c = ink.unwrap_or(t.icon);
+    if icon != "spinner" {
+        icons::paint(ui.painter(), Rect::from_center_size(r.center(), vec2(16.0, 16.0)), icon, c, c);
+    }
+    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, tip));
+    (r, resp.on_hover_text(tip))
+}
+
+/// The settings gear, the one sun or moon that switches the theme, and the update icon: grey,
+/// a spinner while it asks, or blue with a count when an update waits.
+fn tool_icons(ui: &mut Ui, app: &mut MailApp) {
+    let t = Tokens::get(ui.ctx());
+    // The icons stand in this order along the row: update, theme, settings.
+    let (_, gear) = tool_icon(ui, "settings", tl!("Settings"), None);
+    if gear.clicked() {
+        let _ = app.run("ui.backstage", json!({"value": true, "page": "options"}));
+    }
+    let dark = ui.ctx().global_style().visuals.dark_mode;
+    let (tip, icon) = if dark {
+        (crate::waraq::pick("التبديل إلى المظهر الفاتح", "Switch to the light theme"), "sun")
+    } else {
+        (crate::waraq::pick("التبديل إلى المظهر الداكن", "Switch to the dark theme"), "moon")
+    };
+    let (_, theme) = tool_icon(ui, icon, tip, None);
+    if theme.clicked() {
+        let _ = app.run("ui.theme", json!({"value": if dark { "light" } else { "dark" }}));
+    }
+    let (mark, tip) = app.site_update.mark();
+    let ink = matches!(mark, crate::waraq::UpdateMark::Blue(_)).then_some(t.accent);
+    let (r, upd) = tool_icon(ui, if matches!(mark, crate::waraq::UpdateMark::Spinner) { "spinner" } else { "update" }, &tip, ink);
+    match mark {
+        crate::waraq::UpdateMark::Spinner => {
+            egui::Spinner::new().size(14.0).color(t.icon).paint_at(ui, Rect::from_center_size(r.center(), vec2(14.0, 14.0)));
+        }
+        crate::waraq::UpdateMark::Blue(n) => {
+            let dot = pos2(r.max.x - 5.0, r.min.y + 6.0);
+            ui.painter().circle_filled(dot, 6.0, t.accent);
+            ui.painter().text(dot, Align2::CENTER_CENTER, n.to_string(), egui::FontId::proportional(9.0), t.on_accent);
+        }
+        crate::waraq::UpdateMark::Grey => {}
+    }
+    if upd.clicked() {
+        app.site_update.icon_clicked();
+    }
 }
 
 /// "Copy Diagnostics", beside the window's own buttons, so a tester finds it (D1): the same command
@@ -400,6 +455,7 @@ pub fn title_bar(app: &mut MailApp, ui: &mut Ui) {
                     let (r, resp) = ui.allocate_exact_size(vec2(avatar_h, avatar_h), Sense::click());
                     crate::widgets::avatar(ui, r.center(), avatar_h / 2.0 - 1.0, &address);
                     let tip = if address.email.is_empty() { tl!("No account yet: File › Add Account").to_string() } else { address.full() };
+                    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, tip.clone()));
                     if resp.on_hover_text(tip).clicked() {
                         let _ = app.run("ui.backstage", json!({"value": true, "page": "info"}));
                     }
@@ -407,6 +463,8 @@ pub fn title_bar(app: &mut MailApp, ui: &mut Ui) {
                     diagnostics_pill(ui, app, avatar_h.min(PILL));
                     ui.add_space(4.0);
                     report_pill(ui, app, avatar_h.min(PILL));
+                    ui.add_space(4.0);
+                    tool_icons(ui, app);
                     right_start = ui.min_rect().min.x;
                 });
             });

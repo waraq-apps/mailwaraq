@@ -5,7 +5,7 @@
 
 use std::sync::Arc;
 
-use egui_kittest::Harness;
+use egui_kittest::{Harness, kittest::{NodeT as _, Queryable}};
 use mailwaraq_engine::Session;
 use mailwaraq_ui_egui::waraq_licence::{
     Config, Licence,
@@ -96,6 +96,19 @@ fn window(lang: &str, theme: &str, scale: f32) -> Win {
     h
 }
 
+/// Closes the account window with its own Close button (it is a modal that Escape does not close).
+fn close_account(h: &mut Win) {
+    for word in ["Close", "إغلاق"] {
+        let found = h.query_all_by_label(word).next();
+        if let Some(node) = found {
+            node.click();
+            h.run_steps(6);
+            return;
+        }
+    }
+    println!("close_account: no Close button found");
+}
+
 fn esc(h: &mut Win) {
     h.key_press(egui::Key::Escape);
     h.run_steps(6);
@@ -131,7 +144,7 @@ fn the_design_gate_set() {
                 esc(&mut h);
                 run(&mut h, "ui.dialog", json!({"name": "licence"}));
                 shot(&mut h, &tag, "07-account");
-                esc(&mut h);
+                close_account(&mut h);
                 run(&mut h, "mail.new", json!({}));
                 shot(&mut h, &tag, "08-compose");
                 run(&mut h, "compose.set", json!({"subject": "تقرير / Report"}));
@@ -149,4 +162,33 @@ fn the_design_gate_set() {
             }
         }
     }
+}
+
+/// Every button of the main window, of compose and of the dialogs has a name a screen reader can say.
+#[test]
+fn buttons_have_names() {
+    use egui::accesskit::Role;
+    let mut missing: Vec<String> = Vec::new();
+    for lang in ["ar", "en"] {
+        let mut h = window(lang, "light", 1.0);
+        for view in ["main", "compose", "settings", "calendar", "people"] {
+            match view {
+                "compose" => run(&mut h, "mail.new", json!({})),
+                "settings" => run(&mut h, "ui.backstage", json!({"value": true, "page": "options"})),
+                "calendar" => {
+                    run(&mut h, "ui.backstage", json!({"value": false}));
+                    run(&mut h, "compose.discard", json!({}));
+                    run(&mut h, "view.calendar", json!({}));
+                }
+                "people" => run(&mut h, "view.people", json!({})),
+                _ => {}
+            }
+            let unnamed = h.get_all_by_role(Role::Button).filter(|n| n.accesskit_node().label().is_none_or(|l| l.trim().is_empty())).count();
+            println!("{lang} {view}: {unnamed} buttons without a name");
+            if unnamed > 0 {
+                missing.push(format!("{lang} {view}: {unnamed}"));
+            }
+        }
+    }
+    assert!(missing.is_empty(), "buttons without a name: {missing:?}");
 }

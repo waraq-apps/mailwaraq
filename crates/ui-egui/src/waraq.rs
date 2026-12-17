@@ -18,6 +18,22 @@ const LICENCES: &str = concat!(
     include_str!("../../../LICENSE-APACHE"),
 );
 
+/// `ar` in Arabic, `en` otherwise: the words of the small title-bar controls.
+pub(crate) fn pick(ar: &'static str, en: &'static str) -> &'static str {
+    if crate::i18n::current().code() == "ar" { ar } else { en }
+}
+
+/// How the update control in the title bar looks.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum UpdateMark {
+    /// Nothing waits: grey.
+    Grey,
+    /// Asking or downloading: a spinner.
+    Spinner,
+    /// An update waits (offered or downloaded): blue, with how many.
+    Blue(u32),
+}
+
 pub(crate) fn lang() -> waraq_egui_kit::Lang {
     waraq_egui_kit::Lang::from_tag(crate::i18n::current().code())
 }
@@ -209,6 +225,27 @@ impl SiteUpdates {
         self.updater.as_ref().map(|u| u.status())
     }
 
+    /// What the title bar's update icon shows and says.
+    pub(crate) fn mark(&self) -> (UpdateMark, String) {
+        use waraq_site_update::ui::Status;
+        match self.status() {
+            None | Some(Status::Idle) => (UpdateMark::Grey, pick("التحقق من وجود تحديث", "Check for updates").to_string()),
+            Some(Status::UpToDate) => (UpdateMark::Grey, pick("بريد ورق محدَّث", "MailWaraq is up to date").to_string()),
+            Some(Status::Checking) => (UpdateMark::Spinner, pick("جارٍ البحث عن تحديث…", "Checking for updates…").to_string()),
+            Some(Status::Downloading { .. }) => (UpdateMark::Spinner, pick("جارٍ تنزيل التحديث…", "Downloading the update…").to_string()),
+            Some(Status::Available(u)) => (UpdateMark::Blue(1), format!("{} {}", pick("تحديث متاح", "Update available"), u.version)),
+            Some(Status::Ready { version, .. }) => (UpdateMark::Blue(1), format!("{} {}", pick("التحديث جاهز", "Update ready"), version)),
+            Some(Status::Failed(_)) => (UpdateMark::Grey, pick("تعذّر التحقق من التحديث، اضغط للمحاولة", "Couldn't check for updates, click to try again").to_string()),
+        }
+    }
+
+    /// A click on the update icon: asks again unless something is already under way or waiting.
+    pub(crate) fn icon_clicked(&mut self) {
+        if matches!(self.mark().0, UpdateMark::Grey) {
+            self.check_now();
+        }
+    }
+
     /// Whether the restart is waiting for a message being written to be saved.
     pub fn held_back(&self) -> bool {
         self.held
@@ -225,6 +262,10 @@ impl SiteUpdates {
     pub fn closing(&self) -> bool {
         false
     }
+    pub(crate) fn mark(&self) -> (UpdateMark, String) {
+        (UpdateMark::Grey, String::new())
+    }
+    pub(crate) fn icon_clicked(&mut self) {}
 }
 
 /// The update bar, under the notice bar. «أعد التشغيل الآن» saves first, and is held back while a
